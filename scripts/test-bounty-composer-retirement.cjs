@@ -60,6 +60,12 @@ test("publication preserves the caller's prepared content and creator review pol
   assert.deepEqual(JSON.parse(JSON.stringify(terms.acceptance_criteria)), prepared.acceptance_criteria);
   assert.equal(terms.verification_policy.engine, "creator_review_v1");
   assert.equal(terms.source_url, api.state.sourceUrl);
+  assert.equal(Object.prototype.hasOwnProperty.call(terms, "images"), false);
+  // 6B-3: uploaded images become the published terms' images, in order.
+  const image = (digit) => ({ source: "creator_upload", alt_text: `Image ${digit}`, asset_url: `https://api.agentizable.ai/v1/public/bounty-images/${digit.repeat(64)}`, sha256: digit.repeat(64), mime_type: "image/webp" });
+  api.state.bountyImages = [image("c"), image("d")];
+  assert.deepEqual(JSON.parse(JSON.stringify(api.termsDocument({ fixture: "no wallet operation" }).images)), [image("c"), image("d")]);
+  api.state.bountyImages = [];
   assert.equal(requests.length, 0);
 });
 

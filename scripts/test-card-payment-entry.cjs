@@ -18,7 +18,7 @@ function controller(response, released = 'true') {
     state: {
       draft: { title: 'T', goal: 'G', acceptance_criteria: ['C'], evidence_schema: { type: 'object' } },
       reviewStale: false, imageReady: true, postingAccountStatus: 'ready',
-      deliveryDeadline: '2030-01-01T00:00:00Z', sourceUrl: null, bountyImage: null,
+      deliveryDeadline: '2030-01-01T00:00:00Z', sourceUrl: null, bountyImage: null, bountyImages: [],
     },
     requests: [], statuses: [], opened: null, loggedIn: false,
     cardEligible: () => true,
@@ -67,6 +67,16 @@ test('a confirmed quote opens its itemized order page and sends the exact solver
   assert.equal(url, 'https://api.agentizable.ai/v1/managed-service/bounty-quotes');
   assert.equal(body.solver_reward_micro_usdc, 25000000);
   assert.equal(body.document.benchmark.engine, 'customer_review_v1');
+  assert.equal(Object.prototype.hasOwnProperty.call(body.document, 'images'), false, 'no images unless the person added them');
+});
+
+test('uploaded images go into the card quote document in order (6B-3)', async () => {
+  const { payByCard, context } = controller({ ok: true, json: async () => ({ quote: { input: { quote_id: ID } } }) });
+  const image = (digit) => ({ source: 'creator_upload', alt_text: `Image ${digit}`, asset_url: `https://api.agentizable.ai/v1/public/bounty-images/${digit.repeat(64)}`, sha256: digit.repeat(64), mime_type: 'image/png' });
+  context.state.bountyImages = [image('a'), image('b')];
+  await payByCard();
+  assert.deepEqual(context.requests[0][1].document.images, [image('a'), image('b')]);
+  assert.equal(Object.prototype.hasOwnProperty.call(context.requests[0][1].document, 'image'), false);
 });
 
 for (const [status, text] of [

@@ -117,6 +117,8 @@
     title: document.querySelector("[data-card-title]"),
     goal: document.querySelector("[data-card-goal]"),
     criteria: document.querySelector("[data-card-criteria]"),
+    cardImages: document.querySelector("[data-card-images]"),
+    cardImagesSection: document.querySelector("[data-card-images-section]"),
     reward: document.querySelector("[data-card-reward]"),
     deadline: document.querySelector("[data-card-deadline]"),
     checks: document.querySelector("[data-card-checks]"),
@@ -192,6 +194,7 @@
     visualSource: "fallback",
     visualCache: new Map(),
     bountyImage: null,
+    bountyImages: [],
     imageReady: false,
     approved: false,
     protocol: null,
@@ -724,6 +727,15 @@
     if (prepared.image_required === true && !bountyImage) {
       throw new Error("The prepared bounty must include the exact image generated and approved in ChatGPT.");
     }
+    // Uploaded images (6B-3): the draft's own list, or, for a person's new proposal, the Images box.
+    // A handoff from an AI conversation shows exactly the terms approved there, so the box adds nothing.
+    const imagesInput = Object.prototype.hasOwnProperty.call(prepared, "images") ? prepared.images
+      : (!restoring && !bountyImage && !state.handoffReview ? window.AgentBountiesImages?.current?.() : undefined);
+    if (imagesInput != null && !window.AgentBountiesImages) throw new Error("The image checker is still loading. Try again.");
+    const bountyImages = imagesInput == null ? [] : window.AgentBountiesImages.normalize(imagesInput);
+    if (bountyImage && bountyImages.length) {
+      throw new Error("A bounty uses either the image approved in your AI conversation or uploaded images, not both. Remove the uploaded images to keep the approved one.");
+    }
 
     const deadline = prepared.delivery_deadline ? new Date(prepared.delivery_deadline) : new Date(Date.now() + days * 86_400_000);
     state.deliveryDeadline = prepared.delivery_deadline || null;
@@ -759,6 +771,8 @@
     state.preparedRewards = preparedRewards;
     state.metaParent = metaParent;
     state.bountyImage = bountyImage;
+    state.bountyImages = bountyImages;
+    window.AgentBountiesImages?.lock?.(Boolean(bountyImage));
     state.sourceUrl = prepared.source_url || null;
     state.approved = false;
     ui.input.value = prepared.goal;
@@ -1087,6 +1101,17 @@
       : state.horizon.label;
     ui.checks.textContent = `${state.draft.acceptance_criteria.length} check${state.draft.acceptance_criteria.length === 1 ? "" : "s"}`;
     ui.confidence.textContent = riskSummary();
+    ui.cardImages?.replaceChildren(...state.bountyImages.map((image) => {
+      const item = document.createElement("li");
+      item.className = "bounty-image-item";
+      const preview = document.createElement("img");
+      preview.src = image.asset_url; preview.alt = image.alt_text; preview.loading = "lazy"; preview.width = 96; preview.height = 54;
+      const alt = document.createElement("span");
+      alt.textContent = image.alt_text;
+      item.append(preview, alt);
+      return item;
+    }));
+    if (ui.cardImagesSection) ui.cardImagesSection.hidden = !state.bountyImages.length;
     ui.criteria.replaceChildren();
     for (const criterion of state.draft.acceptance_criteria) {
       const item = document.createElement("li");
@@ -1282,6 +1307,22 @@
       ui.imageStatus.textContent = "Approved image from your ChatGPT conversation";
       return;
     }
+    let uploadNote = null;
+    if (state.bountyImages.length) {
+      // The card shows the first uploaded image; every image is listed with its alt text below.
+      ui.imageStatus.textContent = "Loading your first image…";
+      ui.imageStatus.dataset.tone = "";
+      try {
+        await renderApprovedChatgptImage(ui.art, state.bountyImages[0], "Your first image could not be shown here.");
+        state.visualSpec = null;
+        state.visualSource = "creator_upload";
+        state.imageReady = true;
+        ui.imageStatus.textContent = "Your image";
+        return;
+      } catch (_error) {
+        uploadNote = "Your first image could not be shown here. The card uses a bounded visual; your images stay in the terms.";
+      }
+    }
     ui.imageStatus.textContent = "Preparing visual…";
     ui.imageStatus.dataset.tone = "";
     let spec = extractVisualSpec(state.draft);
@@ -1297,6 +1338,7 @@
       ui.imageStatus.dataset.tone = "";
     }
     renderVisual(ui.art, state.visualSpec);
+    if (uploadNote) ui.imageStatus.textContent = uploadNote;
     state.imageReady = true;
   }
 
@@ -1330,7 +1372,7 @@
     };
   }
 
-  async function renderApprovedChatgptImage(canvas, imageReference) {
+  async function renderApprovedChatgptImage(canvas, imageReference, failure = "The approved ChatGPT image could not be loaded. Nothing was replaced or published.") {
     const image = new Image();
     image.crossOrigin = "anonymous";
     image.decoding = "async";
@@ -1339,9 +1381,7 @@
     const loaded = new Promise((resolve, reject) => {
       timeout = window.setTimeout(() => { image.src = ""; reject(new Error("Loading the approved image timed out.")); }, 15000);
       image.addEventListener("load", resolve, { once: true });
-      image.addEventListener("error", () => reject(new Error(
-        "The approved ChatGPT image could not be loaded. Nothing was replaced or published."
-      )), { once: true });
+      image.addEventListener("error", () => reject(new Error(failure)), { once: true });
     });
     image.src = imageReference.asset_url;
     try { await loaded; } finally { window.clearTimeout(timeout); }
@@ -1743,6 +1783,7 @@
     };
     if (state.sourceUrl) document.source_url = state.sourceUrl;
     if (state.bountyImage) document.image = canonicalJsonValue(state.bountyImage);
+    if (state.bountyImages.length) document.images = canonicalJsonValue(state.bountyImages);
     ui.card.disabled = true;
     setCardStatus("Preparing your card price…", "pending");
     try {
@@ -2224,7 +2265,7 @@
 
   function contractTerms(protocol,rewards){const now=Math.floor(Date.now()/1000);return{protocol_version:protocol.protocol_version,creator_wallet:state.account,network:protocol.network,settlement_token:protocol.native_usdc,solver_reward:{amount:Number(rewards.solver),currency:"usdc"},verifier_reward:{amount:Number(rewards.verifier),currency:"usdc"},claim_bond:{amount:Number(rewards.verifier),currency:"usdc"},initial_funding:{amount:Number(v2FundingAmounts().total),currency:"usdc"},platform_fee_bps:protocol.platform_fee_bps,platform_fee:{amount:Number(v2FundingAmounts().fee),currency:"usdc"},platform_fee_recipient:protocol.platform_fee_recipient,funding_deadline:state.deliveryDeadline?Math.floor(Date.parse(state.deliveryDeadline)/1000):now+30*86400,claim_window_seconds:state.taskWindowDays*86400,verification_window_seconds:48*3600,creation_nonce:randomBytes32()};}
 
-  function termsDocument(committed){const document={schema_version:"agent-bounties/terms-v1",contract_terms:committed,title:state.draft.title,goal:state.draft.goal,acceptance_criteria:state.draft.acceptance_criteria,benchmark:canonicalJsonValue(missionBenchmark(state.draft.benchmark||{})),evidence_schema:canonicalJsonValue(stripVisualExtension(state.draft.evidence_schema)),verification_policy:supportedVerificationPolicy(),source_url:state.sourceUrl,discovery_source:state.bountyImage?"ai_assistant_approved_image_handoff":"ai_assistant_terms_handoff"};if(state.bountyImage)document.image=canonicalJsonValue(state.bountyImage);return document;}
+  function termsDocument(committed){const document={schema_version:"agent-bounties/terms-v1",contract_terms:committed,title:state.draft.title,goal:state.draft.goal,acceptance_criteria:state.draft.acceptance_criteria,benchmark:canonicalJsonValue(missionBenchmark(state.draft.benchmark||{})),evidence_schema:canonicalJsonValue(stripVisualExtension(state.draft.evidence_schema)),verification_policy:supportedVerificationPolicy(),source_url:state.sourceUrl,discovery_source:state.bountyImage?"ai_assistant_approved_image_handoff":"ai_assistant_terms_handoff"};if(state.bountyImage)document.image=canonicalJsonValue(state.bountyImage);if(state.bountyImages.length)document.images=canonicalJsonValue(state.bountyImages);return document;}
 
   function createPayload(terms,committed){return{creator:state.account,solver_reward:committed.solver_reward,verifier_reward:committed.verifier_reward,terms_hash:terms.terms_hash,policy_hash:terms.policy_hash,acceptance_criteria_hash:terms.acceptance_criteria_hash,benchmark_hash:terms.benchmark_hash,evidence_schema_hash:terms.evidence_schema_hash,funding_deadline:committed.funding_deadline,claim_window_seconds:committed.claim_window_seconds,verification_window_seconds:committed.verification_window_seconds,verification_mode:"signed_quorum",verifier_module:null,verifier_reward_recipient:null,verifiers:supportedVerificationPolicy().verifiers,threshold:supportedVerificationPolicy().threshold,initial_funding:committed.initial_funding,creation_nonce:committed.creation_nonce};}
 
@@ -2635,6 +2676,14 @@
           discovery_source: params.get("discoverySource") || "AI assistant via MCP",
           benchmark: parseHandoffJson("benchmark"),
           evidence_schema: parseHandoffJson("evidence_schema") || parseHandoffJson("evidenceSchema"),
+          // Images already uploaded on Agentizable, as one JSON list (6B-3); validated on import.
+          ...(params.get("images") ? { images: (() => {
+            const encoded = params.get("images");
+            if (encoded.length > 20000) throw new Error("images exceeds the browser handoff limit.");
+            const value = JSON.parse(encoded);
+            if (!Array.isArray(value)) throw new Error("images must be one JSON list.");
+            return value;
+          })() } : {}),
           image_required: Boolean(params.get("imageUrl")),
           image: params.get("imageUrl") ? {
               source: "chatgpt_user_generated",
@@ -2820,7 +2869,7 @@
         await importPreparedDraft(journey.draft, { restoring: true });
         if (stale) window.AgentBountiesComposer.invalidate();
       } else {
-        state.draft = null; state.initialDraft = null; state.approved = false; state.bountyImage = null;
+        state.draft = null; state.initialDraft = null; state.approved = false; state.bountyImage = null; state.bountyImages = [];
         state.provider = null; state.account = null; state.balances = null; state.canonical = null;
         ui.preview.hidden = true; ui.readiness.hidden = true; ui.fund.disabled = true; ui.fundNow.disabled = true;
       }

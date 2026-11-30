@@ -23,8 +23,8 @@
     <link rel="stylesheet" href="posting-workspace.css?v=8">
     <link rel="stylesheet" href="marketplace-theme.css?v=5">
     <link rel="stylesheet" href="funding-guide.css?v=1">
-    <link rel="stylesheet" href="manual-posting.css?v=8">
-    <script src="i18n/es-post.js?v=3" defer></script>
+    <link rel="stylesheet" href="manual-posting.css?v=9">
+    <script src="i18n/es-post.js?v=4" defer></script>
     <link rel="stylesheet" href="site-navigation.css?v=10">
     <link rel="stylesheet" href="forest-ui.css?v=10">
     <script src="forest-theme.js?v=2"></script>
@@ -87,6 +87,14 @@
                 <div class="ab-info-row"><label for="brief-criteria">Acceptance criteria</label><span data-info-tip>You mark each one pass or fail when you review the delivery.</span></div>
                 <textarea id="brief-criteria" name="acceptance_criteria" data-brief-criteria rows="5" maxlength="20000" required placeholder="One check per line, e.g.&#10;Landing page loads on mobile&#10;Includes a contact form"></textarea>
                 <small>One per line.</small>
+              </div>
+              <div class="brief-field bounty-images" data-bounty-images>
+                <div class="ab-info-row"><span class="bounty-images-label" id="bounty-images-label">Images (optional)</span><span data-info-tip>Up to 4 PNG, JPEG or WebP images, 5 MB each, each with alt text. They become part of the published bounty.</span></div>
+                <input type="file" data-bounty-image-file accept="image/png,image/jpeg,image/webp" multiple hidden>
+                <ol class="bounty-image-list" data-bounty-image-list aria-labelledby="bounty-images-label"></ol>
+                <button class="button secondary bounty-images-add" type="button" data-bounty-image-add>Add image</button>
+                <p class="bounty-images-locked" data-bounty-image-locked hidden>This bounty uses the image approved in your AI conversation, so other images can't be added.</p>
+                <output class="bounty-images-status" data-bounty-image-status aria-live="polite"></output>
               </div>
             </section>
             <section class="brief-group" aria-labelledby="brief-group-money">
@@ -233,6 +241,11 @@
                   <ol data-card-criteria></ol>
                 </section>
 
+                <section class="bounty-card-section bounty-card-images" data-card-images-section hidden>
+                  <h3>Images</h3>
+                  <ul class="bounty-image-list" data-card-images></ul>
+                </section>
+
                 <section class="bounty-card-section verifier-terms" aria-labelledby="verifier-terms-title">
                   <h3 id="verifier-terms-title">How completion is reviewed</h3>
                   <p data-card-verifier-summary></p>
@@ -362,7 +375,7 @@
     <script src="phone-wallet-config.js?v=1"></script>
     <script src="phone-wallet.js?v=9"></script>
     <script src="marketplace-workflow.js?v=17"></script>
-    <script src="posting-session.js?v=10"></script>
+    <script src="posting-session.js?v=11"></script>
     <script src="funding-readiness.js?v=3"></script>
     <script src="wallet-config.js?v=3"></script>
     <script src="wallet-link.js?v=15"></script>
@@ -377,11 +390,12 @@
     <script src="bounty-entry.js?v=1"></script>
     <script src="posting-prompt.js?v=7"></script>
     <script src="creator-review.js?v=4"></script>
-    <script src="ai-bounty-handoff.js?v=13"></script>
+    <script src="bounty-images.js?v=1"></script>
+    <script src="ai-bounty-handoff.js?v=14"></script>
     <script src="funding-guide.js?v=4"></script>
-    <script src="bounty-composer-v2.js?v=50"></script>
-    <script src="posting-brief.js?v=6"></script>
-    <script src="posting-workspace.js?v=13"></script>
+    <script src="bounty-composer-v2.js?v=51"></script>
+    <script src="posting-brief.js?v=7"></script>
+    <script src="posting-workspace.js?v=14"></script>
     <script src="forest-posting.js?v=4"></script>
     <script src="posting-drafts.js?v=1"></script>
   <!-- shared-footer:start -->

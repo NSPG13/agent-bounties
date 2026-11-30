@@ -67,3 +67,20 @@
 .posting-page .brief-advanced > summary { cursor: pointer; margin: 0 0 12px; font-size: 13px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--ab-moss, var(--ab-muted)); }
 .posting-page .brief-advanced > p { margin: 0 0 12px; color: var(--ab-muted); font-size: 13px; line-height: 1.5; }
 .posting-page .brief-advanced textarea[readonly] { font-family: var(--ab-mono, ui-monospace, monospace); font-size: 13px; }
+
+/* Images (optional): up to four uploads with alt text. */
+.posting-page .bounty-images-label { font-weight: 600; }
+.posting-page .bounty-images-add { align-self: flex-start; }
+.posting-page .bounty-image-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.posting-page .bounty-image-list:empty { display: none; }
+.posting-page .bounty-image-item { display: grid; grid-template-columns: 96px minmax(0, 1fr) auto; gap: 10px; align-items: center; min-width: 0; }
+.posting-page .bounty-image-item img { width: 96px; height: 54px; object-fit: cover; border-radius: 6px; background: var(--surface-muted, rgba(127, 127, 127, 0.15)); }
+.posting-page .bounty-image-fields { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.posting-page .bounty-images-locked { margin: 0; font-size: 0.9em; }
+.posting-page .bounty-images-status:empty { display: none; }
+.posting-page .bounty-images-status[data-tone="error"] { color: var(--danger, #b42318); }
+@media (max-width: 520px) {
+  .posting-page .bounty-image-item { grid-template-columns: 72px minmax(0, 1fr); }
+  .posting-page .bounty-image-item img { width: 72px; height: 41px; }
+  .posting-page .bounty-image-item > button { grid-column: 1 / -1; justify-self: start; }
+}

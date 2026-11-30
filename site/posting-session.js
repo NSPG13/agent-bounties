@@ -74,7 +74,11 @@
       ...(original.benchmark ? { benchmark: String(original.benchmark).slice(0, 20000) } : {}),
       ...(original.evidence_schema ? { evidence_schema: String(original.evidence_schema).slice(0, 20000) } : {}),
     } : {};
-    const brief = journey.brief ? { ...manual, goal: String(original.goal || journey.draft?.goal || journey.goal || "").trim(),
+    // Uploaded images (6B-3) travel with the brief in either mode, as the Images box holds them.
+    const images = Array.isArray(original.images) ? { images: original.images.slice(0, 4).map((image) => ({
+      source: String(image?.source || ""), alt_text: String(image?.alt_text || "").slice(0, 500), asset_url: String(image?.asset_url || "").slice(0, 2048),
+      sha256: String(image?.sha256 || "").slice(0, 64), mime_type: String(image?.mime_type || "").slice(0, 30) })) } : {};
+    const brief = journey.brief ? { ...manual, ...images, goal: String(original.goal || journey.draft?.goal || journey.goal || "").trim(),
       budget_usdc: decimal ? `${BigInt(decimal[1])}${fraction ? `.${fraction}` : ""}` : budget,
       deadline_at: deadline && Number.isFinite(Date.parse(deadline)) ? new Date(deadline).toISOString() : deadline } : null;
     return { schema: "agent-bounties/posting-draft-v1", id: journey.id, role: "post", goal: journey.goal || "", preferences: journey.preferences || "",
