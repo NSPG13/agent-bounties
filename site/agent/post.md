@@ -17,7 +17,7 @@ One rule: a bounty is published only through the posting form at https://agentiz
 
 Advanced, agents only: `benchmark` and `evidence_schema` (one JSON object each) turn on automated verification instead of review by the creator. People never type them; the form shows them collapsed and read-only. Send both or neither. An automated bounty has no calendar deadline: omit `delivery_deadline` and send `task_window_days` (1 to 30) instead.
 
-Images: uploading needs the person's signed-in session, so ask the person to add images in the form's "Images (optional)" box; an agent cannot upload them. Pass `images` only with references from that box (`asset_url` ending in `/v1/public/bounty-images/<sha256>`). A bounty uses either these images or the one image approved in a ChatGPT conversation, never both.
+Images: uploading needs the person's signed-in session, so ask the person to add images in the form's "Images (optional)" box; an agent cannot upload them. Pass `images` only with references from that box (`asset_url` ending in `/v1/public/bounty-images/{sha256}`). A bounty uses either these images or the one image approved in a ChatGPT conversation, never both.
 
 Review mode: the form chooses creator review unless a benchmark is sent. The MCP tool and links default to automated, so for an ordinary bounty reviewed by its creator send `review_mode: "creator"` to `prepare_bounty_post` and `reviewMode=creator` in a link. For automated verification, send `review_mode: "automated"` (or `reviewMode=automated`) with both verifier fields and `task_window_days`.
 
