@@ -282,7 +282,7 @@
     [/^Only (\d) images fit\. The first (\d) were added\.$/, "Solo caben $1 imágenes. Se agregaron las primeras $2."],
     [/^Add at most (\d) images\.$/, "Agrega como máximo $1 imágenes."],
     [/^Add alt text to image (\d): describe what it shows\.$/, "Agrega texto alternativo a la imagen $1: describe lo que muestra."],
-    [/^The alt text of image (\d) must be at most (\d+) characters\.$/, "El texto alternativo de la imagen $1 debe tener como máximo $2 caracteres."],
+    [/^The alt text of image (\d) is too long: keep it under (\d+) bytes \(accented letters count as two\)\.$/, "El texto alternativo de la imagen $1 es demasiado largo: mantenlo por debajo de $2 bytes (las letras con acento cuentan como dos)."],
     [/^Image (\d) is not a valid uploaded image\.$/, "La imagen $1 no es una imagen subida válida."],
     [/^Image (\d) must be an image uploaded on Agentizable\.$/, "La imagen $1 debe ser una imagen subida en Agentizable."],
     [/^Image (\d) has an invalid digest\.$/, "La imagen $1 tiene un resumen (digest) no válido."],

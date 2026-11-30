@@ -119,7 +119,7 @@
     restoring = true;
     const brief = journey.brief || {};
     // A journey without a brief (just started) does not clear images the person is adding.
-    if (journey.brief || journey.draft) window.AgentBountiesImages?.set?.(brief.images || journey.draft?.images || []);
+    if (journey.brief || journey.draft) window.AgentBountiesImages?.set?.(Object.prototype.hasOwnProperty.call(brief, "images") ? brief.images : journey.draft?.images || []);
     const savedDeadline = brief.deadline_at || journey.draft?.delivery_deadline || "";
     if (brief.preparation_mode && !protectedHandoff) mode.value = brief.preparation_mode;
     // The form keeps the description separately from the composed goal agents read.
@@ -161,7 +161,8 @@
       ...(manual ? { objective: objective.value, description: goal.value } : {}),
       goal: manual ? helper.composeGoal(objective.value, goal.value) : ownGoal(goal.value, current), budget_usdc: budget.value, deadline_at: result.iso, deadline_local: deadline.value, timezone: timezone.value.trim(),
       ...(benchmark?.value.trim() ? { benchmark: benchmark.value } : {}), ...(evidenceSchema?.value.trim() ? { evidence_schema: evidenceSchema.value } : {}),
-      ...(chosenImages.length ? { images: chosenImages } : {}) };
+      // Once a brief has had images, an emptied list is saved as [] so the draft's old images don't return.
+      ...(chosenImages.length || Array.isArray(current.brief?.images) ? { images: chosenImages } : {}) };
     // Compare decisions, not display formatting, so restoring an old brief
     // does not invalidate approval simply because display fields were added.
     const before = current.brief || {};

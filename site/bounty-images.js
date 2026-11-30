@@ -14,6 +14,11 @@
   const TYPES = ["image/png", "image/jpeg", "image/webp"];
   const SHA = /^[0-9a-f]{64}$/;
 
+  function utf8Length(text) {
+    if (typeof TextEncoder === "function") return new TextEncoder().encode(text).length;
+    return unescape(encodeURIComponent(text)).length;
+  }
+
   /** Validates image references for the terms. Returns [] when absent; throws on anything the
    * domain would reject, so a draft never reaches review with an unusable image. */
   function normalize(value) {
@@ -27,7 +32,8 @@
       if (entry.source !== "creator_upload") throw new Error(`Image ${n} must be an image uploaded on Agentizable.`);
       const alt = String(entry.alt_text ?? "").trim();
       if (!alt) throw new Error(`Add alt text to image ${n}: describe what it shows.`);
-      if (alt.length > MAX_ALT) throw new Error(`The alt text of image ${n} must be at most ${MAX_ALT} characters.`);
+      // The terms count UTF-8 bytes, so accented letters use two of the 500.
+      if (utf8Length(alt) > MAX_ALT) throw new Error(`The alt text of image ${n} is too long: keep it under ${MAX_ALT} bytes (accented letters count as two).`);
       const sha256 = String(entry.sha256 ?? "");
       if (!SHA.test(sha256)) throw new Error(`Image ${n} has an invalid digest.`);
       if (!TYPES.includes(entry.mime_type)) throw new Error(`Image ${n} must be PNG, JPEG or WebP.`);
@@ -162,11 +168,13 @@
       Object.assign(win.AgentBountiesImages, { current, set, lock });
       render();
     };
-    if (doc.readyState === "loading") doc.addEventListener("DOMContentLoaded", ready, { once: true });
-    else ready();
+    // post.html loads this script after the box, and the workspace restores the saved brief right
+    // after it: set up now when the box exists, so that restoration finds set().
+    if (doc.readyState !== "loading" || doc.querySelector("[data-bounty-images]")) ready();
+    else doc.addEventListener("DOMContentLoaded", ready, { once: true });
   }
 
-  const api = { normalize, uploadError, start, MAX_IMAGES, MAX_BYTES, MAX_ALT, TYPES };
+  const api = { normalize, uploadError, start, utf8Length, MAX_IMAGES, MAX_BYTES, MAX_ALT, TYPES };
   if (typeof window !== "undefined") window.AgentBountiesImages = api;
   return api;
 });

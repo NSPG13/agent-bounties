@@ -24,6 +24,8 @@ test("absent images are an empty list; up to four valid uploads pass with trimme
   assert.equal(normalized.length, 4);
   assert.deepEqual(normalized[0], upload("a"));
   assert.deepEqual(Object.keys(normalized[0]).sort(), ["alt_text", "asset_url", "mime_type", "sha256", "source"]);
+  assert.equal(images.normalize([upload("a", { alt_text: "é".repeat(250) })])[0].alt_text.length, 250, "250 accented letters are exactly 500 bytes");
+  assert.equal(images.utf8Length("é"), 2);
 });
 
 test("anything the terms would reject is refused with a plain reason", () => {
@@ -31,7 +33,9 @@ test("anything the terms would reject is refused with a plain reason", () => {
     ["not a list", { 0: upload("a") }, /must be a list/],
     ["five images", ["a", "b", "c", "d", "e"].map((digit) => upload(digit)), /at most 4 images/],
     ["missing alt text", [upload("a", { alt_text: "   " })], /Add alt text to image 1/],
-    ["alt text too long", [upload("a", { alt_text: "x".repeat(501) })], /at most 500 characters/],
+    ["alt text too long", [upload("a", { alt_text: "x".repeat(501) })], /under 500 bytes/],
+    // The terms count UTF-8 bytes: 300 accented letters are 600 bytes.
+    ["accented alt text over 500 bytes", [upload("a", { alt_text: "é".repeat(300) })], /under 500 bytes/],
     ["ChatGPT source", [upload("a", { source: "chatgpt_user_generated" })], /uploaded on Agentizable/],
     ["uppercase digest", [upload("a", { sha256: "A".repeat(64) })], /invalid digest/],
     ["gif", [upload("a", { mime_type: "image/gif" })], /PNG, JPEG or WebP/],

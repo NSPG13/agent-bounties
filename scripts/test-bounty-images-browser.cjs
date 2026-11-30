@@ -121,6 +121,20 @@ async function mockApi(context, origin, { failNext } = {}) {
       assert.equal(await page.locator("[data-image-status]").textContent(), "Your image", `${where}: the card shows the first image`);
       assert.deepEqual(errors, [], `${where}: no page errors`);
 
+      // A reload restores the saved brief's images into the box (the box is ready before restoration).
+      await page.reload();
+      await page.locator("[data-bounty-image-list] .bounty-image-item").first().waitFor();
+      assert.equal(await page.locator("[data-bounty-image-list] .bounty-image-item").count(), 3, `${where}: images survive a reload`);
+      assert.equal(await page.locator("[data-bounty-image-alt]").first().inputValue(), "A dashboard screenshot");
+      // Removing every image keeps the list empty, even though the prepared draft had images.
+      for (let left = 3; left > 0; left -= 1) await page.locator("[data-bounty-image-list] .bounty-image-item button").first().click();
+      await page.waitForTimeout(200);
+      assert.equal(await page.locator("[data-bounty-image-list] .bounty-image-item").count(), 0, `${where}: removed images do not come back`);
+      await page.reload();
+      await page.locator("[data-bounty-images]").waitFor();
+      await page.waitForTimeout(300);
+      assert.equal(await page.locator("[data-bounty-image-list] .bounty-image-item").count(), 0, `${where}: an emptied list stays empty after a reload`);
+
       // Spanish labels.
       await page.goto(`${origin}/post.html?mode=manual&lang=es`);
       await page.waitForFunction(() => document.documentElement.lang === "es");
