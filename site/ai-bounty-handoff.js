@@ -124,6 +124,7 @@
         ? raw.evidence_schema
         : null,
       meta_child: raw.meta_child == null ? null : window.AgentBountiesMetaChild?.normalize(raw.meta_child) || (() => { throw new Error("The parent-child review module is unavailable."); })(),
+      ...(raw.images != null ? { images: raw.images } : {}),
       ...(raw.image != null || raw.image_required === true
         ? {
             image_required: raw.image_required === true,

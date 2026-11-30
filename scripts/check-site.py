@@ -179,6 +179,7 @@ REQUIRED_FILES = {
     "posting-prompt.js",
     "posting-auth.js",
     "posting-brief.js",
+    "bounty-images.js",
     "posting-drafts.js",
     "posting-session.js",
     "posting-v2-plan.js",
@@ -299,6 +300,7 @@ ALLOWED_UI_CODE = {
     "posting-prompt.js",
     "posting-auth.js",
     "posting-brief.js",
+    "bounty-images.js",
     "posting-drafts.js",
     "posting-session.js",
     "posting-v2-plan.js",
@@ -620,7 +622,13 @@ def check_discovery(site_dir: Path, repo_root: Path, protocol: dict) -> None:
         "agent_bounties_fill_posting_form", "prepare_bounty_post", "post.html?from=ai-app", "BountySettled",
         "title_required", "objective_required", "description_too_long", "criteria_required", "min_total_budget",
         "deadline_required", "deadline_in_past", "deadline_too_far", "invalid_benchmark", "invalid_evidence_schema",
+        # 6B-3: images are documented with the rule that only the person can upload them.
+        "`images`", "creator_upload", "alt text", "Images (optional)", "an agent cannot upload them", "never both",
     ])
+    post_form_images = (site_dir / "post.html").read_text(encoding="utf-8")
+    for marker in ("data-bounty-images", "data-bounty-image-file", "data-bounty-image-add", "data-card-images", "bounty-images.js"):
+        if marker not in post_form_images:
+            fail(f"post.html is missing the Images (optional) box part {marker}")
     # Usage pilot: linked from both entry points, and the privacy and visibility promises stay stated.
     usage_links = ["https://agentizable.ai/agent/workspace-usage.md", "https://agentizable.ai/agent/workspace-usage.es.md"]
     require_phrases("agent/index.md", agent_markdown, usage_links)
@@ -867,7 +875,7 @@ def check_analytics(site_dir: Path, repo_root: Path) -> None:
             "data-card-verifier",
             "function renderVerifierTerms",
             "if (!ui.verifierSummary || !ui.verifier) return;",
-            'bounty-composer-v2.js?v=50',
+            'bounty-composer-v2.js?v=51',
             "function verificationReadiness",
             "verificationReadiness(benchmark, state.draft?.evidence_schema)",
             'sourceSnapshotDigest.pattern === "^sha256:[0-9a-f]{64}$"',
@@ -905,7 +913,7 @@ def check_analytics(site_dir: Path, repo_root: Path) -> None:
             'data-post-auth-start',
             'posting-auth.js?v=3',
             'solarpunk-home.js?v=49',
-            'bounty-composer-v2.js?v=50',
+            'bounty-composer-v2.js?v=51',
             'label: "LOG IN TO POST"',
             'credentials: "include"',
             'account_status === "ready" && payload.account_complete === true',

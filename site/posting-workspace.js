@@ -78,6 +78,8 @@
   deadline.addEventListener("keydown", event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); openPicker(); } });
   const friendly = iso => new Intl.DateTimeFormat(undefined, { weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit" }).format(new Date(iso));
   let restoring = false;
+  // Uploaded images as the box holds them (alt text as typed); the composer validates them on review.
+  const images = () => window.AgentBountiesImages?.current?.() || [];
   const actions = document.querySelector(".bounty-card-actions");
   if (actions) {
     const measureActions = () => document.documentElement.style.setProperty("--posting-actions-height", `${Math.ceil(actions.getBoundingClientRect().height)}px`);
@@ -116,6 +118,8 @@
     if (!journey || journey.role !== "post") { render(); return; }
     restoring = true;
     const brief = journey.brief || {};
+    // A journey without a brief (just started) does not clear images the person is adding.
+    if (journey.brief || journey.draft) window.AgentBountiesImages?.set?.(brief.images || journey.draft?.images || []);
     const savedDeadline = brief.deadline_at || journey.draft?.delivery_deadline || "";
     if (brief.preparation_mode && !protectedHandoff) mode.value = brief.preparation_mode;
     // The form keeps the description separately from the composed goal agents read.
@@ -147,6 +151,8 @@
   }
   function save() {
     if (restoring) return;
+    // Read the images first: starting a new journey restores the form from it.
+    const chosenImages = images();
     const current = client.load() || client.start({ role: "post" });
     const result = render();
     showReviewShare();
@@ -154,7 +160,8 @@
     const brief = { preparation_mode: mode.value, title: title.value, criteria: criteria.value, review_reward_usdc: helper.reviewReward(budget.value), review_consent: manual,
       ...(manual ? { objective: objective.value, description: goal.value } : {}),
       goal: manual ? helper.composeGoal(objective.value, goal.value) : ownGoal(goal.value, current), budget_usdc: budget.value, deadline_at: result.iso, deadline_local: deadline.value, timezone: timezone.value.trim(),
-      ...(benchmark?.value.trim() ? { benchmark: benchmark.value } : {}), ...(evidenceSchema?.value.trim() ? { evidence_schema: evidenceSchema.value } : {}) };
+      ...(benchmark?.value.trim() ? { benchmark: benchmark.value } : {}), ...(evidenceSchema?.value.trim() ? { evidence_schema: evidenceSchema.value } : {}),
+      ...(chosenImages.length ? { images: chosenImages } : {}) };
     // Compare decisions, not display formatting, so restoring an old brief
     // does not invalidate approval simply because display fields were added.
     const before = current.brief || {};
@@ -162,7 +169,8 @@
       || brief.criteria !== (before.criteria ?? current.draft?.acceptance_criteria?.join("\n") ?? "")
       || brief.objective !== (before.objective ?? "")
       || brief.review_consent !== (before.review_consent === true)
-      || (brief.benchmark || "") !== (before.benchmark || "") || (brief.evidence_schema || "") !== (before.evidence_schema || ""));
+      || (brief.benchmark || "") !== (before.benchmark || "") || (brief.evidence_schema || "") !== (before.evidence_schema || ""))
+      || JSON.stringify(brief.images || []) !== JSON.stringify(before.images || []);
     const beforeGoal = before.preparation_mode === "manual" && Object.prototype.hasOwnProperty.call(before, "description") ? before.goal : ownGoal(before.goal || current.draft?.goal || current.goal || "", current);
     const changed = manualChanged || brief.goal !== beforeGoal
       || Number(brief.budget_usdc) !== Number(before.budget_usdc || (current.draft ? Number(current.draft.solver_reward_usdc) + Number(current.draft.verifier_reward_usdc) : ""))
@@ -178,6 +186,7 @@
     setMode(); save();
   });
   for (const input of [goal, budget, deadline, title, objective, criteria, benchmark, evidenceSchema]) input?.addEventListener("input", save);
+  window.addEventListener("agent-bounties:images-changed", () => { if (!restoring) save(); });
   // "Edit brief" refills the field from the proposal; keep this form's own label and an empty description empty.
   document.querySelector("[data-revise-card]")?.addEventListener("click", () => {
     setMode();
