@@ -154,6 +154,19 @@ async function mockApi(context, origin, { failNext } = {}) {
       assert.equal(await page.locator("[data-bounty-images]").isHidden(), true, "images off: the box is hidden");
       assert.equal(await page.evaluate(() => typeof window.AgentBountiesImages.current), "undefined", "images off: nothing can be read from the box");
       assert.equal(await page.evaluate(() => window.AgentBountiesImages.enabled()), false);
+      // A draft saved earlier with a ChatGPT image (now no longer served) resumes with the standard visual.
+      const legacy = { title: "New logo", goal: "Design a logo", acceptance_criteria: ["Two concepts"], solver_reward_usdc: "18.00", verifier_reward_usdc: "2.00",
+        task_window_days: 5, review_mode: "creator", delivery_deadline: new Date(Date.now() + 3 * 86400000).toISOString().replace(/\.\d{3}Z$/, "Z"), discovery_source: "Platform form (no AI)",
+        image_required: true,
+        image: { source: "chatgpt_user_generated", asset_url: `https://api.agentizable.ai/v1/public/bounty-images/${"a".repeat(64)}`, sha256: "a".repeat(64),
+          mime_type: "image/png", prompt: "A green release checklist.", alt_text: "A green release checklist." } };
+      await page.waitForFunction(() => window.AgentBountiesComposer?.stage);
+      const staged = await page.evaluate((value) => window.AgentBountiesComposer.stage(value).then(() => "staged", (error) => error.message), legacy);
+      assert.equal(staged, "staged", "images off: a legacy ChatGPT-image draft still stages");
+      // The card must finish with the standard visual: loading the unserved image would leave it stuck.
+      await page.waitForFunction(() => /fallback visual|AI-prepared draft visual/i.test(document.querySelector("[data-image-status]")?.textContent || ""), null, { timeout: 8000 })
+        .catch(() => {});
+      assert.match(await page.locator("[data-image-status]").textContent(), /fallback visual|AI-prepared draft visual/i, "images off: the legacy draft uses the standard visual");
       await context.close();
     }
     console.log("bounty images browser checks passed");

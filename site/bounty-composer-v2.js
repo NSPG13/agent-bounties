@@ -724,8 +724,11 @@
       }
     }
     if (!Number.isInteger(days) || days < 1 || days > MAX_TASK_DAYS) throw new Error(`The task window must be from 1 to ${MAX_TASK_DAYS} days.`);
-    const bountyImage = normalizeBountyImage(prepared.image);
-    if (prepared.image_required === true && !bountyImage) {
+    // Bounty images are off (private material, Step 0): a draft or handoff saved with a ChatGPT image
+    // resumes with the standard visual instead of loading an image that is no longer served.
+    const imagesOff = globalThis.AgentBountiesImagesEnabled !== true;
+    const bountyImage = imagesOff ? null : normalizeBountyImage(prepared.image);
+    if (!imagesOff && prepared.image_required === true && !bountyImage) {
       throw new Error("The prepared bounty must include the exact image generated and approved in ChatGPT.");
     }
     // Uploaded images (6B-3): the draft's own list, or, for a person's new proposal, the Images box.
