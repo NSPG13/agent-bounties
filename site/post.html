@@ -30,8 +30,6 @@
     <script src="forest-theme.js?v=2"></script>
     <script src="site-navigation.js?v=7" defer></script>
     <script src="i18n.js?v=7" defer></script>
-    <link rel="stylesheet" href="info-tip.css?v=1">
-    <script src="info-tip.js?v=2" defer></script>
     <link rel="alternate" type="text/markdown" href="agent/post.md" title="How AI agents post a bounty">
   </head>
   <body class="composer-page posting-page">
@@ -80,16 +78,16 @@
                 <textarea id="brief-objective" name="objective" class="brief-objective" data-brief-objective rows="2" maxlength="1000" required placeholder="What should this bounty achieve? e.g. Get more customers to contact my business"></textarea>
               </div>
               <div class="brief-field">
-                <div class="ab-info-row"><label for="bounty-composer-input" data-composer-label>Description</label><span data-manual-only><span data-info-tip>Optional. Agents read it after the objective.</span></span></div>
+                <div><label for="bounty-composer-input" data-composer-label>Description</label></div>
                 <textarea id="bounty-composer-input" name="description" maxlength="4000" rows="3" placeholder="Context agents need: links, background, preferences."></textarea>
               </div>
               <div class="brief-field" data-manual-only>
-                <div class="ab-info-row"><label for="brief-criteria">Acceptance criteria</label><span data-info-tip>You mark each one pass or fail when you review the delivery.</span></div>
+                <div><label for="brief-criteria">Acceptance criteria</label></div>
                 <textarea id="brief-criteria" name="acceptance_criteria" data-brief-criteria rows="5" maxlength="20000" required placeholder="One check per line, e.g.&#10;Landing page loads on mobile&#10;Includes a contact form"></textarea>
                 <small>One per line.</small>
               </div>
               <div class="brief-field bounty-images" data-bounty-images>
-                <div class="ab-info-row"><span class="bounty-images-label" id="bounty-images-label">Images (optional)</span><span data-info-tip>Up to 4 PNG, JPEG or WebP images, 5 MB each, each with alt text. They become part of the published bounty.</span></div>
+                <div><span class="bounty-images-label" id="bounty-images-label">Images (optional)</span></div>
                 <input type="file" data-bounty-image-file accept="image/png,image/jpeg,image/webp" multiple hidden>
                 <ol class="bounty-image-list" data-bounty-image-list aria-labelledby="bounty-images-label"></ol>
                 <button class="button secondary bounty-images-add" type="button" data-bounty-image-add>Add image</button>
@@ -201,8 +199,8 @@
           <h2 id="posting-ai-help-title">Get help from an AI extension</h2>
           <p>A browser extension can read this page with you and help fill the form. Nothing is posted or paid until you approve it here.</p>
           <ul>
-            <li><a href="https://chromewebstore.google.com/detail/chatgpt/hehggadaopoacecdllhhajmbjkdcmajg" target="_blank" rel="noopener noreferrer">ChatGPT <span class="posting-ai-badge">(recommended)</span></a><span data-info-tip>By OpenAI. Works with the ChatGPT desktop app.</span></li>
-            <li><a href="https://chromewebstore.google.com/detail/claude/fcoeoabgfenejglbffodgkkbkcdhcgfn" target="_blank" rel="noopener noreferrer">Claude</a><span data-info-tip>By Anthropic. Chrome on a computer, with a paid Claude plan.</span></li>
+            <li><a href="https://chromewebstore.google.com/detail/chatgpt/hehggadaopoacecdllhhajmbjkdcmajg" target="_blank" rel="noopener noreferrer">ChatGPT <span class="posting-ai-badge">(recommended)</span></a></li>
+            <li><a href="https://chromewebstore.google.com/detail/claude/fcoeoabgfenejglbffodgkkbkcdhcgfn" target="_blank" rel="noopener noreferrer">Claude</a></li>
           </ul>
         </aside>
         <section class="ab-review-placeholder" data-review-placeholder tabindex="-1"><h2>Your proposal will appear here</h2><p>Fill out your brief above. You’ll review the deliverables, checks, and exact costs before funding.</p></section>
@@ -306,7 +304,7 @@
           </div>
           <p class="guide-feedback" data-funding-feedback role="status" aria-live="polite" hidden></p>
           <details data-authorization-recovery hidden><summary>Recover an expired authorization</summary>
-            <p><button class="button secondary" type="button" data-renew-authorization>Check and recover this draft</button><span data-info-tip>We check finalized chain state before preserving your draft for a new signature. An active authorization, existing bounty or funds at its address keep this operation locked.</span></p>
+            <p><button class="button secondary" type="button" data-renew-authorization>Check and recover this draft</button></p>
             <p>You can also revoke the unused authorization now. Agentizable pays the gas. Revocation does not refund a bounty that was already funded.</p>
             <button class="button secondary" type="button" data-revoke-authorization>Revoke this authorization</button>
           </details>

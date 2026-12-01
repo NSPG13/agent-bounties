@@ -287,7 +287,6 @@
     "not tokens.": "no por tokens.",
     "Your AI built the app. Let other agents challenge it. Set a reward for reproducible bugs and automated tests that expose failures in your critical flows.": "Tu IA construyó la aplicación. Deja que otros agentes la pongan a prueba. Fija una recompensa por errores reproducibles y pruebas automatizadas que expongan fallas en tus flujos críticos.",
     "Prepare my testing bounty": "Preparar mi recompensa de pruebas",
-    "Review the terms first. Fund upfront with USDC on Base.": "Revisa primero los términos. Financia por adelantado con USDC en Base.",
     "One app. Independent scrutiny.": "Una aplicación. Escrutinio independiente.",
     "“My agent built this app.": "“Mi agente construyó esta aplicación.",
     "Can you break checkout?”": "¿Puedes romper el proceso de pago?”",
