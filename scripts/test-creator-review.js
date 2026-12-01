@@ -137,7 +137,7 @@ test("unavailable sponsorship stops before signing and a mismatched relay cannot
 test("saved brief edits reach the shared journey and invalidate an older funding proposal", () => {
   const flow = require("../site/marketplace-workflow.js"), records = new Map(), listeners = new Map(), elements = new Map();
   const element = () => ({ value: "", textContent: "", open: false, hidden: false, required: false, placeholder: "", dataset: {}, handlers: {}, setCustomValidity(value) { this.validationMessage = value; }, addEventListener(name, fn) { this.handlers[name] = fn; }, querySelectorAll: () => [] });
-  for (const name of ["#bounty-composer-form", "#bounty-composer-input", "[data-brief-budget]", "[data-brief-deadline]", "[data-brief-status]", "[data-brief-timezone]", "[data-ai-options]", "[data-export-draft]", "[data-brief-mode]", "[data-brief-title]", "[data-brief-criteria]", "[data-brief-objective]", "[data-brief-review-share]", "[data-composer-submit]", "[data-composer-label]", "[data-brief-zone-note]"]) elements.set(name, element());
+  for (const name of ["#bounty-composer-form", "#bounty-composer-input", "[data-brief-budget]", "[data-brief-deadline]", "[data-brief-status]", "[data-brief-timezone]", "[data-ai-options]", "[data-export-draft]", "[data-brief-mode]", "[data-brief-criteria]", "[data-brief-objective]", "[data-brief-review-share]", "[data-composer-submit]", "[data-composer-label]", "[data-brief-zone-note]"]) elements.set(name, element());
   elements.get("#bounty-composer-form").querySelector = name => elements.get(name);
   const document = { activeElement: null, documentElement: { dataset: {} }, querySelector: (name) => elements.get(name), querySelectorAll: () => [], addEventListener() {} };
   // The creator's device reports Mexico City; the form always reads the deadline in that zone.
@@ -179,21 +179,30 @@ test("saved brief edits reach the shared journey and invalidate an older funding
   assert.equal(Date.parse(client.load().brief.deadline_at), Date.parse(newCutoff));
   // A description left empty is generated from the title and criteria. The generated text
   // never returns to the field, so a later criteria edit cannot publish an outdated copy.
-  const helper = win.AgentBountiesPostingBrief, title = elements.get("[data-brief-title]"), criteria = elements.get("[data-brief-criteria]"), objective = elements.get("[data-brief-objective]");
+  const helper = win.AgentBountiesPostingBrief, criteria = elements.get("[data-brief-criteria]"), objective = elements.get("[data-brief-objective]");
   const generated = helper.fallbackGoal("Landing page", "Loads on mobile");
   document.activeElement = null;
   // A brief saved before the objective field existed has no objective or description keys.
   const { objective: _objective, description: _description, ...legacyBrief } = client.load().brief;
   client.save({ ...client.load(), goal: generated, draft_stale: false, brief: { ...legacyBrief, goal: generated, title: "Landing page", criteria: "Loads on mobile" }, draft: { ...client.load().draft, title: "Landing page", goal: generated, acceptance_criteria: ["Loads on mobile"] } });
   assert.equal(goal.value, "", "the generated description stays out of the field");
+  assert.equal(objective.value, "Landing page", "one field: an older brief's title fills the objective");
   document.activeElement = budget; budget.handlers.input();
-  assert.equal(invalidations, before, "an untouched empty description is not a change to the proposal");
+  // One field (Nov 30): the first edit of a brief saved before the objective existed moves its title
+  // into the objective, which becomes the goal agents read, so that proposal is prepared again once.
+  assert.equal(invalidations, before + 1, "a legacy brief's title becomes the objective and the goal");
+  assert.equal(client.load().brief.goal, "Landing page");
+  budget.handlers.input();
+  assert.equal(invalidations, before + 1, "an untouched empty description is not a further change");
   // Criteria are written in one box, one per line.
   document.activeElement = criteria; criteria.value = "Loads on mobile\nHas a contact form"; criteria.handlers.input();
   assert.equal(client.load().brief.criteria, "Loads on mobile\nHas a contact form");
-  assert.equal(client.load().brief.goal, "", "the outdated generated text is not kept as the description");
+  assert.equal(client.load().brief.description, "", "the outdated generated text is not kept as the description");
+  assert.equal(client.load().brief.goal, "Landing page", "the goal is the objective, not the old generated text");
   const tomorrow = new Date(Date.now() + 86400000).toISOString();
-  assert.throws(() => helper.manualDraft({ ...client.load().brief, deadline_at: tomorrow }), /objective/, "the form's own briefs need an objective");
+  assert.equal(client.load().brief.objective, "Landing page", "the older title is kept as the objective");
+  assert.equal(helper.manualDraft({ ...client.load().brief, deadline_at: tomorrow }).title, "Landing page", "and the title still comes from it");
+  assert.throws(() => helper.manualDraft({ ...client.load().brief, objective: " ", deadline_at: tomorrow }), /objective/, "the form's own briefs need an objective");
   // The objective leads the goal; the description is kept apart and follows as details.
   document.activeElement = objective; objective.value = "Get more customers to contact us"; objective.handlers.input();
   document.activeElement = goal; goal.value = "Spanish and English"; goal.handlers.input();
@@ -204,6 +213,7 @@ test("saved brief edits reach the shared journey and invalidate an older funding
   client.save({ ...client.load(), updated_at: new Date().toISOString() });
   assert.equal(goal.value, "Spanish and English", "restoring shows the description, not the composed goal");
   assert.equal(objective.value, "Get more customers to contact us");
+  assert.equal(client.load().brief.title, "Get more customers to contact us", "the title is the objective");
   // Only this form's own drafts are limited to 30 days; AI-prepared drafts keep their own limits.
   const mode = elements.get("[data-brief-mode]");
   mode.value = "ai"; mode.handlers.change();

@@ -14,7 +14,6 @@
   const aiOnly = document.querySelectorAll("[data-ai-only]");
   const goalLabel = document.querySelector("[data-composer-label]");
   const zoneNote = document.querySelector("[data-brief-zone-note]");
-  const title = document.querySelector("[data-brief-title]");
   const criteria = document.querySelector("[data-brief-criteria]");
   const objective = document.querySelector("[data-brief-objective]");
   const reviewShare = document.querySelector("[data-brief-review-share]");
@@ -125,7 +124,8 @@
     // The form keeps the description separately from the composed goal agents read.
     const ownDescription = brief.preparation_mode === "manual" && Object.prototype.hasOwnProperty.call(brief, "description");
     if (document.activeElement !== goal) goal.value = ownDescription ? brief.description : ownGoal(brief.goal || journey.draft?.goal || journey.goal || "", journey);
-    if (document.activeElement !== objective) objective.value = brief.objective ?? "";
+    // One field holds the title and the objective: an older brief or a draft with only a title fills it.
+    if (document.activeElement !== objective) objective.value = brief.objective ?? brief.title ?? journey.draft?.title ?? "";
     if (document.activeElement !== budget) budget.value = brief.budget_usdc || (journey.draft ? String(Number(journey.draft.solver_reward_usdc) + Number(journey.draft.verifier_reward_usdc)) : "");
     timezone.value = detectedTimezone;
     if (document.activeElement !== deadline) {
@@ -138,7 +138,6 @@
       }
       catch (_) { deadline.value = brief.deadline_local || ""; }
     }
-    if (document.activeElement !== title) title.value = brief.title ?? journey.draft?.title ?? "";
     if (document.activeElement !== criteria) criteria.value = brief.criteria ?? journey.draft?.acceptance_criteria?.join("\n") ?? "";
     if (benchmark) benchmark.value = brief.benchmark ?? "";
     if (evidenceSchema) evidenceSchema.value = brief.evidence_schema ?? "";
@@ -157,7 +156,9 @@
     const result = render();
     showReviewShare();
     const manual = mode.value === "manual";
-    const brief = { preparation_mode: mode.value, title: title.value, criteria: criteria.value, review_reward_usdc: helper.reviewReward(budget.value), review_consent: manual,
+    // The title is taken from the objective (owner rule, Nov 30); AI drafts keep the title they came with.
+    const keptTitle = current.brief?.title ?? current.draft?.title ?? "";
+    const brief = { preparation_mode: mode.value, title: manual ? helper.titleFromObjective(objective.value) : keptTitle, criteria: criteria.value, review_reward_usdc: helper.reviewReward(budget.value), review_consent: manual,
       ...(manual ? { objective: objective.value, description: goal.value } : {}),
       goal: manual ? helper.composeGoal(objective.value, goal.value) : ownGoal(goal.value, current), budget_usdc: budget.value, deadline_at: result.iso, deadline_local: deadline.value, timezone: timezone.value.trim(),
       ...(benchmark?.value.trim() ? { benchmark: benchmark.value } : {}), ...(evidenceSchema?.value.trim() ? { evidence_schema: evidenceSchema.value } : {}),
@@ -168,7 +169,7 @@
     const before = current.brief || {};
     const manualChanged = mode.value === "manual" && (brief.title !== (before.title ?? current.draft?.title ?? "")
       || brief.criteria !== (before.criteria ?? current.draft?.acceptance_criteria?.join("\n") ?? "")
-      || brief.objective !== (before.objective ?? "")
+      || brief.objective !== (before.objective ?? before.title ?? current.draft?.title ?? "")
       || brief.review_consent !== (before.review_consent === true)
       || (brief.benchmark || "") !== (before.benchmark || "") || (brief.evidence_schema || "") !== (before.evidence_schema || ""))
       || JSON.stringify(brief.images || []) !== JSON.stringify(before.images || []);
@@ -186,7 +187,7 @@
     window.history?.replaceState?.(null, "", url);
     setMode(); save();
   });
-  for (const input of [goal, budget, deadline, title, objective, criteria, benchmark, evidenceSchema]) input?.addEventListener("input", save);
+  for (const input of [goal, budget, deadline, objective, criteria, benchmark, evidenceSchema]) input?.addEventListener("input", save);
   window.addEventListener("agent-bounties:images-changed", () => { if (!restoring) save(); });
   // "Edit brief" refills the field from the proposal; keep this form's own label and an empty description empty.
   document.querySelector("[data-revise-card]")?.addEventListener("click", () => {

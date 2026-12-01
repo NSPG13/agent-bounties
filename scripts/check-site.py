@@ -641,7 +641,7 @@ def check_discovery(site_dir: Path, repo_root: Path, protocol: dict) -> None:
         "90 días", "nunca se guardan ni se registran", "reportado por el agente", "https://models.agentizable.ai",
     ])
     post_form = (site_dir / "post.html").read_text(encoding="utf-8")
-    for field in ("title", "objective", "description", "acceptance_criteria", "total_budget_usdc", "delivery_deadline", "timezone", "benchmark", "evidence_schema"):
+    for field in ("objective", "description", "acceptance_criteria", "total_budget_usdc", "delivery_deadline", "timezone", "benchmark", "evidence_schema"):
         if f'name="{field}"' not in post_form:
             fail(f"agent/post.md documents {field}, but post.html has no input named {field}")
 
@@ -862,7 +862,7 @@ def check_analytics(site_dir: Path, repo_root: Path) -> None:
             "data-card-verifier",
             "function renderVerifierTerms",
             "if (!ui.verifierSummary || !ui.verifier) return;",
-            'bounty-composer-v2.js?v=51',
+            'bounty-composer-v2.js?v=52',
             "function verificationReadiness",
             "verificationReadiness(benchmark, state.draft?.evidence_schema)",
             'sourceSnapshotDigest.pattern === "^sha256:[0-9a-f]{64}$"',
@@ -900,7 +900,7 @@ def check_analytics(site_dir: Path, repo_root: Path) -> None:
             'data-post-auth-start',
             'posting-auth.js?v=3',
             'solarpunk-home.js?v=49',
-            'bounty-composer-v2.js?v=51',
+            'bounty-composer-v2.js?v=52',
             'label: "LOG IN TO POST"',
             'credentials: "include"',
             'account_status === "ready" && payload.account_complete === true',

@@ -118,7 +118,7 @@ const server = http.createServer((req, res) => {
         await page.goto(`${origin}/${file}?lang=es`);
         await page.getByText(heading === "Bounty details" ? "Detalles de la recompensa" : heading, { exact: true }).first().waitFor();
         if (file === "post.html") {
-          assert.equal(await page.locator("[data-brief-title]").getAttribute("placeholder"), "Un nombre corto para esta tarea");
+          assert.equal(await page.locator("[data-brief-objective]").getAttribute("placeholder"), "¿Qué debe lograr esta recompensa? p. ej., que más clientes contacten a mi negocio");
           assert.match(await page.locator(".brief-heading").innerText(), /Publicar una recompensa/);
         }
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${file} fits at 390px in Spanish`);

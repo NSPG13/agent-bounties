@@ -107,15 +107,36 @@
     const aim = String(objective || "").trim(), details = String(description || "").trim();
     return aim && details ? `${aim}\n\nDetails: ${details}` : aim || details;
   }
+  // Owner rule (Nov 30): the form has one field for the title and the objective. The title is the
+  // objective on one line; a longer one is cut at a word and ends in "…". The terms count the
+  // title's UTF-8 bytes (at most 200), so accented letters use two.
+  const TITLE_MAX_BYTES = 200;
+  function utf8Length(text) {
+    let bytes = 0;
+    for (const ch of String(text)) { const code = ch.codePointAt(0); bytes += code < 0x80 ? 1 : code < 0x800 ? 2 : code < 0x10000 ? 3 : 4; }
+    return bytes;
+  }
+  function titleFromObjective(objective) {
+    const text = String(objective || "").replace(/\s+/g, " ").trim();
+    if (utf8Length(text) <= TITLE_MAX_BYTES) return text;
+    let kept = "", used = 0;
+    for (const ch of text) { const size = utf8Length(ch); if (used + size > TITLE_MAX_BYTES - utf8Length("…")) break; kept += ch; used += size; }
+    // Drop a word cut in half, unless that would drop most of the title (one very long word).
+    const whole = text[kept.length] === " " ? kept : kept.replace(/\s+\S*$/, "");
+    const base = (whole.length >= kept.length / 2 ? whole : kept).replace(/[\s,;:.!?¿¡\-–—]+$/u, "");
+    return `${base}…`;
+  }
   // One stable code and field per rule, shared by the form, WebMCP and the prefill routes.
   function fieldError(code, field, message) { const error = new Error(message); error.code = code; error.field = field; return error; }
   function manualDraft(brief, now = Date.now()) {
-    const title = String(brief.title || "").trim();
+    // Briefs saved before the objective field existed have no objective key; new ones must fill it.
+    const hasObjective = Object.prototype.hasOwnProperty.call(brief, "objective");
+    if (hasObjective && (!String(brief.objective || "").trim() || String(brief.objective).trim().length > 1000)) throw fieldError("objective_required", "objective", "Enter the objective of the bounty in up to 1,000 characters.");
+    // The title comes from the objective; an older brief without one keeps its own title.
+    const title = hasObjective ? titleFromObjective(brief.objective) : String(brief.title || "").trim();
     const criteria = String(brief.criteria || "").split(/\r?\n/).map(s => s.trim()).filter(Boolean);
     const goal = String(brief.goal || "").trim() || fallbackGoal(title, criteria);
-    if (!title || title.length > 200) throw fieldError("title_required", "title", "Enter a title of up to 200 characters.");
-    // Briefs saved before the objective field existed have no objective key; new ones must fill it.
-    if (Object.prototype.hasOwnProperty.call(brief, "objective") && (!String(brief.objective || "").trim() || String(brief.objective).trim().length > 1000)) throw fieldError("objective_required", "objective", "Enter the objective of the bounty in up to 1,000 characters.");
+    if (!title || utf8Length(title) > TITLE_MAX_BYTES) throw fieldError("title_required", "title", "Enter a title of up to 200 characters.");
     if (!goal) throw fieldError("description_required", "description", "Describe the work in up to 4,000 characters.");
     if (goal.length > 4000) throw fieldError("description_too_long", "description", Object.prototype.hasOwnProperty.call(brief, "objective") ? "The objective and description together must stay under 4,000 characters. Shorten the description." : "Describe the work in up to 4,000 characters.");
     if (!criteria.length || criteria.length > 20 || criteria.some(s => s.length > 1000)) throw fieldError("criteria_required", "acceptance_criteria", "Add 1–20 acceptance criteria, one per line, with up to 1,000 characters each.");
@@ -143,5 +164,5 @@
     if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw fieldError(code, field, message);
     return parsed;
   }
-  return Object.freeze({ manualDraft, fieldError, fallbackGoal, composeGoal, reviewReward, REVIEW_SHARE_PERCENT, resolveDeadline, wallTime, proposedSplit, estimateBudget, countdown, warnings, cents });
+  return Object.freeze({ manualDraft, fieldError, fallbackGoal, composeGoal, titleFromObjective, TITLE_MAX_BYTES, reviewReward, REVIEW_SHARE_PERCENT, resolveDeadline, wallTime, proposedSplit, estimateBudget, countdown, warnings, cents });
 });

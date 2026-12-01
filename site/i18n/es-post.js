@@ -51,7 +51,6 @@
     "3 · Delivery": "3 · Entrega",
     "Delivery deadline": "Fecha límite de entrega",
     "Enter the combined worker and review budget. The exact split will appear on the review card.": "Escribe el presupuesto combinado del trabajo y la revisión. El reparto exacto aparecerá en la tarjeta de revisión.",
-    "A short name for this task": "Un nombre corto para esta tarea",
     "What should this bounty achieve? e.g. Get more customers to contact my business": "¿Qué debe lograr esta recompensa? p. ej., que más clientes contacten a mi negocio",
     "AI setup or import a prepared draft": "Configuración con IA o importar un borrador preparado",
     "Your AI, your context": "Tu IA, tu contexto",

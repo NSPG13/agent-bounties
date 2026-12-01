@@ -2634,8 +2634,9 @@
     const fromAiApp = ["ai-app", "chatgpt-app"].includes(params.get("from"));
     if (fromAiApp) { enableAiHandoffReview(); track("canonical_post_handoff_viewed"); }
     // The prefill link carries the form's approved names (6B-2); the older names stay accepted.
-    const title = params.get("title");
     const objective = params.get("objective"), description = params.get("description");
+    // One field holds the title and the objective (owner rule, Nov 30): a link's title is used only without an objective.
+    const title = objective && objective.trim() ? window.AgentBountiesPostingBrief.titleFromObjective(objective) : params.get("title");
     const goal = params.get("goal") || (objective && objective.trim() ? (description && description.trim() ? `${objective.trim()}\n\nDetails: ${description.trim()}` : objective.trim()) : null);
     const criteria = params.getAll("acceptance_criteria").length ? params.getAll("acceptance_criteria") : params.getAll("criterion");
     const total = params.get("total_budget_usdc");
