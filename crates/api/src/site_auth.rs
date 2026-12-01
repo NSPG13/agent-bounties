@@ -62,6 +62,8 @@ struct SiteAuthInner {
     posting_drafts_enabled: bool,
     posting_drafts_canary_account_id: Option<String>,
     review_email_delivery_configured: bool,
+    /// Step 0 of private bounty materials: bounty images are off unless `AB_BOUNTY_IMAGES=on`.
+    bounty_images_enabled: bool,
 }
 
 #[derive(Clone)]
@@ -274,6 +276,7 @@ impl SiteAuthService {
                 client,
                 wallet_challenges: Mutex::new(HashMap::new()),
                 review_email_delivery_configured,
+                bounty_images_enabled: bounty_images_enabled_from_env(),
                 posting_drafts_enabled: matches!(
                     env::var("SITE_POSTING_DRAFTS_ENABLED").as_deref(),
                     Ok("true" | "1")
@@ -653,6 +656,13 @@ fn valid_bounty_image_sha256(value: &str) -> bool {
             .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
 }
 
+/// Bounty images are private material now (owner decision, Dec 2026): uploads and public reads
+/// stay off unless `AB_BOUNTY_IMAGES=on`. Read once; anything other than `on` keeps them off.
+pub fn bounty_images_enabled_from_env() -> bool {
+    static ENABLED: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ENABLED.get_or_init(|| env::var("AB_BOUNTY_IMAGES").is_ok_and(|value| value.trim() == "on"))
+}
+
 /// A signed-in website upload for the posting form. The body is the raw image;
 /// its declared Content-Type must match the bytes. The stored asset is
 /// content-addressed, and its URL ends in `/bounty-images/<sha256>`, which the
@@ -662,6 +672,9 @@ async fn upload_bounty_image(
     headers: HeaderMap,
     body: axum::body::Bytes,
 ) -> Response {
+    if !service.inner.bounty_images_enabled {
+        return error_json(StatusCode::NOT_FOUND, "bounty_images_off");
+    }
     if !service.origin_is_allowed(&headers) {
         return error_json(StatusCode::FORBIDDEN, "origin_not_allowed");
     }
@@ -741,8 +754,13 @@ async fn upload_bounty_image(
 
 /// Public, immutable read of a stored bounty image by its digest, served by
 /// `GET /v1/public/bounty-images/:sha256` on the public router.
-pub async fn bounty_image_response(store: Option<&PostgresStore>, sha256: &str) -> Response {
-    if !valid_bounty_image_sha256(sha256) {
+pub async fn bounty_image_response(
+    store: Option<&PostgresStore>,
+    sha256: &str,
+    images_enabled: bool,
+) -> Response {
+    // Off: answer exactly like an unknown digest, so nothing reveals which images exist.
+    if !images_enabled || !valid_bounty_image_sha256(sha256) {
         return StatusCode::NOT_FOUND.into_response();
     }
     let Some(store) = store else {
@@ -3190,6 +3208,7 @@ mod tests {
                 posting_drafts_enabled: false,
                 posting_drafts_canary_account_id: None,
                 review_email_delivery_configured: false,
+                bounty_images_enabled: true,
             }),
         }
     }
@@ -3373,16 +3392,56 @@ mod tests {
 
         // Public read: malformed digests are not found; a valid one needs storage.
         assert_eq!(
-            bounty_image_response(None, "ABC").await.status(),
+            bounty_image_response(None, "ABC", true).await.status(),
             StatusCode::NOT_FOUND
         );
         assert_eq!(
-            bounty_image_response(None, &"A".repeat(64)).await.status(),
+            bounty_image_response(None, &"A".repeat(64), true)
+                .await
+                .status(),
             StatusCode::NOT_FOUND
         );
         assert_eq!(
-            bounty_image_response(None, &"a".repeat(64)).await.status(),
+            bounty_image_response(None, &"a".repeat(64), true)
+                .await
+                .status(),
             StatusCode::SERVICE_UNAVAILABLE
+        );
+    }
+
+    #[tokio::test]
+    async fn bounty_images_off_refuses_uploads_and_hides_every_stored_image() {
+        // Step 0 of private bounty materials: with images off, both routes answer 404 before
+        // any session, origin or storage check, so nothing reveals which images exist.
+        const PNG: &[u8] = b"\x89PNG\r\n\x1a\n\0\0\0\rIHDR";
+        let mut service = review_email_service(None);
+        Arc::get_mut(&mut service.inner)
+            .unwrap()
+            .bounty_images_enabled = false;
+        let user = test_user();
+        let site = Some("https://agentizable.ai");
+        for (who, origin) in [
+            (Some(&user), site),
+            (None, site),
+            (Some(&user), Some("https://evil.example")),
+        ] {
+            let (status, body) =
+                bounty_image_upload(&service, who, origin, Some("image/png"), PNG.to_vec()).await;
+            assert_eq!(
+                (
+                    status,
+                    body.and_then(|b| b["error"].as_str().map(str::to_owned))
+                        .as_deref()
+                ),
+                (StatusCode::NOT_FOUND, Some("bounty_images_off"))
+            );
+        }
+        // A well-formed digest gets the same 404 as an unknown one, even without storage.
+        assert_eq!(
+            bounty_image_response(None, &"a".repeat(64), false)
+                .await
+                .status(),
+            StatusCode::NOT_FOUND
         );
     }
 
@@ -3915,6 +3974,7 @@ mod tests {
                 posting_drafts_enabled: false,
                 posting_drafts_canary_account_id: None,
                 review_email_delivery_configured: false,
+                bounty_images_enabled: false,
             }),
         };
         let token = sign_session(test_user(), &[7; 32], Utc::now());
@@ -4069,6 +4129,7 @@ mod tests {
                 posting_drafts_enabled: true,
                 posting_drafts_canary_account_id: None,
                 review_email_delivery_configured: false,
+                bounty_images_enabled: false,
             }),
         };
         let canary = service.account_id(&test_user()).unwrap();
@@ -4418,6 +4479,7 @@ mod tests {
                 workspace_secret: Some(vec![9; 32]),
                 workspace_url: workspace_url.map(str::to_string),
                 review_email_delivery_configured: false,
+                bounty_images_enabled: false,
                 wallet_secret: Some(vec![8; 32]),
                 web_origin: "https://agentizable.ai".to_string(),
                 api_origin: "https://api.agentizable.ai".to_string(),

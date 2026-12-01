@@ -4,6 +4,8 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const images = require("../site/bounty-images.js");
+// Images are off by default (Step 0); these tests exercise the box as it works when turned on.
+globalThis.AgentBountiesImagesEnabled = true;
 const brief = require("../site/posting-brief.js");
 
 const sha = (digit) => digit.repeat(64);
@@ -65,4 +67,17 @@ test("the form's brief carries its images into the manual draft unchanged", () =
   const withImages = brief.manualDraft({ ...base, images: [upload("a")] }, now);
   assert.deepEqual(withImages.images, [upload("a")]);
   assert.equal(withImages.review_mode, "creator");
+});
+
+test("images are off unless explicitly turned on: saved images are dropped, nothing is attached", () => {
+  delete globalThis.AgentBountiesImagesEnabled;
+  try {
+    assert.equal(images.enabled(), false);
+    assert.deepEqual(images.normalize([upload("a")]), []);
+    assert.deepEqual(images.normalize(undefined), []);
+    globalThis.AgentBountiesImagesEnabled = "true";
+    assert.equal(images.enabled(), false, "only the boolean true turns images on");
+  } finally {
+    globalThis.AgentBountiesImagesEnabled = true;
+  }
 });

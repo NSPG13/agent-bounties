@@ -53,6 +53,8 @@ async function mockApi(context, origin, { failNext } = {}) {
     for (const width of [1440, 390]) for (const theme of ["light", "dark"]) {
       const where = `${width}px ${theme}`;
       const context = await browser.newContext({ viewport: { width, height: 900 }, colorScheme: theme, reducedMotion: "reduce" });
+      // Images are off by default (Step 0); this flow checks the box as it works when turned on.
+      await context.addInitScript(() => { window.AgentBountiesImagesEnabled = true; });
       await mockApi(context, origin, { failNext: [false, false, false, false, true] });
       const page = await context.newPage(), errors = [];
       page.on("pageerror", (error) => errors.push(error.message));
@@ -140,6 +142,18 @@ async function mockApi(context, origin, { failNext } = {}) {
       await page.waitForFunction(() => document.documentElement.lang === "es");
       assert.equal(await page.locator("#bounty-images-label").textContent(), "Imágenes (opcional)");
       assert.equal(await page.locator("[data-bounty-image-add]").textContent(), "Agregar imagen");
+      await context.close();
+    }
+    // Off by default: the box stays hidden, nothing can be added, and a staged draft carries no images.
+    {
+      const context = await browser.newContext({ viewport: { width: 390, height: 900 } });
+      await mockApi(context, origin, { failNext: [] });
+      const page = await context.newPage();
+      await page.goto(`${origin}/post.html?mode=manual`);
+      await page.waitForFunction(() => window.AgentBountiesImages && window.AgentBountiesComposer);
+      assert.equal(await page.locator("[data-bounty-images]").isHidden(), true, "images off: the box is hidden");
+      assert.equal(await page.evaluate(() => typeof window.AgentBountiesImages.current), "undefined", "images off: nothing can be read from the box");
+      assert.equal(await page.evaluate(() => window.AgentBountiesImages.enabled()), false);
       await context.close();
     }
     console.log("bounty images browser checks passed");

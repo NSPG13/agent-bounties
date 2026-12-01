@@ -136,10 +136,22 @@ async fn chatgpt_favicon() -> impl IntoResponse {
     )
 }
 
+/// Bounty images are private material now (owner decision, Dec 2026): ChatGPT image uploads and
+/// public reads stay off unless `AB_BOUNTY_IMAGES=on`. Read once; anything else keeps them off.
+fn bounty_images_enabled() -> bool {
+    static ENABLED: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ENABLED
+        .get_or_init(|| std::env::var("AB_BOUNTY_IMAGES").is_ok_and(|value| value.trim() == "on"))
+}
+
 async fn public_bounty_image_asset(
     State(state): State<SharedState>,
     Path(sha256): Path<String>,
 ) -> Response {
+    // Off: the same 404 as an unknown digest, so nothing reveals which images exist.
+    if !bounty_images_enabled() {
+        return StatusCode::NOT_FOUND.into_response();
+    }
     if sha256.len() != 64
         || !sha256
             .bytes()

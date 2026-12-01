@@ -305,6 +305,9 @@ fn custom_tool_descriptors() -> Vec<ToolDescriptor> {
     ]
 }
 
+/// Shown when a proposal arrives with an image while bounty images are off.
+const BOUNTY_IMAGES_OFF_WARNING: &str = "Bounty images are turned off for now, so the image was not saved; the bounty uses the standard visual. Everything else was prepared.";
+
 pub(super) async fn prepare_bounty_post_handoff(
     state: &SharedState,
     args: &PrepareBountyPostArgs,
@@ -315,6 +318,17 @@ pub(super) async fn prepare_bounty_post_handoff(
     let mut stable_args = args.clone();
     stable_args.posting_operation_id =
         Some(prepared_posting_operation_id(args).map_err(with_error_code("invalid_request"))?);
+    // Images are off: an approved image is neither downloaded nor stored, and the bounty uses the
+    // standard visual. The reply says so instead of failing the whole proposal.
+    let images_dropped = !super::bounty_images_enabled()
+        && (stable_args.bounty_image.is_some()
+            || stable_args.image_prompt.is_some()
+            || stable_args.image_alt_text.is_some());
+    if !super::bounty_images_enabled() {
+        stable_args.bounty_image = None;
+        stable_args.image_prompt = None;
+        stable_args.image_alt_text = None;
+    }
     let args = &stable_args;
     let validation_image =
         sandbox_bounty_image_reference(args).map_err(with_error_code("invalid_request"))?;
@@ -341,6 +355,11 @@ pub(super) async fn prepare_bounty_post_handoff(
             handoff["next_action"] = json!("Open the secure handoff and review the exact tests and terms before funding. Only confirmed chain events prove creation and funding.");
         }
         handoff["verification_details"] = details;
+    }
+    if images_dropped {
+        if let Some(warnings) = handoff["warnings"].as_array_mut() {
+            warnings.push(json!(BOUNTY_IMAGES_OFF_WARNING));
+        }
     }
     attach_distribution_attribution(state, args, handoff, attribution).await
 }

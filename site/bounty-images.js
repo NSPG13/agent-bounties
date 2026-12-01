@@ -2,7 +2,10 @@
    signed-in POST /v1/site-auth/bounty-images. An uploaded image is only stored; it becomes part of
    a bounty when its digest is in the published terms (`images`), so the review card and the
    funding steps carry exactly what this box shows. A bounty uses either these uploads or the
-   single image approved in an AI conversation, never both. */
+   single image approved in an AI conversation, never both.
+   Step 0 of private bounty materials (Dec 2026): images are OFF. The box stays hidden and no image
+   reaches the terms unless a page sets `window.AgentBountiesImagesEnabled = true` before this
+   script runs; the API upload and read routes are off by default too (AB_BOUNTY_IMAGES). */
 (function (root, factory) {
   const api = factory();
   if (typeof module === "object" && module.exports) module.exports = api;
@@ -13,6 +16,8 @@
   const MAX_IMAGES = 4, MAX_BYTES = 5 * 1024 * 1024, MAX_ALT = 500;
   const TYPES = ["image/png", "image/jpeg", "image/webp"];
   const SHA = /^[0-9a-f]{64}$/;
+  /** Images are off unless explicitly turned on; read on each call so tests can toggle it. */
+  const enabled = () => globalThis.AgentBountiesImagesEnabled === true;
 
   function utf8Length(text) {
     if (typeof TextEncoder === "function") return new TextEncoder().encode(text).length;
@@ -23,6 +28,8 @@
    * domain would reject, so a draft never reaches review with an unusable image. */
   function normalize(value) {
     if (value == null) return [];
+    // With images off, a draft saved earlier with images keeps everything else and drops them.
+    if (!enabled()) return [];
     if (!Array.isArray(value)) throw new Error("images must be a list of uploaded images.");
     if (value.length > MAX_IMAGES) throw new Error(`Add at most ${MAX_IMAGES} images.`);
     const seen = new Set();
@@ -62,6 +69,9 @@
     const ready = () => {
       const box = doc.querySelector("[data-bounty-images]");
       if (!box) return;
+      // Off: the box stays hidden and current/set/lock stay undefined, so nothing is attached.
+      if (!enabled()) { box.hidden = true; return; }
+      box.hidden = false;
       const file = box.querySelector("[data-bounty-image-file]");
       const add = box.querySelector("[data-bounty-image-add]");
       const list = box.querySelector("[data-bounty-image-list]");
@@ -174,7 +184,7 @@
     else doc.addEventListener("DOMContentLoaded", ready, { once: true });
   }
 
-  const api = { normalize, uploadError, start, utf8Length, MAX_IMAGES, MAX_BYTES, MAX_ALT, TYPES };
+  const api = { normalize, uploadError, start, utf8Length, enabled, MAX_IMAGES, MAX_BYTES, MAX_ALT, TYPES };
   if (typeof window !== "undefined") window.AgentBountiesImages = api;
   return api;
 });
