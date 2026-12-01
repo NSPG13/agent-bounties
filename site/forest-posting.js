@@ -63,7 +63,7 @@
   document.querySelector("[data-form-jump]")?.addEventListener("click", () => { const mode = document.querySelector("[data-brief-mode]"); mode.value = "manual"; mode.dispatchEvent(new Event("change", { bubbles: true })); scroll(form); goal.focus({ preventScroll: true }); });
   document.querySelectorAll("[data-stage-target]").forEach(button => button.addEventListener("click", () => {
     const target = button.dataset.stageTarget;
-    if (target === "details") { scroll(form); (goal.required ? goal : document.querySelector("[data-brief-title]") || goal).focus({ preventScroll: true }); }
+    if (target === "details") { scroll(form); (goal.required ? goal : document.querySelector("[data-brief-objective]") || goal).focus({ preventScroll: true }); }
     if (target === "review") scroll(preview.hidden ? placeholder : preview);
     if (target === "fund" && !button.disabled) funding.click();
     stage(target);

@@ -32,14 +32,16 @@ const server = http.createServer((req, res) => {
 
     // The approved field names fill the same inputs a person sees, by name.
     const deadline = new Date(Date.now() + 5 * 86400000).toISOString();
-    const filled = await call({ title: "Landing page", objective: "Get more customers to contact my business", description: "Spanish and English.",
+    const filled = await call({ title: "Landing page", objective: "Get more customers to contact my business", description: "Spanish and English.", evaluation_mode: "human_review",
       acceptance_criteria: ["Loads on mobile", "Includes a contact form"], total_budget_usdc: "10.00", delivery_deadline: deadline });
     assert.equal(filled.status, "form_filled", JSON.stringify(filled.field_errors));
     assert.deepEqual(filled.field_errors, []);
     assert.equal(filled.approval_required, true);
+    assert.equal(await page.locator('[name="evaluation_mode"]:checked').inputValue(), "human_review");
     const named = await page.evaluate(() => Object.fromEntries(["title", "objective", "description", "acceptance_criteria", "total_budget_usdc", "delivery_deadline", "timezone"]
       .map((name) => [name, document.querySelector(`#bounty-composer-form [name="${name}"]`)?.value])));
-    assert.equal(named.title, "Landing page");
+    assert.equal(named.title, undefined, "one field: no separate title input; the sent title is ignored");
+    assert.equal(await page.evaluate(() => window.AgentBountiesWorkflow.createClient(window).load().brief.title), "Get more customers to contact my business", "the title is the objective");
     assert.equal(named.objective, "Get more customers to contact my business");
     assert.equal(named.description, "Spanish and English.");
     assert.equal(named.acceptance_criteria, "Loads on mobile\nIncludes a contact form");
@@ -62,16 +64,19 @@ const server = http.createServer((req, res) => {
     assert.ok(late.field_errors.some((item) => item.field === "delivery_deadline"), JSON.stringify(late.field_errors));
 
     // Deprecated names still work: goal → objective, the two rewards → total, a day count → deadline.
-    const legacy = await call({ title: "Old agent", goal: "Fix the parser", acceptance_criteria: ["Tests pass"], solver_reward_usdc: "9", verifier_reward_usdc: "1", task_window_days: 3 });
+    const legacy = await call({ title: "Old agent", evaluation_mode: "human_review", goal: "Fix the parser", acceptance_criteria: ["Tests pass"], solver_reward_usdc: "9", verifier_reward_usdc: "1", task_window_days: 3 });
     assert.equal(legacy.status, "form_filled", JSON.stringify(legacy.field_errors));
     assert.equal(await page.locator('[name="objective"]').inputValue(), "Fix the parser");
     assert.equal(await page.locator('[name="total_budget_usdc"]').inputValue(), "10.00");
 
-    // Automated verification is an agents-only section: collapsed and read-only until an agent fills it.
-    assert.equal(await page.locator("[data-advanced-verification]").evaluate((node) => node.open), false);
-    assert.equal(await page.locator('[name="benchmark"]').evaluate((node) => node.readOnly), true);
-    await call({ title: "Parser", objective: "Fix the parser", acceptance_criteria: ["Tests pass"], total_budget_usdc: "10", delivery_deadline: deadline, benchmark: { kind: "command", command: "npm test" }, evidence_schema: { type: "object" } });
-    assert.equal(await page.locator("[data-advanced-verification]").evaluate((node) => node.open), true);
+    // Evaluation mode (Nov 30): Code tests is the default and needs at least one executable test.
+    const untested = await call({ objective: "Fix the parser", acceptance_criteria: ["Tests pass"], total_budget_usdc: "10", delivery_deadline: deadline });
+    assert.equal(await page.locator('[name="evaluation_mode"]:checked').inputValue(), "code_tests");
+    assert.ok(untested.field_errors.some((item) => item.code === "tests_required" && item.field === "benchmark"), JSON.stringify(untested.field_errors));
+    assert.equal(await page.locator("[data-code-tests]").isVisible(), true, "the test fields show for everyone under Code tests");
+    assert.equal(await page.locator('[name="benchmark"]').evaluate((node) => node.readOnly), false, "people can type the tests");
+    const tested = await call({ objective: "Fix the parser", acceptance_criteria: ["Tests pass"], total_budget_usdc: "10", delivery_deadline: deadline, benchmark: { kind: "command", command: "npm test" }, evidence_schema: { type: "object" } });
+    assert.ok(!tested.field_errors.some((item) => item.code === "tests_required"), JSON.stringify(tested.field_errors));
     assert.deepEqual(JSON.parse(await page.locator('[name="benchmark"]').inputValue()), { kind: "command", command: "npm test" });
 
     // From another page, the values wait for post.html and fill it there.
@@ -80,7 +85,11 @@ const server = http.createServer((req, res) => {
     const away = await page.evaluate(() => window.AgentBountiesWebMCP.call("agent_bounties_fill_posting_form", { title: "From the board", objective: "A small fix", acceptance_criteria: ["Done"], total_budget_usdc: "3" }));
     assert.equal(away.status, "navigating_to_form");
     await page.waitForURL("**/post.html?from=webmcp");
-    await page.waitForFunction(() => document.querySelector('[name="title"]')?.value === "From the board");
+    await page.waitForFunction(() => document.querySelector('[name="objective"]')?.value === "A small fix");
+    assert.equal(await page.locator('[name="title"]').count(), 0, "one field: a sent title is ignored when an objective is sent");
+    // With no objective, an older caller's title fills the one field.
+    const titleOnly = await page.evaluate(() => window.AgentBountiesWebMCP.call("agent_bounties_fill_posting_form", { title: "Only a title", acceptance_criteria: ["Done"], total_budget_usdc: "3" }));
+    assert.equal(await page.locator('[name="objective"]').inputValue(), "Only a title", JSON.stringify(titleOnly));
 
     // A prepared link (MCP prepare_bounty_post) prefills post.html with the same names; older links still work.
     const linkDeadline = new Date(Date.now() + 4 * 86400000).toISOString();
@@ -95,7 +104,8 @@ const server = http.createServer((req, res) => {
       await linkPage.goto(url.href);
       await linkPage.locator("#bounty-preview").waitFor({ state: "visible" });
       await linkPage.waitForFunction(() => /9\.00/.test(document.querySelector("[data-card-reward]")?.textContent || ""));
-      assert.equal(await linkPage.locator("[data-card-title]").textContent(), "Linked bounty", label);
+      // One field: with an objective the title is taken from it; an older link without one keeps its title.
+      assert.equal(await linkPage.locator("[data-card-title]").textContent(), label === "new names" ? "Translate the help page" : "Linked bounty", label);
       assert.match(await linkPage.locator("[data-card-goal]").textContent(), /Translate the help page\s+Details: Spanish \(Mexico\)\./, label);
       assert.equal(await linkPage.locator("[data-card-criteria] li").count(), 2, label);
       assert.equal(await linkPage.evaluate(() => window.AgentBountiesComposer.review().explicitly_approved), false, `${label}: nothing is approved until the person approves`);
@@ -129,6 +139,6 @@ const server = http.createServer((req, res) => {
 
     assert.deepEqual(writes, [], "filling the form makes no external writes");
     assert.deepEqual(errors, []);
-    console.log("Posting form fill: named fields, platform split, coded field errors, deprecated aliases, agents-only verification, cross-page handoff; nothing staged or signed");
+    console.log("Posting form fill: named fields, platform split, coded field errors, deprecated aliases, evaluation mode, cross-page handoff; nothing staged or signed");
   } finally { await browser.close(); server.close(); }
 })().catch((error) => { console.error(error); process.exitCode = 1; });

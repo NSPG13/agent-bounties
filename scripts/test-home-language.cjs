@@ -118,8 +118,12 @@ const server = http.createServer((req, res) => {
         await page.goto(`${origin}/${file}?lang=es`);
         await page.getByText(heading === "Bounty details" ? "Detalles de la recompensa" : heading, { exact: true }).first().waitFor();
         if (file === "post.html") {
-          assert.equal(await page.locator("[data-brief-title]").getAttribute("placeholder"), "Un nombre corto para esta tarea");
+          assert.equal(await page.locator("[data-brief-objective]").getAttribute("placeholder"), "¿Qué debe lograr esta recompensa? p. ej., que más clientes contacten a mi negocio");
           assert.match(await page.locator(".brief-heading").innerText(), /Publicar una recompensa/);
+          // Evaluation mode (Nov 30) in Spanish, with no info icons left on the form.
+          assert.match(await page.locator("#brief-group-evaluation").textContent(), /^2 · Modo de evaluación$/);
+          assert.match(await page.locator("[data-evaluation-mode]").textContent(), /Pruebas de código[\s\S]*Evaluación humana/);
+          assert.equal(await page.locator("[data-info-tip], .ab-info").count(), 0);
         }
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${file} fits at 390px in Spanish`);
       }

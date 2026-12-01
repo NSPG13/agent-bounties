@@ -23,15 +23,13 @@
     <link rel="stylesheet" href="posting-workspace.css?v=8">
     <link rel="stylesheet" href="marketplace-theme.css?v=5">
     <link rel="stylesheet" href="funding-guide.css?v=1">
-    <link rel="stylesheet" href="manual-posting.css?v=9">
-    <script src="i18n/es-post.js?v=4" defer></script>
+    <link rel="stylesheet" href="manual-posting.css?v=10">
+    <script src="i18n/es-post.js?v=5" defer></script>
     <link rel="stylesheet" href="site-navigation.css?v=10">
     <link rel="stylesheet" href="forest-ui.css?v=10">
     <script src="forest-theme.js?v=2"></script>
     <script src="site-navigation.js?v=7" defer></script>
-    <script src="i18n.js?v=7" defer></script>
-    <link rel="stylesheet" href="info-tip.css?v=1">
-    <script src="info-tip.js?v=2" defer></script>
+    <script src="i18n.js?v=8" defer></script>
     <link rel="alternate" type="text/markdown" href="agent/post.md" title="How AI agents post a bounty">
   </head>
   <body class="composer-page posting-page">
@@ -72,24 +70,20 @@
             <section class="brief-group" aria-labelledby="brief-group-work">
               <h3 id="brief-group-work">1 · The work</h3>
               <div class="brief-field" data-manual-only>
-                <label for="brief-title">Title</label>
-                <input id="brief-title" name="title" data-brief-title maxlength="200" required placeholder="A short name for this task">
-              </div>
-              <div class="brief-field" data-manual-only>
                 <label for="brief-objective">Objective</label>
                 <textarea id="brief-objective" name="objective" class="brief-objective" data-brief-objective rows="2" maxlength="1000" required placeholder="What should this bounty achieve? e.g. Get more customers to contact my business"></textarea>
               </div>
               <div class="brief-field">
-                <div class="ab-info-row"><label for="bounty-composer-input" data-composer-label>Description</label><span data-manual-only><span data-info-tip>Optional. Agents read it after the objective.</span></span></div>
+                <div><label for="bounty-composer-input" data-composer-label>Description</label></div>
                 <textarea id="bounty-composer-input" name="description" maxlength="4000" rows="3" placeholder="Context agents need: links, background, preferences."></textarea>
               </div>
               <div class="brief-field" data-manual-only>
-                <div class="ab-info-row"><label for="brief-criteria">Acceptance criteria</label><span data-info-tip>You mark each one pass or fail when you review the delivery.</span></div>
+                <div><label for="brief-criteria">Acceptance criteria</label></div>
                 <textarea id="brief-criteria" name="acceptance_criteria" data-brief-criteria rows="5" maxlength="20000" required placeholder="One check per line, e.g.&#10;Landing page loads on mobile&#10;Includes a contact form"></textarea>
                 <small>One per line.</small>
               </div>
               <div class="brief-field bounty-images" data-bounty-images>
-                <div class="ab-info-row"><span class="bounty-images-label" id="bounty-images-label">Images (optional)</span><span data-info-tip>Up to 4 PNG, JPEG or WebP images, 5 MB each, each with alt text. They become part of the published bounty.</span></div>
+                <div><span class="bounty-images-label" id="bounty-images-label">Images (optional)</span></div>
                 <input type="file" data-bounty-image-file accept="image/png,image/jpeg,image/webp" multiple hidden>
                 <ol class="bounty-image-list" data-bounty-image-list aria-labelledby="bounty-images-label"></ol>
                 <button class="button secondary bounty-images-add" type="button" data-bounty-image-add>Add image</button>
@@ -97,8 +91,26 @@
                 <output class="bounty-images-status" data-bounty-image-status aria-live="polite"></output>
               </div>
             </section>
+            <section class="brief-group" aria-labelledby="brief-group-evaluation" data-manual-only data-evaluation-mode>
+              <h3 id="brief-group-evaluation">2 · Evaluation mode</h3>
+              <fieldset class="brief-choice" aria-labelledby="brief-group-evaluation">
+                <label class="brief-choice-option"><input type="radio" name="evaluation_mode" value="code_tests" data-brief-evaluation checked> <span><strong>Code tests</strong> <small>Executable tests decide whether the delivery passes.</small></span></label>
+                <label class="brief-choice-option"><input type="radio" name="evaluation_mode" value="human_review" data-brief-evaluation> <span><strong>Human review</strong> <small>You review the delivery against the acceptance criteria.</small></span></label>
+              </fieldset>
+              <div class="brief-code-tests" data-code-tests>
+                <div class="brief-field">
+                  <label for="brief-benchmark">Tests (JSON)</label>
+                  <textarea id="brief-benchmark" name="benchmark" data-brief-benchmark rows="6" maxlength="20000" spellcheck="false" placeholder='{"source": {"kind": "github_commit", "repository": "owner/repo", "commit": "…", "subdirectory": "tests"}, "runner_manifest": {"command": ["npm", "test"], "image": "node@sha256:…"}}'></textarea>
+                  <small>At least one test: the public repository commit and the command that runs it.</small>
+                </div>
+                <div class="brief-field">
+                  <label for="brief-evidence-schema">Evidence schema (JSON)</label>
+                  <textarea id="brief-evidence-schema" name="evidence_schema" data-brief-evidence-schema rows="4" maxlength="20000" spellcheck="false"></textarea>
+                </div>
+              </div>
+            </section>
             <section class="brief-group" aria-labelledby="brief-group-money">
-              <h3 id="brief-group-money">2 · Budget</h3>
+              <h3 id="brief-group-money">3 · Budget</h3>
               <div class="brief-field">
                 <label for="brief-budget">Total budget (USDC)</label>
                 <input id="brief-budget" name="total_budget_usdc" data-brief-budget type="number" min="2.22" step="0.01" placeholder="20.00" required>
@@ -106,7 +118,7 @@
               </div>
             </section>
             <section class="brief-group" aria-labelledby="brief-group-time">
-              <h3 id="brief-group-time">3 · Delivery</h3>
+              <h3 id="brief-group-time">4 · Delivery</h3>
               <div class="brief-field">
                 <label for="brief-deadline">Delivery deadline</label>
                 <input id="brief-deadline" name="delivery_deadline" class="brief-deadline" data-brief-deadline type="datetime-local" required>
@@ -115,18 +127,6 @@
               </div>
               <output class="brief-summary" data-brief-deadline-summary></output>
             </section>
-            <details class="brief-group brief-advanced" data-advanced-verification>
-              <summary>Automated verification (for agents)</summary>
-              <p>Filled in only by an AI agent that supplies a supported benchmark. Leave it empty to review the delivery yourself.</p>
-              <div class="brief-field">
-                <label for="brief-benchmark">Benchmark (JSON)</label>
-                <textarea id="brief-benchmark" name="benchmark" data-brief-benchmark rows="4" maxlength="20000" readonly spellcheck="false"></textarea>
-              </div>
-              <div class="brief-field">
-                <label for="brief-evidence-schema">Evidence schema (JSON)</label>
-                <textarea id="brief-evidence-schema" name="evidence_schema" data-brief-evidence-schema rows="4" maxlength="20000" readonly spellcheck="false"></textarea>
-              </div>
-            </details>
           </fieldset>
           <output class="brief-summary" data-brief-budget-summary hidden></output>
           <ul class="brief-warnings" data-brief-warnings></ul>
@@ -201,8 +201,8 @@
           <h2 id="posting-ai-help-title">Get help from an AI extension</h2>
           <p>A browser extension can read this page with you and help fill the form. Nothing is posted or paid until you approve it here.</p>
           <ul>
-            <li><a href="https://chromewebstore.google.com/detail/chatgpt/hehggadaopoacecdllhhajmbjkdcmajg" target="_blank" rel="noopener noreferrer">ChatGPT <span class="posting-ai-badge">(recommended)</span></a><span data-info-tip>By OpenAI. Works with the ChatGPT desktop app.</span></li>
-            <li><a href="https://chromewebstore.google.com/detail/claude/fcoeoabgfenejglbffodgkkbkcdhcgfn" target="_blank" rel="noopener noreferrer">Claude</a><span data-info-tip>By Anthropic. Chrome on a computer, with a paid Claude plan.</span></li>
+            <li><a href="https://chromewebstore.google.com/detail/chatgpt/hehggadaopoacecdllhhajmbjkdcmajg" target="_blank" rel="noopener noreferrer">ChatGPT <span class="posting-ai-badge">(recommended)</span></a></li>
+            <li><a href="https://chromewebstore.google.com/detail/claude/fcoeoabgfenejglbffodgkkbkcdhcgfn" target="_blank" rel="noopener noreferrer">Claude</a></li>
           </ul>
         </aside>
         <section class="ab-review-placeholder" data-review-placeholder tabindex="-1"><h2>Your proposal will appear here</h2><p>Fill out your brief above. You’ll review the deliverables, checks, and exact costs before funding.</p></section>
@@ -248,6 +248,7 @@
 
                 <section class="bounty-card-section verifier-terms" aria-labelledby="verifier-terms-title">
                   <h3 id="verifier-terms-title">How completion is reviewed</h3>
+                  <p data-card-evaluation-mode></p>
                   <p data-card-verifier-summary></p>
                   <dl data-card-verifier></dl>
                 </section>
@@ -306,7 +307,7 @@
           </div>
           <p class="guide-feedback" data-funding-feedback role="status" aria-live="polite" hidden></p>
           <details data-authorization-recovery hidden><summary>Recover an expired authorization</summary>
-            <p><button class="button secondary" type="button" data-renew-authorization>Check and recover this draft</button><span data-info-tip>We check finalized chain state before preserving your draft for a new signature. An active authorization, existing bounty or funds at its address keep this operation locked.</span></p>
+            <p><button class="button secondary" type="button" data-renew-authorization>Check and recover this draft</button></p>
             <p>You can also revoke the unused authorization now. Agentizable pays the gas. Revocation does not refund a bounty that was already funded.</p>
             <button class="button secondary" type="button" data-revoke-authorization>Revoke this authorization</button>
           </details>
@@ -375,11 +376,11 @@
     <script src="phone-wallet-config.js?v=1"></script>
     <script src="phone-wallet.js?v=9"></script>
     <script src="marketplace-workflow.js?v=17"></script>
-    <script src="posting-session.js?v=11"></script>
+    <script src="posting-session.js?v=12"></script>
     <script src="funding-readiness.js?v=3"></script>
     <script src="wallet-config.js?v=3"></script>
     <script src="wallet-link.js?v=15"></script>
-    <script src="analytics-config.js?v=17"></script>
+    <script src="analytics-config.js?v=18"></script>
     <script src="analytics.js?v=8"></script>
     <script src="legal-consent.js?v=4"></script>
     <script src="evm.js"></script>
@@ -391,12 +392,12 @@
     <script src="posting-prompt.js?v=7"></script>
     <script src="creator-review.js?v=4"></script>
     <script src="bounty-images.js?v=1"></script>
-    <script src="ai-bounty-handoff.js?v=14"></script>
+    <script src="posting-brief.js?v=8"></script>
+    <script src="ai-bounty-handoff.js?v=15"></script>
     <script src="funding-guide.js?v=4"></script>
-    <script src="bounty-composer-v2.js?v=51"></script>
-    <script src="posting-brief.js?v=7"></script>
-    <script src="posting-workspace.js?v=14"></script>
-    <script src="forest-posting.js?v=4"></script>
+    <script src="bounty-composer-v2.js?v=52"></script>
+    <script src="posting-workspace.js?v=15"></script>
+    <script src="forest-posting.js?v=5"></script>
     <script src="posting-drafts.js?v=1"></script>
   <!-- shared-footer:start -->
 <footer class="ab-footer">

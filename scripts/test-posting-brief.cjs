@@ -86,7 +86,6 @@ test("each form rule fails with one stable code and field, shared by the form an
   const ok = { title: "Landing page", objective: "Get more contacts", goal: "Get more contacts", criteria: "Loads on mobile", budget_usdc: "10", deadline_at: "2026-11-05T12:00:00Z", review_consent: true };
   assert.equal(brief.manualDraft(ok, now).review_mode, "creator");
   const cases = [
-    [{ title: "" }, "title_required", "title"],
     [{ objective: "" }, "objective_required", "objective"],
     [{ criteria: "" }, "criteria_required", "acceptance_criteria"],
     [{ budget_usdc: "2.21" }, "min_total_budget", "total_budget_usdc"],
@@ -98,6 +97,10 @@ test("each form rule fails with one stable code and field, shared by the form an
   for (const [change, code, field] of cases) {
     assert.throws(() => brief.manualDraft({ ...ok, ...change }, now), (error) => error.code === code && error.field === field, code);
   }
+  // The title comes from the objective; only a brief saved before the objective existed can lack one.
+  const { objective: _objective, ...legacy } = ok;
+  assert.throws(() => brief.manualDraft({ ...legacy, title: "" }, now), (error) => error.code === "title_required" && error.field === "title");
+  assert.equal(brief.manualDraft({ ...ok, title: "" }, now).title, "Get more contacts");
   const split = brief.manualDraft({ ...ok, budget_usdc: "2.22" }, now);
   assert.deepEqual([split.solver_reward_usdc, split.verifier_reward_usdc], ["2.00", "0.22"]);
 });
@@ -114,4 +117,57 @@ test("an agent-prefilled benchmark turns the form draft into automated review wi
   assert.throws(() => brief.manualDraft({ ...ok, benchmark: "[1]" }, now), (error) => error.code === "invalid_benchmark" && error.field === "benchmark");
   assert.throws(() => brief.manualDraft({ ...ok, benchmark: '{"kind":"command"}', evidence_schema: "not json" }, now), (error) => error.code === "invalid_evidence_schema");
   assert.equal(brief.manualDraft({ ...ok, benchmark: "  " }, now).review_mode, "creator");
+});
+
+test("one field: the title is the objective, cut at a word within the 200-byte terms limit", () => {
+  const bytes = (text) => Buffer.byteLength(text, "utf8");
+  assert.equal(brief.titleFromObjective("  Get more\n customers  "), "Get more customers", "one line, trimmed");
+  const exact = "a".repeat(200);
+  assert.equal(brief.titleFromObjective(exact), exact, "exactly 200 bytes is kept whole");
+  const long = "Build a landing page for my bakery ".repeat(10).trim();
+  const cut = brief.titleFromObjective(long);
+  assert.ok(cut.endsWith("…") && bytes(cut) <= 200, `${bytes(cut)} bytes`);
+  assert.ok(long.startsWith(cut.slice(0, -1)) && /\S…$/.test(cut), "cut at a word, nothing invented");
+  assert.equal(long[cut.length - 1], " ", "the word before the ellipsis is whole");
+  // Accented letters are two bytes each: 150 of them already exceed the limit.
+  const accented = "Diseñar ".repeat(40).trim();
+  const accentedCut = brief.titleFromObjective(accented);
+  assert.ok(bytes(accentedCut) <= 200 && accentedCut.endsWith("Diseñar…"), accentedCut);
+  // One very long word is cut inside the word rather than dropped.
+  const word = brief.titleFromObjective("x".repeat(500));
+  assert.equal(word, `${"x".repeat(197)}…`);
+  assert.equal(bytes("x".repeat(197) + "…"), 200);
+  // manualDraft takes the title from the objective, never from a separate title.
+  const now = Date.parse("2026-12-01T00:00:00Z");
+  const base = { objective: long, title: "Ignored", criteria: "Two concepts", budget_usdc: "20", deadline_at: "2026-12-05T12:00:00Z", review_consent: true };
+  assert.equal(brief.manualDraft(base, now).title, cut);
+  // A brief saved before the objective existed keeps its own title.
+  const { objective: _o, ...legacy } = base;
+  assert.equal(brief.manualDraft({ ...legacy, goal: "Two logo concepts" }, now).title, "Ignored");
+});
+
+test("evaluation mode: Code tests needs at least one executable test; Human review is the creator's review", () => {
+  const now = Date.parse("2026-11-01T12:00:00Z");
+  const ok = { objective: "Make the tests pass", criteria: "All tests pass", budget_usdc: "10", deadline_at: "2026-11-05T12:00:00Z", review_consent: true };
+  const tests = { benchmark: '{"source":{"kind":"github_commit"},"runner_manifest":{"command":["npm","test"]}}', evidence_schema: '{"type":"object"}' };
+  // Code tests: the tests decide, there is no creator deadline, and a test is required.
+  const coded = brief.manualDraft({ ...ok, ...tests, evaluation_mode: "code_tests" }, now);
+  assert.equal(coded.review_mode, "automated");
+  assert.equal(coded.delivery_deadline, undefined);
+  assert.equal(coded.discovery_source, "Platform form (code tests)");
+  for (const missing of [{}, { benchmark: "  " }]) {
+    assert.throws(() => brief.manualDraft({ ...ok, ...missing, evaluation_mode: "code_tests" }, now), (error) => error.code === "tests_required" && error.field === "benchmark" && /Human review/.test(error.message));
+  }
+  for (const benchmark of ['{"runner_manifest":{"command":[]}}', '{"runner_manifest":{"command":["npm",""]}}', '{"command":"  "}', '{"kind":"command"}']) {
+    assert.throws(() => brief.manualDraft({ ...ok, benchmark, evaluation_mode: "code_tests" }, now), (error) => error.code === "tests_required", benchmark);
+  }
+  assert.equal(brief.manualDraft({ ...ok, benchmark: '{"kind":"command","command":"npm test"}', evaluation_mode: "code_tests" }, now).review_mode, "automated", "a single command line counts");
+  // Human review: the creator reviews against the criteria; tests left in the brief are ignored.
+  const reviewed = brief.manualDraft({ ...ok, ...tests, evaluation_mode: "human_review" }, now);
+  assert.equal(reviewed.review_mode, "creator");
+  assert.equal(reviewed.benchmark, undefined);
+  assert.equal(reviewed.delivery_deadline, "2026-11-05T12:00:00Z");
+  // A brief saved before the choice existed keeps its old meaning.
+  assert.equal(brief.manualDraft(ok, now).review_mode, "creator");
+  assert.equal(brief.manualDraft({ ...ok, ...tests }, now).review_mode, "automated");
 });

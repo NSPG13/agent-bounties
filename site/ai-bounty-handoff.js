@@ -111,7 +111,8 @@
       solver_reward_usdc: solver,
       verifier_reward_usdc: verifier,
       task_window_days: days,
-      review_mode: raw.review_mode === "creator" ? "creator" : "automated",
+      // evaluation_mode is the form's name for the same choice: human_review is creator review.
+      review_mode: raw.review_mode === "creator" || (raw.review_mode == null && raw.evaluation_mode === "human_review") ? "creator" : "automated",
       delivery_deadline: window.AgentBountiesCreatorReview.deadline(raw.delivery_deadline),
       posting_operation_id: raw.posting_operation_id || null,
       source_url: sourceUrl,

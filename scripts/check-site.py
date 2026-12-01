@@ -121,8 +121,6 @@ REQUIRED_FILES = {
     "api-integration.html",
     "site-navigation.css",
     "i18n.js",
-    "info-tip.js",
-    "info-tip.css",
     "i18n/es-board.js",
     "i18n/es-post.js",
     "i18n/es-info.js",
@@ -283,8 +281,6 @@ ALLOWED_UI_CODE = {
     "posting-draft-canary.js",
     "site-navigation.css",
     "i18n.js",
-    "info-tip.js",
-    "info-tip.css",
     "i18n/es-board.js",
     "i18n/es-post.js",
     "i18n/es-info.js",
@@ -645,16 +641,14 @@ def check_discovery(site_dir: Path, repo_root: Path, protocol: dict) -> None:
         "90 días", "nunca se guardan ni se registran", "reportado por el agente", "https://models.agentizable.ai",
     ])
     post_form = (site_dir / "post.html").read_text(encoding="utf-8")
-    for field in ("title", "objective", "description", "acceptance_criteria", "total_budget_usdc", "delivery_deadline", "timezone", "benchmark", "evidence_schema"):
+    for field in ("objective", "description", "acceptance_criteria", "total_budget_usdc", "delivery_deadline", "timezone", "evaluation_mode", "benchmark", "evidence_schema"):
         if f'name="{field}"' not in post_form:
             fail(f"agent/post.md documents {field}, but post.html has no input named {field}")
 
 
-# Owner rule (Nov 25): "what is this for" help next to a button or control is a shared
-# info tip, not a visible line. Tips are plain-text <span data-info-tip> right after the
-# control (no links or controls inside), every page loads the component, and the help
-# lines that moved into tips do not come back as visible text.
-INFO_TIP_MOVED = {
+# Owner decision (Nov 30): no info icons (ⓘ) or tooltips on any page, and the help lines
+# they replaced (Nov 25) do not come back as visible text.
+INFO_TIP_REMOVED = {
     "post.html": ["Optional. Agents read it after the objective.", "You mark each one pass or fail when you review the delivery.",
                   "By OpenAI. Works with the ChatGPT desktop app.", "By Anthropic. Chrome on a computer, with a paid Claude plan.",
                   "We check finalized chain state before preserving your draft"],
@@ -668,28 +662,21 @@ INFO_TIP_MOVED = {
 }
 
 
-def check_info_tips(site_dir: Path) -> None:
-    tip_pattern = re.compile(r"<(\w+)\b[^>]*\bdata-info-tip\b[^>]*>(.*?)</\1>", re.S)
-    for path in sorted(site_dir.rglob("*.html")):
+def check_no_info_tips(site_dir: Path) -> None:
+    if (site_dir / "info-tip.js").exists() or (site_dir / "info-tip.css").exists():
+        fail("the info tip component is retired; remove site/info-tip.js and site/info-tip.css")
+    for path in sorted(site_dir.rglob("*")):
+        if path.suffix not in (".html", ".js", ".css"):
+            continue
         relative = path.relative_to(site_dir).as_posix()
-        html = path.read_text(encoding="utf-8")
-        if "data-site-header" in html and "info-tip.js?v=" not in html:
-            fail(f"{relative} must load the shared info tip (run scripts/sync-site-navigation.py)")
-        for tag, body in tip_pattern.findall(html):
-            if tag != "span":
-                fail(f"{relative}: an info tip must be a <span data-info-tip>, not <{tag}>")
-            if "<" in body or not body.strip() or len(body) > 320:
-                fail(f"{relative}: an info tip holds 1 to 320 characters of plain text, with no links or controls")
-        tips = " ".join(body for _, body in tip_pattern.findall(html))
-        for phrase in INFO_TIP_MOVED.get(relative, []):
-            if phrase not in tips:
-                fail(f"{relative}: the help line '{phrase}' must stay in a data-info-tip")
-            if html.count(phrase) != tips.count(phrase):
-                fail(f"{relative}: the help line '{phrase}' is back as visible text; use the shared info tip")
-    component = (site_dir / "info-tip.js").read_text(encoding="utf-8")
-    for phrase in ('icon.type = "button"', '"aria-describedby"', '"role", "tooltip"', '"Escape"', '"pointerdown"', "mouseenter", '"focus"', 'LABEL = "What is this?"'):
-        if phrase not in component:
-            fail(f"info-tip.js lost {phrase}")
+        text = path.read_text(encoding="utf-8")
+        for marker in ("data-info-tip", "info-tip.js", "info-tip.css", "ab-info-row", "\u24d8", "ⓘ"):
+            if marker in text:
+                fail(f"{relative}: info icons are retired (found {marker!r})")
+        for phrase in INFO_TIP_REMOVED.get(relative, []):
+            if phrase in text:
+                fail(f"{relative}: the help line '{phrase}' must not come back")
+
 
 def check_a2a_card(site_dir: Path, repo_root: Path) -> None:
     site_card_path = site_dir / ".well-known" / "agent-card.json"
@@ -875,7 +862,7 @@ def check_analytics(site_dir: Path, repo_root: Path) -> None:
             "data-card-verifier",
             "function renderVerifierTerms",
             "if (!ui.verifierSummary || !ui.verifier) return;",
-            'bounty-composer-v2.js?v=51',
+            'bounty-composer-v2.js?v=52',
             "function verificationReadiness",
             "verificationReadiness(benchmark, state.draft?.evidence_schema)",
             'sourceSnapshotDigest.pattern === "^sha256:[0-9a-f]{64}$"',
@@ -913,7 +900,7 @@ def check_analytics(site_dir: Path, repo_root: Path) -> None:
             'data-post-auth-start',
             'posting-auth.js?v=3',
             'solarpunk-home.js?v=49',
-            'bounty-composer-v2.js?v=51',
+            'bounty-composer-v2.js?v=52',
             'label: "LOG IN TO POST"',
             'credentials: "include"',
             'account_status === "ready" && payload.account_complete === true',
@@ -1805,7 +1792,7 @@ def main() -> int:
                       json_file(repo_root / "deployments" / "autonomous-v2-base-mainnet.json"))
     check_discovery(site_dir, repo_root, protocol)
     check_a2a_card(site_dir, repo_root)
-    check_info_tips(site_dir)
+    check_no_info_tips(site_dir)
     check_analytics(site_dir, repo_root)
     check_homepage(site_dir)
     check_install_distribution(repo_root, site_dir)

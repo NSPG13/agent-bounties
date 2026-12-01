@@ -546,7 +546,7 @@
 
   // The posting form is the only place a bounty is published (owner rule). Agents fill its named
   // inputs exactly as a person would; the person then reviews, approves and signs on the same page.
-  const FORM_INPUTS = { title: "[data-brief-title]", objective: "[data-brief-objective]", description: "#bounty-composer-input",
+  const FORM_INPUTS = { objective: "[data-brief-objective]", description: "#bounty-composer-input",
     acceptance_criteria: "[data-brief-criteria]", total_budget_usdc: "[data-brief-budget]", delivery_deadline: "[data-brief-deadline]",
     benchmark: "[data-brief-benchmark]", evidence_schema: "[data-brief-evidence-schema]" };
   function formValues(input, now = Date.now()) {
@@ -557,9 +557,12 @@
     const deadline = input.delivery_deadline ?? (Number.isInteger(input.task_window_days) ? new Date(now + input.task_window_days * 86400000).toISOString() : "");
     const criteria = Array.isArray(input.acceptance_criteria) ? input.acceptance_criteria.map(text).join("\n") : text(input.acceptance_criteria);
     const json = (value) => value && typeof value === "object" ? JSON.stringify(value, null, 2) : text(value);
-    return { title: text(input.title), objective: text(input.objective ?? input.goal), description: text(input.description),
+    // One field holds the title and the objective: a title is used only when no objective is sent.
+    return { objective: text(input.objective ?? input.goal ?? input.title), description: text(input.description),
       acceptance_criteria: criteria, total_budget_usdc: text(total), delivery_deadline: text(deadline),
-      benchmark: json(input.benchmark), evidence_schema: json(input.evidence_schema) };
+      benchmark: json(input.benchmark), evidence_schema: json(input.evidence_schema),
+      // Code tests is the default evaluation mode (owner decision, Nov 30).
+      evaluation_mode: input.evaluation_mode === "human_review" ? "human_review" : "code_tests" };
   }
   async function fillPostingForm(values) {
     await parentReady;
@@ -572,6 +575,8 @@
     // otherwise clear the first value filled here.
     if (!client.load()) client.start({ role: "post" });
     const zone = form.querySelector("[data-brief-timezone]")?.value || Intl.DateTimeFormat().resolvedOptions().timeZone;
+    const evaluation = form.querySelector(`[data-brief-evaluation][value="${values.evaluation_mode === "human_review" ? "human_review" : "code_tests"}"]`);
+    if (evaluation && !evaluation.checked) { evaluation.checked = true; evaluation.dispatchEvent(new Event("change", { bubbles: true })); }
     for (const [name, selector] of Object.entries(FORM_INPUTS)) {
       const field = form.querySelector(selector);
       if (!field) continue;
@@ -583,7 +588,6 @@
       field.value = value;
       field.dispatchEvent(new Event("input", { bubbles: true }));
     }
-    if ((values.benchmark || values.evidence_schema) && form.querySelector("[data-advanced-verification]")) form.querySelector("[data-advanced-verification]").open = true;
     const brief = client.load()?.brief || {};
     const fieldErrors = [];
     try { helper.manualDraft(brief); }
@@ -617,15 +621,16 @@
     inputSchema: {
       type: "object",
       properties: {
-        title: { type: "string", minLength: 1, maxLength: 200 },
-        objective: { type: "string", minLength: 1, maxLength: 1000, description: "What the bounty must achieve." },
+        objective: { type: "string", minLength: 1, maxLength: 1000, description: "What the bounty must achieve. The bounty title is taken from it." },
         description: { type: "string", maxLength: 4000, description: "Optional context, links and preferences. Objective and description together stay under 4,000 characters." },
         acceptance_criteria: { type: "array", minItems: 1, maxItems: 20, items: { type: "string", minLength: 1, maxLength: 1000 } },
         total_budget_usdc: { type: "string", pattern: "^\\d+(?:\\.\\d{1,2})?$", description: "At least 2.22. The platform keeps 10% as the review reward; the worker receives the rest." },
         delivery_deadline: { type: "string", description: "ISO 8601 date-time with offset, in the future and within 30 days. The only deadline." },
-        benchmark: { type: "object", description: "Advanced, agents only: a supported executable benchmark. It replaces creator review." },
-        evidence_schema: { type: "object", description: "Advanced, agents only: the evidence schema paired with the benchmark." },
+        evaluation_mode: { type: "string", enum: ["code_tests", "human_review"], description: "How the delivery is judged. code_tests (default) needs at least one executable test in benchmark; human_review means the person reviews it against the acceptance criteria." },
+        benchmark: { type: "object", description: "The executable tests for code_tests: a supported benchmark with the command that runs them." },
+        evidence_schema: { type: "object", description: "The evidence schema paired with the tests." },
         goal: { type: "string", maxLength: 1000, description: "Deprecated alias of objective." },
+        title: { type: "string", maxLength: 200, description: "Deprecated: the title is taken from the objective. Used as the objective only when no objective is sent." },
         solver_reward_usdc: { type: "string", description: "Deprecated: send total_budget_usdc." },
         verifier_reward_usdc: { type: "string", description: "Deprecated: send total_budget_usdc." },
         task_window_days: { type: "integer", minimum: 1, maximum: 30, description: "Deprecated: send delivery_deadline." },
