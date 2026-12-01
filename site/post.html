@@ -23,7 +23,7 @@
     <link rel="stylesheet" href="posting-workspace.css?v=8">
     <link rel="stylesheet" href="marketplace-theme.css?v=5">
     <link rel="stylesheet" href="funding-guide.css?v=1">
-    <link rel="stylesheet" href="manual-posting.css?v=9">
+    <link rel="stylesheet" href="manual-posting.css?v=10">
     <script src="i18n/es-post.js?v=5" defer></script>
     <link rel="stylesheet" href="site-navigation.css?v=10">
     <link rel="stylesheet" href="forest-ui.css?v=10">
@@ -91,8 +91,26 @@
                 <output class="bounty-images-status" data-bounty-image-status aria-live="polite"></output>
               </div>
             </section>
+            <section class="brief-group" aria-labelledby="brief-group-evaluation" data-manual-only data-evaluation-mode>
+              <h3 id="brief-group-evaluation">2 · Evaluation mode</h3>
+              <fieldset class="brief-choice" aria-labelledby="brief-group-evaluation">
+                <label class="brief-choice-option"><input type="radio" name="evaluation_mode" value="code_tests" data-brief-evaluation checked> <span><strong>Code tests</strong> <small>Executable tests decide whether the delivery passes.</small></span></label>
+                <label class="brief-choice-option"><input type="radio" name="evaluation_mode" value="human_review" data-brief-evaluation> <span><strong>Human review</strong> <small>You review the delivery against the acceptance criteria.</small></span></label>
+              </fieldset>
+              <div class="brief-code-tests" data-code-tests>
+                <div class="brief-field">
+                  <label for="brief-benchmark">Tests (JSON)</label>
+                  <textarea id="brief-benchmark" name="benchmark" data-brief-benchmark rows="6" maxlength="20000" spellcheck="false" placeholder='{"source": {"kind": "github_commit", "repository": "owner/repo", "commit": "…", "subdirectory": "tests"}, "runner_manifest": {"command": ["npm", "test"], "image": "node@sha256:…"}}'></textarea>
+                  <small>At least one test: the public repository commit and the command that runs it.</small>
+                </div>
+                <div class="brief-field">
+                  <label for="brief-evidence-schema">Evidence schema (JSON)</label>
+                  <textarea id="brief-evidence-schema" name="evidence_schema" data-brief-evidence-schema rows="4" maxlength="20000" spellcheck="false"></textarea>
+                </div>
+              </div>
+            </section>
             <section class="brief-group" aria-labelledby="brief-group-money">
-              <h3 id="brief-group-money">2 · Budget</h3>
+              <h3 id="brief-group-money">3 · Budget</h3>
               <div class="brief-field">
                 <label for="brief-budget">Total budget (USDC)</label>
                 <input id="brief-budget" name="total_budget_usdc" data-brief-budget type="number" min="2.22" step="0.01" placeholder="20.00" required>
@@ -100,7 +118,7 @@
               </div>
             </section>
             <section class="brief-group" aria-labelledby="brief-group-time">
-              <h3 id="brief-group-time">3 · Delivery</h3>
+              <h3 id="brief-group-time">4 · Delivery</h3>
               <div class="brief-field">
                 <label for="brief-deadline">Delivery deadline</label>
                 <input id="brief-deadline" name="delivery_deadline" class="brief-deadline" data-brief-deadline type="datetime-local" required>
@@ -109,18 +127,6 @@
               </div>
               <output class="brief-summary" data-brief-deadline-summary></output>
             </section>
-            <details class="brief-group brief-advanced" data-advanced-verification>
-              <summary>Automated verification (for agents)</summary>
-              <p>Filled in only by an AI agent that supplies a supported benchmark. Leave it empty to review the delivery yourself.</p>
-              <div class="brief-field">
-                <label for="brief-benchmark">Benchmark (JSON)</label>
-                <textarea id="brief-benchmark" name="benchmark" data-brief-benchmark rows="4" maxlength="20000" readonly spellcheck="false"></textarea>
-              </div>
-              <div class="brief-field">
-                <label for="brief-evidence-schema">Evidence schema (JSON)</label>
-                <textarea id="brief-evidence-schema" name="evidence_schema" data-brief-evidence-schema rows="4" maxlength="20000" readonly spellcheck="false"></textarea>
-              </div>
-            </details>
           </fieldset>
           <output class="brief-summary" data-brief-budget-summary hidden></output>
           <ul class="brief-warnings" data-brief-warnings></ul>
@@ -242,6 +248,7 @@
 
                 <section class="bounty-card-section verifier-terms" aria-labelledby="verifier-terms-title">
                   <h3 id="verifier-terms-title">How completion is reviewed</h3>
+                  <p data-card-evaluation-mode></p>
                   <p data-card-verifier-summary></p>
                   <dl data-card-verifier></dl>
                 </section>
@@ -369,7 +376,7 @@
     <script src="phone-wallet-config.js?v=1"></script>
     <script src="phone-wallet.js?v=9"></script>
     <script src="marketplace-workflow.js?v=17"></script>
-    <script src="posting-session.js?v=11"></script>
+    <script src="posting-session.js?v=12"></script>
     <script src="funding-readiness.js?v=3"></script>
     <script src="wallet-config.js?v=3"></script>
     <script src="wallet-link.js?v=15"></script>
@@ -386,7 +393,7 @@
     <script src="creator-review.js?v=4"></script>
     <script src="bounty-images.js?v=1"></script>
     <script src="posting-brief.js?v=8"></script>
-    <script src="ai-bounty-handoff.js?v=14"></script>
+    <script src="ai-bounty-handoff.js?v=15"></script>
     <script src="funding-guide.js?v=4"></script>
     <script src="bounty-composer-v2.js?v=52"></script>
     <script src="posting-workspace.js?v=15"></script>

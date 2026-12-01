@@ -137,9 +137,11 @@ test("unavailable sponsorship stops before signing and a mismatched relay cannot
 test("saved brief edits reach the shared journey and invalidate an older funding proposal", () => {
   const flow = require("../site/marketplace-workflow.js"), records = new Map(), listeners = new Map(), elements = new Map();
   const element = () => ({ value: "", textContent: "", open: false, hidden: false, required: false, placeholder: "", dataset: {}, handlers: {}, setCustomValidity(value) { this.validationMessage = value; }, addEventListener(name, fn) { this.handlers[name] = fn; }, querySelectorAll: () => [] });
-  for (const name of ["#bounty-composer-form", "#bounty-composer-input", "[data-brief-budget]", "[data-brief-deadline]", "[data-brief-status]", "[data-brief-timezone]", "[data-ai-options]", "[data-export-draft]", "[data-brief-mode]", "[data-brief-criteria]", "[data-brief-objective]", "[data-brief-review-share]", "[data-composer-submit]", "[data-composer-label]", "[data-brief-zone-note]"]) elements.set(name, element());
+  for (const name of ["#bounty-composer-form", "#bounty-composer-input", "[data-brief-budget]", "[data-brief-deadline]", "[data-brief-status]", "[data-brief-timezone]", "[data-ai-options]", "[data-export-draft]", "[data-brief-mode]", "[data-code-tests]", "[data-brief-benchmark]", "[data-brief-evidence-schema]", "[data-brief-criteria]", "[data-brief-objective]", "[data-brief-review-share]", "[data-composer-submit]", "[data-composer-label]", "[data-brief-zone-note]"]) elements.set(name, element());
   elements.get("#bounty-composer-form").querySelector = name => elements.get(name);
-  const document = { activeElement: null, documentElement: { dataset: {} }, querySelector: (name) => elements.get(name), querySelectorAll: () => [], addEventListener() {} };
+  // Evaluation mode (Nov 30): Code tests is preselected; Human review is the other choice.
+  const radios = ["code_tests", "human_review"].map((value) => ({ ...element(), value, checked: value === "code_tests" }));
+  const document = { activeElement: null, documentElement: { dataset: {} }, querySelector: (name) => elements.get(name), querySelectorAll: (name) => name === "[data-brief-evaluation]" ? radios : [], addEventListener() {} };
   // The creator's device reports Mexico City; the form always reads the deadline in that zone.
   const DeviceIntl = { ...Intl, DateTimeFormat: function (...args) { return args.length ? new Intl.DateTimeFormat(...args) : { resolvedOptions: () => ({ timeZone: "America/Mexico_City" }) }; } };
   let invalidations = 0;
@@ -158,6 +160,14 @@ test("saved brief edits reach the shared journey and invalidate an older funding
   const client = flow.createClient(win); assert.equal(client.load().goal, goal.value);
   assert.equal(client.load().brief.review_consent, true, "choosing to post by hand is the creator-review choice; no separate checkbox");
   assert.equal(client.load().brief.timezone, "America/Mexico_City");
+  assert.equal(client.load().brief.evaluation_mode, "code_tests", "Code tests is the default evaluation mode");
+  assert.equal(elements.get("[data-code-tests]").hidden, false, "the test fields show under Code tests");
+  assert.equal(elements.get("[data-brief-benchmark]").required, true, "Code tests needs at least one test");
+  assert.match(elements.get("[data-brief-review-share]").textContent, /pays the verifiers who run the tests/);
+  radios[0].checked = false; radios[1].checked = true; radios[1].handlers.change();
+  assert.equal(client.load().brief.evaluation_mode, "human_review");
+  assert.equal(elements.get("[data-code-tests]").hidden, true, "Human review hides the test fields");
+  assert.equal(elements.get("[data-brief-benchmark]").required, false);
   document.activeElement = budget; budget.value = "20"; budget.handlers.input();
   const cutoff = new Date(Date.now() + 7 * 86400000).toISOString();
   client.save({ ...client.load(), draft: { goal: goal.value, solver_reward_usdc: "18", verifier_reward_usdc: "2" }, brief: { ...client.load().brief, deadline_at: cutoff } });

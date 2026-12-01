@@ -19,11 +19,22 @@
   const reviewShare = document.querySelector("[data-brief-review-share]");
   const benchmark = document.querySelector("[data-brief-benchmark]");
   const evidenceSchema = document.querySelector("[data-brief-evidence-schema]");
-  const advanced = document.querySelector("[data-advanced-verification]");
+  // Evaluation mode (owner decision, Nov 30): Code tests (default) or Human review.
+  const evaluationChoices = [...document.querySelectorAll("[data-brief-evaluation]")];
+  const codeTests = document.querySelector("[data-code-tests]");
+  const evaluationMode = () => evaluationChoices.find((choice) => choice.checked)?.value || "code_tests";
+  function setEvaluation(value) { for (const choice of evaluationChoices) choice.checked = choice.value === value; }
+  function showEvaluation() {
+    const tests = evaluationMode() === "code_tests";
+    if (codeTests) codeTests.hidden = !tests;
+    if (benchmark) benchmark.required = tests && mode.value === "manual";
+  }
   function showReviewShare() {
     if (!reviewShare) return;
     const reward = helper.reviewReward(budget.value);
-    reviewShare.textContent = reward ? `${helper.REVIEW_SHARE_PERCENT}% of the total (${reward} USDC) is your review reward, set automatically.` : `${helper.REVIEW_SHARE_PERCENT}% of the total is your review reward, set automatically.`;
+    // With code tests the 10% pays the verifiers that run them; with human review it is the creator's.
+    const who = evaluationMode() === "code_tests" ? "pays the verifiers who run the tests" : "is your review reward";
+    reviewShare.textContent = reward ? `${helper.REVIEW_SHARE_PERCENT}% of the total (${reward} USDC) ${who}, set automatically.` : `${helper.REVIEW_SHARE_PERCENT}% of the total ${who}, set automatically.`;
   }
   const params = new URLSearchParams(window.location.search);
   const protectedHandoff = params.has("parentBounty") || ["ai-app", "chatgpt-app"].includes(params.get("from"));
@@ -61,6 +72,7 @@
     if (goalLabel) goalLabel.textContent = manual ? "Description" : "What do you want delivered?";
     goal.placeholder = manual ? "Context agents need: links, background, preferences." : "Describe the result you need.";
     form.querySelector("[data-composer-submit]").textContent = manual ? "Review draft" : "Continue with my AI →";
+    showEvaluation();
   }
   const saved = client.load();
   const requestedMode = ["manual", "ai"].includes(params.get("mode")) ? params.get("mode") : null;
@@ -141,7 +153,10 @@
     if (document.activeElement !== criteria) criteria.value = brief.criteria ?? journey.draft?.acceptance_criteria?.join("\n") ?? "";
     if (benchmark) benchmark.value = brief.benchmark ?? "";
     if (evidenceSchema) evidenceSchema.value = brief.evidence_schema ?? "";
-    if (advanced && (benchmark?.value || evidenceSchema?.value)) advanced.open = true;
+    // A brief saved before the choice existed keeps what it had: tests if it carries them, else review.
+    // A journey without a brief (just started) keeps the choice on screen: Code tests, or what the person just picked.
+    if (journey.brief) setEvaluation(brief.evaluation_mode ?? (brief.benchmark ? "code_tests" : "human_review"));
+    showEvaluation();
     showReviewShare();
     setMode();
     status.textContent = journey.draft ? "Draft saved on this device. Review the proposal below." : "Brief saved on this device. Complete the details to prepare your proposal.";
@@ -159,7 +174,7 @@
     // The title is taken from the objective (owner rule, Nov 30); AI drafts keep the title they came with.
     const keptTitle = current.brief?.title ?? current.draft?.title ?? "";
     const brief = { preparation_mode: mode.value, title: manual ? helper.titleFromObjective(objective.value) : keptTitle, criteria: criteria.value, review_reward_usdc: helper.reviewReward(budget.value), review_consent: manual,
-      ...(manual ? { objective: objective.value, description: goal.value } : {}),
+      ...(manual ? { objective: objective.value, description: goal.value, evaluation_mode: evaluationMode() } : {}),
       goal: manual ? helper.composeGoal(objective.value, goal.value) : ownGoal(goal.value, current), budget_usdc: budget.value, deadline_at: result.iso, deadline_local: deadline.value, timezone: timezone.value.trim(),
       ...(benchmark?.value.trim() ? { benchmark: benchmark.value } : {}), ...(evidenceSchema?.value.trim() ? { evidence_schema: evidenceSchema.value } : {}),
       // Once a brief has had images, an emptied list is saved as [] so the draft's old images don't return.
@@ -171,7 +186,8 @@
       || brief.criteria !== (before.criteria ?? current.draft?.acceptance_criteria?.join("\n") ?? "")
       || brief.objective !== (before.objective ?? before.title ?? current.draft?.title ?? "")
       || brief.review_consent !== (before.review_consent === true)
-      || (brief.benchmark || "") !== (before.benchmark || "") || (brief.evidence_schema || "") !== (before.evidence_schema || ""))
+      || (brief.benchmark || "") !== (before.benchmark || "") || (brief.evidence_schema || "") !== (before.evidence_schema || "")
+      || brief.evaluation_mode !== (before.evaluation_mode ?? (before.benchmark ? "code_tests" : "human_review")))
       || JSON.stringify(brief.images || []) !== JSON.stringify(before.images || []);
     const beforeGoal = before.preparation_mode === "manual" && Object.prototype.hasOwnProperty.call(before, "description") ? before.goal : ownGoal(before.goal || current.draft?.goal || current.goal || "", current);
     const changed = manualChanged || brief.goal !== beforeGoal
@@ -188,6 +204,7 @@
     setMode(); save();
   });
   for (const input of [goal, budget, deadline, objective, criteria, benchmark, evidenceSchema]) input?.addEventListener("input", save);
+  for (const choice of evaluationChoices) choice.addEventListener("change", () => { showEvaluation(); save(); });
   window.addEventListener("agent-bounties:images-changed", () => { if (!restoring) save(); });
   // "Edit brief" refills the field from the proposal; keep this form's own label and an empty description empty.
   document.querySelector("[data-revise-card]")?.addEventListener("click", () => {

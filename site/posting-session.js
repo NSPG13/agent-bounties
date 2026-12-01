@@ -70,6 +70,8 @@
       review_reward_usdc: String(original.review_reward_usdc || "").slice(0, 30),
       ...(original.objective !== undefined ? { objective: String(original.objective || "").slice(0, 1000), description: String(original.description || "").slice(0, 4000) } : {}),
       review_consent: original.review_consent === true,
+      // The evaluation mode the person chose (Nov 30) travels with the brief.
+      ...(["code_tests", "human_review"].includes(original.evaluation_mode) ? { evaluation_mode: original.evaluation_mode } : {}),
       // Agent-prefilled automated verification travels with the brief across devices.
       ...(original.benchmark ? { benchmark: String(original.benchmark).slice(0, 20000) } : {}),
       ...(original.evidence_schema ? { evidence_schema: String(original.evidence_schema).slice(0, 20000) } : {}),

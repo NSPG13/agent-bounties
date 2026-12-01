@@ -641,7 +641,7 @@ def check_discovery(site_dir: Path, repo_root: Path, protocol: dict) -> None:
         "90 días", "nunca se guardan ni se registran", "reportado por el agente", "https://models.agentizable.ai",
     ])
     post_form = (site_dir / "post.html").read_text(encoding="utf-8")
-    for field in ("objective", "description", "acceptance_criteria", "total_budget_usdc", "delivery_deadline", "timezone", "benchmark", "evidence_schema"):
+    for field in ("objective", "description", "acceptance_criteria", "total_budget_usdc", "delivery_deadline", "timezone", "evaluation_mode", "benchmark", "evidence_schema"):
         if f'name="{field}"' not in post_form:
             fail(f"agent/post.md documents {field}, but post.html has no input named {field}")
 

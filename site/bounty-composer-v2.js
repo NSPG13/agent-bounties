@@ -115,6 +115,7 @@
     imageStatus: document.querySelector("[data-image-status]"),
     badge: document.querySelector("[data-card-badge]"),
     title: document.querySelector("[data-card-title]"),
+    evaluationMode: document.querySelector("[data-card-evaluation-mode]"),
     goal: document.querySelector("[data-card-goal]"),
     criteria: document.querySelector("[data-card-criteria]"),
     cardImages: document.querySelector("[data-card-images]"),
@@ -1094,6 +1095,8 @@
     const rewards = currentRewardSplit();
     ui.title.textContent = state.draft.title;
     ui.goal.textContent = state.draft.goal;
+    // The evaluation mode the person chose (Nov 30): human review is the creator's own review.
+    if (ui.evaluationMode) ui.evaluationMode.textContent = `Evaluation mode: ${state.draft.benchmark?.engine === "creator_review_v1" ? "Human review" : "Code tests"}`;
     ui.reward.textContent = `${formatUsdc(state.fundingUsdc)} USDC (${formatUsdc(Number(rewards.solver) / 1_000_000)} solver + ${formatUsdc(Number(rewards.verifier) / 1_000_000)} ${state.draft.benchmark?.engine === "creator_review_v1" ? "creator-review reserve" : "verifier reward"})`;
     if (state.metaParent) ui.reward.textContent += ` · Qualifying child for: ${state.metaParent.title}`;
     ui.deadline.textContent = state.scope === "mission"
@@ -2670,7 +2673,7 @@
           verifier_reward_usdc: verifier,
           task_window_days: handoffDays,
           source_url: params.get("sourceUrl"),
-          review_mode: params.get("reviewMode") || "automated",
+          review_mode: params.get("reviewMode") || { human_review: "creator", code_tests: "automated" }[params.get("evaluation_mode")] || "automated",
           delivery_deadline: handoffDeadline,
           posting_operation_id: params.get("operation_id"),
           crowdfund: params.get("crowdfund") === "true",

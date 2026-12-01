@@ -57,7 +57,15 @@ const server = http.createServer((req, res) => {
       assert.equal(await page.locator("[data-brief-reserve]").count(), 0, "the review reward is not a form field");
       assert.match(await page.locator("[data-brief-review-share]").innerText(), /10% of the total \(2\.00 USDC\)/);
       await page.locator("[data-brief-deadline]").fill(new Date(Date.now() + 7*86400000).toISOString().slice(0,16));
+      // Evaluation mode (Nov 30): its own section after the criteria; Code tests is preselected.
+      assert.equal(await page.locator('[name="evaluation_mode"]:checked').inputValue(), "code_tests");
+      assert.equal(await page.locator("[data-code-tests]").isVisible(), true);
+      const criteriaBox = await page.locator("[data-brief-criteria]").boundingBox(), evaluationBox = await page.locator("[data-evaluation-mode]").boundingBox();
+      assert.ok(evaluationBox.y > criteriaBox.y, "the evaluation section comes after the acceptance criteria");
+      await page.locator('[name="evaluation_mode"][value="human_review"]').check();
+      assert.equal(await page.locator("[data-code-tests]").isVisible(), false, "Human review needs no tests");
       await page.reload();
+      assert.equal(await page.locator('[name="evaluation_mode"]:checked').inputValue(), "human_review", "the choice is saved with the brief");
       assert.equal(await page.locator("[data-brief-objective]").inputValue(), "Compare competitor prices");
       assert.equal(await page.locator("[data-manual-review-consent]").count(), 0, "no separate review checkbox");
       assert.equal(await page.locator("[data-posting-basics]").count(), 0, "the form opens without the explainer box");
@@ -69,6 +77,7 @@ const server = http.createServer((req, res) => {
       const draft = await page.evaluate(() => window.AgentBountiesWorkflow.createClient(window).load().draft);
       assert.equal(draft.title, "Compare competitor prices", "the title is the objective");
       assert.equal(await page.locator("[data-card-title]").textContent(), "Compare competitor prices", "the review card shows it");
+      assert.equal(await page.locator("[data-card-evaluation-mode]").textContent(), "Evaluation mode: Human review", "the card shows the mode");
       assert.equal(draft.goal, "Compare competitor prices", "with no description the objective is the goal");
       assert.equal(await page.locator("#bounty-composer-input").inputValue(), "", "the description stays empty");
       assert.equal(draft.solver_reward_usdc, "18.01");

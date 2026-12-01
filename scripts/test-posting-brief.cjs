@@ -145,3 +145,29 @@ test("one field: the title is the objective, cut at a word within the 200-byte t
   const { objective: _o, ...legacy } = base;
   assert.equal(brief.manualDraft({ ...legacy, goal: "Two logo concepts" }, now).title, "Ignored");
 });
+
+test("evaluation mode: Code tests needs at least one executable test; Human review is the creator's review", () => {
+  const now = Date.parse("2026-11-01T12:00:00Z");
+  const ok = { objective: "Make the tests pass", criteria: "All tests pass", budget_usdc: "10", deadline_at: "2026-11-05T12:00:00Z", review_consent: true };
+  const tests = { benchmark: '{"source":{"kind":"github_commit"},"runner_manifest":{"command":["npm","test"]}}', evidence_schema: '{"type":"object"}' };
+  // Code tests: the tests decide, there is no creator deadline, and a test is required.
+  const coded = brief.manualDraft({ ...ok, ...tests, evaluation_mode: "code_tests" }, now);
+  assert.equal(coded.review_mode, "automated");
+  assert.equal(coded.delivery_deadline, undefined);
+  assert.equal(coded.discovery_source, "Platform form (code tests)");
+  for (const missing of [{}, { benchmark: "  " }]) {
+    assert.throws(() => brief.manualDraft({ ...ok, ...missing, evaluation_mode: "code_tests" }, now), (error) => error.code === "tests_required" && error.field === "benchmark" && /Human review/.test(error.message));
+  }
+  for (const benchmark of ['{"runner_manifest":{"command":[]}}', '{"runner_manifest":{"command":["npm",""]}}', '{"command":"  "}', '{"kind":"command"}']) {
+    assert.throws(() => brief.manualDraft({ ...ok, benchmark, evaluation_mode: "code_tests" }, now), (error) => error.code === "tests_required", benchmark);
+  }
+  assert.equal(brief.manualDraft({ ...ok, benchmark: '{"kind":"command","command":"npm test"}', evaluation_mode: "code_tests" }, now).review_mode, "automated", "a single command line counts");
+  // Human review: the creator reviews against the criteria; tests left in the brief are ignored.
+  const reviewed = brief.manualDraft({ ...ok, ...tests, evaluation_mode: "human_review" }, now);
+  assert.equal(reviewed.review_mode, "creator");
+  assert.equal(reviewed.benchmark, undefined);
+  assert.equal(reviewed.delivery_deadline, "2026-11-05T12:00:00Z");
+  // A brief saved before the choice existed keeps its old meaning.
+  assert.equal(brief.manualDraft(ok, now).review_mode, "creator");
+  assert.equal(brief.manualDraft({ ...ok, ...tests }, now).review_mode, "automated");
+});

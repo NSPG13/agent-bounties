@@ -32,11 +32,12 @@ const server = http.createServer((req, res) => {
 
     // The approved field names fill the same inputs a person sees, by name.
     const deadline = new Date(Date.now() + 5 * 86400000).toISOString();
-    const filled = await call({ title: "Landing page", objective: "Get more customers to contact my business", description: "Spanish and English.",
+    const filled = await call({ title: "Landing page", objective: "Get more customers to contact my business", description: "Spanish and English.", evaluation_mode: "human_review",
       acceptance_criteria: ["Loads on mobile", "Includes a contact form"], total_budget_usdc: "10.00", delivery_deadline: deadline });
     assert.equal(filled.status, "form_filled", JSON.stringify(filled.field_errors));
     assert.deepEqual(filled.field_errors, []);
     assert.equal(filled.approval_required, true);
+    assert.equal(await page.locator('[name="evaluation_mode"]:checked').inputValue(), "human_review");
     const named = await page.evaluate(() => Object.fromEntries(["title", "objective", "description", "acceptance_criteria", "total_budget_usdc", "delivery_deadline", "timezone"]
       .map((name) => [name, document.querySelector(`#bounty-composer-form [name="${name}"]`)?.value])));
     assert.equal(named.title, undefined, "one field: no separate title input; the sent title is ignored");
@@ -63,16 +64,19 @@ const server = http.createServer((req, res) => {
     assert.ok(late.field_errors.some((item) => item.field === "delivery_deadline"), JSON.stringify(late.field_errors));
 
     // Deprecated names still work: goal → objective, the two rewards → total, a day count → deadline.
-    const legacy = await call({ title: "Old agent", goal: "Fix the parser", acceptance_criteria: ["Tests pass"], solver_reward_usdc: "9", verifier_reward_usdc: "1", task_window_days: 3 });
+    const legacy = await call({ title: "Old agent", evaluation_mode: "human_review", goal: "Fix the parser", acceptance_criteria: ["Tests pass"], solver_reward_usdc: "9", verifier_reward_usdc: "1", task_window_days: 3 });
     assert.equal(legacy.status, "form_filled", JSON.stringify(legacy.field_errors));
     assert.equal(await page.locator('[name="objective"]').inputValue(), "Fix the parser");
     assert.equal(await page.locator('[name="total_budget_usdc"]').inputValue(), "10.00");
 
-    // Automated verification is an agents-only section: collapsed and read-only until an agent fills it.
-    assert.equal(await page.locator("[data-advanced-verification]").evaluate((node) => node.open), false);
-    assert.equal(await page.locator('[name="benchmark"]').evaluate((node) => node.readOnly), true);
-    await call({ title: "Parser", objective: "Fix the parser", acceptance_criteria: ["Tests pass"], total_budget_usdc: "10", delivery_deadline: deadline, benchmark: { kind: "command", command: "npm test" }, evidence_schema: { type: "object" } });
-    assert.equal(await page.locator("[data-advanced-verification]").evaluate((node) => node.open), true);
+    // Evaluation mode (Nov 30): Code tests is the default and needs at least one executable test.
+    const untested = await call({ objective: "Fix the parser", acceptance_criteria: ["Tests pass"], total_budget_usdc: "10", delivery_deadline: deadline });
+    assert.equal(await page.locator('[name="evaluation_mode"]:checked').inputValue(), "code_tests");
+    assert.ok(untested.field_errors.some((item) => item.code === "tests_required" && item.field === "benchmark"), JSON.stringify(untested.field_errors));
+    assert.equal(await page.locator("[data-code-tests]").isVisible(), true, "the test fields show for everyone under Code tests");
+    assert.equal(await page.locator('[name="benchmark"]').evaluate((node) => node.readOnly), false, "people can type the tests");
+    const tested = await call({ objective: "Fix the parser", acceptance_criteria: ["Tests pass"], total_budget_usdc: "10", delivery_deadline: deadline, benchmark: { kind: "command", command: "npm test" }, evidence_schema: { type: "object" } });
+    assert.ok(!tested.field_errors.some((item) => item.code === "tests_required"), JSON.stringify(tested.field_errors));
     assert.deepEqual(JSON.parse(await page.locator('[name="benchmark"]').inputValue()), { kind: "command", command: "npm test" });
 
     // From another page, the values wait for post.html and fill it there.
@@ -135,6 +139,6 @@ const server = http.createServer((req, res) => {
 
     assert.deepEqual(writes, [], "filling the form makes no external writes");
     assert.deepEqual(errors, []);
-    console.log("Posting form fill: named fields, platform split, coded field errors, deprecated aliases, agents-only verification, cross-page handoff; nothing staged or signed");
+    console.log("Posting form fill: named fields, platform split, coded field errors, deprecated aliases, evaluation mode, cross-page handoff; nothing staged or signed");
   } finally { await browser.close(); server.close(); }
 })().catch((error) => { console.error(error); process.exitCode = 1; });
