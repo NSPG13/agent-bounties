@@ -1,7 +1,7 @@
 /* Cinematic forest atmosphere, independent of task/account/payment state. */
 .forest-home .ab-hero { padding-top: 62px; }
 .forest-home .ab-hero h1 { max-width: 1060px; font-size: clamp(26px, 7.5vw, 54px); line-height: 1.26; }
-.forest-home .ab-hero h1 > .ab-title-line { display: block; margin: 0; white-space: nowrap; }
+.forest-home .ab-hero h1 > .ab-title-line { display: block; margin: 0; text-wrap: balance; }
 .forest-home .ab-hero-subtitle { margin-top: 28px; margin-bottom: 16px; text-wrap: balance; }
 .forest-home .ab-hero::before { content: none; }
 .ab-forest-backdrop { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; background: #07110c; }
@@ -17,12 +17,6 @@
 .forest-home .ab-task-actions { --ab-post-width: 360px; --ab-post-height: 64.32px; margin-top: 0; }
 .forest-home .ab-task-actions .ab-button { width: min(100%, var(--ab-post-width)); min-width: 0; min-height: var(--ab-post-height); }
 .ab-payment-note { margin: 0; color: var(--ab-muted); font-size: clamp(14px, 1.15vw, 16px); line-height: 1.5; text-shadow: 0 2px 12px #000; }
-.ab-ingredient { display: flex; flex-direction: column; align-items: center; gap: .15em; line-height: 1.5; }
-.ab-ingredient-label, .ab-ingredient-size > span { color: var(--ab-muted); font-weight: 500; }
-.ab-ingredient-rotator { display: inline-grid; min-width: 0; max-width: 100%; text-align: center; color: var(--ab-accent); font-weight: 700; }
-.ab-ingredient-rotator > span { grid-area: 1 / 1; padding-right: .2em; }
-.ab-ingredient-size { visibility: hidden; }
-.ab-ingredient-rotator > span::after { content: ""; display: inline-block; height: 1em; margin-left: .1em; border-right: 2px solid currentColor; vertical-align: -.1em; }
 .forest-home .ab-ticker button { max-width: min(650px, calc(100vw - 40px)); white-space: normal; text-align: left; }
 .forest-home .ab-ticker button span { flex-shrink: 0; }
 /* Let the example deck grow with real briefs without covering its controls. */
@@ -54,7 +48,7 @@
   .forest-home .ab-metrics { margin-top: 8px; }
   .ab-forest-controls { min-height: 34px; }
 }
-@media (prefers-reduced-motion: reduce) { .ab-forest-video { display: none; } .ab-forest-controls button { display: none; } .ab-ingredient-rotator > span::after { content: none; } }
+@media (prefers-reduced-motion: reduce) { .ab-forest-video { display: none; } .ab-forest-controls button { display: none; } }
 
 /* Open forest statistics: a shared landscape, not a row of cards. */
 .forest-home .ab-metrics { width: calc(100% - 64px); max-width: 1440px; margin: 0 auto; padding: 54px 0; gap: 0; overflow: visible; grid-template-columns: repeat(4, minmax(0, 1fr)); border-bottom: 1px solid var(--ab-line); background: radial-gradient(ellipse at 50% 100%, #8ccd690b, transparent 70%); }

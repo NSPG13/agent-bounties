@@ -19,45 +19,6 @@ if (typeof document !== "undefined") {
       document.querySelector("#post-a-bounty")?.click();
     }));
     const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-    const ingredient = document.querySelector("[data-missing-ingredient]");
-    const ingredients = [
-      "More compute",
-      "private data",
-      "specialized software",
-      "greater intelligence",
-      "more agents",
-      "an Independent verifier",
-      "the right credentials",
-      "influence with X",
-    ];
-    let ingredientIndex = 0, typingTimer;
-    // Type the phrase in the page's language, so Spanish never shows half-typed English.
-    const localized = phrase => (document.documentElement.lang === "es" && window.AgentBountiesI18n?.translate(phrase)) || phrase;
-    const finishTyping = () => {
-      window.clearTimeout(typingTimer);
-      if (ingredient) ingredient.textContent = localized(ingredients[ingredientIndex]);
-    };
-    const typeIngredient = () => {
-      if (!ingredient) return;
-      window.clearTimeout(typingTimer);
-      const phrase = localized(ingredients[ingredientIndex]);
-      let length = 0;
-      const typeNext = () => {
-        ingredient.textContent = phrase.slice(0, ++length);
-        if (length < phrase.length) typingTimer = window.setTimeout(typeNext, 24);
-      };
-      typeNext();
-    };
-    if (!reduced.matches) typeIngredient();
-    window.setInterval(() => {
-      if (!ingredient || document.hidden || reduced.matches || ingredient.getBoundingClientRect().bottom < 0) return;
-      ingredientIndex = (ingredientIndex + 1) % ingredients.length;
-      typeIngredient();
-    }, 4500);
-    reduced.addEventListener("change", () => { if (reduced.matches) finishTyping(); });
-    // A language change cancels any half-typed phrase and shows the current one in the new language.
-    window.addEventListener("agent-bounties:language", finishTyping);
-    document.addEventListener("visibilitychange", () => { if (document.hidden) finishTyping(); });
     if (!reduced.matches && "IntersectionObserver" in window) {
       const reveal = new IntersectionObserver(entries => entries.forEach(entry => {
         if (!entry.isIntersecting) return;
