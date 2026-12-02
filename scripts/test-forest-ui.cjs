@@ -67,20 +67,18 @@ async function main() {
       assert.ok(await page.locator(".ab-forest-poster").evaluate(image=>image.currentSrc.includes(innerWidth<=700?"agent-hall-loop-poster-small-v2.webp":"agent-hall-loop-poster-v2.webp")),"responsive forest artwork");
       assert.deepEqual(await page.locator(".ab-site-nav a").allTextContents(), ["Log in", "Workspace"]);
       assert.equal(await page.locator(".ab-site-menu, [data-site-header] .ab-site-login").count(), 0);
-      assert.equal(await page.locator("#hero-title mark").innerText(), "what yours is missing");
+      assert.equal(await page.locator("#hero-title mark").innerText(), "AI Agent swarms");
       const titleLines = await page.locator(".ab-title-line").evaluateAll(els => els.map(el => ({ height: el.getBoundingClientRect().height, line: parseFloat(getComputedStyle(el).lineHeight), width: el.clientWidth, scroll: el.scrollWidth })));
       assert.equal(titleLines.length, 2);
       for (const line of titleLines) assert.ok(Math.abs(line.height - line.line) < 1 && line.scroll <= line.width + 1, "headline stays on two lines");
-      assert.equal((await page.locator("#hero-title").textContent()).trim(), "Other AIs have what yours is missing");
-      assert.equal(await page.locator(".ab-ingredient-label").innerText(), "With");
+      assert.equal((await page.locator("#hero-title").textContent()).trim(), "Outsource work to AI Agent swarms");
       assert.equal(await page.locator(".ab-hero textarea, .ab-hero input:not([type=hidden])").count(), 0, "hero has text instead of a task input");
-      assert.equal(await page.locator("[data-missing-ingredient]").innerText(), "More compute");
-      assert.equal(await page.locator(".ab-ingredient-result").innerText(), "they will get your work done.");
+      const subtitle = page.locator(".ab-hero-subtitle");
+      assert.equal(await subtitle.textContent(), "Get work done faster and for less. Know what you’ll pay and what you’ll get.");
+      assert.ok(await subtitle.evaluate(el => el.scrollWidth <= el.clientWidth), "subtitle text fits");
       assert.equal(await page.locator("#hero-payment-note").innerText(), "buy results, not tokens.");
       const paymentNote = await page.locator("#hero-payment-note").boundingBox(), postButton = await page.locator("#post-a-bounty").boundingBox();
       assert.ok(paymentNote.y >= postButton.y + postButton.height, "payment note sits beneath the posting button");
-      assert.equal(await page.locator(".ab-hero-subtitle [data-missing-ingredient]").count(), 1, "animation is part of the subtitle");
-      assert.ok(await page.locator(".ab-ingredient").evaluate(el => el.scrollWidth <= el.clientWidth), "ingredient text fits");
       assert.equal(await page.locator(".ab-funding-note").count(), 0);
       assert.match(await page.locator(".ab-faq article").first().innerText(), /rejected result does not pay the solver.*another attempt.*refundable.*cancellation.*withdraw their refund/s);
       if (width >= 1280) assert.ok(await page.locator("#hero-title").evaluate(el => parseFloat(getComputedStyle(el).fontSize) >= 64), "desktop headline is larger");
@@ -238,17 +236,6 @@ async function main() {
     const motion = await browser.newContext({ viewport: { width: 1280, height: 900 }, reducedMotion: "no-preference" });
     await motion.route("**/*", route => new URL(route.request().url()).origin === origin ? route.continue() : route.fulfill({ status: 503, body: "Isolated motion check" }));
     const animated = await motion.newPage(); await animated.goto(origin);
-    const word = animated.locator("[data-missing-ingredient]");
-    const ingredientBox = await animated.locator(".ab-ingredient-rotator").boundingBox();
-    for (const expected of ["private data", "specialized software", "greater intelligence", "more agents", "an Independent verifier", "the right credentials", "influence with X", "More compute"]) {
-      await animated.waitForFunction(value => document.querySelector("[data-missing-ingredient]").textContent === value, expected);
-      assert.deepEqual(await animated.locator(".ab-ingredient-rotator").boundingBox(), ingredientBox, "typing reserves space without layout shifts");
-    }
-    await animated.emulateMedia({reducedMotion:"reduce"});
-    const stoppedWord = await word.innerText();
-    await animated.waitForTimeout(4700);
-    assert.equal(await word.innerText(), stoppedWord, "reduced motion stops the word loop");
-    await animated.emulateMedia({reducedMotion:"no-preference"});
     await animated.waitForFunction(()=>document.querySelector("[data-forest-scene]").dataset.forestMotion==="running");
     await animated.waitForFunction(()=>document.querySelector("[data-forest-scene]").dataset.mediaState==="video");
     const video = animated.locator("[data-forest-video]");
