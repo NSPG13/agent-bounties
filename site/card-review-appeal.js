@@ -83,7 +83,7 @@
     };
   }
 
-  const when = (seconds) => new Date(seconds * 1000).toLocaleString();
+  const when = (seconds) => new Date(seconds * 1000).toLocaleString(globalThis.AgentBountiesI18n?.locale?.());
   const usdc = (micro) => `${(micro / 1e6).toLocaleString(undefined, { maximumFractionDigits: 6 })} USDC`;
 
   // Plain-language lines for each round, latest first. Payment and reopening are stated as done

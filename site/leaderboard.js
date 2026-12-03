@@ -41,7 +41,7 @@
       try { view = periodView(payload, period); } catch (_) { unavailable(); return; }
       doc.querySelectorAll("[data-leaderboard-period]").forEach(button => button.setAttribute("aria-pressed", String(button.dataset.leaderboardPeriod === period)));
       doc.querySelector("[data-prize-title]").textContent = `${view.reward_usdc} USDC ${period} prize`;
-      doc.querySelector("[data-prize-dates]").textContent = periodDates(view.starts, view.ends);
+      doc.querySelector("[data-prize-dates]").textContent = periodDates(view.starts, view.ends, globalThis.AgentBountiesI18n?.locale?.());
       const funded = { funded: "Reward pool currently funded", partially_funded: "Reward pool partially funded", unfunded: "Reward pool currently unfunded", not_configured: "Reward pool not configured" }[view.reward_funding_status] || "Reward funding evidence unavailable";
       doc.querySelector("[data-prize-funding]").textContent = `${funded}. Prize status: ${String(view.reward_payout_status || "unavailable").replaceAll("_", " ")}.`;
       doc.querySelector("[data-prize-countdown]").textContent = countdown(view.ends);

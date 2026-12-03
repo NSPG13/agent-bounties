@@ -1,14 +1,42 @@
 "use strict";
 const test = require("node:test"), assert = require("node:assert/strict");
 const i18n = require("../site/i18n.js");
-const win = (url, saved) => ({ location: { href: url }, localStorage: { getItem: () => saved } });
+// A window with a URL, saved values ({cookie, local, old}) and the browser's languages.
+const win = (url, saved = {}, languages = []) => {
+  const store = { "agentizable.lang": saved.local ?? null, "agent-bounties.lang": saved.old ?? null };
+  return { location: new URL(url), navigator: { languages },
+    document: { cookie: saved.cookie ? `other=1; agentizable_lang=${saved.cookie}` : "other=1" },
+    localStorage: { getItem: (key) => store[key] ?? null } };
+};
+const pick = (url, saved, languages) => i18n.resolve(win(url, saved, languages)).lang;
 
-test("?lang wins, then the saved choice, then English", () => {
-  assert.deepEqual(i18n.resolve(win("https://agentizable.ai/?lang=es", "en")), { lang: "es", persist: true });
-  assert.deepEqual(i18n.resolve(win("https://agentizable.ai/?lang=en", "es")), { lang: "en", persist: true });
-  assert.deepEqual(i18n.resolve(win("https://agentizable.ai/", "es")), { lang: "es", persist: false });
-  assert.deepEqual(i18n.resolve(win("https://agentizable.ai/", null)), { lang: "en", persist: false });
-  assert.deepEqual(i18n.resolve(win("https://agentizable.ai/?lang=fr", "de")), { lang: "en", persist: false }, "unknown values fall back to English");
+test("?lang wins, then the saved choice, then the browser's languages, then English", () => {
+  assert.equal(pick("https://agentizable.ai/?lang=es", { cookie: "en" }, ["en-US"]), "es", "?lang beats everything");
+  assert.equal(pick("https://agentizable.ai/?lang=en", { cookie: "es" }, ["es-AR"]), "en");
+  assert.equal(pick("https://agentizable.ai/", { local: "en" }, ["es-ES"]), "en", "a saved English beats a Spanish browser");
+  assert.equal(pick("https://agentizable.ai/", { cookie: "es", local: "en" }, []), "es", "the shared cookie comes first");
+  assert.equal(pick("https://agentizable.ai/", { old: "es" }, ["en-US"]), "es", "the old site choice still counts");
+  assert.equal(pick("https://agentizable.ai/", {}, ["fr-FR"]), "en", "French gets English");
+  assert.equal(pick("https://agentizable.ai/", {}, ["es-AR"]), "es", "Argentine Spanish gets Spanish");
+  assert.equal(pick("https://agentizable.ai/", {}, ["fr-FR", "es", "en"]), "es", "the first Spanish or English language wins");
+  assert.equal(pick("https://agentizable.ai/", {}, ["de", "en-GB", "es"]), "en");
+  assert.equal(pick("https://agentizable.ai/", {}, []), "en");
+  assert.equal(pick("https://agentizable.ai/?lang=fr", { local: "de" }, ["pt-BR"]), "en", "unknown values fall back to English");
+  assert.deepEqual(i18n.resolve(win("https://agentizable.ai/?lang=es")), { lang: "es", persist: true, source: "link" });
+  assert.deepEqual(i18n.resolve(win("https://agentizable.ai/", {}, ["es-MX"])), { lang: "es", persist: false, source: "browser" });
+});
+
+test("dates follow the browser's region when its language matches the page", () => {
+  assert.equal(i18n.locale(win("https://agentizable.ai/", {}, ["es-ES", "en-GB"]), "es"), "es-ES");
+  assert.equal(i18n.locale(win("https://agentizable.ai/", {}, ["es-ES", "en-GB"]), "en"), "en-GB");
+  assert.equal(i18n.locale(win("https://agentizable.ai/", {}, ["fr-FR"]), "en"), "en-US");
+  assert.equal(i18n.locale(win("https://agentizable.ai/", {}, ["es"]), "es"), "es-MX", "no region: es-MX");
+  assert.equal(i18n.locale(win("https://agentizable.ai/", {}, ["de-DE"]), "es"), "es-MX");
+});
+
+test("addresses, hashes, amounts and code are literals; prose is not", () => {
+  for (const literal of ["0x1234abcd", "0x12ab…cd34", "0x12ab...cd34", "a".repeat(64), "12.50 USDC", "$1,234.56", "−3.5 USDC", "42", "12.5%"]) assert.ok(i18n.LITERAL.test(literal), literal);
+  for (const prose of ["Pay 12 USDC", "Open now", "0xzz", "12 apples"]) assert.ok(!i18n.LITERAL.test(prose), prose);
 });
 
 test("exact phrases and templated text translate; unknown text is left alone", () => {

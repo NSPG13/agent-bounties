@@ -21,7 +21,7 @@
       || !Number.isSafeInteger(deadline) || deadline <= 0 || !Number.isFinite(new Date(deadline * 1000).getTime())) return {
       title: "Refresh review details", summary: "We can’t load the work or its review date. Try again before you decide.", deadline: "",
     };
-    const date = new Date(deadline * 1000).toLocaleString();
+    const date = new Date(deadline * 1000).toLocaleString(globalThis.AgentBountiesI18n?.locale?.());
     if (now >= deadline) return { title: "The review deadline has passed", summary: "The time to review this work has ended. Refresh to see what happened next.", deadline: `Review deadline: ${date} (your local time).` };
     return { title: "Review the solution", summary: "Read the work below and check it against the bounty’s rules. Your AI can help. Only the chosen review wallet can sign your decision.", deadline: `Review by ${date} (your local time). This date is for your review.` };
   }
@@ -183,8 +183,8 @@
       const claim = events.filter((event) => event.kind === "bounty_claimed").sort((a, b) => b.block_number - a.block_number || b.log_index - a.log_index)[0];
       const claimOwner = lower(claim?.data?.solver) || null;
       const ownsClaim = Boolean(record.wallet && claimOwner === record.wallet);
-      put("[data-work-deadline]", terms.benchmark?.engine === "creator_review_v1" ? `Deliver by ${new Date(terms.benchmark.delivery_deadline * 1000).toLocaleString()}. Creator review is due within ${terms.contract_terms.verification_window_seconds / 3600} hours after submission. The claim timeout is a separate relative window.` : item.status === "claimed" && claim?.data?.claim_expires_at
-        ? `Work is due ${new Date(claim.data.claim_expires_at * 1000).toLocaleString()}.`
+      put("[data-work-deadline]", terms.benchmark?.engine === "creator_review_v1" ? `Deliver by ${new Date(terms.benchmark.delivery_deadline * 1000).toLocaleString(globalThis.AgentBountiesI18n?.locale?.())}. Creator review is due within ${terms.contract_terms.verification_window_seconds / 3600} hours after submission. The claim timeout is a separate relative window.` : item.status === "claimed" && claim?.data?.claim_expires_at
+        ? `Work is due ${new Date(claim.data.claim_expires_at * 1000).toLocaleString(globalThis.AgentBountiesI18n?.locale?.())}.`
         : terms.contract_terms?.claim_window_seconds ? `After claiming, complete the work within ${terms.contract_terms.claim_window_seconds / 86400} days.` : "Read the committed terms for the work deadline.");
       const paidEvent = record.submission && events.find((event) => event.kind === "bounty_settled" && event.id && event.block_number != null
         && lower(event.data?.solver) === record.wallet && event.data?.round === record.submission.round
@@ -219,7 +219,7 @@
         put("[data-work-status]", recovery.status === "verification_blocked" && item.status === "claimable"
           ? `Funded · waiting for verification readiness. ${recovery.instructions}`
           : recovery.effect || recovery.instructions);
-        if (recovery.deadline) put("[data-work-deadline]", `The ${item.status === "claimed" ? "work" : "verification"} deadline was ${new Date(recovery.deadline * 1000).toLocaleString()}. Expiry still requires a confirmed on-chain event.`);
+        if (recovery.deadline) put("[data-work-deadline]", `The ${item.status === "claimed" ? "work" : "verification"} deadline was ${new Date(recovery.deadline * 1000).toLocaleString(globalThis.AgentBountiesI18n?.locale?.())}. Expiry still requires a confirmed on-chain event.`);
       }
       const claimable = item.status === "claimable" && item.verification_ready === true;
       find("[data-work-prepare]").hidden = Boolean(intentId) || !claimable;

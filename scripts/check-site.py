@@ -1581,28 +1581,29 @@ def check_install_distribution(repo_root: Path, site_dir: Path) -> None:
 
 
 def check_language_switch_placement(site_dir: Path) -> None:
-    # Owner decision: the ENG | ESP switch lives in the shared header, before Log in, on every
-    # page with the shared header; the footer keeps only Light | Dark.
+    # Owner decision (Dec 3): the language follows ?lang, then the saved choice, then the
+    # browser; people change it in the footer selector "Language · Idioma" (Automatic,
+    # English, Español). The ENG | ESP buttons are gone and must not come back.
+    for path in [*site_dir.rglob("*.html"), *site_dir.rglob("*.js"), *site_dir.rglob("*.css")]:
+        text = path.read_text(encoding="utf-8")
+        if re.search(r"data-lang-choice|ab-lang-control|>\s*ENG\s*<|>\s*ESP\s*<", text):
+            fail(f"{path.relative_to(site_dir).as_posix()}: language is chosen only in the footer selector; remove the ENG | ESP switch")
     pages = [page for page in site_dir.rglob("*.html") if "data-site-header" in page.read_text(encoding="utf-8")]
     if not pages:
         fail("no pages carry the shared header")
-    switch = ('<div class="ab-lang-control" role="group" aria-label="Language" data-i18n-skip>'
-              '<button type="button" data-lang-choice="en" lang="en" aria-label="English" aria-pressed="true">ENG</button>'
-              '<button type="button" data-lang-choice="es" lang="es" aria-label="Español" aria-pressed="false">ESP</button></div>')
+    selector = ('<label class="ab-lang-select"><span lang="en" data-i18n-skip>Language</span> · <span lang="es" data-i18n-skip>Idioma</span>'
+                '<select data-lang-select><option value="auto">Automatic</option><option value="en" lang="en">English</option>'
+                '<option value="es" lang="es">Español</option></select></label>')
     for page in pages:
         text = page.read_text(encoding="utf-8")
         name = page.relative_to(site_dir).as_posix()
-        header = re.search(r'<header class="ab-site-header" data-site-header>.*?</header>', text, re.S)
-        nav = header and re.search(r'<nav class="ab-site-nav"[^>]*>\s*(.*?)</nav>', header[0], re.S)
-        if not nav or not nav[1].startswith(switch) or not re.match(r'\s*<a class="ab-site-signin"', nav[1][len(switch):]):
-            fail(f"{name}: the header navigation must start with the ENG | ESP switch, directly before Log in")
         footer = re.search(r'<!-- shared-footer:start -->.*?<!-- shared-footer:end -->', text, re.S)
-        if not footer or "data-lang-choice" in footer[0] or "ab-footer-controls" in footer[0]:
-            fail(f"{name}: the footer must not hold a language switch")
-        if not re.search(r'<div class="ab-footer-bottom"><span>[^<]*</span><div class="ab-theme-control" role="group" aria-label="Color theme">', footer[0]):
-            fail(f"{name}: the footer keeps only the Light | Dark switch")
-        if text.count("data-lang-choice=") != 2:
-            fail(f"{name}: the page must offer exactly one ENG | ESP switch")
+        if not footer or not re.search(r'<div class="ab-footer-bottom"><span>[^<]*</span>' + re.escape(selector) + r'<div class="ab-theme-control" role="group" aria-label="Color theme">', footer[0]):
+            fail(f"{name}: the footer must hold the Language · Idioma selector before the Light | Dark switch")
+        if text.count("data-lang-select") != 1:
+            fail(f"{name}: the page must offer exactly one language selector")
+        if not re.search(r'<script src="(?:\.\./)*i18n\.js\?v=\d+" defer></script>', text):
+            fail(f"{name}: the page must load i18n.js so the selector works")
         # P7: every page points agents at the posting guide, once in the head and once in the footer.
         if len(re.findall(r'<link rel="alternate" type="text/markdown" href="[^"]*agent/post\.md"', text)) != 1:
             fail(f"{name}: the head must link the agent posting guide exactly once")

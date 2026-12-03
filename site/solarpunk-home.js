@@ -1398,7 +1398,7 @@ ${competitionChildBrief(item)}`;
             head.className = "account-inbox-row-head"; status.className = "account-inbox-chip";
             link.href = item.href; link.textContent = item.title; status.textContent = item.status;
             action.textContent = `Next: ${item.nextAction}`;
-            timing.textContent = [item.deadline ? `Deadline ${new Date(item.deadline).toLocaleString()}` : "", item.updatedAt ? `Updated ${relativeTime(item.updatedAt)}` : ""].filter(Boolean).join(" · ");
+            timing.textContent = [item.deadline ? `Deadline ${new Date(item.deadline).toLocaleString(globalThis.AgentBountiesI18n?.locale?.())}` : "", item.updatedAt ? `Updated ${relativeTime(item.updatedAt)}` : ""].filter(Boolean).join(" · ");
             // A deletable saved draft shows Delete where the chip would be; the group heading already says "Saved drafts".
             head.append(link); if (!item.deletable) head.append(status); row.append(head, action);
             if (timing.textContent) row.append(timing);

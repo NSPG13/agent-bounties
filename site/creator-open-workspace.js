@@ -85,7 +85,7 @@
     for (const { id, entry, public_evidence } of item.entries) {
       const section = doc.createElement("section"); section.className = "open-entry open-wrap";
       const title = doc.createElement("h3"), details = doc.createElement("p"); title.textContent = `Submission ${id} · ${entry.status}`;
-      details.textContent = `Solver ${entry.solver}. Review deadline: ${new Date(entry.review_deadline * 1000).toLocaleString()}.`;
+      details.textContent = `Solver ${entry.solver}. Review deadline: ${new Date(entry.review_deadline * 1000).toLocaleString(globalThis.AgentBountiesI18n?.locale?.())}.`;
       section.append(title, details);
       if (item.status === "open" && entry.status === "pending" && entry.review_deadline > now()) {
         const reminder = doc.createElement("button"); reminder.type = "button"; reminder.textContent = "Add review deadline to calendar";
@@ -162,7 +162,7 @@
     $("open-balance").textContent = record.shortfall && record.shortfall !== "0" ? `Add ${core.money(record.shortfall)} to ${local.token_authorization.signer} on Base${network === "base-sepolia" ? " Sepolia (test funds)" : ""}. Current balance: ${core.money(record.balance)}. Required: ${core.money(local.principal)}. Receive USDC on this exact network, then refresh this review. This action needs 0 ETH in the receiving wallet.` : "The USDC requirement was checked at preparation. Agentizable pays this action’s network fee.";
     $("open-copy-wallet").hidden = !record.shortfall || record.shortfall === "0";
     $("open-effect").textContent = effects[a.kind]; $("open-disclosure").textContent = core.DISCLOSURE;
-    $("open-deadline").textContent = `This exact authorization expires ${new Date(r.valid_before * 1000).toLocaleString()}. Work deadline: ${new Date(r.original_terms.submission_deadline * 1000).toLocaleString()}.`;
+    $("open-deadline").textContent = `This exact authorization expires ${new Date(r.valid_before * 1000).toLocaleString(globalThis.AgentBountiesI18n?.locale?.())}. Work deadline: ${new Date(r.original_terms.submission_deadline * 1000).toLocaleString(globalThis.AgentBountiesI18n?.locale?.())}.`;
     $("open-public-preview").replaceChildren();
     if (r.public_evidence) publicEvidence($("open-public-preview"), r.public_evidence, a.evidence_hash);
     if (record.reviewed_entry?.public_evidence) publicEvidence($("open-public-preview"), record.reviewed_entry.public_evidence, a.evidence_hash);

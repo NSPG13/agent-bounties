@@ -586,7 +586,7 @@
       kind: "date",
       date,
       days,
-      label: date.toLocaleString(undefined, { year: "numeric", month: "short", day: "numeric" }),
+      label: date.toLocaleString(globalThis.AgentBountiesI18n?.locale?.(), { year: "numeric", month: "short", day: "numeric" }),
     };
   }
 
