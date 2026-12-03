@@ -10,8 +10,10 @@
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="canonical" href="https://agentizable.ai/account">
   <script src="managed-service-theme.js?v=20261123"></script>
-  <link rel="stylesheet" href="managed-service.css?v=20261117">
+  <link rel="stylesheet" href="managed-service.css?v=20261203">
   <title>Your service order — Agentizable</title>
+  <script src="i18n/es-account.js?v=1" defer></script>
+  <script src="i18n.js?v=10" defer></script>
   <script src="managed-service-core.js?v=20261030" defer></script>
   <script src="managed-service-page.js?v=20261121" defer></script>
 </head>
@@ -31,10 +33,10 @@
       <p id="managed-reference" class="reference"></p>
       <div class="order-grid">
         <div class="card">
-          <h3>Your deliverable</h3><p id="managed-deliverable" class="terms"></p>
-          <h3>Acceptance criteria</h3><p id="managed-criteria" class="terms"></p>
+          <h3>Your deliverable</h3><p data-i18n-skip id="managed-deliverable" class="terms"></p>
+          <h3>Acceptance criteria</h3><p data-i18n-skip id="managed-criteria" class="terms"></p>
           <h3>Delivery deadline</h3><p id="managed-deadline"></p>
-          <h3>Cancellations and customer remedies</h3><p id="managed-remedies" class="terms"></p>
+          <h3>Cancellations and customer remedies</h3><p data-i18n-skip id="managed-remedies" class="terms"></p>
           <p id="managed-version" class="small"></p>
           <h3>Public bounty</h3><p id="managed-bounty"></p>
           <a id="managed-bounty-link" hidden rel="noopener noreferrer" target="_blank"></a>
@@ -68,7 +70,7 @@
             <p id="managed-review-info" class="small"></p>
             <p id="managed-review-deposit" class="small"></p>
             <p id="managed-review-artifact-row" hidden><a id="managed-review-artifact" rel="noopener noreferrer nofollow" target="_blank">Open the submitted artifact</a></p>
-            <p id="managed-review-reference" class="terms small"></p>
+            <p data-i18n-skip id="managed-review-reference" class="terms small"></p>
             <div id="managed-review-form" hidden>
               <label><input id="managed-verdict-pass" type="radio" name="managed-verdict"> It meets every published criterion. Pay the solver.</label>
               <label><input id="managed-verdict-reject" type="radio" name="managed-verdict"> It misses a published criterion. Reject this attempt. The solver can appeal within 48 hours; if the appeal finds it met every criterion, the solver is paid and your review deposit goes to them.</label>
@@ -83,6 +85,6 @@
     </section>
     <noscript><p>JavaScript is needed to securely read your private quote and order status. No payment is started by opening this page.</p></noscript>
   </main>
-  <footer><a href="terms.html">Terms</a><a href="privacy.html">Privacy</a><a href="./">Back to Agentizable</a></footer>
+  <footer><a href="terms.html">Terms</a><a href="privacy.html">Privacy</a><a href="./">Back to Agentizable</a><label class="ab-lang-select"><span lang="en" data-i18n-skip>Language</span> · <span lang="es" data-i18n-skip>Idioma</span><select data-lang-select><option value="auto">Automatic</option><option value="en" lang="en">English</option><option value="es" lang="es">Español</option></select></label></footer>
 </body>
 </html>

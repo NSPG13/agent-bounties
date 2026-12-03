@@ -82,6 +82,35 @@ test("the posting group translates the review card's templated lines", () => {
   assert.match(i18n.translate("Bounty budget — rewards: 10.00 USDC + platform fee: 0.00 USDC. Gas sponsorship is checked before signing. Posting pauses if it is unavailable; you will not be asked to pay gas."), /^Presupuesto de la recompensa — recompensas: 10\.00 USDC \+ comisión de la plataforma: 0\.00 USDC\./);
 });
 
+test("the account group translates the service order page and its statuses, never the amounts", () => {
+  globalThis.AgentBountiesI18nQueue = undefined;
+  globalThis.AgentBountiesI18n = { translate: i18n.translate };
+  require("../site/i18n/es-account.js");
+  for (const group of [].concat(globalThis.AgentBountiesI18nQueue)) i18n.extend(group.entries, group.patterns);
+  for (const [en, es] of Object.entries({
+    "Your service order": "Tu pedido de servicio",
+    "Accept quote": "Aceptar cotización",
+    "Payment received. Bounty funding has not started.": "Pago recibido. El fondeo del bounty aún no empieza.",
+    "Quote q_123": "Cotización q_123",
+    "Order ord_9": "Pedido ord_9",
+    "Offer valid until Dec 3, 2026, 8:00 PM (your local time).": "Oferta válida hasta Dec 3, 2026, 8:00 PM (tu hora local).",
+    "Refundable review deposit: $5.00. It returns to your card when the bounty is paid, unless an appeal reverses a rejection you made. The card processing on it is not refunded.":
+      "Depósito de revisión reembolsable: $5.00. Vuelve a tu tarjeta cuando se paga el bounty, salvo que una apelación revierta un rechazo tuyo. El costo de procesamiento de la tarjeta sobre él no se reembolsa.",
+    "On appeal, attempt 2 was found to meet your published criteria. The solver is paid when the bounty settles on Base, and your $5.00 review deposit is owed to them.":
+      "En la apelación se determinó que el intento 2 cumple tus criterios publicados. A quien lo resolvió se le paga cuando el bounty se liquide en Base, y tu depósito de revisión de $5.00 pasa a esa persona.",
+    "A solver submitted attempt 1. Inspect it against every published criterion and accept or reject it by Dec 5, 2026, 9:00 AM. Decide before then.":
+      "Alguien entregó el intento 1. Revísalo contra cada criterio publicado y acéptalo o recházalo antes del Dec 5, 2026, 9:00 AM. Decide antes de esa fecha.",
+    "Refund amount: $42.10. This returns the original solver reward and verification charges. Fees and the review deposit are excluded; the deposit follows its separate rules. We are also checking a reconciliation issue.":
+      "Monto del reembolso: $42.10. Esto devuelve la recompensa original y los cargos de verificación. Las comisiones y el depósito de revisión quedan fuera; el depósito sigue sus propias reglas. También estamos revisando un problema de conciliación.",
+  })) assert.equal(i18n.translate(en), es, en);
+  delete globalThis.AgentBountiesI18n;
+});
+
+test("the missing page has Spanish for every line", () => {
+  for (const en of ["Page not found | Agentizable.ai", "404 · PAGE NOT FOUND", "This page isn't here.", "The link may be out of date, or the address may contain a typo. You can continue from one of these pages.",
+    "Find your next page", "Go home", "Browse work", "Connect your agent"]) assert.ok(i18n.translate(en), en);
+});
+
 test("the info group translates the onramp states reached after choosing a wallet", () => {
   globalThis.AgentBountiesI18nQueue = undefined;
   require("../site/i18n/es-info.js");

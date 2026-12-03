@@ -79,7 +79,9 @@ async function main() {
           await page.goto(`${origin}/${file}`);
           assert.equal(await page.locator("h1").innerText(), "This page isn't here.");
           assert.equal(await page.locator('meta[name="robots"]').getAttribute("content"), "noindex, follow");
-          assert.equal(await page.locator("script, form, iframe").count(), 0, "missing-page fallback has no active journey");
+          // Only the language script runs there (owner request, Dec 3): no journey, form or frame.
+          assert.equal(await page.locator('script:not([src^="https://agentizable.ai/i18n.js?v="]), form, iframe').count(), 0, "missing-page fallback has no active journey");
+          assert.equal(await page.locator("select[data-lang-select]").count(), 1, "missing-page fallback offers the language selector");
           for (const n of [1, 2, 3]) await assertFits(page, `nav a:nth-child(${n})`);
           continue;
         }
@@ -103,11 +105,14 @@ async function main() {
           continue;
         }
         if (file === "account.html") {
-          // The private card order page loads only its own scripts: no shared navigation,
-          // journey handlers or analytics may see quote, order or account state.
+          // The private card order page loads only its own scripts plus the language files
+          // (owner request, Dec 3): no shared navigation, journey handlers or analytics may
+          // see quote, order or account state, and the agreed terms stay untranslated.
           await page.goto(`${origin}/${file}`);
           assert.equal(await page.locator("[data-site-header], .ab-footer").count(), 0, "private order page remains isolated");
-          assert.deepEqual(await page.locator("script").evaluateAll(els => els.map(el => el.getAttribute("src"))), ["managed-service-theme.js?v=20261123", "managed-service-core.js?v=20261030", "managed-service-page.js?v=20261121"]);
+          assert.deepEqual(await page.locator("script").evaluateAll(els => els.map(el => el.getAttribute("src"))), ["managed-service-theme.js?v=20261123", "i18n/es-account.js?v=1", "i18n.js?v=10", "managed-service-core.js?v=20261030", "managed-service-page.js?v=20261121"]);
+          assert.equal(await page.locator("footer select[data-lang-select]").count(), 1, "order page offers the language selector at the foot");
+          assert.equal(await page.locator("#managed-deliverable[data-i18n-skip]").count(), 1, "agreed terms are never machine-translated");
           assert.equal(await page.locator('meta[name="robots"]').getAttribute("content"), "noindex, nofollow");
           continue;
         }
