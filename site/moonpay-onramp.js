@@ -246,7 +246,7 @@
       state.receivedUsdc = balances.usdc > state.baselineUsdc ? balances.usdc - state.baselineUsdc : 0n;
       select("[data-eth-balance]").textContent = `${formatUnits(state.ethBalance, 18, 6)} ETH`;
       select("[data-usdc-balance]").textContent = `${formatUnits(state.usdcBalance, 6, 6)} USDC`;
-      select("[data-balance-observed]").textContent = `Checked on Base at ${new Date(balances.observedAt).toLocaleTimeString()}. Updates automatically.`;
+      select("[data-balance-observed]").textContent = `Checked on Base at ${new Date(balances.observedAt).toLocaleTimeString(globalThis.AgentBountiesI18n?.locale?.())}. Updates automatically.`;
       renderBalanceGuidance();
     } catch (error) {
       if (read === state.balanceRead && wallet === state.account) {

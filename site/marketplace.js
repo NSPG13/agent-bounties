@@ -55,7 +55,7 @@
   }
 
   function timingState(item, nowMs = Date.now()) {
-    if (submissions.completed(item)) return { phase: "completed", label: "Completed · paid", detail: `Updated ${new Date(item.updated_at).toLocaleDateString()}` };
+    if (submissions.completed(item)) return { phase: "completed", label: "Completed · paid", detail: `Updated ${new Date(item.updated_at).toLocaleDateString(globalThis.AgentBountiesI18n?.locale?.())}` };
     const phase = workflow.phase(item, nowMs);
     if (phase === "unavailable") return { phase, label: "Timing unavailable", detail: "Opening time could not be confirmed. Review the committed terms before continuing." };
     const window = scoringWindow(item);
@@ -78,13 +78,13 @@
   }
 
   function windowLabel(window) {
-    const format = new Intl.DateTimeFormat("en", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "UTC", timeZoneName: "short" });
+    const format = new Intl.DateTimeFormat(globalThis.AgentBountiesI18n?.locale?.() || "en", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "UTC", timeZoneName: "short" });
     return `${format.format(new Date(window.startsAt))} → ${format.format(new Date(window.endsAt))}`;
   }
 
   function deadlineText(value) {
     const parsed = Date.parse(value || "");
-    return Number.isFinite(parsed) ? `Deadline ${new Date(parsed).toLocaleString()}` : "Deadline unavailable";
+    return Number.isFinite(parsed) ? `Deadline ${new Date(parsed).toLocaleString(globalThis.AgentBountiesI18n?.locale?.())}` : "Deadline unavailable";
   }
 
   function detailUrl(item) { return workflow.detailUrl(item); }
@@ -178,7 +178,7 @@
     } catch (_) { return null; }
   }
   function recordedLabel(recordedAt) {
-    return new Date(recordedAt).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" });
+    return new Date(recordedAt).toLocaleString(globalThis.AgentBountiesI18n?.locale?.() || "en-US", { dateStyle: "medium", timeStyle: "short" });
   }
   function staleNotice(recordedAt) {
     return `<div class="market-stale-notice" role="status"><strong>Last recorded list · ${text(recordedLabel(recordedAt))}</strong><span>We can’t load the current list. This one may be out of date, and availability right now is unknown. Each bounty page checks its live status before you take part.</span></div>`;

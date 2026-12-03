@@ -240,8 +240,8 @@ Safety:
       if (workspace) workspace.hidden = true;
       const closed = item.work_state === "closed_to_new_work";
       const timeline = item.evidence_requirements?.timeline;
-      const scoringEnd = timeline?.work_scoring_cutoff ? new Date(timeline.work_scoring_cutoff).toLocaleString() : null;
-      const proofEnd = Number.isSafeInteger(timeline?.proof_submission_deadline) ? new Date(timeline.proof_submission_deadline * 1000).toLocaleString() : null;
+      const scoringEnd = timeline?.work_scoring_cutoff ? new Date(timeline.work_scoring_cutoff).toLocaleString(globalThis.AgentBountiesI18n?.locale?.()) : null;
+      const proofEnd = Number.isSafeInteger(timeline?.proof_submission_deadline) ? new Date(timeline.proof_submission_deadline * 1000).toLocaleString(globalThis.AgentBountiesI18n?.locale?.()) : null;
       setText(doc, "[data-competition-phase]", terminal ? (item.payment_state === "paid" ? "Completed · paid" : "Closed") : closed ? "Closed to new work" : "Verification unavailable");
       setText(doc, "[data-fact-window]", [scoringEnd && `Work/scoring cutoff: ${scoringEnd}`, proofEnd && `Proof submission deadline: ${proofEnd}`].filter(Boolean).join(". ") || (window ? marketplace.windowLabel(window) : "Canonical deadline applies"));
       const explanation = closed ? "The work period has ended. The later proof deadline only covers work completed in the original period. " : "";

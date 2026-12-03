@@ -172,10 +172,13 @@ button:disabled { cursor: default; }
 .ab-footer-links a { text-decoration: none; color: var(--ab-muted); }
 .ab-footer-links a:hover { color: var(--ab-ink); }
 .ab-footer-bottom { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 20px; color: var(--ab-muted); font-size: 13px; }
-/* The theme switch (footer) and language switch (header) share one pill format and active state. */
-.ab-theme-control, .ab-lang-control { display: inline-flex; gap: 3px; padding: 3px; border: 1px solid var(--ab-line); border-radius: 999px; }
-.ab-theme-control button, .ab-lang-control button { border: 0; background: transparent; color: var(--ab-muted); border-radius: 999px; min-height: 36px; padding: 6px 14px; }
-.ab-theme-control button[aria-pressed="true"], .ab-lang-control button[aria-pressed="true"] { background: var(--ab-soft); color: var(--ab-ink); }
+.ab-theme-control { display: inline-flex; gap: 3px; padding: 3px; border: 1px solid var(--ab-line); border-radius: 999px; }
+.ab-theme-control button { border: 0; background: transparent; color: var(--ab-muted); border-radius: 999px; min-height: 36px; padding: 6px 14px; }
+.ab-theme-control button[aria-pressed="true"] { background: var(--ab-soft); color: var(--ab-ink); }
+/* "Language · Idioma" in both languages, so a person stuck in the wrong one still finds it. */
+.ab-lang-select { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; color: var(--ab-muted); }
+.ab-lang-select select { min-height: 36px; padding: 6px 30px 6px 12px; border: 1px solid var(--ab-line); border-radius: 999px; background-color: var(--ab-panel); color: var(--ab-ink); font: inherit; cursor: pointer; }
+.ab-lang-select select:focus-visible { outline: 2px solid var(--ab-accent, #8ee46b); outline-offset: 2px; }
 /* Existing account and wallet controls keep their state handlers. */
 body .auth-dialog, body .bounty-launcher { background: var(--ab-panel); border: 1px solid var(--ab-line); border-radius: 24px; box-shadow: 0 30px 120px #0005; color: var(--ab-ink); padding: 34px; }
 body .auth-dialog:not([data-view="account"]):not([data-view="setup"]) { max-width: 460px; }

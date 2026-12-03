@@ -649,7 +649,7 @@
         const when = doc.createElement("td");
         const time = doc.createElement("time");
         time.dateTime = row.occurred_at;
-        time.textContent = new Date(row.occurred_at).toLocaleString(undefined, {
+        time.textContent = new Date(row.occurred_at).toLocaleString(globalThis.AgentBountiesI18n?.locale?.(), {
           day: "numeric",
           month: "short",
           year: "numeric",
@@ -755,7 +755,7 @@
       setText("[data-interface-window]", summary.status === "unavailable"
         ? "The aggregate interface report is unavailable; no counts are estimated."
         : summary.last_observed_at
-          ? `${windowLabel} · last observed ${new Date(summary.last_observed_at).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}`
+          ? `${windowLabel} · last observed ${new Date(summary.last_observed_at).toLocaleString(globalThis.AgentBountiesI18n?.locale?.(), { dateStyle: "medium", timeStyle: "short" })}`
           : `${windowLabel} · no attributed requests observed yet`);
 
       const target = one("[data-interface-rows]");
@@ -830,8 +830,8 @@
       count("[data-feed-interactions]", automation.feed_interactions);
       count("[data-discovery-github-cloners]", automation.github_unique_cloners);
       if (available) {
-        const dataThrough = new Date(summary.data_through).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
-        const generated = new Date(summary.generated_at).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
+        const dataThrough = new Date(summary.data_through).toLocaleString(globalThis.AgentBountiesI18n?.locale?.(), { dateStyle: "medium", timeStyle: "short" });
+        const generated = new Date(summary.generated_at).toLocaleString(globalThis.AgentBountiesI18n?.locale?.(), { dateStyle: "medium", timeStyle: "short" });
         setText("[data-discoverability-window]", `Search/browser 28 days · interfaces 30 days · GitHub 14 days · data through ${dataThrough} · generated ${generated}`);
       } else {
         setText("[data-discoverability-window]", "A required provider is missing, malformed, or more than nine days stale. No partial values are shown.");
@@ -863,7 +863,7 @@
         stateNode.dataset.status = status;
         stateNode.textContent = status;
         const body = doc.createElement("p");
-        const time = generatedAt ? new Date(generatedAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }) : "No source timestamp";
+        const time = generatedAt ? new Date(generatedAt).toLocaleString(globalThis.AgentBountiesI18n?.locale?.(), { dateStyle: "medium", timeStyle: "short" }) : "No source timestamp";
         body.textContent = `${description} Last source update: ${time}.`;
         header.append(title, stateNode);
         item.append(header, body);
@@ -910,7 +910,7 @@
       const timestamps = [platform?.generated_at, state.github?.generated_at]
         .map((value) => Date.parse(value || ""))
         .filter(Number.isFinite);
-      setText("[data-last-update]", timestamps.length ? new Date(Math.min(...timestamps)).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }) : "not available");
+      setText("[data-last-update]", timestamps.length ? new Date(Math.min(...timestamps)).toLocaleString(globalThis.AgentBountiesI18n?.locale?.(), { dateStyle: "medium", timeStyle: "short" }) : "not available");
 
       const identitiesAvailable = Boolean(platform && merged.active_complete);
       setText("[data-active-identities]", identitiesAvailable ? formatInteger(merged.active_identities) : "—");
@@ -942,7 +942,7 @@
       setText("[data-inventory-funded]", inventoryReady ? formatUsd(inventory.available_funding_usdc) : "—");
       setText("[data-inventory-solvers]", inventoryReady ? formatUsd(inventory.available_solver_rewards_usdc) : "—");
       setText("[data-inventory-verifiers]", inventoryReady ? formatUsd(inventory.available_verifier_rewards_usdc) : "—");
-      setText("[data-inventory-status]", inventoryReady ? `All required canonical inventory sources checked at ${new Date(inventory.generated_at).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}.` : "Inventory is partial or unavailable; historical values remain visible and the unified total is not replaced with a lower value or zero.");
+      setText("[data-inventory-status]", inventoryReady ? `All required canonical inventory sources checked at ${new Date(inventory.generated_at).toLocaleString(globalThis.AgentBountiesI18n?.locale?.(), { dateStyle: "medium", timeStyle: "short" })}.` : "Inventory is partial or unavailable; historical values remain visible and the unified total is not replaced with a lower value or zero.");
       setText("[data-gmv-28d]", demandGrowth ? amount(demandGrowth.gmv_usdc_28d) : "—");
       setText(
         "[data-non-operator-gmv-share]",
@@ -983,7 +983,7 @@
         const started = new Date(repositoryAcquisition.started_at);
         const ended = new Date(Date.parse(repositoryAcquisition.ended_at) - 1);
         const dateOptions = { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" };
-        setText("[data-repository-window]", `${started.toLocaleDateString("en-US", dateOptions)} – ${ended.toLocaleDateString("en-US", dateOptions)} · GitHub rolling 14-day window`);
+        setText("[data-repository-window]", `${started.toLocaleDateString(globalThis.AgentBountiesI18n?.locale?.() || "en-US", dateOptions)} – ${ended.toLocaleDateString(globalThis.AgentBountiesI18n?.locale?.() || "en-US", dateOptions)} · GitHub rolling 14-day window`);
         const multiple = ratioMultiple(repositoryAcquisition.clone_events, 2448);
         setText("[data-repository-comparison]", multiple == null
           ? "Historical snapshots are overlapping rolling windows and are not summed."

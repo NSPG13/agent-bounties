@@ -53,7 +53,7 @@ const ES = {
     assert.equal(await page.locator('textarea[name="description"]').inputValue(), "Post a bounty", "typed text is not translated");
     assert.equal(await page.locator('textarea[name="description"]').evaluate((node) => node.textContent), "Post a bounty", "textarea content is not translated");
 
-    await page.locator('[data-lang-choice="en"]').first().click();
+    await page.locator(".ab-footer select[data-lang-select]").selectOption("en");
     for (const name of Object.keys(EN)) assert.equal(await placeholder(name), EN[name], `English restores the ${name} placeholder`);
     assert.deepEqual(errors, [], "no page errors");
     console.log("post.html placeholders: Spanish in manual and AI mode, typed text untouched, English restored");

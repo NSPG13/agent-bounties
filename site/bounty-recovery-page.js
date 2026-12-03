@@ -29,7 +29,7 @@
     ui.contribution.textContent = expiry ? "Not needed for claim release" : account ? `${core.usdc(view.contribution)} USDC` : "Connect to check";
     ui.send.textContent = expiry ? "Release expired claim" : view.state === 5 ? "Return my funds" : "Cancel old bounty";
     if (expiry) {
-      ui.deadline.textContent = `Claim deadline: ${new Date(view.deadline * 1000).toLocaleString()}. Funding deadline: ${new Date(view.fundingDeadline * 1000).toLocaleString()}. Neither date is extended.`;
+      ui.deadline.textContent = `Claim deadline: ${new Date(view.deadline * 1000).toLocaleString(globalThis.AgentBountiesI18n?.locale?.())}. Funding deadline: ${new Date(view.fundingDeadline * 1000).toLocaleString(globalThis.AgentBountiesI18n?.locale?.())}. Neither date is extended.`;
       ui.bond.textContent = `Claim ${view.round}, solver ${view.solver}: ${core.usdc(view.bond)} USDC moves from the solver's bond to the bounty's bonus pool. It is not refunded or paid to you.`;
     }
     if (account && provider && (expiry || account === view.creator) && !busy && !refreshing && !engine.saved(contract, account)) {

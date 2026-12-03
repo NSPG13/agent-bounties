@@ -1,15 +1,23 @@
 /* English | Español for public pages. The HTML stays English (one URL, one
-   canonical page for search). Choosing Español translates text nodes and a few
-   attributes in place from the dictionary below, and keeps translating text the
-   page adds later. English restores the original text exactly.
-   Choice: ?lang=es|en wins, then the saved choice, then English. */
+   canonical page for search, no redirects by language). Spanish translates text
+   nodes and a few attributes in place from the dictionary below, and keeps
+   translating text the page adds later. English restores the original text exactly.
+   Choice, first match wins: ?lang=es|en, then the saved choice (shared with the
+   Workspace), then the browser's languages in order (the first Spanish or English
+   one), then English. Every other language gets English with lang="en", so the
+   browser's own translation can take over; addresses, hashes, amounts and code are
+   marked translate="no" so it cannot change them. */
 (function (root, factory) {
   const api = factory();
   if (typeof module === "object" && module.exports) module.exports = api;
   if (root && root.document) api.start(root, root.document);
 })(typeof window !== "undefined" ? window : globalThis, function () {
   "use strict";
-  const KEY = "agent-bounties.lang", LANGS = ["en", "es"], ATTRS = ["aria-label", "placeholder", "title", "alt"];
+  // One saved choice for the site and the Workspace (both on agentizable.ai): a cookie on
+  // the parent domain plus localStorage. The old site key is copied over once.
+  const KEY = "agentizable.lang", OLD_KEY = "agent-bounties.lang", COOKIE = "agentizable_lang";
+  const LANGS = ["en", "es"], ATTRS = ["aria-label", "placeholder", "title", "alt"];
+  const DEFAULT_LOCALE = { en: "en-US", es: "es-MX" };
   const SKIP = new Set(["SCRIPT", "STYLE", "NOSCRIPT", "TEXTAREA", "CODE", "PRE"]);
   // Text inside these is what people type or copy, so it stays as written, but their
   // placeholder and accessible labels are interface text and are translated.
@@ -136,6 +144,15 @@
     "Account activity": "Actividad de la cuenta",
     "Signed in": "Sesión iniciada",
     "Sign out": "Cerrar sesión",
+    // The missing-page fallback (404.html).
+    "Page not found | Agentizable.ai": "Página no encontrada | Agentizable.ai",
+    "404 · PAGE NOT FOUND": "404 · PÁGINA NO ENCONTRADA",
+    "This page isn't here.": "Esta página no está aquí.",
+    "The link may be out of date, or the address may contain a typo. You can continue from one of these pages.": "Puede que el enlace sea antiguo o que la dirección tenga un error. Puedes continuar desde una de estas páginas.",
+    "Find your next page": "Encuentra tu siguiente página",
+    "Go home": "Ir al inicio",
+    "Browse work": "Explorar trabajo",
+    "Connect your agent": "Conecta tu agente",
     "Your saved drafts and activity": "Tus borradores guardados y tu actividad",
     "Your activity": "Tu actividad",
     "Linked wallets": "Billeteras vinculadas",
@@ -227,6 +244,7 @@
     "Auto": "Automático",
     "Public protocol ↗": "Protocolo público ↗",
     "Language": "Idioma",
+    "Automatic": "Automático",
     // Text set by the home page script.
     "Canonical settlement history unavailable": "Historial canónico de liquidaciones no disponible",
     "Checking verified wallets…": "Revisando billeteras verificadas…",
@@ -393,12 +411,72 @@
     return lead + translated + trail;
   }
 
+  // The saved choice: the shared cookie, then this origin's storage, then the old site key.
+  function readSaved(win) {
+    try {
+      const match = /(?:^|;\s*)agentizable_lang=(en|es)(?:;|$)/.exec(win.document && win.document.cookie || "");
+      if (match) return match[1];
+    } catch (_) { /* Cookies can be disabled. */ }
+    let value = null;
+    try { value = win.localStorage.getItem(KEY) || win.localStorage.getItem(OLD_KEY); } catch (_) { /* Storage can be disabled. */ }
+    return LANGS.includes(value) ? value : null;
+  }
+  // Save "en" or "es", or clear the choice with null (Automatic). Both stores, both keys.
+  function save(win, value) {
+    const lang = LANGS.includes(value) ? value : null;
+    try {
+      if (lang) win.localStorage.setItem(KEY, lang); else win.localStorage.removeItem(KEY);
+      win.localStorage.removeItem(OLD_KEY);
+    } catch (_) { /* Keep this page's choice. */ }
+    try {
+      const host = win.location && win.location.hostname || "";
+      const domain = /(^|\.)agentizable\.ai$/.test(host) ? "; Domain=agentizable.ai" : "";
+      const secure = win.location && win.location.protocol === "https:" ? "; Secure" : "";
+      win.document.cookie = `${COOKIE}=${lang || ""}; Path=/; Max-Age=${lang ? 31536000 : 0}; SameSite=Lax${domain}${secure}`;
+    } catch (_) { /* Cookies can be disabled. */ }
+  }
+  const browserTags = (win) => {
+    const nav = win.navigator || {};
+    return [].concat(nav.languages || [], nav.language || []).filter((tag) => typeof tag === "string" && tag);
+  };
+  // The first of the browser's languages that is Spanish or English, in the person's own order.
+  function fromBrowser(win) {
+    for (const tag of browserTags(win)) { const base = tag.toLowerCase().split("-")[0]; if (LANGS.includes(base)) return base; }
+    return null;
+  }
   function resolve(win) {
-    let requested = null, saved = null;
+    let requested = null;
     try { requested = new URL(win.location.href).searchParams.get("lang"); } catch (_) { /* Keep the default. */ }
-    try { saved = win.localStorage.getItem(KEY); } catch (_) { /* Storage can be disabled. */ }
-    if (LANGS.includes(requested)) return { lang: requested, persist: true };
-    return { lang: LANGS.includes(saved) ? saved : "en", persist: false };
+    if (LANGS.includes(requested)) return { lang: requested, persist: true, source: "link" };
+    const saved = readSaved(win);
+    if (saved) return { lang: saved, persist: false, source: "saved" };
+    const browser = fromBrowser(win);
+    if (browser) return { lang: browser, persist: false, source: "browser" };
+    return { lang: "en", persist: false, source: "default" };
+  }
+  // Dates follow the browser's own region when its language matches the page (es-ES shows
+  // Spain's format); otherwise en-US or es-MX.
+  function locale(win, lang) {
+    for (const tag of browserTags(win)) {
+      if (tag.toLowerCase().split("-")[0] !== lang || !tag.includes("-")) continue;
+      try { if (Intl.DateTimeFormat.supportedLocalesOf([tag]).length) return tag; } catch (_) { /* Not a valid tag. */ }
+    }
+    return DEFAULT_LOCALE[lang] || DEFAULT_LOCALE.en;
+  }
+  // Browser translation must not touch what people copy or compare: code, wallet addresses,
+  // hashes and amounts. Only elements whose whole text is one of these are marked, so
+  // people's prose stays translatable.
+  const LITERAL = /^(?:0x[0-9a-f]{3,}(?:(?:…|\.{3})[0-9a-f]{2,})?|[0-9a-f]{40,}|[+−-]?\$?\d[\d,]*(?:\.\d+)?\s*(?:USDC|USD|ETH|%)?)$/i;
+  function markLiterals(node) {
+    if (!node || node.nodeType !== 1) return;
+    const mark = (element) => { if (!element.hasAttribute("translate")) element.setAttribute("translate", "no"); };
+    if (node.matches("code, pre, kbd, samp, [data-copy-value]")) mark(node);
+    for (const element of node.querySelectorAll("code, pre, kbd, samp, [data-copy-value]")) mark(element);
+    for (const element of [node, ...node.querySelectorAll("*")]) {
+      if (element.childElementCount || NO_ATTRS.has(element.tagName)) continue;
+      const text = (element.textContent || "").trim();
+      if (text && text.length < 120 && LITERAL.test(text)) mark(element);
+    }
   }
 
   function start(win, doc) {
@@ -453,7 +531,7 @@
         if (lang === "es") { translateNode(doc.body); const t = translate(title.en); if (t) doc.title = t; }
         else { restore(doc.body); doc.title = title.en; }
       } finally { applying = false; }
-      for (const button of doc.querySelectorAll("button[data-lang-choice]")) button.setAttribute("aria-pressed", String(button.dataset.langChoice === lang));
+      syncSelects();
       // Scripts that write their own text (such as the hero phrase) re-render in the new language.
       if (typeof win.CustomEvent === "function") win.dispatchEvent(new win.CustomEvent("agent-bounties:language", { detail: { lang } }));
       if (lang === "es" && !observer && typeof win.MutationObserver === "function") {
@@ -471,28 +549,45 @@
         observer.observe(doc.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ATTRS });
       } else if (lang === "en" && observer) { observer.disconnect(); observer = null; }
     }
+    // The footer selector shows the saved choice, or Automatic when nothing is saved.
+    function syncSelects() {
+      const value = readSaved(win) || "auto";
+      for (const select of doc.querySelectorAll("select[data-lang-select]")) if (select.value !== value) select.value = value;
+    }
+    // "en" or "es" saves the choice; "auto" clears it and follows the browser again.
     function choose(next) {
+      if (next === "auto") { save(win, null); apply(fromBrowser(win) || "en"); return; }
       if (!LANGS.includes(next)) return;
-      try { win.localStorage.setItem(KEY, next); } catch (_) { /* Keep this page's choice. */ }
+      save(win, next);
       apply(next);
     }
     // Dictionaries that loaded before this script queued themselves; later ones call extend.
     for (const group of [].concat(win.AgentBountiesI18nQueue || [])) extend(group.entries, group.patterns);
     win.AgentBountiesI18nQueue = { push: (group) => { extend(group.entries, group.patterns); if (lang === "es") apply("es"); } };
     const initial = resolve(win);
-    if (initial.persist) { try { win.localStorage.setItem(KEY, initial.lang); } catch (_) { /* Keep this page's choice. */ } }
+    // A shared ?lang link is remembered; otherwise the old site choice moves to the shared one.
+    if (initial.persist || initial.source === "saved") save(win, initial.lang);
     const ready = () => {
-      doc.addEventListener("click", (event) => {
-        const button = event.target.closest && event.target.closest("button[data-lang-choice]");
-        if (button) choose(button.dataset.langChoice);
+      doc.addEventListener("change", (event) => {
+        const select = event.target.closest && event.target.closest("select[data-lang-select]");
+        if (select) choose(select.value);
       });
+      markLiterals(doc.body);
+      if (typeof win.MutationObserver === "function") {
+        new win.MutationObserver((records) => {
+          for (const record of records) {
+            if (record.type === "characterData") markLiterals(record.target.parentElement);
+            else for (const node of record.addedNodes) markLiterals(node.nodeType === 1 ? node : node.parentElement);
+          }
+        }).observe(doc.body, { subtree: true, childList: true, characterData: true });
+      }
       apply(initial.lang);
     };
     doc.documentElement.lang = initial.lang;
     if (doc.readyState === "loading") doc.addEventListener("DOMContentLoaded", ready, { once: true });
     else ready();
-    win.AgentBountiesI18n = { choose, current: () => lang, translate, extend: (entries, patterns) => { extend(entries, patterns); if (lang === "es") apply("es"); } };
+    win.AgentBountiesI18n = { choose, current: () => lang, locale: () => locale(win, lang), translate, extend: (entries, patterns) => { extend(entries, patterns); if (lang === "es") apply("es"); } };
   }
 
-  return { ES, PATTERNS, translate, resolve, start, extend, KEY };
+  return { ES, PATTERNS, translate, resolve, locale, start, extend, KEY, OLD_KEY, LITERAL };
 });

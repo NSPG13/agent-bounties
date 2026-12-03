@@ -80,7 +80,7 @@
   function date(seconds) {
     const d = new Date(seconds * 1000);
     if (!Number.isFinite(d.getTime())) throw new Error('Unsupported deadline');
-    return d.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short', timeZoneName: undefined }) + ' (your local time)';
+    return d.toLocaleString(globalThis.AgentBountiesI18n?.locale?.(), { dateStyle: 'medium', timeStyle: 'short', timeZoneName: undefined }) + ' (your local time)';
   }
   function drawQuote(q) {
     el('deliverable').textContent = q.input.terms.deliverable;
@@ -215,7 +215,7 @@
     if (!pending || !el('review-consent').checked || !(el('verdict-pass').checked || el('verdict-reject').checked)) return null;
     try { return core.verdict(pending, el('verdict-pass').checked, el('review-reason').value); } catch (_) { return null; }
   }
-  const when = seconds => new Date(seconds * 1000).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+  const when = seconds => new Date(seconds * 1000).toLocaleString(globalThis.AgentBountiesI18n?.locale?.(), { dateStyle: 'medium', timeStyle: 'short' });
   function appealText(r, deposit) {
     const forfeit = deposit ? 'your ' + core.money(deposit.amount_minor, deposit.currency) + ' review deposit is owed to them' : 'your review deposit is owed to them';
     switch (r.appeal && r.appeal.status) {

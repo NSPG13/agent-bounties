@@ -87,7 +87,7 @@
   const openPicker = () => { limitDeadline(); try { deadline.showPicker?.(); } catch (_) { /* Some browsers allow it only on a direct click. */ } };
   deadline.addEventListener("click", openPicker);
   deadline.addEventListener("keydown", event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); openPicker(); } });
-  const friendly = iso => new Intl.DateTimeFormat(undefined, { weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit" }).format(new Date(iso));
+  const friendly = iso => new Intl.DateTimeFormat(globalThis.AgentBountiesI18n?.locale?.(), { weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit" }).format(new Date(iso));
   let restoring = false;
   // Uploaded images as the box holds them (alt text as typed); the composer validates them on review.
   const images = () => window.AgentBountiesImages?.current?.() || [];

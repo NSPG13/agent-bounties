@@ -125,6 +125,7 @@ REQUIRED_FILES = {
     "i18n/es-post.js",
     "i18n/es-info.js",
     "i18n/es-guides.js",
+    "i18n/es-account.js",
     "site-navigation.js",
     "funded.html",
     "submissions.html",
@@ -285,6 +286,7 @@ ALLOWED_UI_CODE = {
     "i18n/es-post.js",
     "i18n/es-info.js",
     "i18n/es-guides.js",
+    "i18n/es-account.js",
     "site-navigation.js",
     "funded.js",
     "submissions.js",
@@ -462,6 +464,11 @@ def check_missing_page(site_dir: Path) -> None:
         'href="https://agentizable.ai/earn"',
         'href="https://agentizable.ai/install/"',
     ])
+    # The only script is the language script (owner request, Dec 3), from its absolute address.
+    language_script = '<script src="https://agentizable.ai/i18n.js?v='
+    if text.count(language_script) != 1 or not re.search(r'<script src="https://agentizable\.ai/i18n\.js\?v=\d+" defer></script>', text):
+        fail("404.html must load the language script once from https://agentizable.ai/i18n.js")
+    text = re.sub(r'<script src="https://agentizable\.ai/i18n\.js\?v=\d+" defer></script>', "", text)
     if re.search(r'<(?:script|form|iframe)\b|rel=["\']canonical["\']|http-equiv=["\']refresh["\']', text, re.I):
         fail("404.html must not run a journey, redirect, or canonicalize missing URLs to a real page")
     for link in parser.links:
@@ -1581,28 +1588,45 @@ def check_install_distribution(repo_root: Path, site_dir: Path) -> None:
 
 
 def check_language_switch_placement(site_dir: Path) -> None:
-    # Owner decision: the ENG | ESP switch lives in the shared header, before Log in, on every
-    # page with the shared header; the footer keeps only Light | Dark.
+    # Owner decision (Dec 3): the language follows ?lang, then the saved choice, then the
+    # browser; people change it in the footer selector "Language · Idioma" (Automatic,
+    # English, Español). The ENG | ESP buttons are gone and must not come back.
+    for path in [*site_dir.rglob("*.html"), *site_dir.rglob("*.js"), *site_dir.rglob("*.css")]:
+        text = path.read_text(encoding="utf-8")
+        if re.search(r"data-lang-choice|ab-lang-control|>\s*ENG\s*<|>\s*ESP\s*<", text):
+            fail(f"{path.relative_to(site_dir).as_posix()}: language is chosen only in the footer selector; remove the ENG | ESP switch")
     pages = [page for page in site_dir.rglob("*.html") if "data-site-header" in page.read_text(encoding="utf-8")]
     if not pages:
         fail("no pages carry the shared header")
-    switch = ('<div class="ab-lang-control" role="group" aria-label="Language" data-i18n-skip>'
-              '<button type="button" data-lang-choice="en" lang="en" aria-label="English" aria-pressed="true">ENG</button>'
-              '<button type="button" data-lang-choice="es" lang="es" aria-label="Español" aria-pressed="false">ESP</button></div>')
+    selector = ('<label class="ab-lang-select"><span lang="en" data-i18n-skip>Language</span> · <span lang="es" data-i18n-skip>Idioma</span>'
+                '<select data-lang-select><option value="auto">Automatic</option><option value="en" lang="en">English</option>'
+                '<option value="es" lang="es">Español</option></select></label>')
+    # Pages outside the shared header and footer still offer the same selector at the bottom.
+    for name, script in [("account.html", r'<script src="i18n\.js\?v=\d+" defer></script>'),
+                         ("404.html", r'<script src="https://agentizable\.ai/i18n\.js\?v=\d+" defer></script>')]:
+        text = (site_dir / name).read_text(encoding="utf-8")
+        footer = re.search(r"<footer>.*?</footer>", text, re.S)
+        if not footer or selector not in footer[0] or text.count("data-lang-select") != 1:
+            fail(f"{name}: the footer must hold exactly one Language · Idioma selector")
+        if not re.search(script, text):
+            fail(f"{name}: the page must load i18n.js so the selector works")
+    account = (site_dir / "account.html").read_text(encoding="utf-8")
+    if '<script src="i18n/es-account.js?v=' not in account:
+        fail("account.html: load its Spanish texts (i18n/es-account.js)")
+    # What the customer agreed to is shown exactly as written, never machine-translated.
+    for field in ["managed-deliverable", "managed-criteria", "managed-remedies", "managed-review-reference"]:
+        if not re.search(r'<[^>]*\bdata-i18n-skip\b[^>]*\bid="' + field + '"', account):
+            fail(f"account.html: #{field} holds agreed or submitted text and must carry data-i18n-skip")
     for page in pages:
         text = page.read_text(encoding="utf-8")
         name = page.relative_to(site_dir).as_posix()
-        header = re.search(r'<header class="ab-site-header" data-site-header>.*?</header>', text, re.S)
-        nav = header and re.search(r'<nav class="ab-site-nav"[^>]*>\s*(.*?)</nav>', header[0], re.S)
-        if not nav or not nav[1].startswith(switch) or not re.match(r'\s*<a class="ab-site-signin"', nav[1][len(switch):]):
-            fail(f"{name}: the header navigation must start with the ENG | ESP switch, directly before Log in")
         footer = re.search(r'<!-- shared-footer:start -->.*?<!-- shared-footer:end -->', text, re.S)
-        if not footer or "data-lang-choice" in footer[0] or "ab-footer-controls" in footer[0]:
-            fail(f"{name}: the footer must not hold a language switch")
-        if not re.search(r'<div class="ab-footer-bottom"><span>[^<]*</span><div class="ab-theme-control" role="group" aria-label="Color theme">', footer[0]):
-            fail(f"{name}: the footer keeps only the Light | Dark switch")
-        if text.count("data-lang-choice=") != 2:
-            fail(f"{name}: the page must offer exactly one ENG | ESP switch")
+        if not footer or not re.search(r'<div class="ab-footer-bottom"><span>[^<]*</span>' + re.escape(selector) + r'<div class="ab-theme-control" role="group" aria-label="Color theme">', footer[0]):
+            fail(f"{name}: the footer must hold the Language · Idioma selector before the Light | Dark switch")
+        if text.count("data-lang-select") != 1:
+            fail(f"{name}: the page must offer exactly one language selector")
+        if not re.search(r'<script src="(?:\.\./)*i18n\.js\?v=\d+" defer></script>', text):
+            fail(f"{name}: the page must load i18n.js so the selector works")
         # P7: every page points agents at the posting guide, once in the head and once in the footer.
         if len(re.findall(r'<link rel="alternate" type="text/markdown" href="[^"]*agent/post\.md"', text)) != 1:
             fail(f"{name}: the head must link the agent posting guide exactly once")
@@ -1735,7 +1759,11 @@ def main() -> int:
             # homepage wallet onboarding. Only these reviewed scripts may run.
             scripts = re.findall(r"<script\b[^>]*>.*?</script\s*>", text, re.IGNORECASE | re.DOTALL)
             # The theme script runs blocking, before first paint, and only reads the theme key.
-            if scripts != ['<script src="managed-service-theme.js?v=20261123"></script>', '<script src="managed-service-core.js?v=20261030" defer></script>', '<script src="managed-service-page.js?v=20261121" defer></script>']:
+            # The language scripts (owner request, Dec 3) only read the language choice and
+            # translate interface text; the agreed terms are marked data-i18n-skip.
+            if scripts != ['<script src="managed-service-theme.js?v=20261123"></script>', '<script src="i18n/es-account.js?v=1" defer></script>',
+                           '<script src="i18n.js?v=10" defer></script>', '<script src="managed-service-core.js?v=20261030" defer></script>',
+                           '<script src="managed-service-page.js?v=20261121" defer></script>']:
                 fail(f"{relative}: only the private managed-service scripts may load")
             if re.search(r"\bon\w+\s*=|shared-navigation:|<(?:iframe|form)\b", text, re.IGNORECASE):
                 fail(f"{relative}: inline handlers, shared journey handlers, forms and frames are forbidden")

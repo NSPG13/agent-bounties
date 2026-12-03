@@ -36,14 +36,8 @@ def sync(check=False):
             login_attributes = ""
         # The header link leaves dialog ownership to the footer link on the homepage.
         header_login_attributes = " data-post-auth-start" if relative.as_posix() == "post.html" else ""
-        # Every page offers ENG | ESP (author decision); untranslated text stays English.
-        # It sits in the header before Log in, as a compact pill (owner decision); the
-        # accessible names stay "English" and "Español".
-        language_switch = ('    <div class="ab-lang-control" role="group" aria-label="Language" data-i18n-skip>'
-                           '<button type="button" data-lang-choice="en" lang="en" aria-label="English" aria-pressed="true">ENG</button>'
-                           '<button type="button" data-lang-choice="es" lang="es" aria-label="Español" aria-pressed="false">ESP</button></div>\n'
-                           )
-        markup = markup.replace("{{language_switch}}", language_switch)
+        # Language is chosen in the footer selector ("Language · Idioma"), never in the
+        # header: check-site.py fails on any ENG | ESP switch (owner decision, Dec 3).
         markup = markup.replace("{{login_href}}", login_href).replace("{{login_attributes}}", login_attributes).replace("{{header_login_attributes}}", header_login_attributes)
         block = START + "\n" + markup + "\n" + END
         source = path.read_text(encoding="utf-8")
@@ -59,12 +53,11 @@ def sync(check=False):
         # The agent posting guide is discoverable from every page (P7).
         result = re.sub(r'\s*<link rel="alternate" type="text/markdown" href="[^"]*agent/post\.md"[^>]*>', '', result)
         home_atmosphere = '    <link rel="stylesheet" href="forest-hall.css?v=18">\n' if relative.as_posix() == "index.html" else ""
-        i18n_version = 9 if relative.as_posix() == "index.html" else 8
-        assets = f'''    <link rel="stylesheet" href="{prefix}site-navigation.css?v=10">
-    <link rel="stylesheet" href="{prefix}forest-ui.css?v=10">
+        assets = f'''    <link rel="stylesheet" href="{prefix}site-navigation.css?v=11">
+    <link rel="stylesheet" href="{prefix}forest-ui.css?v=11">
 {home_atmosphere}    <script src="{prefix}forest-theme.js?v=2"></script>
     <script src="{prefix}site-navigation.js?v=7" defer></script>
-    <script src="{prefix}i18n.js?v={i18n_version}" defer></script>
+    <script src="{prefix}i18n.js?v=10" defer></script>
     <link rel="alternate" type="text/markdown" href="{prefix}agent/post.md" title="How AI agents post a bounty">
 '''
         result = re.sub(r"[ \t]*</head>", lambda _: assets + "  </head>", result)

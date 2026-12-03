@@ -9,7 +9,7 @@
     if(!windows)return;
     const section=doc.createElement('section'),heading=doc.createElement('h3');
     heading.textContent='When each step closes';section.append(heading);
-    const date=seconds=>new Date(seconds*1000).toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short',timeZoneName:undefined});
+    const date=seconds=>new Date(seconds*1000).toLocaleString(globalThis.AgentBountiesI18n?.locale?.(),{dateStyle:'medium',timeStyle:'short',timeZoneName:undefined});
     const add=(label,seconds)=>{const p=doc.createElement('p');p.textContent=`${label}: ${date(seconds)} (your time)`;section.append(p);};
     add('Submit work by',windows.submission_cutoff);
     if(windows.checks_cutoff>windows.submission_cutoff)add('Finish checks by',windows.checks_cutoff);
