@@ -67,7 +67,10 @@ def main() -> None:
                             "MCP_BIND_ADDR": mcp.removeprefix("http://"), "OPERATOR_API_TOKEN": marker,
                             "RENDER_GIT_COMMIT": REVISION, "ENABLE_BASE_TX_BROADCAST": "false",
                             "ENABLE_STRIPE_LIVE_EXECUTION": "false", "ENABLE_X402_HOSTED_RELAY": "false",
-                            "BASE_MAINNET_RPC_URL": "http://127.0.0.1:9", "BASE_SEPOLIA_RPC_URL": "http://127.0.0.1:9"})
+                            "BASE_MAINNET_RPC_URL": "http://127.0.0.1:9", "BASE_SEPOLIA_RPC_URL": "http://127.0.0.1:9",
+                            # Bounty images are off by default; turn them on here so the image read's
+                            # storage failure path stays covered.
+                            "AB_BOUNTY_IMAGES": "on"})
                 log = (Path(directory) / f"{service}.log").open("w")
                 logs.append(log)
                 process = subprocess.Popen([str(binaries[service])], cwd=ROOT, env=env,

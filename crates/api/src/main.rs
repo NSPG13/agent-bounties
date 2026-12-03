@@ -910,7 +910,12 @@ async fn public_bounty_image(
     State(state): State<Arc<AppState>>,
     Path(sha256): Path<String>,
 ) -> Response {
-    site_auth::bounty_image_response(state.store.as_ref(), &sha256).await
+    site_auth::bounty_image_response(
+        state.store.as_ref(),
+        &sha256,
+        site_auth::bounty_images_enabled_from_env(),
+    )
+    .await
 }
 
 #[derive(Clone)]
