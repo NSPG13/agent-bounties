@@ -148,8 +148,6 @@
     if (remaining > 30 * 86400000) throw fieldError("deadline_too_far", "delivery_deadline", "Choose a future delivery deadline within 30 days. Use a smaller milestone for longer work.");
     if (brief.review_consent !== true) throw fieldError("review_consent_required", "review_consent", "Confirm that you will review submissions yourself.");
     const draft = { title, goal, acceptance_criteria: criteria, solver_reward_usdc: ((total - reserve) / 100).toFixed(2), verifier_reward_usdc: (reserve / 100).toFixed(2), task_window_days: Math.max(1, Math.ceil(remaining / 86400000)), delivery_deadline: brief.deadline_at, review_mode: "creator", discovery_source: "Platform form (no AI)", ...(Array.isArray(brief.images) && brief.images.length ? { images: brief.images } : {}) };
-    // Evaluation mode (owner decision, Nov 30): Code tests is the default and needs at least one
-    // executable test; Human review is the creator's own review against the acceptance criteria.
     // A brief saved before the choice existed is decided by whether it carries tests.
     const evaluation = brief.evaluation_mode;
     if (evaluation === "human_review") return draft;

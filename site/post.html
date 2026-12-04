@@ -24,7 +24,7 @@
     <link rel="stylesheet" href="marketplace-theme.css?v=5">
     <link rel="stylesheet" href="funding-guide.css?v=1">
     <link rel="stylesheet" href="manual-posting.css?v=10">
-    <script src="i18n/es-post.js?v=5" defer></script>
+    <script src="i18n/es-post.js?v=6" defer></script>
     <link rel="stylesheet" href="site-navigation.css?v=11">
     <link rel="stylesheet" href="forest-ui.css?v=11">
     <script src="forest-theme.js?v=2"></script>
@@ -93,10 +93,10 @@
             <section class="brief-group" aria-labelledby="brief-group-evaluation" data-manual-only data-evaluation-mode>
               <h3 id="brief-group-evaluation">2 · Evaluation mode</h3>
               <fieldset class="brief-choice" aria-labelledby="brief-group-evaluation">
-                <label class="brief-choice-option"><input type="radio" name="evaluation_mode" value="code_tests" data-brief-evaluation checked> <span><strong>Code tests</strong> <small>Executable tests decide whether the delivery passes.</small></span></label>
-                <label class="brief-choice-option"><input type="radio" name="evaluation_mode" value="human_review" data-brief-evaluation> <span><strong>Human review</strong> <small>You review the delivery against the acceptance criteria.</small></span></label>
+                <label class="brief-choice-option"><input type="radio" name="evaluation_mode" value="human_review" data-brief-evaluation checked> <span><strong>Human review</strong> <small>You review the delivery against the acceptance criteria. Eligible bounties can be paid by card or with USDC.</small></span></label>
+                <label class="brief-choice-option"><input type="radio" name="evaluation_mode" value="code_tests" data-brief-evaluation> <span><strong>Code tests</strong> <small>Executable tests decide whether the delivery passes. Pay with USDC in your wallet.</small></span></label>
               </fieldset>
-              <div class="brief-code-tests" data-code-tests>
+              <div class="brief-code-tests" data-code-tests hidden>
                 <div class="brief-field">
                   <label for="brief-benchmark">Tests (JSON)</label>
                   <textarea id="brief-benchmark" name="benchmark" data-brief-benchmark rows="6" maxlength="20000" spellcheck="false" placeholder='{"source": {"kind": "github_commit", "repository": "owner/repo", "commit": "…", "subdirectory": "tests"}, "runner_manifest": {"command": ["npm", "test"], "image": "node@sha256:…"}}'></textarea>
@@ -395,7 +395,7 @@
     <script src="ai-bounty-handoff.js?v=15"></script>
     <script src="funding-guide.js?v=4"></script>
     <script src="bounty-composer-v2.js?v=53"></script>
-    <script src="posting-workspace.js?v=15"></script>
+    <script src="posting-workspace.js?v=16"></script>
     <script src="forest-posting.js?v=5"></script>
     <script src="posting-drafts.js?v=1"></script>
   <!-- shared-footer:start -->

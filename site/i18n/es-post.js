@@ -239,12 +239,12 @@
     "Required evidence": "Evidencia requerida",
     // Unified posting form (6B).
     "Evidence schema (JSON)": "Esquema de evidencia (JSON)",
-    // Evaluation mode (Nov 30): code tests by default, or human review.
+    // Evaluation modes for the manual posting form.
     "2 · Evaluation mode": "2 · Modo de evaluación",
     "Code tests": "Pruebas de código",
     "Human review": "Evaluación humana",
-    "Executable tests decide whether the delivery passes.": "Pruebas ejecutables deciden si la entrega pasa.",
-    "You review the delivery against the acceptance criteria.": "Tú revisas la entrega según los criterios de aceptación.",
+    "Executable tests decide whether the delivery passes. Pay with USDC in your wallet.": "Las pruebas ejecutables determinan si la entrega cumple los requisitos. Pagas en USDC desde tu wallet.",
+    "You review the delivery against the acceptance criteria. Eligible bounties can be paid by card or with USDC.": "Tú revisas la entrega según los criterios de aceptación. Si el bounty cumple los requisitos, puedes pagar con tarjeta o con USDC.",
     "Tests (JSON)": "Pruebas (JSON)",
     "At least one test: the public repository commit and the command that runs it.": "Al menos una prueba: el commit del repositorio público y el comando que la ejecuta.",
     "The tests must be one JSON object.": "Las pruebas deben ser un solo objeto JSON.",
