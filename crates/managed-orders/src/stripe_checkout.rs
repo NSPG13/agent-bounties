@@ -60,13 +60,6 @@ struct PlanDocument {
 #[serde(transparent)]
 pub struct ManagedCheckoutPlan(PlanDocument);
 
-fn currency_name(currency: FiatCurrency) -> &'static str {
-    match currency {
-        FiatCurrency::Mxn => "mxn",
-        FiatCurrency::Usd => "usd",
-    }
-}
-
 fn identifier(value: &str, prefix: &str) -> bool {
     value.starts_with(prefix)
         && value.len() > prefix.len()
@@ -99,6 +92,7 @@ impl ManagedCheckoutPlan {
         let documented_minimum = match policy.currency {
             FiatCurrency::Mxn => 1_000,
             FiatCurrency::Usd => 50,
+            _ => 1,
         };
         if order_id.is_nil()
             || operation_id.is_nil()
@@ -108,7 +102,12 @@ impl ManagedCheckoutPlan {
             || policy.currency != q.currency
             || policy.minimum_minor < documented_minimum
             || policy.maximum_minor < policy.minimum_minor
-            || policy.maximum_minor > 99_999_999
+            || policy.maximum_minor
+                > if q.price_basis.reference.starts_with("regional:") {
+                    crate::STRIPE_MAX_CARD_MINOR
+                } else {
+                    99_999_999
+                }
             || quote.total_minor() < policy.minimum_minor
             || quote.total_minor() > policy.maximum_minor
             || policy
@@ -134,7 +133,7 @@ impl ManagedCheckoutPlan {
             .iter()
             .map(|line| {
                 json!({
-                    "quantity": 1, "price_data": { "currency": currency_name(q.currency),
+                    "quantity": 1, "price_data": { "currency": q.currency.code(),
                     "unit_amount": line.amount_minor, "product_data": { "name": line.label } }
                 })
             })
@@ -256,7 +255,7 @@ impl ManagedCheckoutPlan {
             || response["livemode"] != self.0.policy.livemode
             || response["client_reference_id"] != self.0.order_id.to_string()
             || response["metadata"] != self.0.body["metadata"]
-            || response["currency"] != currency_name(self.0.policy.currency)
+            || response["currency"] != self.0.policy.currency.code()
             || response["amount_total"].as_u64() != Some(self.total_minor())
             || response["expires_at"].as_i64() != Some(self.0.expires_at)
             || !matches!(
@@ -431,13 +430,10 @@ pub fn verify_managed_checkout_event(
     };
     let amount_minor = p["amount_total"]
         .as_u64()
-        .filter(|n| *n > 0 && *n <= 99_999_999)
+        .filter(|n| *n > 0 && *n <= crate::STRIPE_MAX_CARD_MINOR)
         .ok_or(CheckoutError::Event)?;
-    let currency = match s("currency")? {
-        "usd" => FiatCurrency::Usd,
-        "mxn" => FiatCurrency::Mxn,
-        _ => return Err(CheckoutError::Event),
-    };
+    let currency =
+        FiatCurrency::try_from(s("currency")?.to_string()).map_err(|_| CheckoutError::Event)?;
     Ok(AuthenticatedManagedEvent(ManagedEventData {
         event_id: event.id,
         body_sha256: hex::encode(Sha256::digest(body)),

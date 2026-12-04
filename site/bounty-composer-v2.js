@@ -532,7 +532,8 @@
     const cleaned = String(value || "").replace(/,/g, "");
     const match = cleaned.match(/(?:^|[^0-9])(\d+(?:\.\d{1,6})?)(?:\s*(?:base\s*)?usdc|\s*dollars?|\s*usd)?(?:$|[^0-9])/i);
     if (!match) return null;
-    const amount = Number(match[1]);
+    const local = window.AgentizablePostingCurrency;
+    const amount = Number(local && !state.metaParent ? local.canonical(match[1]) : match[1]);
     if (state.metaParent) return amount === 1 ? amount : null;
     return Number.isFinite(amount) && amount >= MIN_TOTAL_USDC && amount <= MAX_TOTAL_USDC ? amount : null;
   }
@@ -903,15 +904,15 @@
   }
 
   function askFunding() {
+    const local = window.AgentizablePostingCurrency;
+    const code = local ? local.currency?.toUpperCase() : "USD";
     setComposer({
       phase: "funding",
-      prompt: state.scope === "mission"
-        ? "What is the reward budget in USD for the selected task?"
-        : "What is the reward budget in USD for this bounty?",
+      prompt: code ? `What is the reward budget in ${code} for ${state.scope === "mission" ? "the selected task" : "this bounty"}?` : "Select a country to see the budget.",
       label: "Total bounty funding",
-      placeholder: "Example: 25 USD",
+      placeholder: code ? `Example: ${local ? local.localMicro(25000000n) : "25"} ${code}` : "",
       button: "Create bounty card",
-      hint: "The total includes the worker reward and a 10% review reward. Minimum: 2.22 USD total, so the worker receives at least 2 USD.",
+      hint: code ? `Minimum reward budget: ${local ? local.localMicro(2220000n) : "2.22"} ${code}.` : "",
     });
   }
 
@@ -1016,7 +1017,7 @@
     if (state.phase === "funding") {
       const amount = parseFunding(value);
       if (amount == null) {
-        setStatus(state.metaParent ? "This parent's qualifying child requires exactly 1 USDC total, including verifiers." : `Enter an amount from ${MIN_TOTAL_USDC.toFixed(2)} to ${MAX_TOTAL_USDC.toLocaleString()} USD.`, "error");
+        setStatus(state.metaParent ? "This parent's qualifying child requires exactly 1 USDC total, including verifiers." : (window.AgentizablePostingCurrency ? "Check the amount in the selected currency." : `Enter an amount from ${MIN_TOTAL_USDC.toFixed(2)} to ${MAX_TOTAL_USDC.toLocaleString()} USD.`), "error");
         return;
       }
       state.fundingUsdc = amount;
@@ -1101,7 +1102,16 @@
     ui.goal.textContent = state.draft.goal;
     // The evaluation mode the person chose (Nov 30): human review is the creator's own review.
     if (ui.evaluationMode) ui.evaluationMode.textContent = `Evaluation mode: ${state.draft.benchmark?.engine === "creator_review_v1" ? "Human review" : "Code tests"}`;
-    ui.reward.textContent = `${formatUsdc(state.fundingUsdc)} USDC (${formatUsdc(Number(rewards.solver) / 1_000_000)} solver + ${formatUsdc(Number(rewards.verifier) / 1_000_000)} ${state.draft.benchmark?.engine === "creator_review_v1" ? "creator-review reserve" : "verifier reward"})`;
+    const local = window.AgentizablePostingCurrency;
+    if (local) {
+      const total = BigInt(rewards.solver) + BigInt(rewards.verifier);
+      const review = state.draft.benchmark?.engine === "creator_review_v1" ? "creator-review reserve" : "verifier reward";
+      ui.reward.textContent = local.ready
+        ? `${local.localMicro(total)} ${local.currency.toUpperCase()} (${local.localMicro(rewards.solver)} solver + ${local.localMicro(rewards.verifier)} ${review})`
+        : "Select a country to see the budget.";
+    } else {
+      ui.reward.textContent = `${formatUsdc(state.fundingUsdc)} USDC (${formatUsdc(Number(rewards.solver) / 1_000_000)} solver + ${formatUsdc(Number(rewards.verifier) / 1_000_000)} ${state.draft.benchmark?.engine === "creator_review_v1" ? "creator-review reserve" : "verifier reward"})`;
+    }
     if (state.metaParent) ui.reward.textContent += ` · Qualifying child for: ${state.metaParent.title}`;
     ui.deadline.textContent = state.scope === "mission"
       ? `${state.taskWindowDays} days for this task · ${state.horizon.label} mission`
@@ -1750,7 +1760,13 @@
   }
 
   // Card payment: the server composes the public terms with the platform funding wallet as
-  // creator and prices them in MXN. Acceptance and Stripe happen on the private order page.
+  // creator and prices them in the selected presentment currency. Acceptance and Stripe happen on the private order page.
+  window.addEventListener("posting-currency-change", () => {
+    syncCardPayment();
+    if (state.phase === "funding") askFunding();
+    if (state.draft && state.fundingUsdc != null && state.horizon) { renderCardText(); updatePostingCost(); }
+  });
+
   function cardEligible() {
     const benchmark = missionBenchmark(state.draft?.benchmark || {});
     return Boolean(state.draft && !state.metaParent && state.scope !== "mission" && state.deliveryDeadline
@@ -1765,6 +1781,7 @@
     if (ui.card.dataset.cardPaymentEnabled !== "true") hint = "Card payment is currently unavailable.";
     else if (!state.draft || state.reviewStale) hint = "To pay by card, review a draft with human evaluation.";
     else if (!eligible) hint = "Card payment requires an individual bounty with human review.";
+    else if (!window.AgentizablePostingCurrency?.currency) hint = "Select your country to see the card price.";
     else if (!state.imageReady) hint = "The proposal must finish loading before card payment.";
     if (ui.cardHint) {
       ui.cardHint.textContent = hint;
@@ -1788,6 +1805,8 @@
     if (ui.card?.dataset.cardPaymentEnabled !== "true" || !cardEligible()) { setCardStatus("Card payment isn't available for this bounty. Nothing was charged.", "error"); return; }
     if (state.reviewStale) { setCardStatus("Your brief changed. Choose Review draft to update the card, then pay.", "pending"); return; }
     if (!state.imageReady) { setCardStatus("The bounty card is still loading. Try again in a moment.", "pending"); return; }
+    const currency = window.AgentizablePostingCurrency?.currency;
+    if (!currency) { setCardStatus("Select your country to see the card price.", "pending"); return; }
     if (state.postingAccountStatus !== "ready") { beginPostingLogin(); return; }
     const document = {
       title: state.draft.title,
@@ -1805,16 +1824,19 @@
       const response = await fetch(`${API}/v1/managed-service/bounty-quotes`, {
         method: "POST", credentials: "include", cache: "no-store", redirect: "error",
         headers: { Accept: "application/json", "Content-Type": "application/json" },
-        body: JSON.stringify({ document, solver_reward_micro_usdc: Number(currentRewardSplit().solver) }),
+        body: JSON.stringify({ document, currency, solver_reward_micro_usdc: Number(currentRewardSplit().solver) }),
       });
       if (!response.ok) {
         const reason = response.status === 401 ? "Sign in again to pay by card. Your draft is saved."
+          : response.status === 406 ? "Card payment is unavailable in this currency."
           : response.status === 422 ? "This bounty is above the current card payment limit. Lower the reward and try again."
           : response.status === 503 ? "Card payment isn't available right now. Nothing was charged and your draft is saved."
           : "This proposal can't be paid by card. The deadline must be at least a day after the quote and within 30 days, with public artifact evidence.";
         throw new Error(`${reason} (code ${response.status})`);
       }
-      const id = (await response.json())?.quote?.input?.quote_id;
+      const quote = (await response.json())?.quote?.input;
+      if (quote?.currency !== currency || currency !== window.AgentizablePostingCurrency?.currency) throw new Error("The card currency changed. Review the price again.");
+      const id = quote.quote_id;
       if (!window.AgentBountiesWorkflow.UUID.test(id || "")) throw new Error("The card price could not be confirmed. Nothing was charged.");
       setCardStatus("Opening your itemized card price. Nothing is charged until you accept it and pay on Stripe.", "success");
       window.location.assign(`account.html?managed_quote=${id}`);
@@ -2181,7 +2203,14 @@
     const gas = fees?.estimatedTotalWei != null
       ? ` Estimated network fee for this request: ${window.AgentBountiesFundingReadiness.formatUnits(fees.estimatedTotalWei, 18, 18)} ETH. Your wallet confirms the final fee; the estimate is not a maximum.`
       : " Your wallet pays Base ETH network fees for allowance approval and bounty creation. Review each fee in the wallet.";
-    for (const selector of ["[data-posting-cost]", "[data-wallet-cost]"]) { const output = document.querySelector(selector); if (output) output.textContent = cost + debit + gas; }
+    const wallet = document.querySelector("[data-wallet-cost]");
+    if (wallet) wallet.textContent = cost + debit + gas;
+    const estimate = document.querySelector("[data-posting-cost]"), local = window.AgentizablePostingCurrency;
+    if (estimate) {
+      estimate.textContent = !local ? cost + debit + gas : local.ready
+        ? `Rewards and platform fee: ${local.localMicro(amounts.total)} ${local.currency.toUpperCase()}. Your card quote includes processing and the refundable deposit.`
+        : "Select a country to see the budget.";
+    }
   }
 
   function updatePostingTracker() {

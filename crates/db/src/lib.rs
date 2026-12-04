@@ -1698,6 +1698,7 @@ impl PostgresStore {
             for migration in [
                 include_str!("../../../migrations/0080_nonce_retirement.sql"),
                 include_str!("../../../migrations/0081_retained_nonce_dispatch.sql"),
+                include_str!("../../../migrations/0085_managed_presentment_currencies.sql"),
             ] {
                 if let Err(error) = sqlx::raw_sql(migration).execute(&mut *migration_tx).await {
                     migration_tx.rollback().await?;

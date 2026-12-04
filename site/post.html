@@ -24,7 +24,7 @@
     <link rel="stylesheet" href="marketplace-theme.css?v=5">
     <link rel="stylesheet" href="funding-guide.css?v=1">
     <link rel="stylesheet" href="manual-posting.css?v=10">
-    <script src="i18n/es-post.js?v=7" defer></script>
+    <script src="i18n/es-post.js?v=8" defer></script>
     <link rel="stylesheet" href="site-navigation.css?v=11">
     <link rel="stylesheet" href="forest-ui.css?v=11">
     <script src="forest-theme.js?v=2"></script>
@@ -111,9 +111,16 @@
             <section class="brief-group" aria-labelledby="brief-group-money">
               <h3 id="brief-group-money">3 · Budget</h3>
               <div class="brief-field">
-                <label for="brief-budget">Reward budget (USD)</label>
-                <input id="brief-budget" name="total_budget_usdc" data-brief-budget type="number" min="2.22" step="0.01" placeholder="20.00" aria-describedby="budget-currency-note" required>
-                <small id="budget-currency-note">Card fees and the final charge in MXN appear in your quote.</small>
+                <label for="budget-country">Country for pricing</label>
+                <select id="budget-country">
+                  <option value="">Select your country</option>
+                </select>
+                <label for="brief-budget">Reward budget</label>
+                <input id="brief-budget" name="total_budget_local" data-brief-budget disabled type="number" min="2.22" step="0.01" placeholder="20.00" aria-describedby="budget-currency-note" required>
+                <input type="hidden" name="total_budget_usdc">
+                <a id="budget-rate-source" href="https://www.exchangerate-api.com" hidden>Exchange rates by ExchangeRate-API</a>
+                <small id="budget-currency-note">Select a country to enter your budget.</small>
+                <button type="button" id="retry-budget-rate" hidden>Retry exchange rate</button>
                 <small data-manual-only data-brief-review-share>10% of the total is your review reward, set automatically.</small>
               </div>
             </section>
@@ -379,7 +386,7 @@
     <script src="phone-wallet-config.js?v=1"></script>
     <script src="phone-wallet.js?v=9"></script>
     <script src="marketplace-workflow.js?v=17"></script>
-    <script src="posting-session.js?v=12"></script>
+    <script src="posting-session.js?v=13"></script>
     <script src="funding-readiness.js?v=3"></script>
     <script src="wallet-config.js?v=3"></script>
     <script src="wallet-link.js?v=15"></script>
@@ -398,8 +405,9 @@
     <script src="posting-brief.js?v=9"></script>
     <script src="ai-bounty-handoff.js?v=15"></script>
     <script src="funding-guide.js?v=4"></script>
-    <script src="bounty-composer-v2.js?v=54"></script>
-    <script src="posting-workspace.js?v=17"></script>
+    <script src="posting-currency.js?v=1"></script>
+    <script src="bounty-composer-v2.js?v=55"></script>
+    <script src="posting-workspace.js?v=18"></script>
     <script src="forest-posting.js?v=5"></script>
     <script src="posting-drafts.js?v=1"></script>
   <!-- shared-footer:start -->

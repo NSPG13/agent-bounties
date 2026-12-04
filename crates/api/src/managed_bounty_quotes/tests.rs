@@ -66,6 +66,7 @@ fn request(deadline: i64, reward: u64) -> BountyQuoteRequest {
     BountyQuoteRequest {
         document: document.as_object().unwrap().clone(),
         solver_reward_micro_usdc: reward,
+        currency: None,
     }
 }
 
@@ -413,5 +414,69 @@ fn card_quotes_follow_the_funding_wallets_live_caps() {
         ),
     ] {
         assert_eq!(WalletCaps::decode(&policy, &revoked, &spent), None);
+    }
+}
+
+#[test]
+fn localized_quotes_preserve_settlement_and_checkout_currency() {
+    let now = Utc::now();
+    for (code, rate, first_line) in [
+        ("usd", "1", 10000),
+        ("mxn", "18.70", 187000),
+        ("eur", "0.90", 9000),
+        ("jpy", "150", 15000),
+        ("kwd", "0.305", 30500),
+        ("ugx", "3650", 36500000),
+        ("lbp", "89500", 895000000),
+    ] {
+        let currency = FiatCurrency::try_from(code.to_string()).unwrap();
+        let price = ReferencePrice {
+            price: rate.into(),
+            reference: "regional:mxn:1870:1:fixture".into(),
+        };
+        let basis = regional::basis(&price, currency, now.timestamp() + 3600).unwrap();
+        let (policy, fixed) =
+            regional::convert_policy(&checkout_policy(), currency, &basis, 300).unwrap();
+        let mut config = config();
+        config.pricing.processing_fixed_minor = fixed;
+        let planner =
+            AutonomousBountyTxPlanner::new(SEPOLIA_V2_FACTORY, SEPOLIA_V2_IMPLEMENTATION).unwrap();
+        let fee = AutonomousV2FactoryFee {
+            platform_fee_bps: 750,
+            platform_fee_recipient: FEE_RECIPIENT.into(),
+        };
+        let prepared = prepare(
+            &config,
+            &format!("account:{}", "a".repeat(64)),
+            &policy,
+            request(now.timestamp() + 7 * 86400, 100_000_000),
+            now,
+            &price,
+            (&planner, &fee),
+        )
+        .unwrap();
+        let q = prepared.quote;
+        assert_eq!(q.lines()[0].amount_minor, first_line, "{code}");
+        assert_eq!(q.bounty_target_micro_usdc(), 108_000_000);
+        assert!(q
+            .lines()
+            .iter()
+            .all(|line| line.amount_minor % currency.charge_increment() == 0));
+        assert_eq!(q.input().currency, currency);
+        let plan = ManagedCheckoutPlan::new(
+            &q,
+            Uuid::new_v4(),
+            Uuid::new_v4(),
+            policy.clone(),
+            now.timestamp(),
+        )
+        .unwrap();
+        let checkout = plan.request(now.timestamp(), &policy).unwrap().body;
+        assert_eq!(checkout["adaptive_pricing"]["enabled"], false);
+        assert!(checkout["line_items"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .all(|line| line["price_data"]["currency"] == code));
     }
 }

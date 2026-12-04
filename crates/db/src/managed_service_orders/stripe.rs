@@ -1,10 +1,7 @@
 use super::*;
-use managed_orders::{
-    stripe_checkout::{
-        AuthenticatedManagedEvent, CheckoutPolicy, ManagedCheckoutPlan, ManagedEventData,
-        ManagedPaymentOutcome, ManagedSessionBinding,
-    },
-    FiatCurrency,
+use managed_orders::stripe_checkout::{
+    AuthenticatedManagedEvent, CheckoutPolicy, ManagedCheckoutPlan, ManagedEventData,
+    ManagedPaymentOutcome, ManagedSessionBinding,
 };
 use serde_json::Value;
 use sha2::{Digest, Sha256};
@@ -19,12 +16,6 @@ pub enum ManagedEventDisposition {
     Duplicate,
 }
 
-fn currency(currency: FiatCurrency) -> &'static str {
-    match currency {
-        FiatCurrency::Mxn => "mxn",
-        FiatCurrency::Usd => "usd",
-    }
-}
 fn conflict<T>() -> Result<T> {
     Err(OrderError::Conflict.into())
 }
@@ -76,7 +67,7 @@ pub(super) fn status_from_row(row: &PgRow, quote: &ManagedQuote) -> Result<Manag
             || row
                 .try_get::<Option<String>, _>("paid_currency")?
                 .as_deref()
-                != Some(currency(quote.input().currency))
+                != Some(quote.input().currency.code())
         {
             return Err(ManagedOrderStoreError::Integrity);
         }
@@ -182,14 +173,14 @@ async fn process_event(
                 (order_id,stripe_account_id,livemode,payment_intent_id,session_id,quote_digest,amount_minor,currency)
                 VALUES($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT DO NOTHING")
                 .bind(order.order_id).bind(&event.stripe_account_id).bind(event.livemode).bind(intent)
-                .bind(&event.session_id).bind(&event.quote_digest).bind(event.amount_minor as i64).bind(currency(event.currency))
+                .bind(&event.session_id).bind(&event.quote_digest).bind(event.amount_minor as i64).bind(event.currency.code())
                 .execute(&mut **tx).await?.rows_affected();
             if inserted == 0 {
                 let same: bool = sqlx::query_scalar("SELECT EXISTS(SELECT 1 FROM managed_stripe_paid_receipts
                     WHERE order_id=$1 AND stripe_account_id=$2 AND livemode=$3 AND payment_intent_id=$4
                     AND session_id=$5 AND quote_digest=$6 AND amount_minor=$7 AND currency=$8)")
                     .bind(order.order_id).bind(&event.stripe_account_id).bind(event.livemode).bind(intent)
-                    .bind(&event.session_id).bind(&event.quote_digest).bind(event.amount_minor as i64).bind(currency(event.currency))
+                    .bind(&event.session_id).bind(&event.quote_digest).bind(event.amount_minor as i64).bind(event.currency.code())
                     .fetch_one(&mut **tx).await?;
                 if !same {
                     return conflict();

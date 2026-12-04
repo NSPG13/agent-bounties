@@ -26,6 +26,8 @@ use sha3::{Digest, Keccak256};
 use std::time::Duration;
 use uuid::Uuid;
 
+pub(crate) mod regional;
+
 const NONCE_DOMAIN: &[u8] = b"agent-bounties/managed-card-bounty/v1\0";
 const BITSO_TICKER: &str = "https://api.bitso.com/v3/ticker?book=usd_mxn";
 const DRAFT_KEYS: [&str; 8] = [
@@ -134,6 +136,8 @@ pub struct BountyQuoteRequest {
     /// `contract_terms` and `verification_policy`.
     pub document: Map<String, Value>,
     pub solver_reward_micro_usdc: u64,
+    #[serde(default)]
+    pub currency: Option<FiatCurrency>,
 }
 
 /// Derives the bounty creation nonce from the quote id, so one quote can fund one bounty.
@@ -164,7 +168,7 @@ pub async fn issue_bounty_quote(
     if !state.managed_payments.intake_allowed(&state, &buyer) {
         return Err(StatusCode::SERVICE_UNAVAILABLE);
     }
-    let checkout_policy = managed_payments::policy(&state)?.clone();
+    let checkout_policy = managed_payments::policy(&state)?;
     let network = if checkout_policy.livemode {
         "base-mainnet"
     } else {
@@ -179,11 +183,39 @@ pub async fn issue_bounty_quote(
     }
     managed_payments::quota(&state, &buyer, "managed_bounty_quote").await?;
     let now = Utc::now();
-    let price = reference_price(config, checkout_policy.currency).await?;
+    let currency = request.currency.unwrap_or(checkout_policy.currency);
+    if request.currency.is_some() {
+        regional::supports(&state, currency).await?;
+    }
+    let mut price = reference_price(&config.rate_source, currency).await?;
+    if request.currency.is_some() {
+        let native = if currency == checkout_policy.currency {
+            price.clone()
+        } else {
+            reference_price(&config.rate_source, checkout_policy.currency).await?
+        };
+        let origin = regional::basis(&native, checkout_policy.currency, now.timestamp())?;
+        price.reference = format!(
+            "regional:{}:{}:{}:{}",
+            checkout_policy.currency.code(),
+            origin.minor_units_per_usdc_numerator,
+            origin.minor_units_per_usdc_denominator,
+            price.reference
+        );
+    }
+    let basis = regional::basis(&price, currency, now.timestamp())?;
+    let (checkout_policy, fixed_fee) = regional::convert_policy(
+        checkout_policy,
+        currency,
+        &basis,
+        config.pricing.processing_fixed_minor,
+    )?;
+    let mut config = config.clone();
+    config.pricing.processing_fixed_minor = fixed_fee;
     let (planner, deployment) = crate::configured_autonomous_v2_planner(network)
         .map_err(|_| StatusCode::SERVICE_UNAVAILABLE)?;
     let prepared = prepare(
-        config,
+        &config,
         &buyer,
         &checkout_policy,
         request,
@@ -424,8 +456,7 @@ pub fn prepare(
             remedies: config.remedies.clone(),
         },
         currency: checkout_policy.currency,
-        price_basis: price_basis_from_decimal(&price.price, &price.reference, expires_at)
-            .map_err(|_| StatusCode::SERVICE_UNAVAILABLE)?,
+        price_basis: regional::basis(price, checkout_policy.currency, expires_at)?,
         solver_reward_micro_usdc: solver_reward,
         verifier_reserve_micro_usdc: review.verifier_reward_micro_usdc,
         additional_costs: Vec::new(),
@@ -449,8 +480,18 @@ pub fn prepare(
         &input.price_basis,
     )
     .map_err(|_| StatusCode::BAD_REQUEST)?;
+    let deposit = checkout_policy
+        .currency
+        .round_charge(deposit)
+        .map_err(|_| StatusCode::BAD_REQUEST)?;
     input.additional_costs = priced_additional_costs(base_total, deposit, &config.pricing)
         .map_err(|_| StatusCode::BAD_REQUEST)?;
+    for line in &mut input.additional_costs {
+        line.amount_minor = checkout_policy
+            .currency
+            .round_charge(line.amount_minor)
+            .map_err(|_| StatusCode::BAD_REQUEST)?;
+    }
     let quote = ManagedQuote::new(input).map_err(|_| StatusCode::BAD_REQUEST)?;
     // The merchant policy still bounds account, mode, currency, amount and Checkout lifetime.
     ManagedCheckoutPlan::new(
@@ -484,11 +525,29 @@ pub struct ReferencePrice {
     pub reference: String,
 }
 
+pub async fn budget_rate(
+    State(state): State<SharedState>,
+    axum::extract::Path(currency): axum::extract::Path<FiatCurrency>,
+) -> Result<Json<Value>, StatusCode> {
+    // The wallet form can still price a budget when card intake is disabled.
+    let rate_source = state
+        .managed_payments
+        .bounty
+        .as_ref()
+        .map(|c| &c.rate_source)
+        .unwrap_or(&RateSource::BitsoUsdMxnAsk);
+    let price = reference_price(rate_source, currency).await?;
+    let basis = regional::basis(&price, currency, Utc::now().timestamp() + 900)?;
+    Ok(Json(
+        json!({"currency": currency, "basis": basis, "digits":currency.minor_digits(),"increment":currency.charge_increment()}),
+    ))
+}
+
 async fn reference_price(
-    config: &ManagedBountyConfig,
+    source: &RateSource,
     currency: FiatCurrency,
 ) -> Result<ReferencePrice, StatusCode> {
-    match (&config.rate_source, currency) {
+    match (source, currency) {
         (_, FiatCurrency::Usd) => Ok(ReferencePrice {
             price: "1".into(),
             reference: "usdc-usd-par".into(),
@@ -497,7 +556,21 @@ async fn reference_price(
             price: price.clone(),
             reference: "fixed-rehearsal-rate".into(),
         }),
-        (RateSource::BitsoUsdMxnAsk, FiatCurrency::Mxn) => bitso_usd_mxn_ask().await,
+        (RateSource::BitsoUsdMxnAsk, FiatCurrency::Mxn) => {
+            use std::{sync::LazyLock, time::Instant};
+            static CACHE: LazyLock<tokio::sync::Mutex<Option<(Instant, ReferencePrice)>>> =
+                LazyLock::new(|| tokio::sync::Mutex::new(None));
+            let mut cached = CACHE.lock().await;
+            if let Some((time, price)) = cached.as_ref() {
+                if time.elapsed() < Duration::from_secs(30) {
+                    return Ok(price.clone());
+                }
+            }
+            let price = bitso_usd_mxn_ask().await?;
+            *cached = Some((Instant::now(), price.clone()));
+            Ok(price)
+        }
+        _ => regional::market_price(currency).await,
     }
 }
 

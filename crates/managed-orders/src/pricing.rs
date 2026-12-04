@@ -23,6 +23,14 @@ pub struct PricingPolicy {
 
 impl PricingPolicy {
     pub fn validate(&self) -> Result<(), OrderError> {
+        if self.processing_fixed_minor > 100_000 {
+            return Err(OrderError::InvalidQuote);
+        }
+        self.validate_calculation()
+    }
+
+    // The bounded merchant fixed fee may require more minor units after currency conversion.
+    fn validate_calculation(&self) -> Result<(), OrderError> {
         let rate =
             u128::from(self.processing_rate_bps) * (BPS + u128::from(self.processing_fee_tax_bps));
         if self.conversion_buffer_bps > 1_000
@@ -31,7 +39,7 @@ impl PricingPolicy {
                 .is_some_and(|bps| bps == 0 || bps > 3_000)
             || self.processing_rate_bps > 1_000
             || self.processing_fee_tax_bps > 3_000
-            || self.processing_fixed_minor > 100_000
+            || self.processing_fixed_minor > MAX_EXACT_INTEGER
             || rate >= BPS * BPS / 2
         {
             return Err(OrderError::InvalidQuote);
@@ -102,7 +110,7 @@ pub fn priced_additional_costs(
     review_deposit_minor: u64,
     policy: &PricingPolicy,
 ) -> Result<Vec<AdditionalCost>, OrderError> {
-    policy.validate()?;
+    policy.validate_calculation()?;
     if base_minor == 0 || base_minor > MAX_EXACT_INTEGER {
         return Err(OrderError::InvalidAmount);
     }

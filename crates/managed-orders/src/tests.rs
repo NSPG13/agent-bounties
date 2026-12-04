@@ -212,9 +212,9 @@ fn serialized_derived_amounts_are_revalidated_and_unknown_fields_rejected() {
     let mut unknown = serialized.clone();
     unknown["paid"] = true.into();
     assert!(serde_json::from_value::<ManagedQuote>(unknown).is_err());
-    let mut unknown_currency = serialized;
-    unknown_currency["input"]["currency"] = "jpy".into();
-    assert!(serde_json::from_value::<ManagedQuote>(unknown_currency).is_err());
+    let mut malformed_currency = serialized;
+    malformed_currency["input"]["currency"] = "jp!".into();
+    assert!(serde_json::from_value::<ManagedQuote>(malformed_currency).is_err());
     assert_eq!(
         serde_json::from_slice::<ManagedQuote>(&serde_json::to_vec(&quote).unwrap())
             .unwrap()

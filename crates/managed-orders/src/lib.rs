@@ -18,7 +18,8 @@ pub mod stripe_dispute;
 pub mod stripe_refund;
 
 pub const PLATFORM_FEE_BPS: u16 = 750;
-pub(crate) const MAX_EXACT_INTEGER: u64 = 9_007_199_254_740_991;
+pub const STRIPE_MAX_CARD_MINOR: u64 = 999_999_999_999;
+pub const MAX_EXACT_INTEGER: u64 = 9_007_199_254_740_991;
 const SCHEMA: &str = "agent-bounties/managed-service-quote-v2";
 
 #[derive(Debug, thiserror::Error, PartialEq, Eq)]
@@ -33,11 +34,62 @@ pub enum OrderError {
     Conflict,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "lowercase")]
-pub enum FiatCurrency {
-    Mxn,
-    Usd,
+/// Stripe presentment codes are serialized as lowercase ISO codes. Admission to new
+/// purchases is checked against the merchant's Stripe country specification.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(try_from = "String", into = "String")]
+pub struct FiatCurrency([u8; 3]);
+
+impl TryFrom<String> for FiatCurrency {
+    type Error = &'static str;
+    fn try_from(code: String) -> Result<Self, Self::Error> {
+        if code.len() != 3 || !code.bytes().all(|b| b.is_ascii_lowercase()) {
+            return Err("invalid currency code");
+        }
+        Ok(Self(
+            code.as_bytes()
+                .try_into()
+                .map_err(|_| "invalid currency code")?,
+        ))
+    }
+}
+impl From<FiatCurrency> for String {
+    fn from(c: FiatCurrency) -> Self {
+        c.code().into()
+    }
+}
+impl FiatCurrency {
+    #[allow(non_upper_case_globals)]
+    pub const Mxn: Self = Self(*b"mxn");
+    #[allow(non_upper_case_globals)]
+    pub const Usd: Self = Self(*b"usd");
+    pub fn code(&self) -> &str {
+        std::str::from_utf8(&self.0).expect("validated ASCII")
+    }
+    pub fn minor_digits(self) -> u32 {
+        match self.code() {
+            "bif" | "clp" | "djf" | "gnf" | "jpy" | "kmf" | "krw" | "mga" | "pyg" | "rwf"
+            | "vnd" | "vuv" | "xaf" | "xof" | "xpf" => 0,
+            "bhd" | "jod" | "kwd" | "omr" | "tnd" => 3,
+            _ => 2,
+        }
+    }
+    pub fn charge_increment(self) -> u64 {
+        match self.code() {
+            "isk" | "ugx" => 100,
+            _ if self.minor_digits() == 3 => 10,
+            _ => 1,
+        }
+    }
+    pub fn round_charge(self, value: u64) -> Result<u64, OrderError> {
+        let increment = self.charge_increment();
+        bounded(
+            value
+                .div_ceil(increment)
+                .checked_mul(increment)
+                .ok_or(OrderError::InvalidAmount)?,
+        )
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -309,7 +361,9 @@ impl ManagedQuote {
             lines.push(PriceLine {
                 code: code.into(),
                 label: label.into(),
-                amount_minor: fiat_amount(amount, &input.price_basis)?,
+                amount_minor: input
+                    .currency
+                    .round_charge(fiat_amount(amount, &input.price_basis)?)?,
                 amount_micro_usdc: Some(amount),
             });
         }
@@ -318,6 +372,9 @@ impl ManagedQuote {
             if !valid_key(&extra.code)
                 || !text(&extra.label, 160)
                 || extra.amount_minor == 0
+                || !extra
+                    .amount_minor
+                    .is_multiple_of(input.currency.charge_increment())
                 || !codes.insert(extra.code.clone())
             {
                 return Err(OrderError::InvalidQuote);

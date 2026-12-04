@@ -19,6 +19,15 @@ const server = http.createServer((req, res) => {
       const externalWrites = [], errors = [];
       await context.route("**/*", route => {
         const req = route.request(), url = new URL(req.url());
+        if (url.pathname === "/cdn-cgi/trace") return route.fulfill({body: width === 390 ? "loc=MX" : "loc=US"});
+        if (url.pathname.includes("/budget-rate/")) {
+          const currency = url.pathname.split("/").pop();
+          const info = {mxn: [2000, 2, 1], jpy: [150, 0, 1], kwd: [300, 3, 10]}[currency];
+          return info ? route.fulfill({json: {currency, digits: info[1], increment: info[2], basis: {
+            minor_units_per_usdc_numerator: info[0], minor_units_per_usdc_denominator: 1,
+            valid_until: Math.floor(Date.now()/1000) + 900
+          }}}) : route.fulfill({status:406});
+        }
         if (url.origin === origin) return route.continue();
         if (req.method() !== "GET") externalWrites.push(url.href);
         if (url.pathname.endsWith("/session")) return route.fulfill({json:{authenticated:false,providers:{google:true,microsoft:true,github:true},posting_drafts_enabled:false}});
@@ -57,7 +66,22 @@ const server = http.createServer((req, res) => {
       };
       await checkCardInViewport();
       assert.equal(await cardPayment.isDisabled(), true);
-      assert.equal(await page.getByLabel("Reward budget (USD)", {exact:true}).count(), 1);
+      const budget = page.locator("[data-brief-budget]");
+      const selected = page.locator("#budget-country");
+      await page.waitForFunction(() => window.AgentizablePostingCurrency?.ready);
+      assert.equal(await selected.inputValue(), width === 390 ? "MX" : "US");
+      for (const [region, code, amount, step] of [["MX","MXN","200","0.01"],["JP","JPY","1500","1"],["KW","KWD","3.00","0.010"]]) {
+        await selected.selectOption(region);
+        await page.waitForFunction(code => window.AgentizablePostingCurrency.currency === code.toLowerCase(), code);
+        assert.equal(await budget.getAttribute("step"), step);
+        await page.getByLabel("Reward budget (" + code + ")", {exact:true}).fill(amount);
+        assert.equal(await page.locator('[name="total_budget_usdc"]').inputValue(), "10.00");
+      }
+      await selected.selectOption("AR");
+      await page.waitForFunction(() => document.querySelector("#budget-currency-note").textContent.includes("unavailable"));
+      assert.equal(await budget.isDisabled(), true);
+      await selected.selectOption("US");
+      await page.waitForFunction(() => window.AgentizablePostingCurrency.currency === "usd");
       await page.locator("[data-brief-objective]").fill("Compare competitor prices");
       // Criteria are written in one box, one per line.
       await page.locator("[data-brief-criteria]").fill("Includes prices and services\nDelivered as a table\nInclude 20 competitors");
@@ -71,6 +95,8 @@ const server = http.createServer((req, res) => {
       const criteriaBox = await page.locator("[data-brief-criteria]").boundingBox(), evaluationBox = await page.locator("[data-evaluation-mode]").boundingBox();
       assert.ok(evaluationBox.y > criteriaBox.y, "the evaluation section comes after the acceptance criteria");
       await page.reload();
+      await page.evaluate(() => window.AgentizablePostingCurrency.initialized);
+      await selected.selectOption("US");
       assert.equal(await page.locator('[name="evaluation_mode"]:checked').inputValue(), "human_review", "the choice is saved with the brief");
       assert.equal(await page.locator("[data-brief-objective]").inputValue(), "Compare competitor prices");
       assert.equal(await page.locator("[data-manual-review-consent]").count(), 0, "no separate review checkbox");

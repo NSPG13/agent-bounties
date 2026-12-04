@@ -569,6 +569,7 @@
     const helper = await waitFor(() => window.AgentBountiesPostingBrief, 5000);
     const form = await waitFor(() => document.querySelector("#bounty-composer-form"), 5000);
     if (!helper || !form) throw new Error("The posting form is not ready. Retry the same call.");
+    await window.AgentizablePostingCurrency?.initialized;
     const mode = form.querySelector("[data-brief-mode]");
     if (mode && mode.value !== "manual" && !mode.disabled) { mode.value = "manual"; mode.dispatchEvent(new Event("change", { bubbles: true })); }
     // Start the journey first: starting it restores unfocused fields from the saved brief, which would
@@ -585,7 +586,10 @@
         const instant = Date.parse(value);
         value = Number.isFinite(instant) ? helper.wallTime(instant, zone) : "";
       }
-      field.value = value;
+      if (name === "total_budget_usdc" && window.AgentizablePostingCurrency) {
+        if (!window.AgentizablePostingCurrency.ready) throw new Error("Select the country for pricing and wait for the exchange rate before filling the budget.");
+        window.AgentizablePostingCurrency.restore(value);
+      } else field.value = value;
       field.dispatchEvent(new Event("input", { bubbles: true }));
     }
     const brief = client.load()?.brief || {};

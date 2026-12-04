@@ -97,6 +97,7 @@
     el('deposit-note').hidden = !deposit;
     el('deposit-note').textContent = deposit ? 'The ' + core.money(deposit.amount_minor, q.input.currency) + ' review deposit returns to your card when the bounty is paid. You lose it only if you reject a delivery and an appeal finds it met your criteria; it then goes to that solver. Card processing on it is not refunded.' : '';
     el('mode').textContent = q.input.livemode ? 'Service order' : 'Test mode — no real payment';
+    el('adaptive-note').hidden = q.input.price_basis.reference.startsWith('regional:');
     el('total').textContent = core.money(q.total_minor, q.input.currency);
     el('expiry').textContent = 'Offer valid until ' + date(q.input.expires_at) + '.';
     el('lines').replaceChildren(...displayLines(q.lines, q.input.currency).map(line => {
@@ -392,7 +393,7 @@
         required: ['document', 'solver_reward_micro_usdc', 'currency', 'maximum_charge_minor'],
         properties: { document: { type: 'object', description: 'Public title, goal, acceptance_criteria, benchmark {engine: customer_review_v1, delivery_deadline: Unix seconds}, evidence_schema; optional source_url and image.' },
           solver_reward_micro_usdc: { type: 'integer', minimum: 1, maximum: Number.MAX_SAFE_INTEGER },
-          currency: { type: 'string', enum: ['mxn', 'usd'] },
+          currency: { type: 'string', pattern: '^[a-z]{3}$' },
           maximum_charge_minor: { type: 'integer', minimum: 1, maximum: Number.MAX_SAFE_INTEGER } } },
       execute: prepareCardQuote };
     for (const context of contexts) {
