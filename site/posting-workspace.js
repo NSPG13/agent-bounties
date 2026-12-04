@@ -16,6 +16,8 @@
   const zoneNote = document.querySelector("[data-brief-zone-note]");
   const criteria = document.querySelector("[data-brief-criteria]");
   const objective = document.querySelector("[data-brief-objective]");
+  const regional = window.AgentizablePostingCurrency;
+  const canonicalBudget = () => regional ? regional.canonical(budget.value) : budget.value;
   const reviewShare = document.querySelector("[data-brief-review-share]");
   const benchmark = document.querySelector("[data-brief-benchmark]");
   const evidenceSchema = document.querySelector("[data-brief-evidence-schema]");
@@ -30,10 +32,11 @@
   }
   function showReviewShare() {
     if (!reviewShare) return;
-    const reward = helper.reviewReward(budget.value);
+    const usd = helper.reviewReward(canonicalBudget());
+    const reward = regional && usd ? regional.localMicro(BigInt(Math.round(Number(usd) * 1000000))) : usd;
     // With code tests the 10% pays the verifiers that run them; with human review it is the creator's.
     const who = evaluationMode() === "code_tests" ? "pays the verifiers who run the tests" : "is your review reward";
-    reviewShare.textContent = reward ? `${helper.REVIEW_SHARE_PERCENT}% of the total (${reward} USD) ${who}, set automatically.` : `${helper.REVIEW_SHARE_PERCENT}% of the total ${who}, set automatically.`;
+    reviewShare.textContent = reward ? `${helper.REVIEW_SHARE_PERCENT}% of the total (${reward} ${regional?.currency?.toUpperCase() || "USD"}) ${who}, set automatically.` : `${helper.REVIEW_SHARE_PERCENT}% of the total ${who}, set automatically.`;
   }
   const params = new URLSearchParams(window.location.search);
   const protectedHandoff = params.has("parentBounty") || ["ai-app", "chatgpt-app"].includes(params.get("from"));
@@ -117,7 +120,7 @@
       warningList.replaceChildren();
       const changes = window.AgentBountiesPostingSession?.create(window).approvalChanges() || [];
       if (changes.length) { const item = document.createElement("li"); item.textContent = `Changed since approval: ${changes.join("; ")}. Review the updated card and approve these changes.`; warningList.append(item); }
-      for (const warning of helper.warnings({ goal: goal.value, budget: budget.value, deadline: result.iso, draft })) {
+      for (const warning of helper.warnings({ goal: goal.value, budget: canonicalBudget(), deadline: result.iso, draft })) {
         const item = document.createElement("li"); item.textContent = warning; warningList.append(item);
       }
       warningList.hidden = !warningList.childElementCount;
@@ -137,7 +140,11 @@
     if (document.activeElement !== goal) goal.value = ownDescription ? brief.description : ownGoal(brief.goal || journey.draft?.goal || journey.goal || "", journey);
     // One field holds the title and the objective: an older brief or a draft with only a title fills it.
     if (document.activeElement !== objective) objective.value = brief.objective ?? brief.title ?? journey.draft?.title ?? "";
-    if (document.activeElement !== budget) budget.value = brief.budget_usdc || (journey.draft ? String(Number(journey.draft.solver_reward_usdc) + Number(journey.draft.verifier_reward_usdc)) : "");
+    if (document.activeElement !== budget || !budget.value) {
+      const canonical = brief.budget_usdc || (journey.draft ? String(Number(journey.draft.solver_reward_usdc) + Number(journey.draft.verifier_reward_usdc)) : "");
+      if (regional) regional.restore(canonical, brief);
+      else budget.value = canonical;
+    }
     timezone.value = detectedTimezone;
     if (document.activeElement !== deadline) {
       try {
@@ -172,9 +179,11 @@
     const manual = mode.value === "manual";
     // The title is taken from the objective (owner rule, Nov 30); AI drafts keep the title they came with.
     const keptTitle = current.brief?.title ?? current.draft?.title ?? "";
-    const brief = { preparation_mode: mode.value, title: manual ? helper.titleFromObjective(objective.value) : keptTitle, criteria: criteria.value, review_reward_usdc: helper.reviewReward(budget.value), review_consent: manual,
+    const brief = { preparation_mode: mode.value, title: manual ? helper.titleFromObjective(objective.value) : keptTitle, criteria: criteria.value, review_reward_usdc: helper.reviewReward(canonicalBudget()), review_consent: manual,
       ...(manual ? { objective: objective.value, description: goal.value, evaluation_mode: evaluationMode() } : {}),
-      goal: manual ? helper.composeGoal(objective.value, goal.value) : ownGoal(goal.value, current), budget_usdc: budget.value, deadline_at: result.iso, deadline_local: deadline.value, timezone: timezone.value.trim(),
+      goal: manual ? helper.composeGoal(objective.value, goal.value) : ownGoal(goal.value, current), budget_usdc: regional && !regional.ready ? (current.brief?.budget_usdc || (current.draft ? String(Number(current.draft.solver_reward_usdc) + Number(current.draft.verifier_reward_usdc)) : "")) : canonicalBudget(),
+      ...(regional?.ready ? { budget_currency: regional.currency, budget_local: budget.value } :
+        current.brief?.budget_currency ? { budget_currency: current.brief.budget_currency, budget_local: current.brief.budget_local } : {}), deadline_at: result.iso, deadline_local: deadline.value, timezone: timezone.value.trim(),
       ...(benchmark?.value.trim() ? { benchmark: benchmark.value } : {}), ...(evidenceSchema?.value.trim() ? { evidence_schema: evidenceSchema.value } : {}),
       // Once a brief has had images, an emptied list is saved as [] so the draft's old images don't return.
       ...(chosenImages.length || Array.isArray(current.brief?.images) ? { images: chosenImages } : {}) };
@@ -213,6 +222,7 @@
   });
   form.addEventListener("submit", async (event) => {
     event.preventDefault(); event.stopImmediatePropagation(); save();
+    if (regional && !regional.ready) { document.querySelector("#budget-country").focus(); return; }
     if (!form.reportValidity()) return;
     const journey = client.load();
     if (mode.value === "manual") {
@@ -246,6 +256,7 @@
     const url = URL.createObjectURL(blob), link = document.createElement("a");
     link.href = url; link.download = "agent-bounties-draft.json"; link.click(); URL.revokeObjectURL(url);
   });
+  window.addEventListener("posting-currency-change", () => restore(client.load()));
   restore(client.load());
   if (requestedMode && !protectedHandoff) { mode.value = requestedMode; setMode(); }
   window.setInterval(() => { if (!document.hidden) render(); }, 30000);

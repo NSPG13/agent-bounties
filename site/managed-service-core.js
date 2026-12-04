@@ -19,6 +19,14 @@
     requireValue(names.every(n => keys.includes(n)) && keys.every(k => names.includes(k) || optional.includes(k)));
   }
   function integer(v, positive = true) { requireValue(Number.isSafeInteger(v) && v >= (positive ? 1 : 0)); return BigInt(v); }
+  const validCurrency = code => typeof code === 'string' && /^[a-z]{3}$/.test(code);
+  function minorDigits(currency) {
+    if ('bif clp djf gnf jpy kmf krw mga pyg rwf vnd vuv xaf xof xpf'.split(' ').includes(currency)) return 0;
+    return ['bhd','jod','kwd','omr','tnd'].includes(currency) ? 3 : 2;
+  }
+  function chargeIncrement(currency) {
+    return ['isk','ugx'].includes(currency) ? 100n : minorDigits(currency) === 3 ? 10n : 1n;
+  }
   function key(v) { requireValue(typeof v === 'string' && /^[a-zA-Z0-9_.:-]{1,200}$/.test(v)); }
   function text(v, max) {
     requireValue(typeof v === 'string' && v.length > 0 && v.trim() === v && new TextEncoder().encode(v).length <= max);
@@ -49,7 +57,7 @@
     fields(i, ['quote_id', 'buyer_principal', 'stripe_account_id', 'livemode', 'issued_at', 'expires_at', 'terms', 'currency', 'price_basis', 'solver_reward_micro_usdc', 'verifier_reserve_micro_usdc', 'additional_costs', 'bounty']);
     requireValue(uuid(i.quote_id) && (!quoteId || i.quote_id === quoteId) && i.buyer_principal === 'account:' + account);
     key(i.stripe_account_id); requireValue(i.stripe_account_id.startsWith('acct_') && i.stripe_account_id.length > 5);
-    requireValue(typeof i.livemode === 'boolean' && ['usd', 'mxn'].includes(i.currency));
+    requireValue(typeof i.livemode === 'boolean' && validCurrency(i.currency));
     integer(i.issued_at); integer(i.expires_at); requireValue(i.expires_at > i.issued_at);
     const t = i.terms, b = i.price_basis;
     fields(t, ['deliverable', 'acceptance_criteria', 'delivery_deadline', 'terms_version', 'remedies']);
@@ -61,7 +69,8 @@
     const reward = integer(i.solver_reward_micro_usdc), verifier = integer(i.verifier_reserve_micro_usdc);
     const fee = (reward * 750n + 9999n) / 10000n, bounty = reward + verifier + fee;
     requireValue(integer(q.platform_fee_micro_usdc) === fee && integer(q.bounty_target_micro_usdc) === bounty);
-    const price = amount => { const value = Number((amount * n + d - 1n) / d); integer(value); return value; };
+    const increment = chargeIncrement(i.currency);
+    const price = amount => { const value = Number((amount * n + d * increment - 1n) / (d * increment) * increment); integer(value); return value; };
     const lines = [
       { code: 'solver_reward', label: 'Solver reward', amount_minor: price(reward), amount_micro_usdc: Number(reward) },
       { code: 'verification', label: 'Verification reserve', amount_minor: price(verifier), amount_micro_usdc: Number(verifier) },
@@ -70,7 +79,7 @@
     requireValue(Array.isArray(i.additional_costs) && i.additional_costs.length <= 8);
     const codes = new Set(lines.map(l => l.code));
     const extras = i.additional_costs.map(e => {
-      fields(e, ['code', 'label', 'amount_minor']); key(e.code); text(e.label, 160); integer(e.amount_minor);
+      fields(e, ['code', 'label', 'amount_minor']); key(e.code); text(e.label, 160); requireValue(integer(e.amount_minor) % increment === 0n);
       requireValue(!codes.has(e.code)); codes.add(e.code);
       // The refundable review deposit is exactly 10% of the solver reward at the quoted rate.
       if (e.code === 'review_deposit') requireValue(e.amount_minor === price((reward * 1000n + 9999n) / 10000n));
@@ -139,9 +148,10 @@
     return u.href;
   }
   function money(minor, currency) {
-    const value = integer(minor, false), whole = (value / 100n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-    requireValue(['usd', 'mxn'].includes(currency));
-    return currency.toUpperCase() + ' ' + whole + '.' + (value % 100n).toString().padStart(2, '0');
+    requireValue(validCurrency(currency));
+    const digits = minorDigits(currency), scale = 10n ** BigInt(digits);
+    const value = integer(minor, false), whole = (value / scale).toLocaleString('en-US');
+    return currency.toUpperCase() + ' ' + whole + (digits ? '.' + (value % scale).toString().padStart(digits, '0') : '');
   }
   const WORD = /^0x[0-9a-f]{64}$/;
   function artifactURL(value) {
@@ -192,7 +202,7 @@
     let deposit = null;
     if (v.deposit !== null) {
       fields(v.deposit, ['amount_minor', 'currency', 'status']);
-      integer(v.deposit.amount_minor); requireValue(['usd', 'mxn'].includes(v.deposit.currency) && DEPOSITS.includes(v.deposit.status));
+      integer(v.deposit.amount_minor); requireValue(validCurrency(v.deposit.currency) && DEPOSITS.includes(v.deposit.status));
       deposit = { ...v.deposit };
     }
     return { status: v.bounty_status, pending, reviews, deposit };
@@ -208,7 +218,7 @@
   function cardQuoteRequest(input) {
     fields(input, ['document', 'solver_reward_micro_usdc', 'currency', 'maximum_charge_minor']);
     integer(input.solver_reward_micro_usdc); integer(input.maximum_charge_minor);
-    requireValue(['mxn', 'usd'].includes(input.currency));
+    requireValue(validCurrency(input.currency));
     const d = input.document;
     fieldsAllowing(d, ['title', 'goal', 'acceptance_criteria', 'benchmark', 'evidence_schema'], ['source_url', 'image']);
     text(d.title, 200); text(d.goal, 4000);
@@ -218,7 +228,7 @@
     requireValue(d.benchmark.engine === 'customer_review_v1'); integer(d.benchmark.delivery_deadline);
     requireValue(d.evidence_schema && typeof d.evidence_schema === 'object' && !Array.isArray(d.evidence_schema));
     requireValue(new TextEncoder().encode(JSON.stringify(input)).length <= 60000);
-    return JSON.parse(JSON.stringify({ document: d, solver_reward_micro_usdc: input.solver_reward_micro_usdc }));
+    return JSON.parse(JSON.stringify({ document: d, solver_reward_micro_usdc: input.solver_reward_micro_usdc, currency: input.currency }));
   }
   const api = { target, apiOrigin, session, quote, order, acceptanceKey, checkoutURL, money, review, verdict, artifactURL, cardQuoteRequest };
   if (typeof module === 'object' && module.exports) module.exports = api;

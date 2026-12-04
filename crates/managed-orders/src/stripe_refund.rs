@@ -90,12 +90,6 @@ fn id(s: &str, prefix: &str) -> bool {
         && s.len() <= 255
         && s.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_')
 }
-fn currency(c: FiatCurrency) -> &'static str {
-    match c {
-        FiatCurrency::Mxn => "mxn",
-        FiatCurrency::Usd => "usd",
-    }
-}
 
 impl ManagedRefundPlan {
     /// The store supplies the original PaymentIntent from its signed paid receipt. No caller
@@ -197,7 +191,7 @@ impl ManagedRefundPlan {
             || operation_id.is_nil()
             || !id(&payment_intent_id, "pi_")
             || !id(&quote.input().stripe_account_id, "acct_")
-            || quote.total_minor() > 99_999_999
+            || quote.total_minor() > crate::STRIPE_MAX_CARD_MINOR
             || now < quote.input().issued_at
             || now > 253_402_214_400
         {
@@ -316,7 +310,7 @@ impl ManagedRefundPlan {
             || v["payment_intent"] != self.0.payment_intent_id
             || !self.matches_metadata(v)
             || v["amount"].as_u64() != Some(self.0.amount_minor)
-            || v["currency"] != currency(self.0.currency)
+            || v["currency"] != self.0.currency.code()
             || created < self.0.created_at
             || created >= self.0.retry_before
             || serde_json::from_value::<RefundOutcome>(v["status"].clone()).is_err()
@@ -459,13 +453,10 @@ pub fn verify_managed_refund_event(
     }
     let amount_minor = v["amount"]
         .as_u64()
-        .filter(|n| *n > 0 && *n <= 99_999_999)
+        .filter(|n| *n > 0 && *n <= crate::STRIPE_MAX_CARD_MINOR)
         .ok_or(RefundError::Event)?;
-    let currency = match get("currency")? {
-        "mxn" => FiatCurrency::Mxn,
-        "usd" => FiatCurrency::Usd,
-        _ => return Err(RefundError::Event),
-    };
+    let currency =
+        FiatCurrency::try_from(get("currency")?.to_string()).map_err(|_| RefundError::Event)?;
     Ok(AuthenticatedRefundEvent(RefundEventData {
         kind,
         event_id: event.id,

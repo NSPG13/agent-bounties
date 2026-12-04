@@ -186,6 +186,16 @@ pub(crate) fn policy(state: &SharedState) -> Result<&CheckoutPolicy, StatusCode>
     }
     Ok(policy)
 }
+fn order_policy(state: &SharedState, quote: &ManagedQuote) -> Result<CheckoutPolicy, StatusCode> {
+    let q = quote.input();
+    Ok(crate::managed_bounty_quotes::regional::convert_policy(
+        policy(state)?,
+        q.currency,
+        &q.price_basis,
+        0,
+    )?
+    .0)
+}
 fn unambiguous_headers(headers: &HeaderMap) -> Result<(), StatusCode> {
     for key in ["cookie", "origin", "authorization", "x-operator-token"] {
         if headers.get_all(key).iter().count() > 1 {
@@ -282,6 +292,10 @@ pub(crate) async fn quota(
 pub fn router() -> Router<SharedState> {
     Router::new()
         .route("/v1/managed-service/quotes", post(issue_quote))
+        .route(
+            "/v1/managed-service/budget-rate/:currency",
+            get(crate::managed_bounty_quotes::budget_rate),
+        )
         .route(
             "/v1/managed-service/bounty-quotes",
             post(crate::managed_bounty_quotes::issue_bounty_quote),
@@ -420,7 +434,7 @@ pub async fn accept_quote(
         .await
         .map_err(status)?
         .ok_or(StatusCode::NOT_FOUND)?;
-    let compatible = policy(&state).is_ok_and(|p| {
+    let compatible = order_policy(&state, &quote).is_ok_and(|p| {
         p.stripe_account_id == quote.input().stripe_account_id
             && p.livemode == quote.input().livemode
             && p.currency == quote.input().currency
@@ -490,7 +504,7 @@ pub async fn checkout(
             json!({"status":"payment_received","order_id":id,"order_status":order.status}),
         ));
     }
-    let policy = policy(&state)?.clone();
+    let policy = order_policy(&state, &order.quote)?;
     let allow_create = state.managed_payments.intake_allowed(&state, &buyer)
         && state.stripe_live_execution_enabled
         && state.managed_payments.price_allowed(&order.quote);

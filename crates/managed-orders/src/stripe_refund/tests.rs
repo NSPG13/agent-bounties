@@ -18,7 +18,7 @@ fn plan() -> ManagedRefundPlan {
 }
 fn object(p: &ManagedRefundPlan, status: &str) -> Value {
     json!({"id":"re_fixture","object":"refund","charge":"ch_fixture","payment_intent":p.payment_intent_id(),
-        "amount":p.amount_minor(),"currency":currency(p.currency()),"created":p.created_at(),"status":status,
+        "amount":p.amount_minor(),"currency":p.currency().code(),"created":p.created_at(),"status":status,
         "metadata":p.request(p.created_at(),p.merchant()).unwrap().body["metadata"]})
 }
 fn signed(p: &ManagedRefundPlan, object: Value, kind: &str) -> (Vec<u8>, String) {

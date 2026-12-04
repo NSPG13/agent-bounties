@@ -20,7 +20,7 @@ fn usd_micro(amount: u64, currency: FiatCurrency, basis: &PriceBasis) -> Result<
     // Actual USD cents require no quote FX conversion. MXN retains its original offered basis.
     let (numerator, denominator) = match currency {
         FiatCurrency::Usd => (100, 1),
-        FiatCurrency::Mxn => (
+        _ => (
             basis.minor_units_per_usdc_numerator,
             basis.minor_units_per_usdc_denominator,
         ),
@@ -134,10 +134,7 @@ impl PostgresStore {
         for row in rows {
             let quote = quote_from_row(&row)?;
             let input = quote.input();
-            let expected_currency = match input.currency {
-                FiatCurrency::Usd => "usd",
-                FiatCurrency::Mxn => "mxn",
-            };
+            let expected_currency = input.currency.code();
             if !input.livemode
                 || input.stripe_account_id != account
                 || row.try_get::<String, _>("paid_currency")? != expected_currency

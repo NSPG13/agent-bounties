@@ -29,6 +29,7 @@ function controller(response, released = 'true') {
     setStatus(message, kind) { context.statuses.push([kind, message]); },
     async fetch(url, init) { context.requests.push([url, JSON.parse(init.body)]); return response; },
     window: {
+      AgentizablePostingCurrency: { currency: "jpy" },
       AgentBountiesWorkflow: { UUID: /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/ },
       location: { assign(url) { context.opened = url; } },
     },
@@ -73,18 +74,19 @@ for (const released of [undefined, 'false', 'TRUE', '1']) {
 }
 
 test('a confirmed quote opens its itemized order page and sends the exact solver reward', async () => {
-  const { payByCard, context } = controller({ ok: true, json: async () => ({ quote: { input: { quote_id: ID } } }) });
+  const { payByCard, context } = controller({ ok: true, json: async () => ({ quote: { input: { currency: "jpy", quote_id: ID } } }) });
   await payByCard();
   assert.equal(context.opened, `account.html?managed_quote=${ID}`);
   const [url, body] = context.requests[0];
   assert.equal(url, 'https://api.agentizable.ai/v1/managed-service/bounty-quotes');
+  assert.equal(body.currency, "jpy");
   assert.equal(body.solver_reward_micro_usdc, 25000000);
   assert.equal(body.document.benchmark.engine, 'customer_review_v1');
   assert.equal(Object.prototype.hasOwnProperty.call(body.document, 'images'), false, 'no images unless the person added them');
 });
 
 test('uploaded images go into the card quote document in order (6B-3)', async () => {
-  const { payByCard, context } = controller({ ok: true, json: async () => ({ quote: { input: { quote_id: ID } } }) });
+  const { payByCard, context } = controller({ ok: true, json: async () => ({ quote: { input: { currency: "jpy", quote_id: ID } } }) });
   const image = (digit) => ({ source: 'creator_upload', alt_text: `Image ${digit}`, asset_url: `https://api.agentizable.ai/v1/public/bounty-images/${digit.repeat(64)}`, sha256: digit.repeat(64), mime_type: 'image/png' });
   context.state.bountyImages = [image('a'), image('b')];
   await payByCard();
@@ -125,7 +127,7 @@ for (const [setup, text] of [
 }
 
 test('an unconfirmed quote id opens nothing', async () => {
-  const { payByCard, context } = controller({ ok: true, json: async () => ({ quote: { input: { quote_id: 'not-a-uuid' } } }) });
+  const { payByCard, context } = controller({ ok: true, json: async () => ({ quote: { input: { currency: 'jpy', quote_id: 'not-a-uuid' } } }) });
   await payByCard();
   assert.equal(context.opened, null);
   assert.match(context.statuses.at(-1)[1], /could not be confirmed\. Nothing was charged/);
@@ -146,11 +148,18 @@ test('a signed-in poster without a wallet gets a card quote instead of wallet se
     // The previous API reported the same wallet-less account this way during a rolling release.
     { authenticated: true, account_status: 'wallet_required', account_complete: false },
   ]) {
-    const { payByCard, context } = controller({ ok: true, json: async () => ({ quote: { input: { quote_id: ID } } }) });
+    const { payByCard, context } = controller({ ok: true, json: async () => ({ quote: { input: { currency: "jpy", quote_id: ID } } }) });
     context.state.postingAccountStatus = composer.postingAccountStatus(session);
     await payByCard();
     assert.equal(context.loggedIn, false);
     assert.equal(context.requests.length, 1);
     assert.equal(context.opened, `account.html?managed_quote=${ID}`);
   }
+});
+
+test('a quote in a different currency cannot open checkout', async () => {
+  const {payByCard, context} = controller({ok: true, json: async () => ({quote: {input: {quote_id: ID, currency: 'usd'}}})});
+  await payByCard();
+  assert.equal(context.opened, null);
+  assert.match(context.ui.cardStatus.textContent, /currency changed/);
 });

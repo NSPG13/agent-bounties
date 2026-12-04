@@ -20,6 +20,7 @@ const server = http.createServer((req, res) => {
     const writes = [], errors = [];
     await context.route("**/*", (route) => {
       const request = route.request(), url = new URL(request.url());
+      if (url.pathname === "/cdn-cgi/trace") return route.fulfill({body: "loc=US"});
       if (url.origin === origin) return route.continue();
       if (request.method() !== "GET") writes.push(url.href);
       if (url.pathname.endsWith("/session")) return route.fulfill({ json: { authenticated: false, providers: { google: true }, posting_drafts_enabled: false } });
@@ -48,7 +49,7 @@ const server = http.createServer((req, res) => {
     assert.equal(named.total_budget_usdc, "10.00");
     assert.equal(named.timezone, "America/Mexico_City");
     assert.equal(await page.evaluate((iso) => window.AgentBountiesPostingBrief.wallTime(Date.parse(iso), "America/Mexico_City"), deadline), named.delivery_deadline, "the deadline shows in the person's time zone");
-    assert.match(await page.locator("[data-brief-review-share]").textContent(), /1\.00 USDC/, "the platform's 10% review reward");
+    assert.match(await page.locator("[data-brief-review-share]").textContent(), /1\.00 USD/, "the platform's 10% review reward");
     assert.equal(await page.locator("#bounty-preview").isVisible(), false, "filling never stages the review card");
 
     // The person presses Review draft; the card shows the platform split.
