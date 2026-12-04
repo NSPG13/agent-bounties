@@ -33,7 +33,7 @@
     const reward = helper.reviewReward(budget.value);
     // With code tests the 10% pays the verifiers that run them; with human review it is the creator's.
     const who = evaluationMode() === "code_tests" ? "pays the verifiers who run the tests" : "is your review reward";
-    reviewShare.textContent = reward ? `${helper.REVIEW_SHARE_PERCENT}% of the total (${reward} USDC) ${who}, set automatically.` : `${helper.REVIEW_SHARE_PERCENT}% of the total ${who}, set automatically.`;
+    reviewShare.textContent = reward ? `${helper.REVIEW_SHARE_PERCENT}% of the total (${reward} USD) ${who}, set automatically.` : `${helper.REVIEW_SHARE_PERCENT}% of the total ${who}, set automatically.`;
   }
   const params = new URLSearchParams(window.location.search);
   const protectedHandoff = params.has("parentBounty") || ["ai-app", "chatgpt-app"].includes(params.get("from"));

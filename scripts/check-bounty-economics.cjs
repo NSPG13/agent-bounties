@@ -49,7 +49,7 @@ assert.deepEqual(rewardSplitForTotal(2.22), {
   solver: 2_000_000n,
   verifier: 220_000n,
 });
-assert.throws(() => rewardSplitForTotal(2.21), /at least 2\.22 USDC/);
+assert.throws(() => rewardSplitForTotal(2.21), /at least 2\.22 USD/);
 
 const acquisition = `aba1_${"ab".repeat(32)}.${"cd".repeat(32)}`;
 const handoff = "10000000-0000-4000-8000-000000000001";

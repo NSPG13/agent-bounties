@@ -76,6 +76,8 @@ test("the posting group translates the review card's templated lines", () => {
   for (const group of [].concat(globalThis.AgentBountiesI18nQueue)) i18n.extend(group.entries, group.patterns);
   assert.equal(i18n.translate("10.00 USDC (9.00 solver + 1.00 creator-review reserve)"), "10.00 USDC (9.00 para quien resuelva + 1.00 de reserva para tu revisión)");
   assert.equal(i18n.translate("10.00 USDC (9.00 solver + 1.00 verifier reward)"), "10.00 USDC (9.00 para quien resuelva + 1.00 de recompensa de verificación)");
+  assert.equal(i18n.translate("Reward budget (USD)"), "Presupuesto de la recompensa (USD)");
+  assert.match(i18n.translate("10% of the total (2.00 USD) is your review reward, set automatically."), /del total \(2\.00 USD\)/);
   assert.equal(i18n.translate("3 checks"), "3 verificaciones");
   assert.equal(i18n.translate("1 check"), "1 verificación");
   assert.equal(i18n.translate("Saturday, November 28 at 7:26 PM · 5d 0h remaining"), "Saturday, November 28 at 7:26 PM · quedan 5 d 0 h");

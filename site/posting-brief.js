@@ -141,7 +141,7 @@
     if (goal.length > 4000) throw fieldError("description_too_long", "description", Object.prototype.hasOwnProperty.call(brief, "objective") ? "The objective and description together must stay under 4,000 characters. Shorten the description." : "Describe the work in up to 4,000 characters.");
     if (!criteria.length || criteria.length > 20 || criteria.some(s => s.length > 1000)) throw fieldError("criteria_required", "acceptance_criteria", "Add 1–20 acceptance criteria, one per line, with up to 1,000 characters each.");
     const total = cents(brief.budget_usdc), reserve = total === null ? null : reviewRewardCents(total);
-    if (total === null || total > 900000000000 || total - reserve < 200) throw fieldError("min_total_budget", "total_budget_usdc", `Enter a total budget of at least 2.22 USDC: the worker receives at least 2 USDC after the ${REVIEW_SHARE_PERCENT}% review reward.`);
+    if (total === null || total > 900000000000 || total - reserve < 200) throw fieldError("min_total_budget", "total_budget_usdc", `Enter a total budget of at least 2.22 USD: the worker receives at least 2 USD after the ${REVIEW_SHARE_PERCENT}% review reward.`);
     if (!Number.isFinite(Date.parse(brief.deadline_at))) throw fieldError("deadline_required", "delivery_deadline", "Choose a future delivery deadline within 30 days. Use a smaller milestone for longer work.");
     const remaining = Date.parse(brief.deadline_at) - now;
     if (!Number.isFinite(remaining) || remaining <= 0) throw fieldError("deadline_in_past", "delivery_deadline", "Choose a future delivery deadline within 30 days. Use a smaller milestone for longer work.");

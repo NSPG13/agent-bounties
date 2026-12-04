@@ -65,14 +65,16 @@ html:has(.posting-page)::-webkit-scrollbar-thumb, .posting-page dialog::-webkit-
   position: fixed;
   z-index: 40;
   inset: auto 0 0;
-  display: flex;
-  justify-content: center;
-  gap: 12px;
+  display: grid;
+  gap: 4px;
   margin: 0;
   padding: 12px 24px max(12px, env(safe-area-inset-bottom));
   border-top: 1px solid #405044;
   background: #101c15;
 }
+.posting-action-buttons { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+#card-payment-hint { text-align: center; }
+#bounty-preview[hidden] + .bounty-card-actions .posting-action-buttons > :not([data-pay-card]) { display: none; }
 .posting-workspace .bounty-card-actions .button { flex: 0 1 240px; min-width: 0; }
 .posting-workspace .bounty-card-actions:has([data-approve-card][data-approved="false"]) [data-open-funding],
 .posting-workspace .bounty-card-actions [data-approve-card][data-approved="true"] { display: none; }
@@ -131,7 +133,8 @@ html:has(.posting-page)::-webkit-scrollbar-thumb, .posting-page dialog::-webkit-
   .posting-workspace .bounty-card-stats { grid-template-columns: 1fr 1fr; }
   .posting-workspace .verifier-terms dl { grid-template-columns: 1fr; gap: 4px; }
   .posting-workspace .verifier-terms dd { margin-bottom: 8px; }
-  .posting-workspace .bounty-card-actions { flex-wrap: nowrap; gap: 8px; padding-inline: 12px; }
+  .posting-workspace .bounty-card-actions { padding-inline: 12px; }
+  .posting-action-buttons { gap: 8px; }
   .posting-workspace .bounty-card-actions .button { flex: 1 1 0; padding-inline: 10px; }
   .posting-page .payment-dialog-inner { padding: 0 16px 16px; }
   .posting-page .payment-dialog-head { margin-inline: -16px; padding: 16px; }

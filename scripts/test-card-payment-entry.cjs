@@ -11,10 +11,10 @@ const end = source.indexOf('  async function openFunding() {', start);
 assert.ok(start > 0 && end > start, 'card payment controller not found');
 
 function controller(response, released = 'true') {
-  const button = () => ({ hidden: true, disabled: true, dataset: { cardPaymentEnabled: released } });
+  const button = () => ({ hidden: false, disabled: true, dataset: { cardPaymentEnabled: released } });
   const context = {
     API: 'https://api.agentizable.ai',
-    ui: { card: button(), cardNote: button(), cardStatus: button() },
+    ui: { card: button(), cardHint: button(), cardNote: button(), cardStatus: button() },
     state: {
       draft: { title: 'T', goal: 'G', acceptance_criteria: ['C'], evidence_schema: { type: 'object' } },
       reviewStale: false, imageReady: true, postingAccountStatus: 'ready',
@@ -39,17 +39,30 @@ function controller(response, released = 'true') {
 
 const ID = '11111111-1111-4111-8111-111111111111';
 
-test('the published page keeps card checkout off until its separate release', () => {
+test('card payment starts visible and disabled before a draft is reviewed', () => {
   const html = fs.readFileSync(require.resolve('../site/post.html'), 'utf8');
-  assert.match(html, /data-pay-card data-card-payment-enabled="true" hidden>Pay with credit\/debit card</);
+  const button = html.match(/<button[^>]*data-pay-card[^>]*>/)[0];
+  assert.doesNotMatch(button, /hidden/);
+  assert.match(button, /disabled/);
+});
+
+test('an ineligible proposal explains the visible disabled payment option', async () => {
+  const { syncCardPayment, payByCard, context } = controller({ ok: true });
+  context.cardEligible = () => false;
+  syncCardPayment();
+  assert.equal(context.ui.card.hidden, false);
+  assert.equal(context.ui.card.disabled, true);
+  assert.match(context.ui.cardHint.textContent, /individual bounty with human review/);
+  await payByCard();
+  assert.equal(context.requests.length, 0);
 });
 
 for (const released of [undefined, 'false', 'TRUE', '1']) {
-  test(`an absent or inactive release flag (${released}) hides card entry and makes no request`, async () => {
+  test(`an absent or inactive release flag (${released}) disables card entry and makes no request`, async () => {
     const { syncCardPayment, payByCard, context } = controller({ ok: true });
     context.ui.card.dataset.cardPaymentEnabled = released;
     syncCardPayment();
-    assert.equal(context.ui.card.hidden, true);
+    assert.equal(context.ui.card.hidden, false);
     assert.equal(context.ui.cardNote.hidden, true);
     assert.equal(context.ui.card.disabled, true);
     await payByCard();

@@ -176,7 +176,7 @@ test("saved brief edits reach the shared journey and invalidate an older funding
   budget.value = "25"; budget.handlers.input();
   assert.equal(client.load().brief.budget_usdc, "25"); assert.equal(client.load().draft_stale, true); assert.equal(invalidations, 1);
   assert.equal(client.load().brief.review_reward_usdc, "2.50", "the review reward is 10% of the total, never typed");
-  assert.match(elements.get("[data-brief-review-share]").textContent, /10% of the total \(2\.50 USDC\)/);
+  assert.match(elements.get("[data-brief-review-share]").textContent, /10% of the total \(2\.50 USD\)/);
   assert.ok(client.load().brief.deadline_at, "editing the budget must not erase the deadline");
   document.activeElement = deadline; deadline.value = "2026-12-10T21:00"; deadline.handlers.input();
   assert.equal(client.load().brief.deadline_at, "2026-12-10T21:00:00-06:00", "the picked time is read in the creator's zone");
