@@ -76,11 +76,11 @@ test('a partial feed shows what loaded on the board without a notice', async () 
   assert.ok(nodes.get('[data-opportunity-list]').innerHTML.includes(item.title));
   assert.doesNotMatch(nodes.get('[data-opportunity-list]').innerHTML, /full list|full count/);
 });
-async function boardWith(respond, recorded = true) {
+async function boardWith(respond, recorded = true, kind = 'all') {
   const market = require('../site/marketplace.js');
   const nodes = new Map();
   const doc = { visibilityState: 'visible', querySelector(selector) {
-    if (!nodes.has(selector)) nodes.set(selector, {textContent:'', innerHTML:'', value: selector === '[data-market-timing]' ? 'now' : '', hidden:true,
+    if (!nodes.has(selector)) nodes.set(selector, {textContent:'', innerHTML:'', value: selector === '[data-market-timing]' ? 'now' : selector === '[data-market-kind]' ? kind : '', hidden:true,
       setAttribute() {}, addEventListener() {}, querySelector() { return null; }});
     return nodes.get(selector);
   }};
@@ -333,4 +333,11 @@ test('present malformed fee metadata cannot fall back to roomy legacy v1 coverag
     const p=projection();p.items[0].platform_fee=legacyFee;
     assert.equal(flow.fundedInventory(p).items.length,1);
   }
+});
+
+test('a competition-only filter with a missing reader offers other work types', async () => {
+  const board = await boardWith(() => ({ok: true, json: async () => projection()}), false, 'competition');
+  assert.match(board.summary, /Competition availability is unconfirmed/);
+  assert.match(board.list, /Show all work types/);
+  assert.doesNotMatch(board.list, /No bounties in this view/);
 });
