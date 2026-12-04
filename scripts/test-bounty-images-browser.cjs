@@ -169,6 +169,72 @@ async function mockApi(context, origin, { failNext } = {}) {
       assert.match(await page.locator("[data-image-status]").textContent(), /fallback visual|AI-prepared draft visual/i, "images off: the legacy draft uses the standard visual");
       await context.close();
     }
+    // An approved saved draft that still carries images (from before images were turned off) loses its
+    // approval on reload: the saved draft and brief are rewritten without images and the person approves
+    // the image-free card again. A recorded wallet request keeps its exact terms and must be reconciled.
+    const sha = "b".repeat(64), asset = `https://api.agentizable.ai/v1/public/bounty-images/${sha}`;
+    const formats = {
+      chatgpt: { draft: { image_required: true, image: { source: "chatgpt_user_generated", asset_url: asset, sha256: sha, mime_type: "image/png",
+        prompt: "A blue launch checklist.", alt_text: "A blue launch checklist." } }, brief: {} },
+      uploaded: { draft: { images: [{ source: "creator_upload", alt_text: "Floor plan", asset_url: asset, sha256: sha, mime_type: "image/png" }] },
+        brief: { images: [{ source: "creator_upload", alt_text: "Floor plan", asset_url: asset, sha256: sha, mime_type: "image/png" }] } },
+    };
+    for (const [format, extra] of Object.entries(formats)) for (const recorded of [false, true]) {
+      const where = `${format}${recorded ? " with a recorded wallet request" : ""}`;
+      const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+      // Images on for the first visit only: the draft is staged and approved with them, then they are turned off.
+      await context.addInitScript(() => { window.AgentBountiesImagesEnabled = sessionStorage.getItem("test.images-on") === "1"; });
+      await mockApi(context, origin, { failNext: [] });
+      const page = await context.newPage();
+      await page.goto(`${origin}/post.html?mode=manual`);
+      await page.evaluate(() => sessionStorage.setItem("test.images-on", "1"));
+      await page.reload();
+      await page.waitForFunction(() => window.AgentBountiesComposer?.stage && window.AgentBountiesPostingSession);
+      const staged = await page.evaluate(async ({ extra, recorded }) => {
+        const deadline = new Date(Date.now() + 3 * 86400000).toISOString().replace(/\.\d{3}Z$/, "Z");
+        await window.AgentBountiesComposer.stage({ title: "Launch plan", goal: "Plan the launch", acceptance_criteria: ["A dated checklist"],
+          solver_reward_usdc: "18.00", verifier_reward_usdc: "2.00", task_window_days: 3, review_mode: "creator", delivery_deadline: deadline,
+          discovery_source: "Platform form (no AI)", ...extra.draft });
+        const client = window.AgentBountiesWorkflow.createClient(window);
+        const current = client.load();
+        if (Object.keys(extra.brief).length) client.save({ ...current, brief: { ...current.brief, ...extra.brief } });
+        const session = window.AgentBountiesPostingSession, saved = client.load();
+        const hash = await session.digest(window, session.envelope(saved));
+        sessionStorage.setItem("agent-bounties.posting-approval.v1", JSON.stringify({ owner: null, operation_id: saved.id, hash,
+          reviewed_terms: session.envelope(saved), approved_at: new Date().toISOString() }));
+        if (recorded) sessionStorage.setItem("agent-bounties.posting-operation.v1", JSON.stringify({ phase: "sending", bounty_id: `0x${"c".repeat(64)}` }));
+        sessionStorage.removeItem("test.images-on");
+        return { image: Boolean(saved.draft.image), images: saved.draft.images?.length || 0, approved: await session.create(window).approved() };
+      }, { extra, recorded });
+      assert.ok(staged.image || staged.images, `${where}: staged with its image (${JSON.stringify(staged)})`);
+      assert.equal(staged.approved, true, `${where}: approved with images on`);
+      const before = await page.evaluate(() => sessionStorage.getItem("agent-bounties.posting-approval.v1"));
+      await page.reload();
+      // The account service is unavailable in this harness; the saved draft is restored regardless.
+      await page.waitForFunction(() => { const r = window.AgentBountiesComposer?.review?.(); return r && (r.status === "staged" || r.blocker); }, null, { timeout: 8000 });
+      await page.waitForTimeout(300);
+      const review = await page.evaluate(() => window.AgentBountiesComposer.review());
+      const saved = await page.evaluate(() => window.AgentBountiesWorkflow.createClient(window).load());
+      const approval = await page.evaluate(() => sessionStorage.getItem("agent-bounties.posting-approval.v1"));
+      assert.equal(review.funding_ready, false, `${where}: funding waits`);
+      if (recorded) {
+        // Nothing is rewritten: the recorded request's terms stay exact, and reconciling comes first.
+        assert.equal(review.next_required_action, "reconcile_wallet_operation", where);
+        assert.match(review.blocker || "", /Reconcile that request/, where);
+        assert.equal(approval, before, `${where}: the recorded terms' approval is kept for reconciliation`);
+        assert.ok(saved.draft.image || saved.draft.images?.length, `${where}: the saved draft keeps its exact terms`);
+      } else {
+        assert.equal(review.explicitly_approved, false, `${where}: the image-bearing approval does not carry over`);
+        assert.equal(approval, null, `${where}: the earlier approval is withdrawn`);
+        for (const field of ["image", "image_required", "images"]) assert.equal(field in saved.draft, false, `${where}: draft.${field} removed`);
+        assert.equal("images" in (saved.brief || {}), false, `${where}: brief images removed`);
+        assert.equal(review.next_required_action === "approve_terms" || review.next_required_action === "sign_in", true, `${where}: ${review.next_required_action}`);
+        // The withdrawn approval is kept as "previous", so the card can show what changed since it was approved.
+        const previous = await page.evaluate(() => JSON.parse(sessionStorage.getItem("agent-bounties.posting-approval.v1.previous") || "null"));
+        assert.ok(previous?.reviewed_terms?.draft?.image || previous?.reviewed_terms?.draft?.images?.length, `${where}: the earlier terms remain for comparison`);
+      }
+      await context.close();
+    }
     console.log("bounty images browser checks passed");
   } finally {
     await browser.close();
