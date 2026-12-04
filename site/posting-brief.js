@@ -141,15 +141,13 @@
     if (goal.length > 4000) throw fieldError("description_too_long", "description", Object.prototype.hasOwnProperty.call(brief, "objective") ? "The objective and description together must stay under 4,000 characters. Shorten the description." : "Describe the work in up to 4,000 characters.");
     if (!criteria.length || criteria.length > 20 || criteria.some(s => s.length > 1000)) throw fieldError("criteria_required", "acceptance_criteria", "Add 1–20 acceptance criteria, one per line, with up to 1,000 characters each.");
     const total = cents(brief.budget_usdc), reserve = total === null ? null : reviewRewardCents(total);
-    if (total === null || total > 900000000000 || total - reserve < 200) throw fieldError("min_total_budget", "total_budget_usdc", `Enter a total budget of at least 2.22 USDC: the worker receives at least 2 USDC after the ${REVIEW_SHARE_PERCENT}% review reward.`);
+    if (total === null || total > 900000000000 || total - reserve < 200) throw fieldError("min_total_budget", "total_budget_usdc", `Enter a total budget of at least 2.22 USD: the worker receives at least 2 USD after the ${REVIEW_SHARE_PERCENT}% review reward.`);
     if (!Number.isFinite(Date.parse(brief.deadline_at))) throw fieldError("deadline_required", "delivery_deadline", "Choose a future delivery deadline within 30 days. Use a smaller milestone for longer work.");
     const remaining = Date.parse(brief.deadline_at) - now;
     if (!Number.isFinite(remaining) || remaining <= 0) throw fieldError("deadline_in_past", "delivery_deadline", "Choose a future delivery deadline within 30 days. Use a smaller milestone for longer work.");
     if (remaining > 30 * 86400000) throw fieldError("deadline_too_far", "delivery_deadline", "Choose a future delivery deadline within 30 days. Use a smaller milestone for longer work.");
     if (brief.review_consent !== true) throw fieldError("review_consent_required", "review_consent", "Confirm that you will review submissions yourself.");
     const draft = { title, goal, acceptance_criteria: criteria, solver_reward_usdc: ((total - reserve) / 100).toFixed(2), verifier_reward_usdc: (reserve / 100).toFixed(2), task_window_days: Math.max(1, Math.ceil(remaining / 86400000)), delivery_deadline: brief.deadline_at, review_mode: "creator", discovery_source: "Platform form (no AI)", ...(Array.isArray(brief.images) && brief.images.length ? { images: brief.images } : {}) };
-    // Evaluation mode (owner decision, Nov 30): Code tests is the default and needs at least one
-    // executable test; Human review is the creator's own review against the acceptance criteria.
     // A brief saved before the choice existed is decided by whether it carries tests.
     const evaluation = brief.evaluation_mode;
     if (evaluation === "human_review") return draft;

@@ -137,6 +137,7 @@
     share: document.querySelector("[data-share-card]"),
     fund: document.querySelector("[data-open-funding]"),
     card: document.querySelector("[data-pay-card]"),
+    cardHint: document.querySelector("#card-payment-hint"),
     cardNote: document.querySelector("[data-card-payment-note]"),
     cardStatus: document.querySelector("[data-card-payment-status]"),
     dialog: document.getElementById("funding-dialog"),
@@ -478,7 +479,7 @@
     const verifier = (() => { const cents = (totalUnits + 50_000n) / 100_000n; return (cents < 1n ? 1n : cents) * 10_000n; })();
     const solver = totalUnits - verifier;
     if (solver < MIN_SOLVER_USDC_BASE_UNITS) {
-      throw new Error("Enter a total budget of at least 2.22 USDC: the worker receives at least 2 USDC after the 10% review reward.");
+      throw new Error("Enter a total budget of at least 2.22 USD: the worker receives at least 2 USD after the 10% review reward.");
     }
     return { total: totalUnits, solver, verifier };
   }
@@ -905,12 +906,12 @@
     setComposer({
       phase: "funding",
       prompt: state.scope === "mission"
-        ? "How much Base USDC do you want to fund for the selected task?"
-        : "How much Base USDC do you want to deposit as the total bounty reward?",
+        ? "What is the reward budget in USD for the selected task?"
+        : "What is the reward budget in USD for this bounty?",
       label: "Total bounty funding",
-      placeholder: "Example: 25 USDC",
+      placeholder: "Example: 25 USD",
       button: "Create bounty card",
-      hint: "The total includes the worker reward and a 10% review reward. Minimum: 2.22 USDC total, so the worker receives at least 2 USDC.",
+      hint: "The total includes the worker reward and a 10% review reward. Minimum: 2.22 USD total, so the worker receives at least 2 USD.",
     });
   }
 
@@ -1015,7 +1016,7 @@
     if (state.phase === "funding") {
       const amount = parseFunding(value);
       if (amount == null) {
-        setStatus(state.metaParent ? "This parent's qualifying child requires exactly 1 USDC total, including verifiers." : `Enter an amount from ${MIN_TOTAL_USDC.toFixed(2)} to ${MAX_TOTAL_USDC.toLocaleString()} USDC.`, "error");
+        setStatus(state.metaParent ? "This parent's qualifying child requires exactly 1 USDC total, including verifiers." : `Enter an amount from ${MIN_TOTAL_USDC.toFixed(2)} to ${MAX_TOTAL_USDC.toLocaleString()} USD.`, "error");
         return;
       }
       state.fundingUsdc = amount;
@@ -1760,9 +1761,17 @@
   function syncCardPayment() {
     if (!ui.card) return;
     const eligible = ui.card.dataset.cardPaymentEnabled === "true" && cardEligible();
-    ui.card.hidden = !eligible;
+    let hint = "";
+    if (ui.card.dataset.cardPaymentEnabled !== "true") hint = "Card payment is currently unavailable.";
+    else if (!state.draft || state.reviewStale) hint = "To pay by card, review a draft with human evaluation.";
+    else if (!eligible) hint = "Card payment requires an individual bounty with human review.";
+    else if (!state.imageReady) hint = "The proposal must finish loading before card payment.";
+    if (ui.cardHint) {
+      ui.cardHint.textContent = hint;
+      ui.cardHint.hidden = !hint;
+    }
     if (ui.cardNote) ui.cardNote.hidden = !eligible;
-    ui.card.disabled = !eligible || state.reviewStale || !state.imageReady;
+    ui.card.disabled = Boolean(hint);
   }
 
   // The form's status line is off-screen while the card is in view, so card payment reports beside its button.

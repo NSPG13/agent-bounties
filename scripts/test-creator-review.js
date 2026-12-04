@@ -139,8 +139,7 @@ test("saved brief edits reach the shared journey and invalidate an older funding
   const element = () => ({ value: "", textContent: "", open: false, hidden: false, required: false, placeholder: "", dataset: {}, handlers: {}, setCustomValidity(value) { this.validationMessage = value; }, addEventListener(name, fn) { this.handlers[name] = fn; }, querySelectorAll: () => [] });
   for (const name of ["#bounty-composer-form", "#bounty-composer-input", "[data-brief-budget]", "[data-brief-deadline]", "[data-brief-status]", "[data-brief-timezone]", "[data-ai-options]", "[data-export-draft]", "[data-brief-mode]", "[data-code-tests]", "[data-brief-benchmark]", "[data-brief-evidence-schema]", "[data-brief-criteria]", "[data-brief-objective]", "[data-brief-review-share]", "[data-composer-submit]", "[data-composer-label]", "[data-brief-zone-note]"]) elements.set(name, element());
   elements.get("#bounty-composer-form").querySelector = name => elements.get(name);
-  // Evaluation mode (Nov 30): Code tests is preselected; Human review is the other choice.
-  const radios = ["code_tests", "human_review"].map((value) => ({ ...element(), value, checked: value === "code_tests" }));
+  const radios = ["code_tests", "human_review"].map((value) => ({ ...element(), value, checked: value === "human_review" }));
   const document = { activeElement: null, documentElement: { dataset: {} }, querySelector: (name) => elements.get(name), querySelectorAll: (name) => name === "[data-brief-evaluation]" ? radios : [], addEventListener() {} };
   // The creator's device reports Mexico City; the form always reads the deadline in that zone.
   const DeviceIntl = { ...Intl, DateTimeFormat: function (...args) { return args.length ? new Intl.DateTimeFormat(...args) : { resolvedOptions: () => ({ timeZone: "America/Mexico_City" }) }; } };
@@ -160,7 +159,9 @@ test("saved brief edits reach the shared journey and invalidate an older funding
   const client = flow.createClient(win); assert.equal(client.load().goal, goal.value);
   assert.equal(client.load().brief.review_consent, true, "choosing to post by hand is the creator-review choice; no separate checkbox");
   assert.equal(client.load().brief.timezone, "America/Mexico_City");
-  assert.equal(client.load().brief.evaluation_mode, "code_tests", "Code tests is the default evaluation mode");
+  assert.equal(client.load().brief.evaluation_mode, "human_review");
+  radios[0].checked = true; radios[1].checked = false; radios[0].handlers.change();
+  assert.equal(client.load().brief.evaluation_mode, "code_tests");
   assert.equal(elements.get("[data-code-tests]").hidden, false, "the test fields show under Code tests");
   assert.equal(elements.get("[data-brief-benchmark]").required, true, "Code tests needs at least one test");
   assert.match(elements.get("[data-brief-review-share]").textContent, /pays the verifiers who run the tests/);
@@ -175,7 +176,7 @@ test("saved brief edits reach the shared journey and invalidate an older funding
   budget.value = "25"; budget.handlers.input();
   assert.equal(client.load().brief.budget_usdc, "25"); assert.equal(client.load().draft_stale, true); assert.equal(invalidations, 1);
   assert.equal(client.load().brief.review_reward_usdc, "2.50", "the review reward is 10% of the total, never typed");
-  assert.match(elements.get("[data-brief-review-share]").textContent, /10% of the total \(2\.50 USDC\)/);
+  assert.match(elements.get("[data-brief-review-share]").textContent, /10% of the total \(2\.50 USD\)/);
   assert.ok(client.load().brief.deadline_at, "editing the budget must not erase the deadline");
   document.activeElement = deadline; deadline.value = "2026-12-10T21:00"; deadline.handlers.input();
   assert.equal(client.load().brief.deadline_at, "2026-12-10T21:00:00-06:00", "the picked time is read in the creator's zone");

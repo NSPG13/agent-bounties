@@ -19,10 +19,9 @@
   const reviewShare = document.querySelector("[data-brief-review-share]");
   const benchmark = document.querySelector("[data-brief-benchmark]");
   const evidenceSchema = document.querySelector("[data-brief-evidence-schema]");
-  // Evaluation mode (owner decision, Nov 30): Code tests (default) or Human review.
   const evaluationChoices = [...document.querySelectorAll("[data-brief-evaluation]")];
   const codeTests = document.querySelector("[data-code-tests]");
-  const evaluationMode = () => evaluationChoices.find((choice) => choice.checked)?.value || "code_tests";
+  const evaluationMode = () => evaluationChoices.find((choice) => choice.checked)?.value || "human_review";
   function setEvaluation(value) { for (const choice of evaluationChoices) choice.checked = choice.value === value; }
   function showEvaluation() {
     const tests = evaluationMode() === "code_tests";
@@ -34,7 +33,7 @@
     const reward = helper.reviewReward(budget.value);
     // With code tests the 10% pays the verifiers that run them; with human review it is the creator's.
     const who = evaluationMode() === "code_tests" ? "pays the verifiers who run the tests" : "is your review reward";
-    reviewShare.textContent = reward ? `${helper.REVIEW_SHARE_PERCENT}% of the total (${reward} USDC) ${who}, set automatically.` : `${helper.REVIEW_SHARE_PERCENT}% of the total ${who}, set automatically.`;
+    reviewShare.textContent = reward ? `${helper.REVIEW_SHARE_PERCENT}% of the total (${reward} USD) ${who}, set automatically.` : `${helper.REVIEW_SHARE_PERCENT}% of the total ${who}, set automatically.`;
   }
   const params = new URLSearchParams(window.location.search);
   const protectedHandoff = params.has("parentBounty") || ["ai-app", "chatgpt-app"].includes(params.get("from"));
@@ -154,7 +153,7 @@
     if (benchmark) benchmark.value = brief.benchmark ?? "";
     if (evidenceSchema) evidenceSchema.value = brief.evidence_schema ?? "";
     // A brief saved before the choice existed keeps what it had: tests if it carries them, else review.
-    // A journey without a brief (just started) keeps the choice on screen: Code tests, or what the person just picked.
+    // A journey without a brief (just started) keeps the choice on screen.
     if (journey.brief) setEvaluation(brief.evaluation_mode ?? (brief.benchmark ? "code_tests" : "human_review"));
     showEvaluation();
     showReviewShare();

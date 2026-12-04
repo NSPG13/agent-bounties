@@ -50,20 +50,26 @@ const server = http.createServer((req, res) => {
       else assert.ok(helpBox.y >= formBox.y + formBox.height - 1, "the help sits below the form");
       assert.equal(await page.locator("[data-brief-mode]").inputValue(), "manual");
       assert.equal(await page.locator('[name="title"]').count(), 0, "one field holds the title and the objective");
+      const cardPayment = page.locator("[data-pay-card]");
+      const checkCardInViewport = async () => {
+        const box = await cardPayment.boundingBox();
+        assert.ok(box && box.y >= 0 && box.y + box.height <= 1000, "card payment stays in view");
+      };
+      await checkCardInViewport();
+      assert.equal(await cardPayment.isDisabled(), true);
+      assert.equal(await page.getByLabel("Reward budget (USD)", {exact:true}).count(), 1);
       await page.locator("[data-brief-objective]").fill("Compare competitor prices");
       // Criteria are written in one box, one per line.
       await page.locator("[data-brief-criteria]").fill("Includes prices and services\nDelivered as a table\nInclude 20 competitors");
       await page.locator("[data-brief-budget]").fill("20.01");
       assert.equal(await page.locator("[data-brief-reserve]").count(), 0, "the review reward is not a form field");
-      assert.match(await page.locator("[data-brief-review-share]").innerText(), /10% of the total \(2\.00 USDC\)/);
+      assert.match(await page.locator("[data-brief-review-share]").innerText(), /10% of the total \(2\.00 USD\)/);
       await page.locator("[data-brief-deadline]").fill(new Date(Date.now() + 7*86400000).toISOString().slice(0,16));
-      // Evaluation mode (Nov 30): its own section after the criteria; Code tests is preselected.
-      assert.equal(await page.locator('[name="evaluation_mode"]:checked').inputValue(), "code_tests");
-      assert.equal(await page.locator("[data-code-tests]").isVisible(), true);
+      // A fresh manual brief can reach card payment without changing the evaluation mode.
+      assert.equal(await page.locator('[name="evaluation_mode"]:checked').inputValue(), "human_review");
+      assert.equal(await page.locator("[data-code-tests]").isVisible(), false);
       const criteriaBox = await page.locator("[data-brief-criteria]").boundingBox(), evaluationBox = await page.locator("[data-evaluation-mode]").boundingBox();
       assert.ok(evaluationBox.y > criteriaBox.y, "the evaluation section comes after the acceptance criteria");
-      await page.locator('[name="evaluation_mode"][value="human_review"]').check();
-      assert.equal(await page.locator("[data-code-tests]").isVisible(), false, "Human review needs no tests");
       await page.reload();
       assert.equal(await page.locator('[name="evaluation_mode"]:checked').inputValue(), "human_review", "the choice is saved with the brief");
       assert.equal(await page.locator("[data-brief-objective]").inputValue(), "Compare competitor prices");
@@ -83,6 +89,8 @@ const server = http.createServer((req, res) => {
       assert.equal(draft.solver_reward_usdc, "18.01");
       assert.equal(draft.verifier_reward_usdc, "2.00", "10% of the total goes to the creator's review");
       assert.equal(draft.benchmark.engine, "creator_review_v1");
+      await page.locator("[data-pay-card]:enabled").waitFor({ state: "visible" });
+      await checkCardInViewport();
       assert.deepEqual(draft.acceptance_criteria, ["Includes prices and services", "Delivered as a table", "Include 20 competitors"]);
       assert.equal(await page.locator("[data-open-funding]").isDisabled(), true, "preparing does not approve or fund");
       await page.locator("[data-revise-card]").click();
@@ -103,6 +111,13 @@ const server = http.createServer((req, res) => {
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "no horizontal overflow");
       fs.mkdirSync("target/manual-posting", {recursive:true});
       await page.screenshot({path:`target/manual-posting/review-${width}.png`,fullPage:true});
+      await page.locator('[name="evaluation_mode"][value="code_tests"]').check();
+      await checkCardInViewport();
+      assert.equal(await cardPayment.isDisabled(), true);
+      await page.reload();
+      assert.equal(await page.locator('[name="evaluation_mode"]:checked').inputValue(), "code_tests");
+      assert.equal(await page.locator("[data-code-tests]").isVisible(), true);
+      assert.equal(await page.locator("[data-brief-benchmark]").evaluate(field => field.required), true);
       await page.locator("[data-brief-mode]").selectOption("ai");
       assert.equal(await page.locator("[data-brief-objective]").isVisible(), false, "AI mode hides the manual fields");
       assert.equal(await page.locator("[data-ai-options] > summary").isVisible(), true, "AI mode shows the AI handoff");
