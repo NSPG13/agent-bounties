@@ -39,7 +39,7 @@ env:
   SP1_GNARK_IMAGE: agent-bounties-sp1-gnark-safe-v5:f6a2dffc42c322d0a6d8f5b5ae06fb76986ae12d
   SP1_GNARK_RUNTIME_IMAGE: ghcr.io/succinctlabs/sp1-gnark:agent-bounties-sp1-safe-v5
   OPEN_COMPETITION_V2_TRUSTED_SETUP_ROOT: /mnt/agent-bounties-artifacts/sp1-safe-v5-trusted
-  OPEN_COMPETITION_V2_RUNTIME_READINESS_URL: https://agent-bounties-api.onrender.com/v1/base/open-competition-v2-beta3/release
+  OPEN_COMPETITION_V2_RUNTIME_READINESS_URL: https://api.agentizable.ai/v1/base/open-competition-v2-beta3/release
   PRESERVED_CANARY_SOURCE_RUN_ID: "32623224167"
   PRESERVED_CANARY_SOURCE_RUN_ATTEMPT: "1"
   PRESERVED_CANARY_PROOF_CONTEXT_HASH: "0x9fab869a09818ded5b5b066489ed8732bdd5ae0fffbbe3172f72c11de44b9640"
@@ -58,6 +58,15 @@ jobs:
     - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       with:
         ref: ${{ env.RELEASE_SOURCE_COMMIT }}
+    - name: Check current release authority before running legacy mainnet operations
+      uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      with:
+        ref: main
+        path: .current-release-policy
+        persist-credentials: false
+    - name: Enforce the runtime transition hold
+      working-directory: .current-release-policy/scripts
+      run: python3 -c 'import render_deploy_recovery as r; r.enforce_public_runtime_release_authority()'
     - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
       with:
         name: open-competition-v2-beta3-mainnet-deployment-${{ env.RELEASE_SOURCE_COMMIT }}

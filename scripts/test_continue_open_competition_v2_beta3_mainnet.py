@@ -103,7 +103,7 @@ class MainnetContinuationWorkflowTests(unittest.TestCase):
     def test_runtime_readiness_uses_render_origin_and_current_controller(self):
         self.assertEqual(
             self.workflow["env"]["OPEN_COMPETITION_V2_RUNTIME_READINESS_URL"],
-            "https://agent-bounties-api.onrender.com/v1/base/open-competition-v2-beta3/release",
+            "https://api.agentizable.ai/v1/base/open-competition-v2-beta3/release",
         )
         self.assertEqual(
             self.text.count(
