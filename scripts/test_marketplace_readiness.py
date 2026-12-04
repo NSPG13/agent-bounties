@@ -70,6 +70,17 @@ class MarketplaceReadinessTests(unittest.TestCase):
                 data = copy.deepcopy(self.payload); data['readers'][position].update(patch)
                 self.assertNotEqual(inspect(data, self.now)['state'], 'healthy')
 
+    def test_reader_observation_errors_are_reported_without_requesting_restart(self):
+        for reason in ('factory_unavailable', 'reader_store_unavailable', 'snapshot_read_failed',
+                       'snapshot_timed_out', 'snapshot_regressed'):
+            data = copy.deepcopy(self.payload)
+            data['ready'] = False
+            data['readers'][0].update(ready=False, blocker=reason, heartbeat_age_seconds=None,
+                                      cursor_block=None, lag_blocks=None)
+            result = inspect(data, self.now)
+            self.assertEqual(result['readers'][0]['blocker'], reason)
+            self.assertFalse(result['restartable'])
+
     def test_mainnet_denim_limits_and_legacy_limits_have_exact_boundaries(self):
         for explicit, limit in [(False, 20), (True, 20), (True, 200)]:
             for lag in [limit, limit + 1]:

@@ -15,7 +15,8 @@ PROTOCOLS = {
     'agent-bounties/open-competition-v2-beta3',
 }
 READER_BLOCKERS = {
-    'heartbeat_missing', 'reader_failed', 'safe_head_unavailable',
+    'factory_unavailable', 'reader_store_unavailable', 'snapshot_read_failed',
+    'snapshot_timed_out', 'snapshot_regressed', 'heartbeat_missing', 'reader_failed', 'safe_head_unavailable',
     'latest_head_unavailable', 'head_order_inconsistent',
     'durable_cursor_unavailable', 'cursor_inconsistent',
     'cursor_ahead_of_latest_head', 'heartbeat_in_future',
