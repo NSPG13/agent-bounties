@@ -277,3 +277,14 @@ test("unscoped or substituted competition evidence stops before wallet, quote or
     assert.equal(e.requests.filter(request => request.url.includes("/opportunities?")).length, 1);
   }
 });
+
+test("temporary inventory failure preserves a saved proof request and requests no wallet action", async () => {
+  for (const saved of [false, true]) {
+    const e = setup();
+    if (saved) e.win.location.searchParams.set("proofJob", id);
+    e.win.fetch = async () => ({ok: false, status: 503, json: async () => ({message: "internal release configuration"})});
+    await assert.rejects(e.start(), saved ? /existing entry request is saved/ : /New entries are temporarily unavailable/);
+    assert.equal(e.win.AgentBountiesProofWorkspace.status().proof_job_id, saved ? id : null);
+    assert.equal(e.calls.length, 0);
+  }
+});

@@ -107,7 +107,15 @@
       return value;
     }
     async function canonical() {
-      const inventory = await client.request(`${ROOT}/inventory?network=base-mainnet`);
+      let inventory;
+      try {
+        inventory = await client.request(`${ROOT}/inventory?network=base-mainnet`);
+      } catch (error) {
+        if (error.status !== 503) throw error;
+        throw new Error(record.id
+          ? "Your existing entry request is saved. Check this request again later."
+          : "New entries are temporarily unavailable. Check again later.");
+      }
       const found = inventory.competitions?.find((c) => lower(c.record?.projection?.competition) === contract)?.record?.projection;
       if (inventory.network !== "base-mainnet" || !found) throw new Error("Current competition state is unavailable.");
       projection = found; return found;
