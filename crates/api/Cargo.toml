@@ -14,7 +14,7 @@ anyhow.workspace = true
 app = { path = "../app" }
 axum.workspace = true
 base64.workspace = true
-jsonwebtoken = { version = "10.3", features = ["rust_crypto"] }
+jsonwebtoken = { version = "10.3", features = ["aws_lc_rs"] }
 bounty-router = { path = "../bounty-router" }
 chain-base = { path = "../chain-base" }
 cloud-agent = { path = "../cloud-agent" }

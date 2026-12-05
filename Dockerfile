@@ -2,11 +2,15 @@
 
 ARG RUST_VERSION=1.94
 FROM rust:${RUST_VERSION}-bookworm AS builder
+RUN cargo install --locked --version 0.7.8 cargo-auditable
 
 WORKDIR /workspace
 
 COPY Cargo.toml Cargo.lock ./
 COPY crates ./crates
+COPY ops/runtime-dependencies ./ops/runtime-dependencies
+RUN --mount=type=cache,target=/usr/local/cargo/registry,sharing=locked \
+    bash ops/runtime-dependencies/prepare.sh
 COPY bounties ./bounties
 COPY contracts ./contracts
 COPY fixtures ./fixtures
@@ -25,7 +29,7 @@ RUN --mount=type=cache,target=/usr/local/cargo/registry,sharing=locked \
     # assets, while retaining the registry dependency cache. \
     find crates bounties contracts fixtures migrations ops schemas site deployments \
         -type f -exec touch {} + \
-    && cargo build --locked --release -p "${APP_PACKAGE}" \
+    && cargo auditable build --locked --release -p "${APP_PACKAGE}" \
     && cp "target/release/${APP_BINARY}" /tmp/agent-bounties-service
 
 FROM debian:bookworm-slim AS runtime

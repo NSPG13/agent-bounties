@@ -1,0 +1,11 @@
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -256,7 +256,7 @@
+ optional = true
+ 
+ [dependencies.lru]
+-version = "0.16"
++version = "0.18.2"
+ 
+ [dependencies.pin-project]
+ version = "1.1"

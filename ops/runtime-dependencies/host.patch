@@ -1,0 +1,811 @@
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -60,3 +60,12 @@
+ utoipa = { version = "4", features = ["chrono", "uuid"] }
+ url = "2"
+ uuid = { version = "1", features = ["v4", "v5", "serde"] }
++
++[patch.crates-io]
++alloy-primitives = { path = "crates/vendor/alloy-primitives-1.6.0" }
++alloy-signer = { path = "crates/vendor/alloy-signer-1.6.3" }
++alloy-signer-local = { path = "crates/vendor/alloy-signer-local-1.6.3" }
++alloy-consensus = { path = "crates/vendor/alloy-consensus-1.6.3" }
++alloy-eip7702 = { path = "crates/vendor/alloy-eip7702-0.6.3" }
++web-push = { path = "crates/vendor/web-push-0.11.0" }
++alloy-provider = { path = "crates/vendor/alloy-provider-1.6.3" }
+--- a/crates/competition-metric-core/Cargo.toml
++++ b/crates/competition-metric-core/Cargo.toml
+@@ -11,7 +11,7 @@
+ std = ["serde/std", "serde_json/std"]
+ 
+ [dependencies]
+-k256 = { version = "0.13", default-features = false, features = ["ecdsa"] }
++k256 = { version = "=0.14.0", default-features = false, features = ["ecdsa"] }
+ serde = { version = "1", default-features = false, features = ["alloc", "derive"] }
+ serde_json = { version = "1", default-features = false, features = ["alloc"] }
+ tiny-keccak = { version = "2", features = ["keccak"] }
+--- a/crates/competition-metric-core/src/lib.rs
++++ b/crates/competition-metric-core/src/lib.rs
+@@ -1200,7 +1200,7 @@
+     }
+     let signature = Signature::from_slice(&signature_bytes[..64])
+         .map_err(|_| MetricError::InvalidGmvAttestation)?;
+-    if signature.normalize_s().is_some() {
++    if signature.normalize_s() != signature {
+         return Err(MetricError::InvalidGmvAttestation);
+     }
+     let recovery_value = match signature_bytes[64] {
+@@ -1212,7 +1212,7 @@
+         RecoveryId::try_from(recovery_value).map_err(|_| MetricError::InvalidGmvAttestation)?;
+     let key = VerifyingKey::recover_from_prehash(&digest, &signature, recovery_id)
+         .map_err(|_| MetricError::InvalidGmvAttestation)?;
+-    let encoded = key.to_encoded_point(false);
++    let encoded = key.to_sec1_point(false);
+     let public_key = encoded.as_bytes();
+     if public_key.len() != 65 {
+         return Err(MetricError::InvalidGmvAttestation);
+@@ -2139,7 +2139,7 @@
+     }
+ 
+     fn signer_address(key: &SigningKey) -> [u8; 20] {
+-        let encoded = key.verifying_key().to_encoded_point(false);
++        let encoded = key.verifying_key().to_sec1_point(false);
+         let digest = keccak256(&encoded.as_bytes()[1..]);
+         let mut address = [0_u8; 20];
+         address.copy_from_slice(&digest[12..]);
+@@ -2183,7 +2183,7 @@
+         input.snapshot.attestations = signer_pairs
+             .into_iter()
+             .map(|(signer, key)| {
+-                let (signature, recovery_id) = key.sign_prehash_recoverable(&digest).unwrap();
++                let (signature, recovery_id) = key.sign_prehash_recoverable(&digest);
+                 let mut bytes = signature.to_bytes().to_vec();
+                 bytes.push(recovery_id.to_byte());
+                 CanonicalGmvSnapshotAttestation {
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -100,4 +100,2 @@
+ version = "1.6.3"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "4e4ff99651d46cef43767b5e8262ea228cd05287409ccb0c947cc25e70a952f9"
+ dependencies = [
+@@ -121,3 +119,3 @@
+  "serde_with",
+- "thiserror 2.0.20",
++ "thiserror 2.0.21",
+ ]
+@@ -177,3 +175,3 @@
+  "serde",
+- "thiserror 2.0.20",
++ "thiserror 2.0.21",
+ ]
+@@ -195,4 +193,2 @@
+ version = "0.6.3"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "2919c5a56a1007492da313e7a3b6d45ef5edc5d33416fdec63c0d7a2702a0d20"
+ dependencies = [
+@@ -202,3 +198,3 @@
+  "serde",
+- "thiserror 2.0.20",
++ "thiserror 2.0.21",
+ ]
+@@ -239,3 +235,3 @@
+  "sha2 0.10.9",
+- "thiserror 2.0.20",
++ "thiserror 2.0.21",
+ ]
+@@ -280,3 +276,3 @@
+  "serde_json",
+- "thiserror 2.0.20",
++ "thiserror 2.0.21",
+  "tracing",
+@@ -307,3 +303,3 @@
+  "serde_json",
+- "thiserror 2.0.20",
++ "thiserror 2.0.21",
+ ]
+@@ -326,4 +322,2 @@
+ version = "1.6.0"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "4885c1409b6936c4898e646ef58baf6ec54edaf6d8179f79df805a7b85b7cf3e"
+ dependencies = [
+@@ -354,4 +348,2 @@
+ version = "1.6.3"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "b3dd56e2eafe8b1803e325867ac2c8a4c73c9fb5f341ffd8347f9344458c5922"
+ dependencies = [
+@@ -383,3 +375,3 @@
+  "serde_json",
+- "thiserror 2.0.20",
++ "thiserror 2.0.21",
+  "tokio",
+@@ -476,3 +468,3 @@
+  "serde_with",
+- "thiserror 2.0.20",
++ "thiserror 2.0.21",
+ ]
+@@ -493,4 +485,2 @@
+ version = "1.6.3"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "97f40010b5e8f79b70bf163b38cd15f529b18ca88c4427c0e43441ee54e4ed82"
+ dependencies = [
+@@ -502,3 +492,3 @@
+  "k256",
+- "thiserror 2.0.20",
++ "thiserror 2.0.21",
+ ]
+@@ -508,4 +498,2 @@
+ version = "1.6.3"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "9c4ec1cc27473819399a3f0da83bc1cef0ceaac8c1c93997696e46dc74377a58"
+ dependencies = [
+@@ -517,4 +505,5 @@
+  "k256",
++ "rand 0.10.4",
+  "rand 0.8.7",
+- "thiserror 2.0.20",
++ "thiserror 2.0.21",
+ ]
+@@ -606,3 +595,3 @@
+  "serde_json",
+- "thiserror 2.0.20",
++ "thiserror 2.0.21",
+  "tokio",
+@@ -784,3 +773,3 @@
+  "sha2 0.10.9",
+- "thiserror 2.0.20",
++ "thiserror 2.0.21",
+  "tokio",
+@@ -1209,8 +1198,2 @@
+ name = "base16ct"
+-version = "0.2.0"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "4c7f02d4ea65f2c1853089ffd8d2787bdbc63de2f0d29dedbcf8ccdfa0ccd4cf"
+-
+-[[package]]
+-name = "base16ct"
+ version = "1.0.0"
+@@ -1244,8 +1227,2 @@
+ [[package]]
+-name = "binstring"
+-version = "0.1.8"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "3cff57e3fb66fb8077cb7f5de37442fff99b4ee99d71e6b946ad9b6b7246c27c"
+-
+-[[package]]
+ name = "bit-set"
+@@ -1390,3 +1367,3 @@
+  "serde",
+- "thiserror 2.0.20",
++ "thiserror 2.0.21",
+  "utoipa",
+@@ -1405,3 +1382,3 @@
+  "sha2 0.10.9",
+- "thiserror 2.0.20",
++ "thiserror 2.0.21",
+ ]
+@@ -1508,3 +1485,3 @@
+  "sha3 0.10.9",
+- "thiserror 2.0.20",
++ "thiserror 2.0.21",
+  "tokio",
+@@ -1617,3 +1594,3 @@
+  "serde_json",
+- "thiserror 2.0.20",
++ "thiserror 2.0.21",
+  "utoipa",
+@@ -1684,3 +1661,3 @@
+  "sha3 0.10.9",
+- "thiserror 2.0.20",
++ "thiserror 2.0.21",
+ ]
+@@ -1707,8 +1684,2 @@
+ name = "const-oid"
+-version = "0.9.6"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "c2459377285ad874054d797f3ccebf984978aa39129f6eafde5cdc8315b612f8"
+-
+-[[package]]
+-name = "const-oid"
+ version = "0.10.2"
+@@ -1859,14 +1830,2 @@
+ name = "crypto-bigint"
+-version = "0.5.5"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "0dc92fb57ca44df6db8059111ab3af99a63d5d0f8375d9972e319a379c6bab76"
+-dependencies = [
+- "generic-array",
+- "rand_core 0.6.4",
+- "subtle",
+- "zeroize",
+-]
+-
+-[[package]]
+-name = "crypto-bigint"
+ version = "0.7.11"
+@@ -1878,5 +1837,7 @@
+  "getrandom 0.4.3",
++ "hybrid-array",
+  "num-traits",
+  "rand_core 0.10.1",
+- "serdect 0.4.3",
++ "serdect",
++ "subtle",
+  "zeroize",
+@@ -1911,3 +1872,3 @@
+ dependencies = [
+- "crypto-bigint 0.7.11",
++ "crypto-bigint",
+  "rand_core 0.10.1",
+@@ -1958,2 +1919,3 @@
+  "cmov",
++ "subtle",
+ ]
+@@ -2067,3 +2029,3 @@
+  "sqlx-postgres",
+- "thiserror 2.0.20",
++ "thiserror 2.0.21",
+  "tokio",
+@@ -2084,13 +2046,2 @@
+ name = "der"
+-version = "0.7.10"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "e7c1832837b905bbfb5101e07cc24c8deddf52f93225eee6ead5f4d63d53ddcb"
+-dependencies = [
+- "const-oid 0.9.6",
+- "pem-rfc7468 0.7.0",
+- "zeroize",
+-]
+-
+-[[package]]
+-name = "der"
+ version = "0.8.2"
+@@ -2100,3 +2051,3 @@
+  "const-oid 0.10.2",
+- "pem-rfc7468 1.0.0",
++ "pem-rfc7468",
+  "zeroize",
+@@ -2175,3 +2126,2 @@
+  "block-buffer 0.10.4",
+- "const-oid 0.9.6",
+  "crypto-common 0.1.7",
+@@ -2212,3 +2162,3 @@
+  "serde_json",
+- "thiserror 2.0.20",
++ "thiserror 2.0.21",
+  "utoipa",
+@@ -2237,13 +2187,14 @@
+ name = "ecdsa"
+-version = "0.16.9"
++version = "0.17.0"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "ee27f32b5c5292967d2d4a9d7f1e0b0aed2c15daded5a60300e4abb9d8020bca"
++checksum = "c0681a4fc24c767085329728d8dfba959af91228aa4610cca4f8ce317ba46ae0"
+ dependencies = [
+- "der 0.7.10",
+- "digest 0.10.7",
++ "der 0.8.2",
++ "digest 0.11.3",
+  "elliptic-curve",
+  "rfc6979",
+- "serdect 0.2.0",
+- "signature 2.2.0",
+- "spki 0.7.3",
++ "serdect",
++ "signature 3.0.0",
++ "spki",
++ "zeroize",
+ ]
+@@ -2259,3 +2210,3 @@
+  "hex",
+- "hkdf",
++ "hkdf 0.12.4",
+  "lazy_static",
+@@ -2265,3 +2216,3 @@
+  "sha2 0.10.9",
+- "thiserror 2.0.20",
++ "thiserror 2.0.21",
+ ]
+@@ -2270,5 +2221,5 @@
+ name = "ed25519-compact"
+-version = "2.6.0"
++version = "2.6.1"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "1454db4f2edb7f0e8fe0c5b375b0c978fc63244cc9f010d160e417eb10139aa8"
++checksum = "9547879431a90e352a35863a54416d92898a787b9af09e6ae2e09a96bd78be80"
+ dependencies = [
+@@ -2301,18 +2252,19 @@
+ name = "elliptic-curve"
+-version = "0.13.8"
++version = "0.14.3"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "b5e6043086bf7973472e0c7dff2142ea0b680d30e18d9cc40f267efbf222bd47"
++checksum = "900f37e7e18d74a2347389af6cd69e3a30d5cc9e697f40004865679aa75e9c7c"
+ dependencies = [
+- "base16ct 0.2.0",
+- "crypto-bigint 0.5.5",
+- "digest 0.10.7",
++ "base16ct",
++ "crypto-bigint",
++ "crypto-common 0.2.2",
++ "digest 0.11.3",
+  "ff",
+- "generic-array",
+  "group",
+- "hkdf",
+- "pem-rfc7468 0.7.0",
+- "pkcs8 0.10.2",
+- "rand_core 0.6.4",
++ "hkdf 0.13.0",
++ "hybrid-array",
++ "pem-rfc7468",
++ "pkcs8",
++ "rand_core 0.10.1",
+  "sec1",
+- "serdect 0.2.0",
++ "serdect",
+  "subtle",
+@@ -2379,3 +2331,3 @@
+  "serde_json",
+- "thiserror 2.0.20",
++ "thiserror 2.0.21",
+  "tokio",
+@@ -2427,7 +2379,7 @@
+ name = "ff"
+-version = "0.13.1"
++version = "0.14.0"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "c0b50bfb653653f9ca9095b427bed08ab8d75a137839d9ad64eb11810d5b6393"
++checksum = "a1f686ab92a9fb0eaf188f6c6c87b89490baa6fdb0db4544ba4dc47f7942489f"
+ dependencies = [
+- "rand_core 0.6.4",
++ "rand_core 0.10.1",
+  "subtle",
+@@ -2436,2 +2388,8 @@
+ [[package]]
++name = "fiat-crypto"
++version = "0.3.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "64cd1e32ddd350061ae6edb1b082d7c54915b5c672c389143b9a63403a109f24"
++
++[[package]]
+ name = "find-msvc-tools"
+@@ -2629,3 +2587,2 @@
+  "version_check",
+- "zeroize",
+ ]
+@@ -2690,3 +2647,3 @@
+  "sha2 0.10.9",
+- "thiserror 2.0.20",
++ "thiserror 2.0.21",
+  "uuid",
+@@ -2702,8 +2659,8 @@
+ name = "group"
+-version = "0.13.0"
++version = "0.14.0"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "f0f9ef7462f7c099f518d754361858f86d8a07af53ba9af0fe635bbccb151a63"
++checksum = "7fd1a1c7a5206c5b7a3f5a0d7ccd3ff85d0c8f5133d62a02680255b0004af5f4"
+ dependencies = [
+  "ff",
+- "rand_core 0.6.4",
++ "rand_core 0.10.1",
+  "subtle",
+@@ -2755,13 +2712,2 @@
+ name = "hashbrown"
+-version = "0.16.1"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "841d1cc9bed7f9236f321df977030373f4a4163ae1a7dbfe1a51a2c1a51d9100"
+-dependencies = [
+- "allocator-api2",
+- "equivalent",
+- "foldhash 0.2.0",
+-]
+-
+-[[package]]
+-name = "hashbrown"
+ version = "0.17.1"
+@@ -2830,2 +2776,11 @@
+ [[package]]
++name = "hkdf"
++version = "0.13.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "4aaa26c720c68b866f2c96ef5c1264b3e6f473fe5d4ce61cd44bbe913e553018"
++dependencies = [
++ "hmac 0.13.0",
++]
++
++[[package]]
+ name = "hmac"
+@@ -2862,3 +2817,2 @@
+ dependencies = [
+- "digest 0.10.7",
+  "digest 0.11.3",
+@@ -2872,3 +2826,2 @@
+ dependencies = [
+- "digest 0.10.7",
+  "digest 0.11.3",
+@@ -2954,3 +2907,5 @@
+  "ctutils",
++ "subtle",
+  "typenum",
++ "zeroize",
+ ]
+@@ -3212,3 +3167,3 @@
+  "sha3 0.10.9",
+- "thiserror 2.0.20",
++ "thiserror 2.0.21",
+ ]
+@@ -3281,3 +3236,3 @@
+  "simd_cesu8",
+- "thiserror 2.0.20",
++ "thiserror 2.0.21",
+  "walkdir",
+@@ -3359,8 +3314,7 @@
+ name = "jwt-simple"
+-version = "0.12.17"
++version = "0.15.1"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "06a4207b9d1f423858853fb9ee8b34aebc2b661f3b446ca4efda46c4b3700a2f"
++checksum = "688666fde299ffa62575a902aec79d847140a879d253a12b154d610ea49aadb6"
+ dependencies = [
+  "anyhow",
+- "binstring",
+  "blake2b_simd",
+@@ -3375,3 +3329,3 @@
+  "p384",
+- "rand 0.8.7",
++ "rand 0.10.4",
+  "serde",
+@@ -3379,3 +3333,3 @@
+  "superboring",
+- "thiserror 2.0.20",
++ "thiserror 2.0.21",
+  "zeroize",
+@@ -3385,13 +3339,14 @@
+ name = "k256"
+-version = "0.13.4"
++version = "0.14.0"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "f6e3919bbaa2945715f0bb6d3934a173d1e9a59ac23767fbaaef277265a7411b"
++checksum = "93f50113171a713f4a4231ef82eb26703607139b35dcb56241f0ceab2ae1f7d8"
+ dependencies = [
+- "cfg-if",
++ "cpubits",
+  "ecdsa",
+  "elliptic-curve",
+- "once_cell",
+- "serdect 0.2.0",
+- "sha2 0.10.9",
+- "signature 2.2.0",
++ "primeorder",
++ "serdect",
++ "sha2 0.11.3",
++ "signature 3.0.0",
++ "wnaf",
+ ]
+@@ -3456,3 +3411,3 @@
+  "serde",
+- "thiserror 2.0.20",
++ "thiserror 2.0.21",
+  "uuid",
+@@ -3513,7 +3468,7 @@
+ name = "lru"
+-version = "0.16.4"
++version = "0.18.5"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "7f66e8d5d03f609abc3a39e6f08e4164ebf1447a732906d39eb9b99b7919ef39"
++checksum = "ef9ac18847474e638e3702b76c65d4eb93428471a74778ef0f1be711717f89b5"
+ dependencies = [
+- "hashbrown 0.16.1",
++ "hashbrown 0.17.1",
+ ]
+@@ -3552,3 +3507,3 @@
+  "sha3 0.10.9",
+- "thiserror 2.0.20",
++ "thiserror 2.0.21",
+  "uuid",
+@@ -3650,3 +3605,3 @@
+  "module-lattice",
+- "pkcs8 0.11.0",
++ "pkcs8",
+  "shake",
+@@ -3789,3 +3744,3 @@
+  "serde_urlencoded",
+- "thiserror 2.0.20",
++ "thiserror 2.0.21",
+  "tokio",
+@@ -3854,5 +3809,5 @@
+ name = "p256"
+-version = "0.13.2"
++version = "0.14.0"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "c9863ad85fa8f4460f9c48cb909d38a0d689dba1f6f6988a5e3e0d31071bcd4b"
++checksum = "d2c9239b2dbc807adbbe147e8cf72ea7450c3a0aabe62cb8e75ff4ec22e1f72a"
+ dependencies = [
+@@ -3860,4 +3815,5 @@
+  "elliptic-curve",
++ "primefield",
+  "primeorder",
+- "sha2 0.10.9",
++ "sha2 0.11.3",
+ ]
+@@ -3866,5 +3822,5 @@
+ name = "p384"
+-version = "0.13.1"
++version = "0.14.0"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "fe42f1670a52a47d448f14b6a5c61dd78fce51856e68edaa38f7ae3a46b8d6b6"
++checksum = "d17b851e6b3e378ab4ecb07fa2ed23f4d15f075735f8fec9fa1e7bdce5f8301f"
+ dependencies = [
+@@ -3872,4 +3828,6 @@
+  "elliptic-curve",
++ "fiat-crypto",
++ "primefield",
+  "primeorder",
+- "sha2 0.10.9",
++ "sha2 0.11.3",
+ ]
+@@ -3952,3 +3910,3 @@
+  "sha2 0.10.9",
+- "thiserror 2.0.20",
++ "thiserror 2.0.21",
+  "tokio",
+@@ -3967,3 +3925,3 @@
+  "serde_json",
+- "thiserror 2.0.20",
++ "thiserror 2.0.21",
+ ]
+@@ -3993,11 +3951,2 @@
+ name = "pem-rfc7468"
+-version = "0.7.0"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "88b39c9bfcfc231068454382784bb460aae594343fb030d46e9f50a645418412"
+-dependencies = [
+- "base64ct",
+-]
+-
+-[[package]]
+-name = "pem-rfc7468"
+ version = "1.0.0"
+@@ -4082,13 +4031,3 @@
+  "der 0.8.2",
+- "spki 0.8.1",
+-]
+-
+-[[package]]
+-name = "pkcs8"
+-version = "0.10.2"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "f950b2377845cebe5cf8b5165cb3cc1a5e0fa5cfa3e1f7f55707d8fd82e0a7b7"
+-dependencies = [
+- "der 0.7.10",
+- "spki 0.7.3",
++ "spki",
+ ]
+@@ -4102,3 +4041,3 @@
+  "der 0.8.2",
+- "spki 0.8.1",
++ "spki",
+ ]
+@@ -4153,8 +4092,26 @@
+ [[package]]
++name = "primefield"
++version = "0.14.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "c555a6e4eb7d4e158fcb028c835c3b8642206ddc279b5c6b202ef9a8bdb592f4"
++dependencies = [
++ "crypto-bigint",
++ "crypto-common 0.2.2",
++ "ff",
++ "rand_core 0.10.1",
++ "subtle",
++ "zeroize",
++]
++
++[[package]]
+ name = "primeorder"
+-version = "0.13.6"
++version = "0.14.0"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "353e1ca18966c16d9deb1c69278edbc5f194139612772bd9537af60ac231e1e6"
++checksum = "5c9f42978c78a00e3d68f69fc03e57a234debae69da4020a4fb588fcdcd07b06"
+ dependencies = [
+  "elliptic-curve",
++ "once_cell",
++ "primefield",
++ "serdect",
++ "wnaf",
+ ]
+@@ -4285,3 +4242,3 @@
+  "socket2",
+- "thiserror 2.0.20",
++ "thiserror 2.0.21",
+  "tokio",
+@@ -4308,3 +4265,3 @@
+  "slab",
+- "thiserror 2.0.20",
++ "thiserror 2.0.21",
+  "tinyvec",
+@@ -4607,8 +4564,8 @@
+ name = "rfc6979"
+-version = "0.4.0"
++version = "0.6.0"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "f8dd2a808d456c4a54e300a23e9f5a67e122c3024119acbfd73e3bf664491cb2"
++checksum = "b4a459cddafb3fe76b31fd8f1108007566c40301feb64dc7b54656eb7388172b"
+ dependencies = [
+- "hmac 0.12.1",
+- "subtle",
++ "crypto-bigint",
++ "hmac 0.13.0",
+ ]
+@@ -4635,3 +4592,3 @@
+  "serde",
+- "thiserror 2.0.20",
++ "thiserror 2.0.21",
+  "utoipa",
+@@ -4657,3 +4614,3 @@
+  "const-oid 0.10.2",
+- "crypto-bigint 0.7.11",
++ "crypto-bigint",
+  "crypto-common 0.2.2",
+@@ -4663,3 +4620,3 @@
+  "pkcs1",
+- "pkcs8 0.11.0",
++ "pkcs8",
+  "rand_core 0.10.1",
+@@ -4667,3 +4624,3 @@
+  "signature 3.0.0",
+- "spki 0.8.1",
++ "spki",
+  "zeroize",
+@@ -4918,11 +4875,11 @@
+ name = "sec1"
+-version = "0.7.3"
++version = "0.8.1"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "d3e97a565f76233a6003f9f5c54be1d9c5bdfa3eccfb189469f11ec4901c47dc"
++checksum = "d56d437c2f19203ce5f7122e507831de96f3d2d4d3be5af44a0b0a09d8a80e4d"
+ dependencies = [
+- "base16ct 0.2.0",
+- "der 0.7.10",
+- "generic-array",
+- "pkcs8 0.10.2",
+- "serdect 0.2.0",
++ "base16ct",
++ "ctutils",
++ "der 0.8.2",
++ "hybrid-array",
++ "serdect",
+  "subtle",
+@@ -5084,5 +5041,5 @@
+ name = "serde_json"
+-version = "1.0.151"
++version = "1.0.154"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "c841b55ecdae098c80dcae9cf767f6f8a0c2cdb3416bbef72181df4d0fe73f14"
++checksum = "e7e9cc8b1b85264074fbcc02a88680c4096b1e47df8f739dceb03bf482f04bd6"
+ dependencies = [
+@@ -5152,12 +5109,2 @@
+ name = "serdect"
+-version = "0.2.0"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "a84f14a19e9a014bb9f4512488d9829a68e04ecabffb0f9904cd1ace94598177"
+-dependencies = [
+- "base16ct 0.2.0",
+- "serde",
+-]
+-
+-[[package]]
+-name = "serdect"
+ version = "0.4.3"
+@@ -5166,3 +5113,3 @@
+ dependencies = [
+- "base16ct 1.0.0",
++ "base16ct",
+  "serde",
+@@ -5192,3 +5139,3 @@
+  "sqlx",
+- "thiserror 2.0.20",
++ "thiserror 2.0.21",
+  "tokio",
+@@ -5289,3 +5236,2 @@
+ dependencies = [
+- "digest 0.10.7",
+  "rand_core 0.6.4",
+@@ -5333,3 +5279,3 @@
+  "num-traits",
+- "thiserror 2.0.20",
++ "thiserror 2.0.21",
+  "time",
+@@ -5376,12 +5322,2 @@
+ name = "spki"
+-version = "0.7.3"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "d91ed6c858b01f942cd56b37a94b3e0a1798290327d1236e4d9cf4eaca44d29d"
+-dependencies = [
+- "base64ct",
+- "der 0.7.10",
+-]
+-
+-[[package]]
+-name = "spki"
+ version = "0.8.1"
+@@ -5440,3 +5376,3 @@
+  "smallvec",
+- "thiserror 2.0.20",
++ "thiserror 2.0.21",
+  "tokio",
+@@ -5503,3 +5439,3 @@
+  "hex",
+- "hkdf",
++ "hkdf 0.12.4",
+  "hmac 0.12.1",
+@@ -5518,3 +5454,3 @@
+  "stringprep",
+- "thiserror 2.0.20",
++ "thiserror 2.0.21",
+  "tracing",
+@@ -5666,3 +5602,3 @@
+  "fastrand",
+- "getrandom 0.3.4",
++ "getrandom 0.4.3",
+  "once_cell",
+@@ -5683,7 +5619,7 @@
+ name = "thiserror"
+-version = "2.0.20"
++version = "2.0.21"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "ec86235f5fcc2a73650310756d2ac5b138a5780bbbdfae3eeccec992c435ba4f"
++checksum = "09e52cb86a36cede5cb101bf8908837b3e4c6e5e59fe7fd85c23fb56200d189e"
+ dependencies = [
+- "thiserror-impl 2.0.20",
++ "thiserror-impl 2.0.21",
+ ]
+@@ -5703,5 +5639,5 @@
+ name = "thiserror-impl"
+-version = "2.0.20"
++version = "2.0.21"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "bc04cd3e1236dd4a98afca4569f2deb3f120e5422a4023be2cb683f8486292af"
++checksum = "fe5197923287db20a58125f0bc85c062f7f2c892de97b18c356f9efb14b28524"
+ dependencies = [
+@@ -6161,3 +6097,3 @@
+  "sha2 0.10.9",
+- "thiserror 2.0.20",
++ "thiserror 2.0.21",
+  "tokio",
+@@ -6329,4 +6265,2 @@
+ version = "0.11.0"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "d5c305b9ee2993ab68b7744b13ef32231d83600dd879ac8183b4c76ae31d28ac"
+ dependencies = [
+@@ -6409,3 +6343,3 @@
+ dependencies = [
+- "windows-sys 0.61.2",
++ "windows-sys 0.48.0",
+ ]
+@@ -6635,2 +6569,14 @@
+ [[package]]
++name = "wnaf"
++version = "0.14.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "795ca18b3fdb5e62bf982199278341ddcf7ebf7d32e25e212ad05d496e95f6fa"
++dependencies = [
++ "ff",
++ "group",
++ "hybrid-array",
++ "primefield",
++]
++
++[[package]]
+ name = "worker"
+@@ -6749,5 +6695,5 @@
+ name = "zeroize"
+-version = "1.9.0"
++version = "1.9.2"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "e13c156562582aa81c60cb29407084cdb54c4164760106ab78e6c5b0858cf64e"
++checksum = "85ccff8a4805aba1eaa4cd4afcd49f7557dd2cf5fd79ffc37f8959466effc5aa"
+ dependencies = [
