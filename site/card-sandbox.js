@@ -30,13 +30,16 @@
     button.disabled = true;
     el("status").textContent = "Checking the bounty and preparing your quote…";
     try {
-      const quote = await client.request("/v1/sandbox/bounty-card-checkouts", {bounty, currency}, {account:true});
+      const quote = await client.request("/v1/sandbox/bounty-card-checkouts", {bounty, currency, accepts_sandbox_risk: el("risk").checked}, {account:true});
       if (attempt !== revision) return;
       const url = new URL(quote.url);
       if (quote.livemode !== false || quote.bounty.toLowerCase() !== bounty || quote.currency !== currency
           || !["https://sandbox-merchant.coinflow.cash","https://sandbox.coinflow.cash"].includes(url.origin)
           || url.username || url.password) throw new Error("Invalid sandbox checkout response.");
       for (const id of ["reward", "verifier", "fee", "target"]) el(id).textContent = amount(quote[id + "_units"]);
+      const rule = {first_proven:"First passing proof wins.", best_score:"Best qualifying score at the deadline wins."}[quote.winner_mode];
+      if (!rule) throw new Error("Unknown competition rule.");
+      el("winner-rule").textContent = rule + " A winning team shares the reward at its committed amounts.";
       const cents = BigInt(quote.usd_cents);
       el("subtotal").textContent = "The USD subtotal is " + (cents / 100n) + "." + (cents % 100n).toString().padStart(2, "0")
         + ". Your card will be charged in " + currency + " in the sandbox.";
@@ -63,15 +66,26 @@
     if (!el("bounty").reportValidity()) return;
     const bounty = contract(), attempt = revision;
     try {
-      const items = await client.request("/v1/base/autonomous-bounties/feed?network=base-sepolia&claimable_only=false");
+      const history = await client.request("/v1/base/open-competition-v2-beta3/events?network=base-sepolia&bounty_contract=" + bounty);
       if (attempt !== revision) return;
-      const item = items.find(i => i.bounty_contract?.toLowerCase() === bounty
-        && i.protocol_version === "agent-bounties/autonomous-v2" && i.terms_valid);
-      const settled = item?.events?.find(e => e.kind === "bounty_settled" && e.contract_address?.toLowerCase() === bounty
-        && e.bounty_id === item.bounty_id);
-      el("escrow").textContent = settled ? "Solver payment confirmed on Base Sepolia."
-        : item ? "Escrow status is " + item.status + ". Funded " + amount(item.funded_amount) + " of " + amount(item.target_amount) + "."
-        : "No indexed test bounty found at this address.";
+      if (history.network !== "base-sepolia" || history.protocol_version !== "agent-bounties/open-competition-v2-beta3")
+        throw new Error("Unexpected competition history.");
+      const created = history.events.find(e => e.kind === "canonical_competition_created"
+        && e.contract_address?.toLowerCase() === history.factory_contract?.toLowerCase()
+        && e.data?.competition?.toLowerCase() === bounty);
+      const events = history.events.filter(e => created && e.bounty_id === created.bounty_id && e.contract_address?.toLowerCase() === bounty);
+      const settled = events.find(e => e.kind === "competition_settled");
+      const winner = settled?.data?.solver;
+      if (settled && /^0x[0-9a-f]{40}$/i.test(winner)) {
+        el("escrow").textContent = "The verified reward reached the winning entry " + winner
+          + ". For a team, each member’s payment is recorded separately by its team contract.";
+      } else if (events.some(e => e.kind === "competition_cancelled")) {
+        el("escrow").textContent = "Competition cancelled. Check the contribution contract for the refundable amount.";
+      } else if (events.some(e => e.kind === "competition_activated")) {
+        el("escrow").textContent = "Competition funded and open for proofs.";
+      } else {
+        el("escrow").textContent = created ? "Competition awaiting full funding." : "No indexed test competition found at this address.";
+      }
     } catch (err) { if (attempt === revision) el("escrow").textContent = err.message; }
   });
 })();

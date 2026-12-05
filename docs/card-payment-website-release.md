@@ -23,37 +23,72 @@ assets have the expected bytes and content types. A homepage fallback with HTTP
 200 is not a successful asset deployment. Run the managed-service browser,
 card-entry, solver-v2, site and navigation checks before publication.
 
-## Card-funded USDC escrow sandbox
+## Card-funded open competition sandbox
 
-The **Test escrow funding on Base Sepolia** link on the posting page opens
-`card-sandbox.html`. A signed-in creator can fund an existing, unfunded
-autonomous-v2 bounty from a test card charging USD or MXN. The creator's linked
-wallet must own the bounty. The verifier must work independently of a managed
-Stripe order. Coinflow hosts the card form and quotes FX and payment costs.
-The native Stripe Checkout and Coinflow checkout are separate purchases. Use
-one rail per order.
+The posting page links to `card-sandbox.html`. A signed-in business with a
+linked creator wallet can review a card order for an unfunded canonical Beta3
+competition on Base Sepolia. Its creation transaction has already fixed the
+proof program, qualifying score, selection rule, proof window, rewards and
+beta risk hash. The buyer can fund it before any solver or team is known.
+Coinflow hosts the card form and computes the USD or MXN card total.
+The existing Stripe order flow is separate. Use one payment provider per order.
 
-To run the hosted test, create an Agentizable sandbox merchant and enable
-one-time card purchases with direct EVM contract settlement on Base Sepolia.
-Confirm the provider's settlement caller and full USDC allowance with Coinflow.
-Deploy `CoinflowBountyCheckout(factory, coinflowPayer)` on Base Sepolia using
-the configured 750-bps factory and native sandbox USDC. Whitelist the adapter
-and preview origin in the merchant dashboard. Set `COINFLOW_SANDBOX_API_KEY` and
-`COINFLOW_BASE_SEPOLIA_CHECKOUT` in the preview API's secret settings. The API
-only calls Coinflow's sandbox and the contract only deploys on chain 84532.
-See the [Coinflow integration guide](https://docs.coinflow.cash/guides/checkout/implementation-overview/implementation-guides/advanced-use-cases/one-time-purchase-usdc-to-evm-contract).
+The buyer pays the full solver reward, the posted keeper reward and 7.5% of
+the solver reward, plus any costs shown by Coinflow. For a 100 USDC reward
+and a 2 USDC keeper budget, the pre-processing subtotal is USD 109.50.
+The fee is reserved until verified settlement. For an expired competition with
+no winner, the protocol may pay the keeper for expiry. The contribution
+contract refunds the buyer's eligible principal and fee reserve. Rounding
+change below one USD cent goes back to the creator wallet during funding.
 
-Create two independent unfunded test bounties with published verification
-terms. For each, open the test page with `?bountyContract=0x…`, review the
-breakdown, and pay with the provider's test card, once in USD and once in MXN.
-Record the provider payment ID, card amount and currency, confirmed
-`FundingAdded`, and verified `BountySettled` and fee events. A provider
-receipt alone cannot establish escrow funding. The linked buyer never has to
-advance USDC. Local browser fixtures and Foundry tests cover these steps
-separately.
+### Enter solo or as a team
 
-On sandbox cancellation, anyone may call `forwardRefund()` on the address
-returned by `contributionFor(bounty)` to send test USDC to the creator wallet.
-This does not issue a card refund. Production requires a provider-approved
-refund-to-card and chargeback reconciliation flow that prevents paying both
-ways. Merchant approval and the marketplace tax treatment also remain open.
+A solo solver uses the competition's existing proof submission path. For a
+team, call `CoinflowBountyCheckout.createTeam(competition, recipients, amounts)`
+and read the team address from `TeamCreated`. Use unique member addresses
+and integer amounts in millionths of a USDC. Their amounts must add up to the
+entire solver reward. For 100 USDC split 60/40, pass 60000000 and 40000000.
+Members can inspect `memberCount()`, `members(i)` and `allocation(member)`
+before doing work. Use that exact team address as the solver in the proof.
+
+For first passing proof, a team member can call `submitProofAndPayAll` to submit
+and distribute in one transaction. For best score, members submit proofs
+with `submitProof`; after the cutoff anyone may call `finalizeAndPayAll` on
+the leading team. For relayed entries a member can call `authorizeEntry` with
+the exact journal hash, proof hash, nonce and deadline, then a relayer calls the
+competition's `submitProofFor`. If the ordinary competition entry points are
+used, anyone can deliver the team's shares with `payAll()` or `pay(member)`.
+Separate payments let an available member receive their share even if a different
+USDC recipient cannot receive theirs. There is one winning submission. The
+keeper's incentive for submission or finalization is separate from the split.
+
+### Hosted sandbox run
+
+1. Confirm the sandbox merchant's approved settlement caller, USDC allowance,
+   direct contract setting, chargeback product type, device requirements and
+   support for this marketplace flow with Coinflow.
+2. Deploy `CoinflowBountyCheckout(competitionFactory, feeSchedule, coinflowPayer)`
+   on chain 84532. Use the release-pinned open competition factory and the
+   canonical 750-bps autonomous-v2 factory **only as the fee schedule**.
+   The adapter pins both and checks the native sandbox USDC. Submit the deployed
+   adapter address for Coinflow contract approval.
+3. Configure `COINFLOW_BASE_SEPOLIA_CHECKOUT`, `COINFLOW_SANDBOX_PRODUCT_TYPE`
+   and the secret `COINFLOW_SANDBOX_API_KEY` on the test API. Complete the
+   merchant's required device protection integration on the checkout origin.
+   See the [Coinflow one-time EVM checkout guide](https://docs.coinflow.cash/guides/checkout/implementation-overview/implementation-guides/advanced-use-cases/one-time-purchase-usdc-to-evm-contract).
+4. Create two unfunded competitions with a reviewed test program. Test USD
+   with a solo winner and MXN with a competing team. Record each hosted
+   payment ID and presentment amount, `CardBountyFunded`, `FundingAddedV2`
+   and `CompetitionActivatedV2` receipts. Submit a real failing and then a real
+   qualifying proof. Record `CompetitionSettledV2` and USDC transfers for the
+   winner. For a team, reconcile every `SharePaid` with the transfer to that
+   member. A payment receipt or a proof submission alone cannot establish any
+   of these transfers.
+5. Call `reconcile()` on the `contributionFor(competition)` contract to
+   release the fee after success or forward refundable test USDC to the buyer
+   after cancellation. For production, resolve provider card refunds and
+   chargebacks before enabling intake so a buyer cannot be reimbursed twice.
+
+Local contract tests use a controlled proof verifier and a simulated Coinflow
+payer. The browser test uses provider and indexer fixtures. A hosted test
+requires provider-issued payments and public testnet transaction evidence.

@@ -26,25 +26,33 @@ async function main() {
     await page.route("**/v1/sandbox/bounty-card-checkouts", route => {
       const body = route.request().postDataJSON();
       assert.equal(body.bounty, bounty);
+      assert.equal(body.accepts_sandbox_risk, true);
       calls.push(body.currency);
       if (errorStatus) return route.fulfill({status:errorStatus,body:""});
-      return route.fulfill({json:{bounty,currency:body.currency,livemode:false,url,reward_units:"100000000",
+      return route.fulfill({json:{bounty,currency:body.currency,livemode:false,url,winner_mode:body.currency === "USD" ? "first_proven" : "best_score",reward_units:"100000000",
         verifier_units:"2000000",fee_units:"7500000",target_units:"109500000",usd_cents:10950}});
     });
     await page.route("https://sandbox.coinflow.cash/fixture", route => route.fulfill({body:"Sandbox card form"}));
-    await page.route("**/v1/base/autonomous-bounties/feed?*", route => {
-      const events = [{kind:"bounty_settled",contract_address:"0x"+"cd".repeat(20),bounty_id:"fixture"}];
-      if (settled) events.push({kind:"bounty_settled",contract_address:bounty,bounty_id:"fixture"});
-      return route.fulfill({json:[{bounty_contract:bounty, bounty_id:"fixture",terms_valid:true,
-        protocol_version:"agent-bounties/autonomous-v2", status:"claimable", funded_amount:"109500000",
-        target_amount:"109500000",events}]});
+    const factory = "0x" + "fe".repeat(20);
+    const team = "0x" + "de".repeat(20);
+    await page.route("**/v1/base/open-competition-v2-beta3/events?*", route => {
+      const events = [
+        {kind:"canonical_competition_created",contract_address:factory,bounty_id:"fixture",data:{competition:bounty}},
+        {kind:"competition_activated",contract_address:bounty,bounty_id:"fixture"},
+        {kind:"competition_settled",contract_address:team,bounty_id:"fixture",data:{solver:team}},
+        {kind:"competition_settled",contract_address:bounty,bounty_id:"different",data:{solver:team}}
+      ];
+      if (settled) events.push({kind:"competition_settled",contract_address:bounty,bounty_id:"fixture",data:{solver:team}});
+      return route.fulfill({json:{network:"base-sepolia",factory_contract:factory,protocol_version:"agent-bounties/open-competition-v2-beta3",events}});
     });
     await page.goto(`http://127.0.0.1:${server.address().port}/card-sandbox.html?bountyContract=${bounty}`);
+    await page.locator("#risk").check();
     for (const currency of ["USD","MXN"]) {
       await page.locator("#currency").selectOption(currency);
       await page.getByText("Review test payment").click();
       await page.locator("#review").waitFor();
       assert.equal(await page.locator("#fee").textContent(),"7.5 USDC");
+      assert.match(await page.locator("#winner-rule").textContent(), currency === "USD" ? /First passing proof/ : /Best qualifying score/);
       assert.match(await page.locator("#subtotal").textContent(),new RegExp(currency));
       assert.equal(await page.locator("iframe").getAttribute("src"),null);
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),true);
@@ -56,10 +64,10 @@ async function main() {
     }
     assert.deepEqual(calls,["USD","MXN"]);
     await page.locator("#refresh").click();
-    await page.getByText(/Escrow status is claimable/).waitFor();
+    await page.getByText(/Competition funded and open for proofs/).waitFor();
     settled = true;
     await page.locator("#refresh").click();
-    await page.getByText("Solver payment confirmed on Base Sepolia.").waitFor();
+    await page.getByText(new RegExp("verified reward reached the winning entry " + team)).waitFor();
     url = "https://coinflow.cash/wrong-mode";
     await page.getByText("Review test payment").click();
     await page.getByText("Invalid sandbox checkout response.").waitFor();

@@ -1,23 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0
 pragma solidity ^0.8.26;
 
-import "../src/CoinflowBountyCheckout.sol";
-
 import "../src/AgentBountyFactory.sol";
 import "../src/AgentBountyFactoryV2.sol";
 import "../src/ParticipantEligibilityRegistry.sol";
 
-struct V2RecordedLog {
-    bytes32[] topics;
-    bytes data;
-    address emitter;
-}
-
 interface V2Vm {
-    function recordLogs() external;
-    function getRecordedLogs() external returns (V2RecordedLog[] memory);
     function warp(uint256) external;
-    function chainId(uint256) external;
     function addr(uint256 privateKey) external returns (address);
     function sign(uint256 privateKey, bytes32 digest) external returns (uint8 v, bytes32 r, bytes32 s);
     function prank(address sender) external;
@@ -201,104 +190,6 @@ contract AgentBountyV2Test {
         verifierRecipient = new V2Actor();
         token.mint(address(this), 10_000_000_000_000);
         token.approve(address(factory), type(uint256).max);
-    }
-
-    function _cardFixture() private returns (CoinflowBountyCheckout checkout, AgentBountyV2 bounty) {
-        vm.chainId(84532);
-        checkout = new CoinflowBountyCheckout(factory, address(0xCA4D));
-        // Buyer only deploys terms. Its wallet starts with zero USDC.
-        AgentBountyFactoryV2.CreateBountyParams memory params =
-            _params(100_000_000, 2_000_000, uint64(block.timestamp + 1 days), address(0), bytes32(0));
-        vm.prank(address(0xB0B));
-        (address deployed,) = factory.createBounty(params, new address[](0), 0, keccak256("card test"));
-        bounty = AgentBountyV2(deployed);
-        token.mint(address(0xCA4D), 109_500_000);
-        vm.prank(address(0xCA4D));
-        token.approve(address(checkout), 109_500_000);
-    }
-
-    function testCardSettlementPaysOnlyAfterVerification() public {
-        (CoinflowBountyCheckout checkout, AgentBountyV2 bounty) = _cardFixture();
-        (address buyer, uint256 reward, uint256 verifier, uint256 fee, uint256 target, uint256 cents) =
-            checkout.quote(bounty);
-        require(buyer == address(0xB0B) && token.balanceOf(buyer) == 0 && cents == 10_950, "incorrect checkout");
-        vm.prank(address(0xCA4D));
-        checkout.fundBounty(buyer, bounty, target);
-        require(token.balanceOf(address(checkout)) == 0 && token.balanceOf(address(bounty)) == target, "bad funding");
-        require(bounty.contributions(checkout.contributionFor(address(bounty))) == target, "unrecorded principal");
-        V2Actor solver = _claimAndSubmit(bounty);
-        require(token.balanceOf(address(solver)) == 0 && token.balanceOf(FEE_RECIPIENT) == 0, "premature payout");
-        vm.recordLogs();
-        bounty.verifyAndSettle(hex"01");
-        V2RecordedLog[] memory logs = vm.getRecordedLogs();
-        bytes32 topic = keccak256(
-            "BountySettled(bytes32,uint64,address,uint256,uint256,uint256,uint256,bytes32,bytes32,bytes32,bytes32)"
-        );
-        bool settled;
-        for (uint256 i; i < logs.length; ++i) {
-            if (logs[i].emitter == address(bounty) && logs[i].topics.length == 4 && logs[i].topics[0] == topic) {
-                settled = logs[i].topics[1] == bounty.bountyId()
-                    && address(uint160(uint256(logs[i].topics[3]))) == address(solver);
-            }
-        }
-        require(settled, "missing canonical solver settlement");
-        require(token.balanceOf(address(solver)) == reward + verifier, "reward and bond");
-        require(token.balanceOf(address(verifierRecipient)) == verifier, "verifier reserve");
-        require(token.balanceOf(FEE_RECIPIENT) == fee && fee == 7_500_000, "fee must be paid once");
-        require(token.balanceOf(address(bounty)) == 0 && token.balanceOf(address(0xCA4D)) == 0, "unsettled");
-    }
-
-    function testCardCancellationRefundCanOnlyReachBuyer() public {
-        (CoinflowBountyCheckout checkout, AgentBountyV2 bounty) = _cardFixture();
-        address buyer = bounty.creator();
-        uint256 target = bounty.targetAmount();
-        vm.prank(address(0xCA4D));
-        checkout.fundBounty(buyer, bounty, target);
-        vm.prank(buyer);
-        bounty.cancel();
-        CardBountyContribution receipt = CardBountyContribution(checkout.contributionFor(address(bounty)));
-        bounty.withdrawRefundFor(address(receipt)); // May be pushed before the buyer asks.
-        receipt.forwardRefund();
-        receipt.forwardRefund();
-        require(token.balanceOf(buyer) == 109_500_000 && token.balanceOf(address(receipt)) == 0, "refund lost");
-        require(token.balanceOf(FEE_RECIPIENT) == 0, "fee on cancelled bounty");
-    }
-
-    function testCardFundingBindsBuyerAmountPayerAndRejectsReplay() public {
-        (CoinflowBountyCheckout checkout, AgentBountyV2 bounty) = _cardFixture();
-        address payer = address(0xCA4D);
-        address buyer = bounty.creator();
-        uint256 target = bounty.targetAmount();
-        bytes memory valid = abi.encodeCall(checkout.fundBounty, (buyer, bounty, target));
-        (bool ok,) = address(checkout).call(valid);
-        require(!ok, "wrong payer");
-        vm.prank(payer);
-        (ok,) = address(checkout).call(abi.encodeCall(checkout.fundBounty, (address(this), bounty, target)));
-        require(!ok, "wrong buyer");
-        vm.prank(payer);
-        (ok,) = address(checkout).call(abi.encodeCall(checkout.fundBounty, (buyer, bounty, target - 1)));
-        require(!ok, "wrong amount");
-        require(token.balanceOf(payer) == target && bounty.fundedAmount() == 0, "failed buy moved money");
-        vm.prank(payer);
-        checkout.fundBounty(buyer, bounty, target);
-        vm.prank(payer);
-        (ok,) = address(checkout).call(valid);
-        require(!ok && bounty.fundedAmount() == target, "replay");
-    }
-
-    function testCardCheckoutRoundsOnlyTheCardSubtotalAndReturnsChange() public {
-        vm.chainId(84532);
-        AgentBountyV2 bounty = _create(100_001, 10_000, 0);
-        CoinflowBountyCheckout checkout = new CoinflowBountyCheckout(factory, address(0xCA4D));
-        (address buyer,,,, uint256 target, uint256 cents) = checkout.quote(bounty);
-        uint256 buyerBalance = token.balanceOf(buyer);
-        token.mint(address(0xCA4D), cents * 10_000);
-        vm.prank(address(0xCA4D));
-        token.approve(address(checkout), cents * 10_000);
-        vm.prank(address(0xCA4D));
-        checkout.fundBounty(buyer, bounty, target);
-        require(target == 117_502 && cents == 12, "cent calculation");
-        require(token.balanceOf(buyer) == buyerBalance + 2_498 && bounty.fundedAmount() == target, "change");
     }
 
     function testQuoteAndTargetIncludeFeeOnSolverRewardOnly() public {

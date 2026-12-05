@@ -9,3 +9,4 @@
 .sandbox button { justify-self: start; }
 .sandbox [role=status], .sandbox #refresh, .sandbox #payment, .sandbox #escrow { margin-top: 1rem; }
 .sandbox iframe { width: 100%; border: 0; background: var(--panel); }
+.sandbox input[type="checkbox"] { width: auto; height: auto; margin-right: .35rem; }
