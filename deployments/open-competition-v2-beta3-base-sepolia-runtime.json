@@ -1,0 +1,53 @@
+{
+  "protocol_version": "agent-bounties/open-competition-v2-beta3",
+  "network": "base-sepolia",
+  "source_commit": "4d09d82825c38f2bf93a8ee4375a95b302410c29",
+  "repository_subject_hash": "0xfc3526ab65542baa5caaae465e9f7b3cb0e49733b8fa1e880c80c9b7dbeb6c94",
+  "sp1_source_commit": "f6a2dffc42c322d0a6d8f5b5ae06fb76986ae12d",
+  "sp1_runtime_commit": "c2d292c260333a9e4f166cd1435e8ef4897c8b43",
+  "sp1_circuit_version": "agent-bounties-sp1-safe-v5",
+  "sp1_host_rust_version": "1.96.1",
+  "sp1_guest_rust_version": "1.94.0-dev",
+  "factory_contract": "0x435efedc0900ab850a4995ddaf4fc57be5e72cae",
+  "factory_runtime_code_hash": "0x97f16d3520c90ba2220151077a5da93f1ea251f4618e143ab760d5fc36700ae1",
+  "implementation_contract": "0x168c89680ab4a100d9cedda12fee51d089e971e7",
+  "implementation_runtime_code_hash": "0xd7dc02d96b3c1d340439d1bf332d10341013b12803e9eea9a918f8282f0ea310",
+  "settlement_token": "0x036cbd53842c5426634e7929541ec2318f3dcf7e",
+  "groth16_verifier": "0xc62dbfae96c5a8e83be01f5f7550a708f16f94a5",
+  "groth16_verifier_hash": "0x780d0643126338d5f2ac4520b2dcf0823292e0b82f21610e443da02edb5c2951",
+  "groth16_verifier_runtime_code_hash": "0x315f2926a04b268070ba088f92942d43e0f1859df7263f841525ef9fbbaeb3dc",
+  "groth16_adapter": "0xa0e526c66ae76271fab8303d47196a0c8adf58f5",
+  "groth16_adapter_runtime_code_hash": "0x95863fe64a9368c415fd19d05bc475b965684020952739f6707089fc32511e54",
+  "plonk_verifier": "0xf128bd33e17a41b8c12f58e8d2a9188bf875519b",
+  "plonk_verifier_hash": "0x7e52d06272ffc34edbfb7c21582ea2496b6a0f779fd8883341642a92846b183c",
+  "plonk_verifier_runtime_code_hash": "0x417ad778df3102eb3b1a02d19296f5407ded72c15600732de216af3a20db0e44",
+  "plonk_adapter": "0x3708fc3eb65bbfd9776f485541b3a9aaca7875a3",
+  "plonk_adapter_runtime_code_hash": "0x89116db0b175a3c797ce63ab687ec0ab2dfe14d8520c5531189f262b7f7f2a4b",
+  "deployment_block": 45682225,
+  "release_hash": "0x0195f28ff1705e7613b55fbe6407092ceaba5c9c6d2b68bbf3f73558192854be",
+  "beta_risk_hash": "0x2ae728de7d15efcb7e4cb20fab5acb1b193f61ea5c80f05ad9c8a6ed45c76353",
+  "public_creation_enabled": false,
+  "proof_broker_enabled": false,
+  "metric_programs": [
+    {
+      "profile_id": "public-vector-metric-v1",
+      "classification": "reviewed",
+      "program_vkey": "0x002b8909ca639bf5a212c4fe66854ce81bb90afb2c50bbb1fb31bbd31504a664",
+      "source_hash": "0x58db2b6f39d7c25bcd7f57c511cfc1cbc233389e6730f03cb4169d25545f3323",
+      "elf_hash": "0x85782cae94cbcd9d9a352b1c662cf48062bc68bcd73d4aaccb73c4a95c019d77",
+      "journal_schema_hash": "0xd9c492538aa0822e8a1d651886e79a2b8ddfc2c3428b3ed92e19d337eefe77d4",
+      "metric_program_hash": "0x1c27fc20ab65264c7db2997c8b76f78d7291cdb91243481bcae1e88f77beb88a",
+      "review_evidence_hash": "0x218d68d5a938e27a8032beeb2fd7514f26ba94c495bfe28086359649e8a62cf8"
+    },
+    {
+      "profile_id": "structured-artifact-metric-v1",
+      "classification": "reviewed",
+      "program_vkey": "0x00fb6d8580d8a7b7c55a0e49c0a662cf04500300ccd7d852c737da81c246fcdf",
+      "source_hash": "0xaeb170fc3da0f9fcc6b52927eb7e7dd7fdbef79c6332b893d10e23cb7a014cf5",
+      "elf_hash": "0x3bf75d57b9e43244b6a4929b8f7aec058bb8f09c725b908a3645c23f6d203fc8",
+      "journal_schema_hash": "0x63c02a04ca74b569649c9374b088b08d90fb1e85d2be0d1e0ca141307938fb0d",
+      "metric_program_hash": "0x760b8c342a91b4c215b8f102c85b696e70073a98c62a87987d2930eadbeb22b9",
+      "review_evidence_hash": "0xa3daa87df3473369dd95754a104508f91faf639f8dac709883936da049e9a870"
+    }
+  ]
+}

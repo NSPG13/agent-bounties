@@ -64,6 +64,14 @@ keeper's incentive for submission or finalization is separate from the split.
 
 ### Hosted sandbox run
 
+The [reconstructed Base Sepolia release](../deployments/open-competition-v2-beta3-base-sepolia-runtime.json)
+pins the competition factory, settlement token, verifiers and reviewed programs.
+The [recovery and bounty creation evidence](../deployments/open-competition-v2-beta3-base-sepolia-recovery.json)
+includes the original public transactions, the hosted API's validated request, and the
+receipt from executing that request on a fork. The candidate API serves the manifest
+at `GET /v1/base/open-competition-v2-beta3/release?network=base-sepolia`.
+Public creation preparation requires release activation and current indexer agreement.
+
 1. Confirm the sandbox merchant's approved settlement caller, USDC allowance,
    direct contract setting, chargeback product type, device requirements and
    support for this marketplace flow with Coinflow.
