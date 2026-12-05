@@ -11,8 +11,9 @@ test('each supported option explains decision-maker, evidence, cost, limitations
     assert.equal(option.protocol_id,flow.POSTING_OPTIONS.protocol.id);
     assert.match(option.costs,/2 USDC/);assert.match(option.costs,/0\.01 USDC/);
   }
-  assert.match(flow.POSTING_OPTIONS.choices[0].costs,/pays you after either completed verdict/);
-  assert.match(flow.POSTING_OPTIONS.choices[1].limitations,/unsupported or unavailable test cannot be funded/i);
+  assert.deepEqual(flow.POSTING_OPTIONS.choices.map(choice => choice.review_mode), ["automated", "creator"]);
+  assert.match(flow.POSTING_OPTIONS.choices[1].costs,/pays you after either completed verdict/);
+  assert.match(flow.POSTING_OPTIONS.choices[0].limitations,/unsupported or unavailable test cannot be funded/i);
   assert.match(flow.POSTING_OPTIONS.campaign_limit,/shared budget cap/);
 });
 test('all four recommendations give a task-specific reason and protocol without approval',()=>{

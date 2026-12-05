@@ -124,8 +124,8 @@ test("account inspection separates posting readiness from solver wallet readines
 test("posting options explain both supported checks and preserve campaign economics", () => {
   const env = environment("/post.html"); env.register();
   const result = env.tools.get("agent_bounties_get_posting_options").execute();
-  assert.deepEqual(result.choices.map(choice => choice.review_mode), ["creator", "automated"]);
-  assert.match(result.explanation, /checks the finished work/);
+  assert.deepEqual(result.choices.map(choice => choice.review_mode), ["automated", "creator"]);
+  assert.match(result.explanation, /checks each delivery for you/);
   assert.equal(result.protocol.id, "agent-bounties/autonomous-v2");
   assert.match(result.campaign_limit, /person's agreement/);
   assert.match(result.costs, /approve that split/);

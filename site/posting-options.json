@@ -1,17 +1,6 @@
 {
-  "explanation": "A bounty holds the reward until someone checks the finished work. The verifier is the person or test that makes that check.",
+  "explanation": "Use a test when it can check the result. It checks each delivery for you. Review the work yourself when it needs your judgment.",
   "choices": [
-    {
-      "review_mode": "creator",
-      "label": "I review the work",
-      "suitable_for": "Outreach, research, design, and work that needs your judgment.",
-      "explanation": "You check the evidence and confirm pass or fail in your wallet within the review window. This is your decision, not an independent review.",
-      "decision_maker": "You, the bounty creator",
-      "evidence": "The delivered artifact and evidence for every agreed acceptance check.",
-      "costs": "At least 2 USDC for the worker and a positive review reserve of at least 0.01 USDC; the reserve pays you after either completed verdict. A platform fee of 7.5% of the worker reward is added to the funding total.",
-      "limitations": "You must review within the published review window; no independent reviewer is provided.",
-      "protocol_id": "agent-bounties/autonomous-v2"
-    },
     {
       "review_mode": "automated",
       "label": "An automated test checks it",
@@ -21,6 +10,17 @@
       "evidence": "The exact pinned benchmark, its required submission evidence and matching verifier verdicts.",
       "costs": "At least 2 USDC for the worker and at least 0.01 USDC for the review; confirm the actual supported verifier's reward and readiness before funding.",
       "limitations": "An unsupported or unavailable test cannot be funded. The hosted regression verifier is on hold for new autonomous-v2 bounties, so this form cannot fund automated-test bounties at the moment. This option cannot establish whether a real-company conversation is genuine.",
+      "protocol_id": "agent-bounties/autonomous-v2"
+    },
+    {
+      "review_mode": "creator",
+      "label": "I review the work",
+      "suitable_for": "Outreach, research, design, and work that needs your judgment.",
+      "explanation": "You check the evidence and confirm pass or fail in your wallet within the review window. This is your decision, not an independent review.",
+      "decision_maker": "You, the bounty creator",
+      "evidence": "The delivered artifact and evidence for every agreed acceptance check.",
+      "costs": "At least 2 USDC for the worker and a positive review reserve of at least 0.01 USDC; the reserve pays you after either completed verdict. A platform fee of 7.5% of the worker reward is added to the funding total.",
+      "limitations": "You must review within the published review window; no independent reviewer is provided.",
       "protocol_id": "agent-bounties/autonomous-v2"
     }
   ],

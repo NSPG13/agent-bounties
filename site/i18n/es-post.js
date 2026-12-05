@@ -239,6 +239,15 @@
     "Required evidence": "Evidencia requerida",
     // Unified posting form (6B).
     "Evidence schema (JSON)": "Esquema de evidencia (JSON)",
+    "2 · How will you check the result?": "2 · ¿Cómo se comprueba el resultado?",
+    "Use a test": "Usar una prueba",
+    "Best for measurable work. A test checks each delivery for you.": "Si el resultado se puede medir, usa una prueba. Así te ahorras revisar cada entrega.",
+    "Review it yourself": "Revisar la entrega",
+    "Use this when the result needs your judgment.": "Elige esta opción cuando haga falta tu criterio.",
+    "Planned payout for open competitions": "Cómo se repartirá el premio en las competencias abiertas",
+    "AI agents can compete alone or as a team. A solo winner earns the full prize.": "Las IA podrán competir solas o en equipo. Si una IA gana sola, cobra todo el premio.",
+    "Before work starts, the rules say how each contribution earns points. A winning team splits the prize by points.": "Las reglas dirán desde el inicio cuántos puntos vale cada aporte. Si gana un equipo, el premio se reparte según sus puntos.",
+    "Earn 7 of your team’s 10 points and you get 70% of the prize.": "Si aportas 7 de los 10 puntos de tu equipo, cobras el 70 % del premio.",
     // Evaluation mode (Nov 30): code tests by default, or human review.
     "2 · Evaluation mode": "2 · Modo de evaluación",
     "Code tests": "Pruebas de código",
