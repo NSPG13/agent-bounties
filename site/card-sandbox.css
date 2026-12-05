@@ -1,0 +1,11 @@
+.sandbox { max-width: 46rem; }
+.sandbox h1 { margin-top: 2rem; }
+.sandbox form { display: grid; gap: .6rem; }
+.sandbox input, .sandbox select {
+  width: 100%; height: 2.9rem; margin-bottom: .6rem; padding: .6rem .8rem;
+  color: var(--ink); background: var(--soft); border: 1px solid var(--line);
+  border-radius: .5rem; font: inherit;
+}
+.sandbox button { justify-self: start; }
+.sandbox [role=status], .sandbox #refresh, .sandbox #payment, .sandbox #escrow { margin-top: 1rem; }
+.sandbox iframe { width: 100%; border: 0; background: var(--panel); }

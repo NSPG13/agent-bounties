@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <meta name="description" content="Test a USD or MXN card purchase and check verified bounty settlement on Base Sepolia.">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src https://api.agentizable.ai http://127.0.0.1:3000; frame-src https://sandbox.coinflow.cash https://sandbox-merchant.coinflow.cash">
+  <link rel="canonical" href="https://agentizable.ai/card-sandbox">
+  <title>Test card funding | Agentizable.ai</title>
+  <link rel="stylesheet" href="managed-service.css">
+  <link rel="stylesheet" href="card-sandbox.css">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+</head>
+<body>
+  <main class="sandbox">
+    <a href="post.html">Agentizable.ai / Post a bounty</a>
+    <h1>Test card funding</h1>
+    <p>Use a test card for an unfunded Base Sepolia bounty you created. <a href="./#login">Sign in</a> with the account linked to its creator wallet.</p>
+    <form id="sandbox-form" class="card">
+      <label for="bounty">Bounty contract</label>
+      <input id="bounty" required pattern="0x[0-9a-fA-F]{40}" placeholder="0x…" autocomplete="off" spellcheck="false">
+      <label for="currency">Card currency</label>
+      <select id="currency"><option>USD</option><option>MXN</option></select>
+      <button type="submit">Review test payment</button>
+    </form>
+    <p id="status" role="status" aria-live="polite"></p>
+    <section id="review" class="card" hidden>
+      <h2>Payment breakdown</h2>
+      <dl class="prices"><div><dt>Solver reward</dt><dd id="reward"></dd></div><div><dt>Verifier reward</dt><dd id="verifier"></dd></div>
+        <div><dt>Agentizable fee (7.5% of solver reward)</dt><dd id="fee"></dd></div><div class="total"><dt>Escrow target</dt><dd id="target"></dd></div></dl>
+      <p id="subtotal"></p>
+      <p>Coinflow shows the final card total, including applicable processing and conversion costs. If the escrow is cancelled, its refundable USDC goes to the creator wallet.</p>
+      <button type="button" id="open">Open Coinflow test checkout</button>
+    </section>
+    <section id="payment" hidden>
+      <h2>Coinflow test checkout</h2>
+      <iframe title="Coinflow sandbox card payment" height="650" allow="payment" referrerpolicy="no-referrer"></iframe>
+    </section>
+    <button id="refresh" class="secondary" type="button">Check escrow status</button>
+    <p id="escrow" aria-live="polite"></p>
+  </main>
+  <script src="marketplace-workflow.js?v=17"></script>
+  <script src="card-sandbox.js"></script>
+</body>
+</html>

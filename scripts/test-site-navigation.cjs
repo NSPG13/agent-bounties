@@ -104,6 +104,12 @@ async function main() {
           await page.unroute(sessionUrl);
           continue;
         }
+        if (file === "card-sandbox.html") {
+          await page.goto(`${origin}/${file}`);
+          await assertFits(page, "#sandbox-form button");
+          assert.equal(await page.locator('iframe[src]').count(), 0, "sandbox checkout opens only after review");
+          continue;
+        }
         if (file === "account.html") {
           // The private card order page loads only its own scripts plus the language files
           // (owner request, Dec 3): no shared navigation, journey handlers or analytics may

@@ -13,6 +13,7 @@ from urllib.parse import urldefrag, urlparse
 
 
 CANONICAL_PAGES = {
+    "card-sandbox.html": "https://agentizable.ai/card-sandbox",
     "blog/check-agent-work-before-committing-funds.html": "https://agentizable.ai/blog/check-agent-work-before-committing-funds",
     "account.html": "https://agentizable.ai/account",
     "check-work.html": "https://agentizable.ai/check-work",
@@ -252,6 +253,8 @@ REQUIRED_FILES = {
     "x402-test-vectors.json",
 }
 ALLOWED_UI_CODE = {
+    "card-sandbox.css",
+    "card-sandbox.js",
     "work-history.js",
     "work-history-ui.js",
     "work-history.css",
@@ -1756,6 +1759,13 @@ def main() -> int:
                 'id="canary-account-id"', 'id="canary-enabled"',
                 'id="canary-run"', 'id="canary-resume"', 'id="canary-reload"',
             ])
+        elif relative == "card-sandbox.html":
+            # Hosted payment links must not be exposed to shared analytics or wallet scripts.
+            scripts = re.findall(r'<script src="([^"]+)"', text)
+            if scripts != ["marketplace-workflow.js?v=17", "card-sandbox.js"]:
+                fail(f"{relative}: unexpected script on sandbox checkout")
+            require_phrases(relative, text, ['<meta name="referrer" content="no-referrer">',
+                "frame-src https://sandbox.coinflow.cash https://sandbox-merchant.coinflow.cash"])
         elif relative == "account.html":
             # Service terms and prices must stay isolated from analytics and the
             # homepage wallet onboarding. Only these reviewed scripts may run.
