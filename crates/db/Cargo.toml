@@ -24,6 +24,7 @@ serde_json.workspace = true
 serde_jcs = "=0.2.0"
 sha2.workspace = true
 sqlx.workspace = true
+sqlx-postgres.workspace = true
 thiserror.workspace = true
 uuid.workspace = true
 

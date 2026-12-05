@@ -1,0 +1,11 @@
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -91,7 +91,7 @@
+ default-features = false
+ 
+ [dependencies.k256]
+-version = "0.13"
++version = "0.14"
+ features = ["ecdsa"]
+ optional = true
+ default-features = false

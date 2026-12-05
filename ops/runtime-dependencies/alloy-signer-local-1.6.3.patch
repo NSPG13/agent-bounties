@@ -1,0 +1,76 @@
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -103,7 +103,7 @@
+ default-features = false
+ 
+ [dependencies.elliptic-curve]
+-version = "0.13"
++version = "0.14"
+ optional = true
+ default-features = false
+ 
+@@ -113,7 +113,7 @@
+ default-features = false
+ 
+ [dependencies.k256]
+-version = "0.13"
++version = "0.14"
+ features = ["ecdsa"]
+ default-features = false
+ 
+@@ -217,3 +217,7 @@
+ 
+ [lints.rustdoc]
+ all = "warn"
++
++[dependencies.rand10]
++package = "rand"
++version = "0.10"
+--- a/src/private_key.rs
++++ b/src/private_key.rs
+@@ -9,7 +9,9 @@
+     ecdsa::{self, SigningKey},
+     FieldBytes, NonZeroScalar, SecretKey as K256SecretKey,
+ };
+-use rand::{CryptoRng, Rng};
++#[cfg(feature = "keystore")]
++use rand::{CryptoRng, Rng};
++use k256::elliptic_curve::Generate;
+ use std::str::FromStr;
+ 
+ #[cfg(feature = "keystore")]
+@@ -56,13 +58,13 @@
+     /// Creates a new random keypair seeded with [`rand::thread_rng()`].
+     #[inline]
+     pub fn random() -> Self {
+-        Self::random_with(&mut rand::thread_rng())
++        Self::random_with(&mut rand10::rng())
+     }
+ 
+     /// Creates a new random keypair seeded with the provided RNG.
+     #[inline]
+-    pub fn random_with<R: Rng + CryptoRng>(rng: &mut R) -> Self {
+-        Self::from_signing_key(SigningKey::random(rng))
++    pub fn random_with<R: rand10::CryptoRng>(rng: &mut R) -> Self {
++        Self::from_signing_key(SigningKey::generate_from_rng(rng))
+     }
+ 
+     /// Borrow the secret [`NonZeroScalar`] value for this key.
+@@ -93,7 +95,7 @@
+     /// array.
+     #[inline]
+     pub fn public_key(&self) -> B512 {
+-        B512::from_slice(&self.credential.verifying_key().to_encoded_point(false).as_bytes()[1..])
++        B512::from_slice(&self.credential.verifying_key().to_sec1_point(false).as_bytes()[1..])
+     }
+ 
+     /// Converts this `PrivateKeySigner` (k256-based) to a
+@@ -334,7 +336,7 @@
+     fn signs_msg() {
+         let message = "Some data";
+         let hash = alloy_primitives::utils::eip191_hash_message(message);
+-        let key = LocalSigner::<SigningKey>::random_with(&mut rand::thread_rng());
++        let key = LocalSigner::<SigningKey>::random_with(&mut rand10::rng());
+         let address = key.address;
+ 
+         // sign a message

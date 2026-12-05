@@ -52,7 +52,8 @@ pub use platform_payouts::{
 };
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
-use sqlx::{postgres::PgRow, PgPool, Postgres, Row, Transaction};
+use sqlx::{PgPool, Postgres, Row, Transaction};
+use sqlx_postgres::PgRow;
 use std::collections::{BTreeMap, HashMap};
 use thiserror::Error;
 use uuid::Uuid;
