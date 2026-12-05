@@ -21,7 +21,7 @@ def sync(check=False):
         # check-site.py checks isolated private pages and the missing-page
         # fallback. The latter can render at any URL depth, where shared
         # relative assets/links would resolve against the missing path.
-        if relative.as_posix() in {"posting-draft-canary.html", "account.html", "404.html"}:
+        if relative.as_posix() in {"posting-draft-canary.html", "account.html", "card-sandbox.html", "404.html"}:
             continue
         prefix = "../" * (len(relative.parts) - 1)
         markup = template.replace("{{root}}", prefix or "./").replace("{{prefix}}", prefix)

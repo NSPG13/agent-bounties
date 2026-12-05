@@ -1,0 +1,124 @@
+{
+  "chainId": 84532,
+  "source": "4d09d82825c38f2bf93a8ee4375a95b302410c29",
+  "source_run_id": 32147289466,
+  "source_run_attempt": 15,
+  "deployment_receipts": {
+    "groth16_verifier": {
+      "hash": "0x423783f442eaf0c1dd8d3dbbc3ce097f3c36a650b75f2fe65579c025c32a8145",
+      "block": 45682219,
+      "block_hash": "0xaef32a6a2cfad85890ae845277de6361abe340ccc5c8640aaf9d5839f65849f7",
+      "sender": "0xfd7be4c69541ab297aece2a674fc1418b898cc0a",
+      "nonce": 39
+    },
+    "plonk_verifier": {
+      "hash": "0x5e107ab8e28ba8b62733272b80452579f623468e0ec9a4fc687b49c761edc62f",
+      "block": 45682222,
+      "block_hash": "0x6430d44176d0b5e12ae980473daf32ae8097d925acbaaeb1b11821aed38eec1d",
+      "sender": "0xfd7be4c69541ab297aece2a674fc1418b898cc0a",
+      "nonce": 40
+    },
+    "factory": {
+      "hash": "0x799837d0182d4240e1230d77484d4bd14048d6778f0c33723b36fb0b4ffc327f",
+      "block": 45682225,
+      "block_hash": "0x56e59a32791b63ed4a1ad6b43f86977869a2469ea23632deffcff3203bc66680",
+      "sender": "0xfd7be4c69541ab297aece2a674fc1418b898cc0a",
+      "nonce": 41
+    }
+  },
+  "addresses": {
+    "groth16_verifier": "0xc62dbfae96c5a8e83be01f5f7550a708f16f94a5",
+    "plonk_verifier": "0xf128bd33e17a41b8c12f58e8d2a9188bf875519b",
+    "factory": "0x435efedc0900ab850a4995ddaf4fc57be5e72cae",
+    "groth16_adapter": "0xa0e526c66ae76271fab8303d47196a0c8adf58f5",
+    "plonk_adapter": "0x3708fc3eb65bbfd9776f485541b3a9aaca7875a3",
+    "implementation": "0x168c89680ab4a100d9cedda12fee51d089e971e7"
+  },
+  "runtime_code_hashes": {
+    "groth16_verifier": "0x315f2926a04b268070ba088f92942d43e0f1859df7263f841525ef9fbbaeb3dc",
+    "plonk_verifier": "0x417ad778df3102eb3b1a02d19296f5407ded72c15600732de216af3a20db0e44",
+    "factory": "0x97f16d3520c90ba2220151077a5da93f1ea251f4618e143ab760d5fc36700ae1",
+    "groth16_adapter": "0x95863fe64a9368c415fd19d05bc475b965684020952739f6707089fc32511e54",
+    "plonk_adapter": "0x89116db0b175a3c797ce63ab687ec0ab2dfe14d8520c5531189f262b7f7f2a4b",
+    "implementation": "0xd7dc02d96b3c1d340439d1bf332d10341013b12803e9eea9a918f8282f0ea310"
+  },
+  "source_build_matches": [
+    "factory_constructor",
+    "factory_runtime",
+    "implementation_runtime",
+    "groth16_adapter",
+    "plonk_adapter"
+  ],
+  "notes": "Reconstructed from canonical creation transactions, factory getters, pinned source and verifier hashes. Deployment block set to actual factory receipt. Public-creation and broker flags are conservatively disabled in the recovered identity.",
+  "historical_public_bounty": {
+    "transaction": "0x78323368e6b85ca70480272f4038c2996a2870a9d5fa42d3a307f8e762710e37",
+    "block": 45683693,
+    "block_hash": "0xf519ab54fee59a9a0bd94e9a04ccff8cb46185c97eae763d5bff76d49ec7b252",
+    "competition": "0xdc3d544d5b25404a60846e61913678d58dd2d733",
+    "bounty_id": "0xc1716a21bbbf0b02c6a1b41562ec01b648d9b58492de643b9ba0dce10e72b22f",
+    "creator": "0xfd7be4c69541ab297aece2a674fc1418b898cc0a",
+    "canonical": true,
+    "gas_used": 696149,
+    "funded_base_units": 0,
+    "target_base_units": 262500,
+    "status": 2
+  },
+  "fresh_creation_check": {
+    "environment": "local Anvil fork of the public Base Sepolia safe block identified below",
+    "test_api": "https://agentizable-api-candidate.onrender.com/v1/base/open-competition-v2-beta3/validate",
+    "request": {
+      "network": "base-sepolia",
+      "creator": "0xD6E852797249a11DA9a882e75b4Ff9B3Ad61B630",
+      "creation_nonce": "0x00e328c091c254614cfb8ea6b7d912285621695b357a5e258044fb44d31571f3",
+      "acknowledged_risk_hash": "0x2ae728de7d15efcb7e4cb20fab5acb1b193f61ea5c80f05ad9c8a6ed45c76353",
+      "initial_funding": "0",
+      "params": {
+        "solver_reward": "1000000",
+        "keeper_reward": "20000",
+        "funding_deadline": 1796588342,
+        "proof_window_seconds": 86400,
+        "winner_mode": "first_proven",
+        "score_direction": "higher_is_better",
+        "score_threshold": "1",
+        "proof_system": "groth16",
+        "program_vkey": "0x002b8909ca639bf5a212c4fe66854ce81bb90afb2c50bbb1fb31bbd31504a664",
+        "source_hash": "0x58db2b6f39d7c25bcd7f57c511cfc1cbc233389e6730f03cb4169d25545f3323",
+        "elf_hash": "0x85782cae94cbcd9d9a352b1c662cf48062bc68bcd73d4aaccb73c4a95c019d77",
+        "journal_schema_hash": "0xd9c492538aa0822e8a1d651886e79a2b8ddfc2c3428b3ed92e19d337eefe77d4",
+        "metric_program_hash": "0x1c27fc20ab65264c7db2997c8b76f78d7291cdb91243481bcae1e88f77beb88a",
+        "execution_policy_hash": "0x180803e9a08b70712b322a5a4b3c91f50085f315d47b707d52549aef4a6b0718",
+        "settlement_policy_hash": "0x340786cc05179d65a4f69e9246627f23e79cb05c0b5571e787c8023578e8acb0",
+        "verification_policy_hash": "0xbba76ed075ae9646b989b9bc488ecda7ac42ecdbe079fe8a0a902ed8141607ad",
+        "beta_risk_hash": "0x2ae728de7d15efcb7e4cb20fab5acb1b193f61ea5c80f05ad9c8a6ed45c76353"
+      }
+    },
+    "hosted_validation": {
+      "valid": true,
+      "bounty_id": "0x67c15f8f1340e1f09b648ef558d6d4539631fca9a05fe8b66dd530a2158bba12",
+      "predicted_competition": "0xeb2e67ec86e489db3858f47f77daf9341967dec1",
+      "funding_target": "1020000"
+    },
+    "public_rpc_preflight": {
+      "safe_block": 67899848,
+      "block_hash": "0x47c62aedb3e815b947e373b8dc4a416fc79ca190d9c85488dd731c4cc6f121ea",
+      "returned_competition": "0xeb2e67ec86e489db3858f47f77daf9341967dec1",
+      "returned_bounty_id": "0x67c15f8f1340e1f09b648ef558d6d4539631fca9a05fe8b66dd530a2158bba12",
+      "code_before_creation": "0x"
+    },
+    "mined_on_fork": {
+      "transaction": "0x7d6f8585b03c99eb07a20bd9deb5d8d19153581bd9f33ffdd0b1019a8d08c15d",
+      "block": 67899849,
+      "block_hash": "0x7addb10053bcf128f19f41583fd6b8d5226f5d258978707847a49344999eefa1",
+      "competition": "0xeb2e67ec86e489db3858f47f77daf9341967dec1",
+      "bounty_id": "0x67c15f8f1340e1f09b648ef558d6d4539631fca9a05fe8b66dd530a2158bba12",
+      "creator": "0xd6e852797249a11da9a882e75b4ff9b3ad61b630",
+      "canonical": true,
+      "gas_used": 617836,
+      "funded_base_units": 0,
+      "target_base_units": 1020000,
+      "status": 0
+    },
+    "funding_asset": "test USDC, amounts in millionths",
+    "scope": "Factory creation and unfunded contract state. The fork receipt is local, and the public RPC preflight was read-only."
+  }
+}

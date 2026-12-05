@@ -1,4 +1,6 @@
 //! Account-owned managed service orders. Client JSON never proves payment or funding.
+mod coinflow_checkout;
+
 use crate::{security_auth, SharedState};
 use axum::{
     body::Bytes,
@@ -291,6 +293,10 @@ pub(crate) async fn quota(
 }
 pub fn router() -> Router<SharedState> {
     Router::new()
+        .route(
+            "/v1/sandbox/bounty-card-checkouts",
+            post(coinflow_checkout::create),
+        )
         .route("/v1/managed-service/quotes", post(issue_quote))
         .route(
             "/v1/managed-service/budget-rate/:currency",

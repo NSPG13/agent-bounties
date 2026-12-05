@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 pragma solidity ^0.8.26;
 
-import "../src/OpenCompetitionBountyFactoryV2Beta3.sol";
+import "../src/CoinflowBountyCheckout.sol";
 import {ISP1VerifierWithHash} from "../src/ISP1Verifier.sol";
 
 struct VmCompetitionLog {
@@ -11,6 +11,7 @@ struct VmCompetitionLog {
 }
 
 interface VmCompetitionV2 {
+    function chainId(uint256 newChainId) external;
     function addr(uint256 privateKey) external returns (address);
     function etch(address target, bytes calldata code) external;
     function pauseGasMetering() external;
@@ -189,6 +190,235 @@ contract OpenCompetitionBountyV2Beta3Test {
         funder = new CompetitionV2Actor();
         token.mint(address(this), 100_000_000_000);
         token.mint(address(funder), 100_000_000_000);
+    }
+
+    address private constant CARD_PAYER = address(0xca4d);
+    address private constant FEE_RECIPIENT = address(0xfee);
+
+    function _cardFixture(OpenCompetitionBountyV2Beta3.WinnerMode mode)
+        private
+        returns (CoinflowBountyCheckout checkout, OpenCompetitionBountyV2Beta3 bounty)
+    {
+        vm.chainId(84532);
+        address usdc = factory.BASE_SEPOLIA_USDC();
+        vm.etch(usdc, address(token).code);
+        token = CompetitionV2Token(usdc);
+        factory = new OpenCompetitionBountyFactoryV2Beta3(
+            usdc,
+            address(groth16Verifier),
+            groth16Verifier.VERIFIER_HASH(),
+            address(groth16Verifier).codehash,
+            address(plonkVerifier),
+            plonkVerifier.VERIFIER_HASH(),
+            address(plonkVerifier).codehash
+        );
+        checkout = new CoinflowBountyCheckout(factory, new AgentBountyFactoryV2(usdc, 750, FEE_RECIPIENT), CARD_PAYER);
+        bounty = _createPartiallyFunded(
+            0, mode, OpenCompetitionBountyV2Beta3.ScoreDirection.HigherIsBetter, 10, factory.PROOF_SYSTEM_GROTH16()
+        );
+        token.mint(CARD_PAYER, 1_130_000);
+        vm.prank(CARD_PAYER);
+        token.approve(address(checkout), 1_130_000);
+    }
+
+    function _team(CoinflowBountyCheckout checkout, OpenCompetitionBountyV2Beta3 bounty)
+        private
+        returns (CompetitionTeamEntry)
+    {
+        address[] memory recipients = new address[](2);
+        recipients[0] = address(solverB);
+        recipients[1] = address(solverC);
+        uint256[] memory amounts = new uint256[](2);
+        amounts[0] = 625_001;
+        amounts[1] = 374_999;
+        return CompetitionTeamEntry(checkout.createTeam(bounty, recipients, amounts));
+    }
+
+    function _cardPay(CoinflowBountyCheckout checkout, OpenCompetitionBountyV2Beta3 bounty) private {
+        (address buyer,,, uint256 fee, uint256 total, uint256 cents) = checkout.quote(bounty);
+        require(buyer == address(this) && fee == 75_000 && total == 1_125_000 && cents == 113, "card quote");
+        vm.prank(CARD_PAYER);
+        checkout.fundBounty(buyer, bounty, total, BETA_RISK_HASH);
+        require(token.balanceOf(buyer) == 5_000 && token.balanceOf(CARD_PAYER) == 0, "sub-cent change");
+        require(
+            token.balanceOf(address(bounty)) == SOLVER_REWARD + KEEPER_REWARD && token.balanceOf(FEE_RECIPIENT) == 0,
+            "escrow funding"
+        );
+    }
+
+    function testCardBestScoreTeamCompetesWithSoloAndPaysFixedShares() public {
+        (CoinflowBountyCheckout checkout, OpenCompetitionBountyV2Beta3 bounty) =
+            _cardFixture(OpenCompetitionBountyV2Beta3.WinnerMode.BestScore);
+        _cardPay(checkout, bounty);
+        CompetitionTeamEntry team = _team(checkout, bounty);
+        solverA.submit(bounty, _journal(bounty, address(solverA), 1, 12, true), GROTH16_PROOF);
+        bytes memory entry = _journal(bounty, address(team), 1, 20, true);
+        vm.prank(address(solverB));
+        team.submitProof(entry, GROTH16_PROOF);
+        require(bounty.acceptedSequence() == 2 && bounty.leader() == address(team), "entries must compete");
+        (bool early,) = address(team).call(abi.encodeCall(team.pay, (address(solverB))));
+        require(!early && token.balanceOf(address(solverB)) == 0, "early payout");
+        vm.warp(uint256(bounty.proofDeadline()) + 1);
+        bounty.finalizeBestScore();
+        require(bounty.winner() == address(team) && token.balanceOf(address(solverA)) == 0, "wrong winner");
+        team.pay(address(solverC));
+        team.payAll();
+        team.payAll();
+        require(
+            token.balanceOf(address(solverB)) == 625_001 && token.balanceOf(address(solverC)) == 374_999, "wrong shares"
+        );
+        require(token.balanceOf(address(team)) == 0, "retained reward");
+        CardBountyContribution receipt = CardBountyContribution(checkout.contributionFor(address(bounty)));
+        receipt.reconcile();
+        receipt.reconcile();
+        require(token.balanceOf(FEE_RECIPIENT) == 75_000, "fee must be paid once");
+    }
+
+    function testCardFirstProvenTeamCannotChangePayoutOrClaimOnFailedTest() public {
+        (CoinflowBountyCheckout checkout, OpenCompetitionBountyV2Beta3 bounty) =
+            _cardFixture(OpenCompetitionBountyV2Beta3.WinnerMode.FirstProven);
+        _cardPay(checkout, bounty);
+        CompetitionTeamEntry team = _team(checkout, bounty);
+        bytes memory failed = _journal(bounty, address(team), 1, 12, false);
+        vm.prank(address(solverC));
+        _requireRevertSelector(
+            address(team),
+            abi.encodeCall(team.submitProof, (failed, GROTH16_PROOF)),
+            OpenCompetitionBountyV2Beta3.V2JournalReportedFailure.selector
+        );
+        bytes memory valid = _journal(bounty, address(team), 1, 12, true);
+        vm.prank(address(solverC));
+        _requireRevertSelector(
+            address(team),
+            abi.encodeCall(team.submitProof, (valid, hex"4388a21cff")),
+            OpenCompetitionBountyV2Beta3.V2Sp1ProofInvalid.selector
+        );
+        (bool outsider,) = address(team).call(abi.encodeCall(team.submitProof, (valid, GROTH16_PROOF)));
+        require(!outsider && bounty.winner() == address(0), "unapproved submission");
+        vm.prank(address(solverC));
+        team.submitProofAndPayAll(valid, GROTH16_PROOF);
+        (bool redirect,) = address(team).call(abi.encodeCall(team.pay, (address(this))));
+        require(!redirect && team.paid(address(solverC)) && team.paid(address(solverB)), "atomic payout");
+        team.payAll();
+        require(
+            token.balanceOf(address(solverB)) == 625_001
+                && token.balanceOf(address(solverC)) == 374_999 + KEEPER_REWARD,
+            "keeper and shares"
+        );
+        require(token.balanceOf(address(team)) == 0, "unallocated funds");
+    }
+
+    function testCardSoloWinsOverTeamAndSecondEntryCannotCollect() public {
+        (CoinflowBountyCheckout checkout, OpenCompetitionBountyV2Beta3 bounty) =
+            _cardFixture(OpenCompetitionBountyV2Beta3.WinnerMode.FirstProven);
+        _cardPay(checkout, bounty);
+        CompetitionTeamEntry team = _team(checkout, bounty);
+        bytes memory later = _journal(bounty, address(team), 1, 20, true);
+        solverA.submit(bounty, _journal(bounty, address(solverA), 1, 10, true), GROTH16_PROOF);
+        vm.prank(address(solverB));
+        _requireRevertSelector(
+            address(team),
+            abi.encodeCall(team.submitProof, (later, GROTH16_PROOF)),
+            OpenCompetitionBountyV2Beta3.V2NotActive.selector
+        );
+        require(
+            bounty.winner() == address(solverA) && token.balanceOf(address(solverA)) == SOLVER_REWARD + KEEPER_REWARD,
+            "solo payout"
+        );
+        (bool paid,) = address(team).call(abi.encodeCall(team.payAll, ()));
+        require(!paid && token.balanceOf(address(team)) == 0, "team must lose");
+    }
+
+    function testCardOrderChecksCallerBuyerRiskAmountAndRefundsExpiredCompetition() public {
+        (CoinflowBountyCheckout checkout, OpenCompetitionBountyV2Beta3 bounty) =
+            _cardFixture(OpenCompetitionBountyV2Beta3.WinnerMode.FirstProven);
+        bytes memory valid = abi.encodeCall(checkout.fundBounty, (address(this), bounty, 1_125_000, BETA_RISK_HASH));
+        (bool ok,) = address(checkout).call(valid);
+        require(!ok, "wrong payer");
+        vm.prank(CARD_PAYER);
+        (ok,) = address(checkout)
+            .call(abi.encodeCall(checkout.fundBounty, (CARD_PAYER, bounty, 1_125_000, BETA_RISK_HASH)));
+        require(!ok, "wrong buyer");
+        vm.prank(CARD_PAYER);
+        (ok,) = address(checkout)
+            .call(abi.encodeCall(checkout.fundBounty, (address(this), bounty, 1_130_000, BETA_RISK_HASH)));
+        require(!ok, "wrong price");
+        vm.prank(CARD_PAYER);
+        (ok,) =
+            address(checkout).call(abi.encodeCall(checkout.fundBounty, (address(this), bounty, 1_125_000, bytes32(0))));
+        require(!ok && token.balanceOf(CARD_PAYER) == 1_130_000, "wrong risk commitment");
+        _cardPay(checkout, bounty);
+        vm.prank(CARD_PAYER);
+        (ok,) = address(checkout).call(valid);
+        require(!ok, "replayed funding");
+        vm.warp(uint256(bounty.proofDeadline()) + 1);
+        vm.prank(address(solverC));
+        bounty.expireCompetition();
+        CardBountyContribution receipt = CardBountyContribution(checkout.contributionFor(address(bounty)));
+        bounty.withdrawRefundFor(address(receipt));
+        receipt.reconcile();
+        receipt.reconcile();
+        require(
+            token.balanceOf(address(this)) == 1_080_000 && token.balanceOf(FEE_RECIPIENT) == 0, "refund and cent change"
+        );
+        require(token.balanceOf(address(solverC)) == KEEPER_REWARD, "expiry keeper");
+    }
+
+    function testCardBestScoreOneCallFinalizerAndInvalidTeamShares() public {
+        (CoinflowBountyCheckout checkout, OpenCompetitionBountyV2Beta3 bounty) =
+            _cardFixture(OpenCompetitionBountyV2Beta3.WinnerMode.BestScore);
+        address[] memory recipients = new address[](2);
+        uint256[] memory amounts = new uint256[](2);
+        recipients[0] = address(solverB);
+        recipients[1] = address(solverC);
+        amounts[0] = SOLVER_REWARD - 2;
+        amounts[1] = 1;
+        (bool ok,) = address(checkout).call(abi.encodeCall(checkout.createTeam, (bounty, recipients, amounts)));
+        require(!ok, "underallocated");
+        amounts[0] += 1;
+        recipients[1] = recipients[0];
+        (ok,) = address(checkout).call(abi.encodeCall(checkout.createTeam, (bounty, recipients, amounts)));
+        require(!ok, "duplicate recipient");
+        recipients[1] = address(0);
+        (ok,) = address(checkout).call(abi.encodeCall(checkout.createTeam, (bounty, recipients, amounts)));
+        require(!ok, "zero recipient");
+        CompetitionTeamEntry team = _team(checkout, bounty);
+        _cardPay(checkout, bounty);
+        bytes memory entry = _journal(bounty, address(team), 1, 20, true);
+        vm.prank(address(solverB));
+        team.submitProof(entry, GROTH16_PROOF);
+        vm.warp(uint256(bounty.proofDeadline()) + 1);
+        vm.prank(address(solverA));
+        team.finalizeAndPayAll();
+        require(
+            token.balanceOf(address(solverA)) == KEEPER_REWARD && token.balanceOf(address(solverB)) == 625_001
+                && token.balanceOf(address(solverC)) == 374_999,
+            "atomic best-score distribution"
+        );
+    }
+
+    function testCardTeamRelayBoundToMembersJournalAndSplit() public {
+        (CoinflowBountyCheckout checkout, OpenCompetitionBountyV2Beta3 bounty) =
+            _cardFixture(OpenCompetitionBountyV2Beta3.WinnerMode.FirstProven);
+        _cardPay(checkout, bounty);
+        CompetitionTeamEntry team = _team(checkout, bounty);
+        bytes memory journal = _journal(bounty, address(team), 3, 15, true);
+        uint256 deadline = block.timestamp + 1 hours;
+        _requireRevertSelector(
+            address(bounty),
+            abi.encodeCall(bounty.submitProofFor, (journal, GROTH16_PROOF, deadline, bytes(""))),
+            OpenCompetitionBountyV2Beta3.V2SolverAuthInvalid.selector
+        );
+        vm.prank(address(solverB));
+        team.authorizeEntry(3, keccak256(journal), keccak256(GROTH16_PROOF), deadline);
+        vm.prank(address(solverA));
+        bounty.submitProofFor(journal, GROTH16_PROOF, deadline, "");
+        team.payAll();
+        require(
+            token.balanceOf(address(solverA)) == KEEPER_REWARD && token.balanceOf(address(solverB)) == 625_001
+                && token.balanceOf(address(solverC)) == 374_999,
+            "relay or team payout"
+        );
     }
 
     function testFirstProvenPaysSolverAndProofSubmitterAtomically() public {

@@ -2683,6 +2683,13 @@ fn require_reviewed_broker_profile(
             "The pinned release has not enabled hosted proving.",
         ));
     }
+    require_reviewed_competition_profile(release, projection)
+}
+
+pub(crate) fn require_reviewed_competition_profile(
+    release: &OpenCompetitionV2Release,
+    projection: &chain_base::OpenCompetitionV2Projection,
+) -> Result<(), (StatusCode, Json<Value>)> {
     let equals = |indexed: &Option<String>, released: &str| {
         indexed
             .as_deref()

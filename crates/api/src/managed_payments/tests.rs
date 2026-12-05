@@ -223,6 +223,7 @@ async fn managed_routes_require_account_or_operator_auth_before_body_parsing() {
     let state = crate::tests::test_state(app::BountyNetwork::default());
     let id = Uuid::new_v4();
     for (method, path) in [
+        ("POST", "/v1/sandbox/bounty-card-checkouts".into()),
         ("POST", "/v1/managed-service/quotes".into()),
         ("GET", format!("/v1/managed-service/quotes/{id}")),
         ("POST", format!("/v1/managed-service/quotes/{id}/accept")),
