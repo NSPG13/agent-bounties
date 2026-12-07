@@ -1,5 +1,6 @@
 pub mod artifact_store;
 mod autonomous_canonicality;
+mod autonomous_head;
 pub mod broad_checks;
 pub mod github_snapshot;
 mod zip_headers;
@@ -343,6 +344,9 @@ pub struct AutonomousIndexerConfig {
     /// Optional historical logs provider, used only before the first checkpoint.
     #[serde(default)]
     pub bootstrap_archive_rpc_url: Option<String>,
+    /// Optional dedicated source for the safe tag only. Never serialized.
+    #[serde(skip)]
+    pub head_rpc_url: Option<String>,
     pub factory_contract: String,
     pub start_block: Option<u64>,
     pub poll_seconds: u64,
@@ -410,6 +414,12 @@ impl AutonomousIndexerConfig {
             })?;
         let bootstrap_archive_rpc_url =
             lookup("BASE_INDEXER_BOOTSTRAP_ARCHIVE_RPC_URL").filter(|value| nonempty(value));
+        // Set but empty or malformed is a configuration error, never a silent
+        // return to the range provider's own safe tag.
+        let head_rpc_url = lookup("BASE_INDEXER_HEAD_RPC_URL");
+        if let Some(url) = &head_rpc_url {
+            autonomous_head::validate_url(url)?;
+        }
         let start_block = lookup("BASE_INDEXER_START_BLOCK")
             .or_else(|| lookup("BASE_INDEXER_FROM_BLOCK"))
             .filter(|value| nonempty(value))
@@ -450,6 +460,7 @@ impl AutonomousIndexerConfig {
             network,
             rpc_url,
             bootstrap_archive_rpc_url,
+            head_rpc_url,
             factory_contract,
             start_block,
             poll_seconds,
@@ -811,7 +822,7 @@ async fn poll_autonomous_indexer_with_policy(
         .await?;
     let scan_cursor = position.cursor;
     let latest_block = fetch_block_number(&config.rpc_url, config.request_id).await?;
-    let safe = fetch_safe_block_identity(&config.rpc_url, config.request_id + 30_000).await?;
+    let safe = autonomous_head::observe(config).await?;
     let confirmed_to_block = latest_block
         .checked_sub(config.confirmations)
         .map(|n| n.min(safe.number));
@@ -985,6 +996,9 @@ async fn poll_autonomous_indexer_with_policy(
     if before != after {
         return Err(anyhow!("canonical chain changed during autonomous scan"));
     }
+    // After every range read and before the first durable write, including
+    // empty ranges for which the only write is the checkpoint.
+    autonomous_head::recheck(config, &after).await?;
     for event in &mut events {
         event.occurred_at = *block_times
             .get(&event.block_number)

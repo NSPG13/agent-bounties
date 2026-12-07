@@ -135,6 +135,30 @@ while True: time.sleep(0.05)
         self.assertEqual(v2['BASE_INDEXER_START_BLOCK'], '52275492')
         self.assertEqual(v2['BASE_INDEXER_MAX_BLOCKS_PER_QUERY'], '500')
 
+    def test_dedicated_head_provider_reaches_both_autonomous_readers_only(self):
+        head = 'https://head.invalid/key'
+        code, records, _ = self.run_fixture(overrides={'BASE_INDEXER_HEAD_RPC_URL': head})
+        self.assertEqual(code, 17)
+        for role in ['autonomous-v1', 'autonomous-v2']:
+            self.assertEqual(records[role]['env']['BASE_INDEXER_HEAD_RPC_URL'], head)
+        self.assertNotIn('BASE_INDEXER_HEAD_RPC_URL', records['creator-open-v1']['env'])
+        self.assertNotIn('BASE_INDEXER_HEAD_RPC_URL', records['binding'])
+        # Unset stays unset: the binary then keeps its single-provider behavior.
+        code, records, _ = self.run_fixture()
+        for role in ['autonomous-v1', 'autonomous-v2', 'creator-open-v1']:
+            self.assertNotIn('BASE_INDEXER_HEAD_RPC_URL', records[role]['env'])
+        # Forwarded literally, never evaluated or replaced: the binary rejects it.
+        for value in ['', 'http://head.invalid', '$(exit 29); false']:
+            with self.subTest(value=value):
+                code, records, _ = self.run_fixture(overrides={'BASE_INDEXER_HEAD_RPC_URL': value})
+                self.assertEqual(code, 17)
+                for role in ['autonomous-v1', 'autonomous-v2']:
+                    self.assertEqual(records[role]['env']['BASE_INDEXER_HEAD_RPC_URL'], value)
+        code, records, _ = self.run_fixture(mode='standby', stop_parent=True,
+            overrides={'BASE_INDEXER_HEAD_RPC_URL': head})
+        self.assertEqual(code, 0)
+        self.assertNotIn('BASE_INDEXER_HEAD_RPC_URL', records['standby']['env'])
+
     def test_configured_read_limits_reach_both_autonomous_children(self):
         limits = {
             'BASE_RPC_READ_WIRE_INTERVAL_MS': '1000',

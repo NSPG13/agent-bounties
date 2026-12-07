@@ -121,6 +121,7 @@ pub(super) async fn verify_previous(
                 .await?;
             return Err(anyhow!("autonomous chain reorganization detected; history quarantined, explicit reconciliation required"));
         }
+        autonomous_head::agree(config, c.block_number, &c.block_hash).await?;
     } else if let Some(cursor) = cursor {
         if cursor > safe.number {
             // Legacy indexers used latest-minus-confirmations. Wait for safe to
@@ -272,6 +273,36 @@ async fn bootstrap_previous(
                 "bootstrap archive changed during legacy reconciliation"
             ));
         }
+    }
+    // Bootstrap also certifies history. Keep both reads inside its one budget
+    // and establish agreement before creating the first durable checkpoint.
+    if let Some(head) = config.head_rpc_url.as_deref() {
+        let id = autonomous_head::request_base(config)?;
+        let safe = reads
+            .run(|| {
+                chain_base::fetch_block_identity_with_transport(head, "safe", id + 6, &transport)
+            })
+            .await?;
+        if safe.number < cursor {
+            return Err(anyhow!(
+                "autonomous safe tag moved behind the legacy cursor"
+            ));
+        }
+        let canonical = if safe.number == cursor {
+            safe.clone()
+        } else {
+            reads
+                .run(|| {
+                    chain_base::fetch_block_identity_with_transport(head, &tag, id + 7, &transport)
+                })
+                .await?
+        };
+        if canonical != after {
+            return Err(anyhow!(
+                "autonomous head provider disagrees with the legacy cursor"
+            ));
+        }
+        autonomous_head::fresh(&safe, Utc::now().timestamp())?;
     }
     store
         .commit_autonomous_bootstrap_checkpoint(
@@ -603,6 +634,7 @@ mod tests {
             network: "base-sepolia".into(),
             rpc_url: primary,
             bootstrap_archive_rpc_url: Some(archive),
+            head_rpc_url: None,
             factory_contract: factory.clone(),
             request_id: 123,
             ..Default::default()
@@ -778,6 +810,7 @@ mod tests {
             network: "base-sepolia".into(),
             rpc_url: format!("http://{address}"),
             bootstrap_archive_rpc_url: None,
+            head_rpc_url: None,
             factory_contract: factory.clone(),
             start_block: None,
             poll_seconds: 5,
@@ -1003,6 +1036,7 @@ mod tests {
             network: "base-sepolia".into(),
             rpc_url: format!("http://{address}"),
             bootstrap_archive_rpc_url: None,
+            head_rpc_url: None,
             factory_contract: factory.clone(),
             start_block: None,
             poll_seconds: 5,

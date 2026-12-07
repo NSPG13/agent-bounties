@@ -87,6 +87,7 @@ impl Fixture {
             network: "base-sepolia".into(),
             rpc_url: format!("http://{address}"),
             bootstrap_archive_rpc_url: None,
+            head_rpc_url: None,
             factory_contract: factory.clone(),
             start_block: None,
             poll_seconds: 15,

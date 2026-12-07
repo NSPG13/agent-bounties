@@ -325,6 +325,7 @@ impl Chain {
             rpc_url: self.url.clone(),
             factory_contract: self.factory.clone(),
             bootstrap_archive_rpc_url: None,
+            head_rpc_url: None,
             start_block: Some(0),
             poll_seconds: 1,
             confirmations: 1,

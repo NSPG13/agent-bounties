@@ -226,6 +226,7 @@ impl Rpc {
             network: "base-mainnet".into(),
             rpc_url: self.url.clone(),
             bootstrap_archive_rpc_url: None,
+            head_rpc_url: None,
             factory_contract: FACTORY.into(),
             start_block: Some(START),
             poll_seconds: 1,

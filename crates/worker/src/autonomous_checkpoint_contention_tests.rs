@@ -380,6 +380,7 @@ async fn poll_captures_position_before_headers_and_revalidates_next_poll() {
         network: NETWORK.into(),
         rpc_url: format!("http://{address}"),
         bootstrap_archive_rpc_url: None,
+        head_rpc_url: None,
         factory_contract: FACTORY.into(),
         start_block: None,
         poll_seconds: 5,

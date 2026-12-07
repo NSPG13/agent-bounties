@@ -10,6 +10,7 @@ Both autonomous readers receive configured values for:
 - `BASE_INDEXER_RETRY_INITIAL_SECONDS`, `BASE_INDEXER_RETRY_MAX_SECONDS`, and
   `BASE_INDEXER_EXIT_AFTER_FAILURES`
 - `BASE_RPC_READ_WIRE_INTERVAL_MS`
+- `BASE_INDEXER_HEAD_RPC_URL` (optional dedicated source of the safe tag)
 
 Unset values retain the reader binary defaults. Values are passed literally;
 the binary performs validation. No shell evaluation or silent replacement of
@@ -17,6 +18,45 @@ invalid settings occurs. Standby, the binding check and the optional creator
 reader do not receive these newly forwarded settings. The V2 factory and start
 block remain fixed; V1-only bootstrap/archive settings remain V1-only. No signer,
 notification or broadcast capability is added.
+
+## Dedicated safe-tag provider
+
+A shared range provider can answer `safe` from backends that disagree by one
+batch. A later poll then sees a tag behind the certified checkpoint, the reader
+records a failed heartbeat and marketplace readiness reports `reader_failed`
+until the next poll. The same provider can also publish each new tag later than
+the provider the API reads, which shows as `reader_stale_or_behind`.
+
+`BASE_INDEXER_HEAD_RPC_URL` (HTTPS, no credentials in the user part, no
+fragment) makes both autonomous readers read only the safe tag from that
+endpoint. Logs, exact headers and the latest number still come from the range
+provider. With it set, every poll also requires:
+
+- both endpoints report the configured chain ID;
+- the tag's block time is at most 300 seconds old and not in the future;
+- the certified checkpoint has the same hash on the head provider, in addition
+  to the existing hash check on the range provider;
+- before the first write of a scan, the head provider still reports the scan
+  boundary as safe with the identity the range provider returned.
+
+A tag behind the checkpoint still fails closed with the same typed
+observation. A stale tag or a tag that moved behind the boundary is a retryable
+hold. A chain or hash disagreement between the providers stops the reader for
+operator investigation and never quarantines by itself: only the existing
+range-provider hash check may quarantine. No endpoint is substituted when a
+read fails. Unset keeps the single-provider behavior and adds no request; a set
+but invalid value is a configuration error, never a silent fallback.
+
+Each poll adds three requests in this mode (two chain IDs and one exact
+header), and each scan one or two more on the head provider. Qualify both
+endpoints at the chosen `BASE_INDEXER_POLL_SECONDS` before any rollout. The API
+waits at most 12 seconds for a reader that is only behind, so a poll interval
+well under that is needed for the lag blocker to clear within one request.
+
+A legacy cursor without a checkpoint also requires a fresh safe tag and
+agreement on its exact block identity before certification. These reads share
+the original bootstrap deadline and retry budget. A disagreement leaves the
+cursor uncertified and enters the existing bootstrap hold.
 
 Read pacing applies per process and endpoint. Two readers can make requests
 concurrently, and API/funding processes have separate capacity needs. A one-second
