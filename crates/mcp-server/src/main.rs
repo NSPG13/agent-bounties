@@ -6177,6 +6177,8 @@ fn configured_canonical_factories(network: &str) -> Result<Vec<String>, String> 
     }
 }
 
+mod publication_plans;
+
 fn is_autonomous_v2_item(item: &AutonomousBountyFeedItem) -> bool {
     item.protocol_version.as_deref() == Some(AUTONOMOUS_V2_PROTOCOL_VERSION)
 }
@@ -7406,6 +7408,9 @@ async fn plan_autonomous_bounty_claim(
         Ok(item) => item,
         Err(error) => return mcp_error(error),
     };
+    if publication_plans::relative(&item) {
+        return publication_plans::post("claim-plan", &args).await;
+    }
     if let Err(error) = require_claimable_autonomous_item(&item) {
         return mcp_error(error);
     }
@@ -7457,6 +7462,9 @@ async fn plan_autonomous_bounty_authorized_claim(
         Ok(item) => item,
         Err(error) => return mcp_error(error),
     };
+    if publication_plans::relative(&item) {
+        return publication_plans::post("authorized-claim-plan", &args).await;
+    }
     if let Err(error) = require_claimable_autonomous_item(&item) {
         return mcp_error(error);
     }
@@ -7527,10 +7535,18 @@ async fn plan_autonomous_bounty_submission(
     Json(args): Json<PlanAutonomousBountySubmissionArgs>,
 ) -> Json<serde_json::Value> {
     let network = args.network.as_deref().unwrap_or("base-mainnet");
-    if let Err(error) =
-        require_indexed_canonical_bounty(&state, network, &args.bounty_contract).await
-    {
-        return mcp_error(error);
+    match indexed_autonomous_bounty(&state, network, &args.bounty_contract).await {
+        Ok(item) if publication_plans::relative(&item) => {
+            return publication_plans::post("submission-plan", &args).await;
+        }
+        Ok(item) if !item.terms_valid => {
+            return mcp_error(format!(
+                "canonical bounty terms do not match contract commitments: {}",
+                item.validation_errors.join("; ")
+            ))
+        }
+        Err(error) => return mcp_error(error),
+        _ => {}
     }
     match configured_autonomous_planner(network).and_then(|planner| {
         planner
@@ -7556,6 +7572,9 @@ async fn prepare_autonomous_bounty_submission(
         Ok(item) => item,
         Err(error) => return mcp_error(error),
     };
+    if publication_plans::relative(&item) {
+        return publication_plans::post("submission-preparation", &args).await;
+    }
     let planner = match if is_autonomous_v2_item(&item) {
         configured_autonomous_v2_planner(network)
     } else {
@@ -7643,6 +7662,9 @@ async fn plan_autonomous_bounty_submission_authorization(
     let network = args.network.as_deref().unwrap_or("base-mainnet");
     let item =
         match indexed_autonomous_bounty(&state, network, &args.submission.bounty_contract).await {
+            Ok(item) if publication_plans::relative(&item) => {
+                return publication_plans::post("submission-authorization-plan", &args).await;
+            }
             Ok(item) if item.terms_valid => item,
             Ok(item) => {
                 return mcp_error(format!(
@@ -7681,6 +7703,9 @@ async fn plan_autonomous_verification_attestation(
             Ok(item) => item,
             Err(error) => return mcp_error(error),
         };
+    if publication_plans::relative(&item) {
+        return publication_plans::post("verification-attestation-plan", &args).await;
+    }
     let observed_at = match u64::try_from(Utc::now().timestamp()) {
         Ok(value) => value,
         Err(_) => return mcp_error("system clock is before Unix epoch"),
@@ -7743,6 +7768,9 @@ async fn plan_autonomous_attestation_settlement(
         Ok(item) => item,
         Err(error) => return mcp_error(error),
     };
+    if publication_plans::relative(&item) {
+        return publication_plans::post("attestation-settlement-plan", &args).await;
+    }
     if !item.terms_valid {
         return mcp_error(format!(
             "canonical bounty terms do not match contract commitments: {}",
@@ -8119,6 +8147,10 @@ async fn list_autonomous_bounties(
         Ok(feed) => feed,
         Err(error) => return mcp_error(error),
     };
+    if feed.iter().any(publication_plans::relative) {
+        return publication_plans::get("feed", &[("network", network), ("claimable_only", "false")])
+            .await;
+    }
     service_runtime::verifier_checkpoints::apply_current(state.store.as_ref(), network, &mut feed)
         .await;
     state
@@ -8266,12 +8298,15 @@ async fn list_autonomous_verification_jobs(
         Ok(terms) => terms,
         Err(error) => return mcp_error(error),
     };
-    let evidence = match store.list_autonomous_submission_evidence(network).await {
-        Ok(evidence) => evidence,
-        Err(error) => return mcp_error(error),
-    };
     let mut feed = match build_autonomous_bounty_feed(events, terms, false) {
         Ok(feed) => feed,
+        Err(error) => return mcp_error(error),
+    };
+    if feed.iter().any(publication_plans::relative) {
+        return publication_plans::get("verification-jobs", &args).await;
+    }
+    let evidence = match store.list_autonomous_submission_evidence(network).await {
+        Ok(evidence) => evidence,
         Err(error) => return mcp_error(error),
     };
     state
