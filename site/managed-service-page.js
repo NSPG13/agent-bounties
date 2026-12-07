@@ -89,7 +89,7 @@
     el('posting-note').hidden = !hasCharge(q, 'managed_posting');
     el('deliverable').textContent = q.input.terms.deliverable;
     el('criteria').textContent = q.input.terms.acceptance_criteria;
-    el('deadline').textContent = q.input.terms.delivery_window_days ? q.input.terms.delivery_window_days + ' calendar days after the bounty opens to solvers' : date(q.input.terms.delivery_deadline);
+    el('deadline').textContent = q.input.terms.delivery_window_days ? q.input.terms.delivery_window_days + ' calendar days after the bounty opens to solvers. Each solver must also meet the deadline for their claim.' : date(q.input.terms.delivery_deadline);
     el('remedies').textContent = q.input.terms.remedies;
     el('version').textContent = 'Terms version: ' + q.input.terms.terms_version;
     const b = q.input.bounty, network = b.network === 'base-mainnet' ? 'Base' : 'Base Sepolia (test network)';
