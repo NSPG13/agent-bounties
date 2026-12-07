@@ -351,3 +351,11 @@ adversarial regression, external poster and solver loops, complete proof-job
 refund accounting, positive realized net reward, and unassisted instruction
 tests listed in the Beta plan. It has no arbitrary day count, proof-job count,
 or proof-cost percentage. Graduation is a separately announced decision.
+
+## Optional primary safe-head endpoint
+
+Set `OPEN_COMPETITION_V2_INDEXER_HEAD_RPC_URL` only on the primary Beta3 reader when a validated HTTPS provider supplies the canonical safe head separately from the provider serving event ranges. Use the same canonical source as marketplace readiness. With this setting absent, the existing single-provider path remains in effect. Keep the shadow on its independent configuration.
+
+Both peers must identify the configured network. The reader caps the canonical safe block at the range provider's latest height minus the configured confirmations. It checks the selected block's number, hash and timestamp on both peers before fetching logs. After all range reads it rejects safe-head regression and checks the same block again before persisting events or the cursor. A stale or future safe timestamp fails the poll. Never retry a failed check through a less restrictive source.
+
+Qualify chain identity, bounded log reads, RPC request budgets and event counts before deployment. Check sustained cursor and heartbeat freshness, at least two successful readiness responses separated by a poll, and a separate fresh shadow comparison. A passing primary alone cannot authorize public creation or hosted proving. Roll back by restoring the previous primary deployment and environment together. Preserve its stored cursor and event history.

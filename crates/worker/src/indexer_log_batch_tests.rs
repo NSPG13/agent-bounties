@@ -102,12 +102,31 @@ impl Drop for Rpc {
     }
 }
 async fn rpc(protocol: Protocol, count: usize, scenario: Scenario) -> Rpc {
+    scripted_rpc(protocol, count, scenario, None).await
+}
+#[derive(Clone, Copy, PartialEq, Debug)]
+enum Peer {
+    Head,
+    Range,
+    Fork,
+    Reorg,
+    Regress,
+    WrongChain,
+    Stale,
+}
+async fn scripted_rpc(
+    protocol: Protocol,
+    count: usize,
+    scenario: Scenario,
+    split: Option<(Peer, u64)>,
+) -> Rpc {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let url = format!("http://{}", listener.local_addr().unwrap());
     let requests = Arc::new(Mutex::new(Vec::new()));
     let seen = requests.clone();
     let task = tokio::spawn(async move {
         let mut batch_index = 0;
+        let mut headers = 0;
         while let Ok((socket, _)) = listener.accept().await {
             let mut reader = BufReader::new(socket);
             let mut length = 0;
@@ -131,6 +150,13 @@ async fn rpc(protocol: Protocol, count: usize, scenario: Scenario) -> Rpc {
             seen.lock().unwrap().push(q.clone());
             let mut status = 200;
             let result = match q["method"].as_str().unwrap() {
+                "eth_chainId" => {
+                    if matches!(split, Some((Peer::WrongChain, _))) {
+                        json!("0x1")
+                    } else {
+                        json!("0x14a34")
+                    }
+                }
                 "eth_blockNumber" => json!("0x65"),
                 "eth_getBlockByNumber" => {
                     let tag = q["params"][0].as_str().unwrap();
@@ -139,7 +165,17 @@ async fn rpc(protocol: Protocol, count: usize, scenario: Scenario) -> Rpc {
                     } else {
                         u64::from_str_radix(&tag[2..], 16).unwrap()
                     };
-                    json!({"number":format!("0x{n:x}"),"hash":hash(n),"timestamp":format!("0x{n:x}")})
+                    headers += 1;
+                    let (height, digest, ts) = match split {
+                        Some((Peer::Range, ts)) if tag == "safe" => (90, hash(90), ts),
+                        Some((Peer::Fork, ts)) => (n, hash(404), ts),
+                        Some((Peer::Reorg, ts)) if headers > 1 => (n, hash(404), ts),
+                        Some((Peer::Regress, ts)) if headers > 1 => (n - 1, hash(n - 1), ts),
+                        Some((Peer::Stale, ts)) => (n, hash(n), ts - 301),
+                        Some((_, ts)) => (n, hash(n), ts),
+                        None => (n, hash(n), n),
+                    };
+                    json!({"number":format!("0x{height:x}"),"hash":digest,"timestamp":format!("0x{ts:x}")})
                 }
                 "eth_getLogs" => {
                     let f = &q["params"][0];
@@ -381,6 +417,7 @@ async fn run_case(protocol: Protocol, count: usize, scenario: Scenario) {
                 &OpenCompetitionV2IndexerConfig {
                     network: NETWORK.into(),
                     rpc_url: rpc.url.clone(),
+                    head_rpc_url: None,
                     factory_contract: FACTORY.into(),
                     deployment_block: 1,
                     poll_seconds: 15,
@@ -551,4 +588,68 @@ async fn beta3_middle_refusal_preserves_range() {
 #[ignore = "requires isolated local PostgreSQL"]
 async fn beta3_last_invalid_emitter_preserves_range() {
     run_case(Protocol::Beta3, 21, Scenario::InvalidLast).await;
+}
+
+#[tokio::test]
+#[ignore = "requires isolated local PostgreSQL"]
+async fn beta3_split_head_checks_both_peers_before_persisting() {
+    for (h, r, count, ok) in [
+        (Peer::Head, Peer::Range, 0, true),
+        (Peer::Head, Peer::Range, 1, true),
+        (Peer::Head, Peer::WrongChain, 0, false),
+        (Peer::WrongChain, Peer::Range, 0, false),
+        (Peer::Stale, Peer::Range, 0, false),
+        (Peer::Head, Peer::Fork, 0, false),
+        (Peer::Regress, Peer::Range, 0, false),
+        (Peer::Reorg, Peer::Range, 1, false),
+        (Peer::Head, Peer::Reorg, 0, false),
+    ] {
+        let fixture = Fixture::new(Protocol::Beta3, count).await;
+        let original = fixture.snapshot().await;
+        let now = Utc::now().timestamp() as u64 - 2;
+        let head = scripted_rpc(Protocol::Beta3, count, Scenario::Success, Some((h, now))).await;
+        let range = scripted_rpc(Protocol::Beta3, count, Scenario::Success, Some((r, now))).await;
+        let config = OpenCompetitionV2IndexerConfig {
+            network: NETWORK.into(),
+            rpc_url: range.url.clone(),
+            head_rpc_url: Some(head.url.clone()),
+            factory_contract: FACTORY.into(),
+            deployment_block: 1,
+            poll_seconds: 15,
+            confirmations: 0,
+            max_blocks_per_query: 1,
+            request_id: 20_000,
+        };
+        let result = tokio::time::timeout(
+            Duration::from_secs(20),
+            poll_open_competition_v2_indexer_once(&fixture.store, &config),
+        )
+        .await
+        .unwrap();
+        assert!(head
+            .requests
+            .lock()
+            .unwrap()
+            .iter()
+            .all(|q| q["method"] != "eth_getLogs"));
+        assert!(range
+            .requests
+            .lock()
+            .unwrap()
+            .iter()
+            .all(|q| q["params"][0] != "safe"));
+        if ok {
+            assert_eq!(result.unwrap().persisted_cursor_block, Some(101));
+            assert!(range
+                .requests
+                .lock()
+                .unwrap()
+                .iter()
+                .any(|q| q["method"] == "eth_getLogs"));
+        } else {
+            assert!(result.is_err(), "{h:?} {r:?}");
+            assert_eq!(fixture.snapshot().await, original, "{h:?} {r:?}");
+        }
+        fixture.close().await;
+    }
 }

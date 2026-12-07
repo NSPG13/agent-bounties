@@ -1,6 +1,7 @@
 pub mod artifact_store;
 mod autonomous_canonicality;
 pub mod broad_checks;
+mod competition_head;
 pub mod github_snapshot;
 mod zip_headers;
 use anyhow::{anyhow, Context};
@@ -556,6 +557,8 @@ impl OpenCompetitionIndexerConfig {
 pub struct OpenCompetitionV2IndexerConfig {
     pub network: String,
     pub rpc_url: String,
+    #[serde(skip)]
+    pub head_rpc_url: Option<String>,
     pub factory_contract: String,
     pub deployment_block: u64,
     pub poll_seconds: u64,
@@ -622,9 +625,14 @@ impl OpenCompetitionV2IndexerConfig {
             open_competition_v2_event_topics(),
         )?
         .contract;
+        let head_rpc_url = lookup("OPEN_COMPETITION_V2_INDEXER_HEAD_RPC_URL");
+        if let Some(url) = &head_rpc_url {
+            competition_head::validate_url(url)?;
+        }
         Ok(Self {
             network,
             rpc_url,
+            head_rpc_url,
             factory_contract,
             deployment_block,
             poll_seconds,
@@ -1338,14 +1346,8 @@ pub async fn poll_open_competition_v2_indexer_once(
 ) -> anyhow::Result<OpenCompetitionV2IndexerPollReport> {
     let descriptor = config.network_descriptor()?;
     let latest_block = fetch_block_number(&config.rpc_url, config.request_id).await?;
-    let rpc_safe = fetch_safe_block_identity(&config.rpc_url, config.request_id + 1).await?;
-    let confirmed = latest_block.saturating_sub(config.confirmations);
-    let safe_to = rpc_safe.number.min(confirmed);
-    let safe_identity = if safe_to == rpc_safe.number {
-        rpc_safe
-    } else {
-        fetch_exact_block_identity(&config.rpc_url, safe_to, config.request_id + 2).await?
-    };
+    let safe_identity = competition_head::observe(config, latest_block).await?;
+    let safe_to = safe_identity.number;
     let cursor = store
         .get_base_log_cursor(&config.network, &config.factory_contract)
         .await?;
@@ -1490,6 +1492,9 @@ pub async fn poll_open_competition_v2_indexer_once(
             .await?,
         );
     }
+    // Re-check after every range read and before the first durable write,
+    // including empty ranges for which the only write is the cursor.
+    competition_head::recheck(config, &safe_identity).await?;
     for event in &mut events {
         let block = blocks
             .get(&event.block_number)
