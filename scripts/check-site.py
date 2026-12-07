@@ -1763,7 +1763,7 @@ def main() -> int:
             # translate interface text; the agreed terms are marked data-i18n-skip.
             if scripts != ['<script src="managed-service-theme.js?v=20261123"></script>', '<script src="i18n/es-account.js?v=1" defer></script>',
                            '<script src="i18n.js?v=10" defer></script>', '<script src="managed-service-core.js?v=20261207" defer></script>',
-                           '<script src="managed-service-page.js?v=20261207" defer></script>']:
+                           '<script src="managed-service-page.js?v=20261207b" defer></script>']:
                 fail(f"{relative}: only the private managed-service scripts may load")
             if re.search(r"\bon\w+\s*=|shared-navigation:|<(?:iframe|form)\b", text, re.IGNORECASE):
                 fail(f"{relative}: inline handlers, shared journey handlers, forms and frames are forbidden")
@@ -1774,7 +1774,7 @@ def main() -> int:
                 'id="managed-private" hidden', 'id="managed-consent-note"',
                 "By accepting the quote you accept this deliverable, acceptance criteria, deadline, customer remedies, and full price.",
                 'id="managed-deposit-note"',
-                "Stripe may offer your local currency for an extra 2–4% conversion fee, shown before you pay.",
+                "Stripe may offer your local currency with a conversion fee. Stripe shows the rate and total before you pay.",
             ])
         else:
             require_phrases(relative, text, [
