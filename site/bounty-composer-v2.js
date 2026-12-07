@@ -337,7 +337,7 @@
     if (action.action !== "approve") {
       ui.approve.dataset.nextAction = action.action;
       ui.approve.disabled = action.disabled;
-      ui.approve.textContent = action.action==="login" ? "FUND BOUNTY" : action.label;
+      ui.approve.textContent = state.postingAccountStatus==="signed_out" ? "FUND BOUNTY" : action.label;
       ui.fund.disabled = true; ui.fundNow.disabled = true;
       setStatus(postingAuthMessage(), "pending");
       return;
