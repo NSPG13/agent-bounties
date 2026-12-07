@@ -24,6 +24,7 @@ fn delay(error: &ChainBaseError, attempt: usize) -> Option<Duration> {
             retry_after_seconds,
         } => *retry_after_seconds,
         ChainBaseError::RpcHttpStatus(429 | 502..=504) => 0,
+        ChainBaseError::RpcTransport(message) if message == "request timed out" => 0,
         _ => return None,
     };
     Some(Duration::from_secs(minimum.max(1u64 << attempt.min(4))))
@@ -70,6 +71,15 @@ mod tests {
     use super::*;
     #[test]
     fn only_classified_transient_read_errors_are_retried() {
+        assert_eq!(
+            delay(&ChainBaseError::RpcTransport("request timed out".into()), 1),
+            Some(Duration::from_secs(2))
+        );
+        assert!(delay(
+            &ChainBaseError::RpcTransport("malformed certificate".into()),
+            0
+        )
+        .is_none());
         for status in [400, 401, 403, 404, 500] {
             assert!(delay(&ChainBaseError::RpcHttpStatus(status), 0).is_none());
         }
