@@ -1,3 +1,4 @@
+mod runtime_history;
 mod projection_snapshot;
 pub use projection_snapshot::{
     AutonomousProjectionSnapshot, OpenCompetitionProjectionSnapshot,
@@ -1547,6 +1548,10 @@ impl PostgresStore {
             .await?;
 
         let migration_result = async {
+            if runtime_history::verify_if_configured(&mut connection).await? {
+                return Ok(());
+            }
+
             for migration in [
                 CORE_MIGRATION,
                 AUTONOMOUS_PROTOCOL_MIGRATION,
