@@ -5,7 +5,7 @@ use sqlx::PgPool;
 use std::{
     collections::BTreeMap,
     sync::{
-        atomic::{AtomicU64, Ordering},
+        atomic::{AtomicU64, AtomicUsize, Ordering},
         Arc, Mutex,
     },
 };
@@ -129,6 +129,7 @@ fn logs() -> Vec<Value> {
 pub struct Rpc {
     pub url: String,
     pub safe: Arc<AtomicU64>,
+    pub max_log_addresses: Arc<AtomicUsize>,
     pub requests: Arc<Mutex<Vec<Value>>>,
     pub event_count: usize,
     task: tokio::task::JoinHandle<()>,
@@ -144,6 +145,8 @@ impl Rpc {
         let url = format!("http://{}", listener.local_addr().unwrap());
         let safe = Arc::new(AtomicU64::new(START));
         let observed = safe.clone();
+        let max_log_addresses = Arc::new(AtomicUsize::new(usize::MAX));
+        let limit = max_log_addresses.clone();
         let requests = Arc::new(Mutex::new(Vec::new()));
         let saved = requests.clone();
         let logs = logs();
@@ -209,13 +212,16 @@ impl Rpc {
                     }
                     method => panic!("unexpected RPC/write method: {method}"),
                 };
-                let body = json!({"jsonrpc":"2.0","id":request["id"],"result":result}).to_string();
+                let body = if request["method"] == "eth_getLogs" && request["params"][0]["address"].as_array().is_some_and(|a| a.len() > limit.load(Ordering::SeqCst)) {
+                    json!({"jsonrpc":"2.0","id":request["id"],"error":{"code":-32201,"message":"filter too complex"}})
+                } else { json!({"jsonrpc":"2.0","id":request["id"],"result":result}) }.to_string();
                 input.get_mut().write_all(format!("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",body.len()).as_bytes()).await.unwrap();
             }
         });
         Self {
             url,
             safe,
+            max_log_addresses,
             requests,
             event_count,
             task,
@@ -223,6 +229,7 @@ impl Rpc {
     }
     pub fn config(&self) -> worker::AutonomousIndexerConfig {
         worker::AutonomousIndexerConfig {
+            group_short_scans: false,
             network: "base-mainnet".into(),
             rpc_url: self.url.clone(),
             bootstrap_archive_rpc_url: None,

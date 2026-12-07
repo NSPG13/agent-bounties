@@ -377,6 +377,7 @@ async fn poll_captures_position_before_headers_and_revalidates_next_poll() {
         }
     });
     let config = AutonomousIndexerConfig {
+        group_short_scans: false,
         network: NETWORK.into(),
         rpc_url: format!("http://{address}"),
         bootstrap_archive_rpc_url: None,

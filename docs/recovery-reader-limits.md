@@ -83,3 +83,7 @@ bash -n scripts/run-recovery-indexers.sh
 The process fixtures execute the launcher with a temporary local reader stub;
 they verify actual child environments, secret exclusion, fixed identity and
 sibling shutdown. They do not exercise a database, live provider or deployed image.
+
+### Grouping child contract addresses on short scans
+
+The dedicated autonomous recovery readers accept `BASE_INDEXER_GROUP_SHORT_SCANS=true` after the operator verifies multi-address log queries on the range provider. For scans of up to 256 consecutive blocks, the reader sends up to 32 child addresses per request. The default and longer scans use groups of ten. The reader checks every returned emitter against its request group. If the provider rejects a larger address group with its filter complexity error (-32201), the reader resumes at the same address with groups of ten for the rest of the scan. A failure at ten or fewer addresses, or a different provider error, stops the scan before the cursor advances. Factory queries, poll interval, request spacing, safe-block identity checks and readiness thresholds stay the same. Set the option to `false` or remove it to restore the previous grouping.

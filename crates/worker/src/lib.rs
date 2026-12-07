@@ -339,6 +339,9 @@ pub fn submission_summary(submission: &Submission) -> String {
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct AutonomousIndexerConfig {
+    /// Qualified short-range eth_getLogs batching for the recovery reader.
+    #[serde(default)]
+    pub group_short_scans: bool,
     pub network: String,
     pub rpc_url: String,
     /// Optional historical logs provider, used only before the first checkpoint.
@@ -354,6 +357,26 @@ pub struct AutonomousIndexerConfig {
     pub max_blocks_per_query: u64,
     pub request_id: u64,
     pub public_base_url: String,
+}
+
+fn short_scan_option(value: Option<&str>) -> anyhow::Result<bool> {
+    match value {
+        None | Some("false") => Ok(false),
+        Some("true") => Ok(true),
+        _ => anyhow::bail!("BASE_INDEXER_GROUP_SHORT_SCANS must be true or false"),
+    }
+}
+
+fn autonomous_address_batch_size(enabled: bool, start: u64, end: u64) -> usize {
+    if enabled
+        && end
+            .checked_sub(start)
+            .is_some_and(|distance| distance < 256)
+    {
+        32
+    } else {
+        AUTONOMOUS_LOG_ADDRESS_BATCH_SIZE
+    }
 }
 
 impl AutonomousIndexerConfig {
@@ -461,6 +484,9 @@ impl AutonomousIndexerConfig {
             rpc_url,
             bootstrap_archive_rpc_url,
             head_rpc_url,
+            group_short_scans: short_scan_option(
+                lookup("BASE_INDEXER_GROUP_SHORT_SCANS").as_deref(),
+            )?,
             factory_contract,
             start_block,
             poll_seconds,
@@ -932,10 +958,15 @@ async fn poll_autonomous_indexer_with_policy(
     let mut fetched_logs = factory_logs.len();
     let mut ordered_contracts = bounty_contracts.iter().cloned().collect::<Vec<_>>();
     ordered_contracts.sort();
-    for (index, bounty_contract_batch) in ordered_contracts
-        .chunks(AUTONOMOUS_LOG_ADDRESS_BATCH_SIZE)
-        .enumerate()
-    {
+    let mut batch_size = autonomous_address_batch_size(
+        config.group_short_scans && matches!(discovery, DiscoveryEnqueuePolicy::Suppressed),
+        from_block,
+        to_block,
+    );
+    let mut remaining = ordered_contracts.as_slice();
+    let mut request_offset = 2u64;
+    while !remaining.is_empty() {
+        let (bounty_contract_batch, rest) = remaining.split_at(batch_size.min(remaining.len()));
         let query = BaseMultiContractLogQuery::new(
             bounty_contract_batch.iter().cloned(),
             from_block,
@@ -944,9 +975,23 @@ async fn poll_autonomous_indexer_with_policy(
         )?;
         let request_id = config
             .request_id
-            .checked_add(2 + index as u64)
+            .checked_add(request_offset)
             .ok_or_else(|| anyhow!("autonomous indexer request id overflowed"))?;
-        let response = fetch_base_multi_contract_logs(&config.rpc_url, &query, request_id).await?;
+        request_offset = request_offset
+            .checked_add(1)
+            .ok_or_else(|| anyhow!("autonomous indexer request id overflowed"))?;
+        let response =
+            match fetch_base_multi_contract_logs(&config.rpc_url, &query, request_id).await {
+                Err(ChainBaseError::RpcProviderError { code: -32201, .. })
+                    if bounty_contract_batch.len() > AUTONOMOUS_LOG_ADDRESS_BATCH_SIZE =>
+                {
+                    // The range provider refused this filter. Keep the same start address.
+                    batch_size = AUTONOMOUS_LOG_ADDRESS_BATCH_SIZE;
+                    continue;
+                }
+                result => result?,
+            };
+        remaining = rest;
         let logs = rpc_logs_to_evm_logs(response.result)?;
         fetched_logs += logs.len();
         let bounty_events = decode_autonomous_bounty_logs(logs)?;

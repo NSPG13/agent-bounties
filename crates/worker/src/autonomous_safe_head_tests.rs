@@ -84,6 +84,7 @@ impl Fixture {
         });
         let factory = format!("0x{}", "61".repeat(20));
         let config = AutonomousIndexerConfig {
+            group_short_scans: false,
             network: "base-sepolia".into(),
             rpc_url: format!("http://{address}"),
             bootstrap_archive_rpc_url: None,
@@ -526,4 +527,24 @@ async fn historical_availability_is_factory_scoped_and_does_not_invent_freshness
         .await
         .unwrap();
     f.close().await;
+}
+
+#[test]
+fn short_scan_groups_only_the_qualified_inclusive_block_span() {
+    for (start, end, size) in [
+        (0, 0, 32),
+        (100, 355, 32),
+        (100, 356, 10),
+        (2, 1, 10),
+        (u64::MAX, u64::MAX, 32),
+    ] {
+        assert_eq!(super::autonomous_address_batch_size(true, start, end), size);
+        assert_eq!(super::autonomous_address_batch_size(false, start, end), 10);
+    }
+    assert!(!super::short_scan_option(None).unwrap());
+    assert!(!super::short_scan_option(Some("false")).unwrap());
+    assert!(super::short_scan_option(Some("true")).unwrap());
+    for value in ["", "1", " true", "TRUE"] {
+        assert!(super::short_scan_option(Some(value)).is_err());
+    }
 }
