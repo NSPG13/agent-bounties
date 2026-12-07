@@ -154,6 +154,16 @@ test('standard managed service price and deposit are disclosed before acceptance
   await f.page.locator('.payment-terms > summary').click();
   assert.match(await f.page.locator('#managed-deposit-note').innerText(), /10\.00 review deposit returns/);
   assert.doesNotMatch(await f.page.locator('#managed-deposit-note').innerText(), /card processing/i);
+  f.state.status = 'awaiting_bank_settlement';
+  await f.go('managed_order'); await visible(f.page, 'Bounty funding has not started');
+  assert.match(await f.page.locator('#managed-next').innerText(), /several days/);
+  assert.equal(await f.page.locator('#managed-refund-form').isVisible(), true);
+  assert.equal(await f.page.locator('#managed-refund').isDisabled(), true);
+  f.state.status = 'funding_reserved'; await f.page.click('#managed-refresh'); await visible(f.page, 'being funded');
+  assert.match(await f.page.locator('#managed-next').innerText(), /window to cancel for a full refund has closed/);
+  assert.equal(await f.page.locator('#managed-refund-form').isVisible(), false);
+  assert.equal(await f.page.locator('#managed-share').isVisible(), false);
+  assert.equal(f.calls.some(call => call.method === 'POST'), false);
   await f.close();
 });
 test('payment terms stay available during review, after acceptance and after reload, before Stripe', async () => {

@@ -152,13 +152,16 @@
       payment_pending: ['Your payment is processing. No additional payment is needed.', 'We are waiting for the payment outcome. This order is not yet confirmed as funded.'],
       payment_failed: ['The payment attempt failed. This order is not funded.', 'Keep this order reference for help with payment recovery. Do not create a duplicate order to retry.'],
       payment_expired: ['The payment session expired. This order is not funded.', 'Keep this order reference for help with payment recovery. An expired session does not establish a refund.'],
-      awaiting_bank_settlement: ['Payment received. Bounty funding has not started.', 'We fund your public bounty from our USDC treasury after a short safety delay. Until funding starts you can cancel for a full refund. Funding is not yet confirmed.'],
+      awaiting_bank_settlement: ['Payment received. Bounty funding has not started.',
+        hasCharge(record, 'managed_posting')
+          ? 'Stripe has confirmed your payment. It can take several days for the funds to become available. Your bounty opens when Base confirms funding. You can request a full refund under your order terms until funding is reserved.'
+          : 'Funding is not yet confirmed. You can request a full refund under your order terms until funding is reserved.'],
       refund_requested: ['Your full refund has been requested.', 'Funding is stopped for this order. The refund has not yet been confirmed as sent. Keep this order reference and refresh for updates.'],
       refund_pending: ['Your full refund is processing.', 'Funding remains stopped. We are waiting for Stripe’s refund confirmation; your bank has not been confirmed credited.'],
       refund_action_required: ['Your refund needs additional attention.', 'Funding remains stopped. Keep this order reference and contact support for the next step. Do not submit another payment.'],
       refund_sent: ['Stripe confirms your full refund was sent.', 'Your bank may take additional time to credit it. This status does not confirm that the credit has reached your bank account.'],
       refund_failed: ['The refund could not be completed.', 'Funding remains stopped. Keep this order reference and contact support to resolve the refund. Do not create another order or payment.'],
-      funding_reserved: ['Your bounty is being funded.', 'Funding has started from our USDC treasury, so this order can no longer be cancelled for a refund. The bounty is not confirmed until Base records its exact funding.'],
+      funding_reserved: ['Your bounty is being funded.', 'Funds have been reserved for this bounty. The window to cancel for a full refund has closed. Your bounty opens when Base confirms funding.'],
       funding_broadcast: ['Your bounty funding transaction was sent.', 'We are waiting for Base to confirm the exact bounty and its full funding. A sent transaction is not confirmed funding.'],
       funded: ['Your bounty is funded on Base.', 'Base confirmed the exact bounty you accepted and its full funding. Solvers can now claim it, and you review the delivered work against your published criteria.'],
       funding_reconciliation_required: ['Bounty funding needs our attention.', 'Your payment is held. We will complete the exact funding you accepted or resolve the order with you. Keep this order reference and do not create another order or payment.']
