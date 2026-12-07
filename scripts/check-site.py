@@ -1761,7 +1761,7 @@ def main() -> int:
             # The theme script runs blocking, before first paint, and only reads the theme key.
             # The language scripts (owner request, Dec 3) only read the language choice and
             # translate interface text; the agreed terms are marked data-i18n-skip.
-            if scripts != ['<script src="managed-service-theme.js?v=20261123"></script>', '<script src="i18n/es-account.js?v=1" defer></script>',
+            if scripts != ['<script src="managed-service-theme.js?v=20261123"></script>', '<script src="i18n/es-account.js?v=2" defer></script>',
                            '<script src="i18n.js?v=10" defer></script>', '<script src="managed-service-core.js?v=20261207" defer></script>',
                            '<script src="managed-service-page.js?v=20261207b" defer></script>']:
                 fail(f"{relative}: only the private managed-service scripts may load")

@@ -110,7 +110,7 @@ async function main() {
           // see quote, order or account state, and the agreed terms stay untranslated.
           await page.goto(`${origin}/${file}`);
           assert.equal(await page.locator("[data-site-header], .ab-footer").count(), 0, "private order page remains isolated");
-          assert.deepEqual(await page.locator("script").evaluateAll(els => els.map(el => el.getAttribute("src"))), ["managed-service-theme.js?v=20261123", "i18n/es-account.js?v=1", "i18n.js?v=10", "managed-service-core.js?v=20261030", "managed-service-page.js?v=20261121"]);
+          assert.deepEqual(await page.locator("script").evaluateAll(els => els.map(el => el.getAttribute("src"))), ["managed-service-theme.js?v=20261123", "i18n/es-account.js?v=2", "i18n.js?v=10", "managed-service-core.js?v=20261030", "managed-service-page.js?v=20261121"]);
           assert.equal(await page.locator("footer select[data-lang-select]").count(), 1, "order page offers the language selector at the foot");
           assert.equal(await page.locator("#managed-deliverable[data-i18n-skip]").count(), 1, "agreed terms are never machine-translated");
           assert.equal(await page.locator('meta[name="robots"]').getAttribute("content"), "noindex, nofollow");
