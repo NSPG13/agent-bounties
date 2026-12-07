@@ -20,7 +20,7 @@ function controller(response, released = 'true') {
       reviewStale: false, imageReady: true, postingAccountStatus: 'ready',
       deliveryDeadline: '2030-01-01T00:00:00Z', sourceUrl: null, bountyImage: null, bountyImages: [],
     },
-    requests: [], statuses: [], opened: null, loggedIn: false,
+    postingJournal: {load:()=>null}, requests: [], statuses: [], opened: null, loggedIn: false,
     cardEligible: () => true,
     beginPostingLogin() { context.loggedIn = true; },
     canonicalJsonValue: value => value,

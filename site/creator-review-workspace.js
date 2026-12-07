@@ -32,7 +32,10 @@
     });
     const terms = job.terms.document;
     const submittedAt = job.verification_expires_at - terms.contract_terms.verification_window_seconds;
-    const onTime = Number.isSafeInteger(submittedAt) && submittedAt > 0 && submittedAt <= terms.benchmark.delivery_deadline;
+    const days=terms.benchmark.delivery_window_days;
+    const cutoff=days==null ? terms.benchmark.delivery_deadline : job.delivery_deadline;
+    if (days!=null && (!Number.isSafeInteger(days)||days<1||days>30||!Number.isSafeInteger(job.published_at)||job.published_at<=0||cutoff!==job.published_at+days*86400)) throw new Error("Confirmed publication time is unavailable. Try again before reviewing.");
+    const onTime = Number.isSafeInteger(submittedAt) && submittedAt > 0 && submittedAt <= cutoff;
     return { checks, on_time: onTime, passed: onTime && checks.every((check) => check.passed), round: job.round, submission_hash: job.submission_evidence.artifact_hash, evidence_hash: job.submission_evidence.evidence_hash };
   }
   function start(win) {
@@ -79,6 +82,7 @@
       const jobs = item.status === "submitted" ? await client.request("/v1/base/autonomous-bounties/verification-jobs?network=base-mainnet") : [];
       job = jobs.find((entry) => lower(entry.bounty_contract) === contract && entry.bounty_id === item.bounty_id && entry.terms.terms_hash === item.terms_hash && entry.threshold === 1
         && entry.eligible_verifiers.length === 1 && lower(entry.eligible_verifiers[0]) === lower(item.creator)) || null;
+      if(job && job.terms.document.benchmark.delivery_window_days!=null)job={...job,published_at:item.published_at,delivery_deadline:item.delivery_deadline};
       calendarButton.hidden = !job || job.verification_expires_at * 1000 <= Date.now();
       if (job) calendarButton.title = `Review by ${new Date(job.verification_expires_at * 1000).toISOString()}`;
       if (operation?.phase === "signed" && operation.request.deadline <= Date.now() / 1000) {

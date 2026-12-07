@@ -178,6 +178,9 @@ REQUIRED_FILES = {
     "posting-prompt.js",
     "posting-auth.js",
     "posting-brief.js",
+    "posting-questions.js",
+    "posting-questions.css",
+    "posting-budget.js",
     "bounty-images.js",
     "posting-drafts.js",
     "posting-session.js",
@@ -298,6 +301,9 @@ ALLOWED_UI_CODE = {
     "posting-prompt.js",
     "posting-auth.js",
     "posting-brief.js",
+    "posting-questions.js",
+    "posting-questions.css",
+    "posting-budget.js",
     "bounty-images.js",
     "posting-drafts.js",
     "posting-session.js",
@@ -875,7 +881,7 @@ def check_analytics(site_dir: Path, repo_root: Path) -> None:
             "data-card-verifier",
             "function renderVerifierTerms",
             "if (!ui.verifierSummary || !ui.verifier) return;",
-            'bounty-composer-v2.js?v=54',
+            'bounty-composer-v2.js?v=55',
             "function verificationReadiness",
             "verificationReadiness(benchmark, state.draft?.evidence_schema)",
             'sourceSnapshotDigest.pattern === "^sha256:[0-9a-f]{64}$"',
@@ -913,7 +919,7 @@ def check_analytics(site_dir: Path, repo_root: Path) -> None:
             'data-post-auth-start',
             'posting-auth.js?v=3',
             'solarpunk-home.js?v=49',
-            'bounty-composer-v2.js?v=54',
+            'bounty-composer-v2.js?v=55',
             'label: "LOG IN TO POST"',
             'credentials: "include"',
             'account_status === "ready" && payload.account_complete === true',
@@ -1762,8 +1768,8 @@ def main() -> int:
             # The language scripts (owner request, Dec 3) only read the language choice and
             # translate interface text; the agreed terms are marked data-i18n-skip.
             if scripts != ['<script src="managed-service-theme.js?v=20261123"></script>', '<script src="i18n/es-account.js?v=3" defer></script>',
-                           '<script src="i18n.js?v=10" defer></script>', '<script src="managed-service-core.js?v=20261207" defer></script>',
-                           '<script src="managed-service-page.js?v=20261207c" defer></script>']:
+                           '<script src="i18n.js?v=10" defer></script>', '<script src="managed-service-core.js?v=20261207b" defer></script>',
+                           '<script src="managed-service-page.js?v=20261207d" defer></script>']:
                 fail(f"{relative}: only the private managed-service scripts may load")
             if re.search(r"\bon\w+\s*=|shared-navigation:|<(?:iframe|form)\b", text, re.IGNORECASE):
                 fail(f"{relative}: inline handlers, shared journey handlers, forms and frames are forbidden")

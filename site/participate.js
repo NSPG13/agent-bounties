@@ -183,7 +183,10 @@
       const claim = events.filter((event) => event.kind === "bounty_claimed").sort((a, b) => b.block_number - a.block_number || b.log_index - a.log_index)[0];
       const claimOwner = lower(claim?.data?.solver) || null;
       const ownsClaim = Boolean(record.wallet && claimOwner === record.wallet);
-      put("[data-work-deadline]", terms.benchmark?.engine === "creator_review_v1" ? `Deliver by ${new Date(terms.benchmark.delivery_deadline * 1000).toLocaleString(globalThis.AgentBountiesI18n?.locale?.())}. Creator review is due within ${terms.contract_terms.verification_window_seconds / 3600} hours after submission. The claim timeout is a separate relative window.` : item.status === "claimed" && claim?.data?.claim_expires_at
+      put("[data-work-deadline]", terms.benchmark?.delivery_window_days != null
+        ? Number.isSafeInteger(item.published_at) && item.published_at>0 && item.delivery_deadline===item.published_at+86400*terms.benchmark.delivery_window_days
+          ? 'Deliver by '+new Date(item.delivery_deadline*1000).toLocaleString(globalThis.AgentBountiesI18n?.locale?.())+'.' : 'Waiting for confirmed publication time.'
+        : terms.benchmark?.engine === "creator_review_v1" ? `Deliver by ${new Date(terms.benchmark.delivery_deadline * 1000).toLocaleString(globalThis.AgentBountiesI18n?.locale?.())}. Creator review is due within ${terms.contract_terms.verification_window_seconds / 3600} hours after submission. The claim timeout is a separate relative window.` : item.status === "claimed" && claim?.data?.claim_expires_at
         ? `Work is due ${new Date(claim.data.claim_expires_at * 1000).toLocaleString(globalThis.AgentBountiesI18n?.locale?.())}.`
         : terms.contract_terms?.claim_window_seconds ? `After claiming, complete the work within ${terms.contract_terms.claim_window_seconds / 86400} days.` : "Read the committed terms for the work deadline.");
       const paidEvent = record.submission && events.find((event) => event.kind === "bounty_settled" && event.id && event.block_number != null

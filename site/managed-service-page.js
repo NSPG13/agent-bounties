@@ -89,7 +89,7 @@
     el('posting-note').hidden = !hasCharge(q, 'managed_posting');
     el('deliverable').textContent = q.input.terms.deliverable;
     el('criteria').textContent = q.input.terms.acceptance_criteria;
-    el('deadline').textContent = date(q.input.terms.delivery_deadline);
+    el('deadline').textContent = q.input.terms.delivery_window_days ? q.input.terms.delivery_window_days + ' calendar days after the bounty opens to solvers' : date(q.input.terms.delivery_deadline);
     el('remedies').textContent = q.input.terms.remedies;
     el('version').textContent = 'Terms version: ' + q.input.terms.terms_version;
     const b = q.input.bounty, network = b.network === 'base-mainnet' ? 'Base' : 'Base Sepolia (test network)';
@@ -307,6 +307,8 @@
       } else {
         const reply = await request('/v1/managed-service/orders/' + target.id, token);
         const value = await core.order(reply.order, account, target.id); current(token); drawOrder(value);
+        const days=value.quote.input.terms.delivery_window_days;
+        if (days && value.status==='funded' && Number.isSafeInteger(reply.published_at) && reply.published_at>0 && reply.delivery_deadline===reply.published_at+days*86400) el('deadline').textContent=date(reply.delivery_deadline);
         const recovered = drawRecoveredRefund(reply.recovered_bounty_refund);
         if (order.status === 'funded' && !recovered) await loadReview(token);
         if (polls++ < 8 && ['awaiting_payment', 'payment_pending', 'refund_requested', 'refund_pending', 'funding_reserved', 'funding_broadcast'].includes(order.status)) poll = setTimeout(() => load(true), 15000);
@@ -396,7 +398,7 @@
       annotations: { readOnlyHint: false, untrustedContentHint: true },
       inputSchema: { type: 'object', additionalProperties: false,
         required: ['document', 'solver_reward_micro_usdc', 'currency', 'maximum_charge_minor'],
-        properties: { document: { type: 'object', description: 'Public title, goal, acceptance_criteria, benchmark {engine: customer_review_v1, delivery_deadline: Unix seconds}, evidence_schema; optional source_url and image.' },
+        properties: { document: { type: 'object', description: 'Public title, goal, acceptance_criteria, benchmark with engine customer_review_v1 and exactly one of delivery_window_days (1–30) or an existing absolute delivery_deadline, evidence_schema; optional source_url and image.' },
           solver_reward_micro_usdc: { type: 'integer', minimum: 1, maximum: Number.MAX_SAFE_INTEGER },
           currency: { type: 'string', enum: ['mxn', 'usd'] },
           maximum_charge_minor: { type: 'integer', minimum: 1, maximum: Number.MAX_SAFE_INTEGER } } },

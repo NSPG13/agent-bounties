@@ -3,6 +3,20 @@
 (function (root) {
   "use strict";
   const entries = {
+    "FUND BOUNTY": "FINANCIAR RECOMPENSA",
+    "What do you want someone to achieve?": "¿Qué quieres que alguien logre?",
+    "How will you know the work is done?": "¿Cómo sabrás que el trabajo está terminado?",
+    "What else should the solver know? (optional)": "¿Qué más debe saber quien haga el trabajo? (opcional)",
+    "Who will check the work?": "¿Quién revisará el trabajo?",
+    "Code-test bounties use USDC on Base. Card funding is available for human review.": "Las recompensas con pruebas de código se financian con USDC en Base. Puedes pagar con tarjeta si eliges revisión humana.",
+    "Days to deliver": "Días para entregar",
+    "Choose 1–30 calendar days. Your delivery window starts when the bounty opens to solvers.": "Elige de 1 a 30 días naturales. El plazo empieza cuando la recompensa se abre a participantes.",
+    "Agreed delivery deadline": "Fecha de entrega acordada",
+    "Retry exchange rate": "Reintentar tipo de cambio",
+    "Card posting can take several business days. Your quote shows the USD total, including fees. Stripe shows any available currency conversion before payment.": "La publicación con tarjeta puede tardar varios días hábiles. La cotización muestra el total en USD con los cargos incluidos. Stripe muestra las conversiones disponibles antes de pagar.",
+    "Your wallet pays USDC on Base and network fees in ETH. The bounty opens after network confirmation.": "Tu wallet paga en USDC en Base y cubre las comisiones de red en ETH. La recompensa se abre después de la confirmación de la red.",
+    "The quote shows your solver reward, review deposit and posting costs before you pay.": "La cotización muestra la recompensa, el depósito de revisión y los costos de publicación antes de pagar.",
+
     // 6B-3: the Images (optional) box and its messages.
     "Images (optional)": "Imágenes (opcional)",
     "Add image": "Agregar imagen",

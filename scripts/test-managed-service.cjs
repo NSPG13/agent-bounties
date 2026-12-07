@@ -172,3 +172,16 @@ test('card preparation input admits fractional rewards while bounding public dat
     const value=structuredClone(i); change(value); assert.throws(() => core.cardQuoteRequest(value));
   }
 });
+
+test('a publication window occupies the original signed term position and excludes fixed deadlines', async()=>{
+  const quoteWithDays = days => {
+    const q=copy().quote;
+    q.input.terms=Object.fromEntries(Object.entries(q.input.terms).map(([name,value])=>name==='delivery_deadline'?['delivery_window_days',days]:[name,value]));
+    return q;
+  };
+  for(const days of [1,7,30]){
+    const q=quoteWithDays(days);assert.deepEqual(await core.quote(q,hash(q),account,id),q);
+    q.input.terms.delivery_deadline=1900000000;await assert.rejects(core.quote(q,hash(q),account,id));
+  }
+  for(const days of [0,31,1.5,'7']){const q=quoteWithDays(days);await assert.rejects(core.quote(q,hash(q),account,id));}
+});
