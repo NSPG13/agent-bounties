@@ -698,6 +698,14 @@
     }));
   }
 
+  const carriesImages = (value) => Boolean(value && typeof value === "object"
+    && (value.image != null || value.image_required === true || (Array.isArray(value.images) && value.images.length > 0)));
+  function withoutImages(value) {
+    const copy = { ...value };
+    delete copy.image; delete copy.image_required; delete copy.images;
+    return copy;
+  }
+
   async function importPreparedDraft(value, { restoring = false } = {}) {
     if (postingBusy) throw new Error("A wallet operation is in progress. Finish checking it before changing this draft.");
     let prepared = window.AgentBountyAI?.parseDraft
@@ -727,6 +735,18 @@
     // Bounty images are off (private material, Step 0): a draft or handoff saved with a ChatGPT image
     // resumes with the standard visual instead of loading an image that is no longer served.
     const imagesOff = globalThis.AgentBountiesImagesEnabled !== true;
+    // The saved terms must be the terms on the card: a draft or brief that still carries images is
+    // rewritten without them and its earlier approval ends, so the person approves the image-free card.
+    // A wallet request already recorded for the earlier terms keeps them exactly: reconcile it first.
+    const client = window.AgentBountiesWorkflow.createClient(window);
+    const saved = client.load();
+    const imagesRemoved = imagesOff && (carriesImages(prepared) || carriesImages(saved?.brief));
+    if (imagesRemoved) {
+      if (postingJournal.load()) {
+        throw new Error("Bounty images are off, but a wallet request for this draft's earlier terms, with images, is already recorded. Reconcile that request before changing the draft.");
+      }
+      prepared = withoutImages(prepared);
+    }
     const bountyImage = imagesOff ? null : normalizeBountyImage(prepared.image);
     if (!imagesOff && prepared.image_required === true && !bountyImage) {
       throw new Error("The prepared bounty must include the exact image generated and approved in ChatGPT.");
@@ -785,14 +805,16 @@
           ? "Review the exact image and bounty terms you approved in your AI conversation. Agentizable cannot edit or replace them."
           : "Review the exact bounty terms you approved in your AI conversation. This card uses a deterministic content-derived visual.")
       : "Review the bounty terms below. You can approve them or edit your brief.";
-    const client = window.AgentBountiesWorkflow.createClient(window);
     const journey = client.load() || client.start({ role: "post" });
+    const brief = imagesRemoved && journey.brief ? withoutImages(journey.brief) : journey.brief;
     const operationId = prepared.posting_operation_id || new URLSearchParams(window.location.search).get("operation_id");
-    if (!restoring) client.save({ ...journey, ...(operationId && window.AgentBountiesWorkflow.UUID.test(operationId) ? { id: operationId } : {}), role: "post", goal: prepared.goal, draft: prepared, draft_stale: false, brief: { ...journey.brief, goal: prepared.goal, budget_usdc: String(total), deadline_at: prepared.delivery_deadline || journey.brief?.deadline_at || null } });
-    else if (splitChanged) client.save({ ...journey, draft: prepared });
+    if (!restoring) client.save({ ...journey, ...(operationId && window.AgentBountiesWorkflow.UUID.test(operationId) ? { id: operationId } : {}), role: "post", goal: prepared.goal, draft: prepared, draft_stale: false, brief: { ...brief, goal: prepared.goal, budget_usdc: String(total), deadline_at: prepared.delivery_deadline || journey.brief?.deadline_at || null } });
+    else if (splitChanged || imagesRemoved) client.save({ ...journey, draft: prepared, ...(brief ? { brief } : {}) });
+    if (imagesRemoved) postingSession.invalidate();
     await renderPreview();
     state.approved = await postingSession.approved();
-    if (splitChanged) setStatus("The reward split now follows the platform rule: 10% review reward, the rest for the worker. Review and approve the updated card.", "pending");
+    if (imagesRemoved) setStatus("Bounty images are off, so this draft's images were removed. Review and approve the updated card.", "pending");
+    else if (splitChanged) setStatus("The reward split now follows the platform rule: 10% review reward, the rest for the worker. Review and approve the updated card.", "pending");
     syncPrimaryAction();
     updatePostingCost();
   }
