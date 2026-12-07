@@ -2,6 +2,7 @@ mod authentication;
 mod broad_checks;
 mod managed_services;
 mod opportunities;
+mod workspace;
 
 use anyhow::{anyhow, bail, Context, Result};
 use app::{
@@ -123,6 +124,12 @@ struct DiscoveryReportArgs {
 
 #[derive(Subcommand)]
 enum Command {
+    /// Work with a bounty in Agentizable Workspace.
+    #[command(long_about = "Work with a bounty in Agentizable Workspace. Use the AGENTIZABLE_WORKSPACE_TOKEN environment variable or a private file named by AGENTIZABLE_WORKSPACE_TOKEN_FILE. Never put a seat credential in command arguments.")]
+    Workspace {
+        #[command(subcommand)]
+        command: workspace::WorkspaceCommand,
+    },
     /// Create and track account-owned managed-service orders (gated).
     ManagedService {
         #[command(subcommand)]
@@ -669,6 +676,7 @@ async fn async_main() -> Result<()> {
         Command::Verification { command } => broad_checks::execute(command).await,
         Command::ManagedService { command } => managed_services::execute(command).await,
         Command::Auth { command } => authentication::run(command).await,
+        Command::Workspace { command } => workspace::run(command).await,
         Command::Demo => demo().await,
         Command::PooledFundingDemo => pooled_funding_demo(),
         Command::RealFundingReadiness {
@@ -7141,8 +7149,17 @@ mod tests {
     #[test]
     fn cli_help_matches_compatibility_fixture() {
         let mut root = Args::command();
-        let mut sections = vec![root.render_long_help().to_string()];
-        for subcommand in Args::command().get_subcommands() {
+        let all_help = root.render_long_help().to_string();
+        // Keep the legacy public snapshot intact and test the additive Workspace family separately.
+        let legacy_help: String = all_help
+            .split_inclusive('\n')
+            .filter(|line| line.split_whitespace().next() != Some("workspace"))
+            .collect();
+        let mut sections = vec![legacy_help];
+        for subcommand in Args::command()
+            .get_subcommands()
+            .filter(|cmd| cmd.get_name() != "workspace")
+        {
             let mut subcommand = subcommand.clone();
             let name = subcommand.get_name().to_string();
             sections.push(format!(
@@ -7158,6 +7175,18 @@ mod tests {
             serde_json::from_str(include_str!("../fixtures/public-help-contract.json")).unwrap();
         assert_eq!(help.lines().count(), fixture["normalized_lines"]);
         assert_eq!(hash_artifact(&help), fixture["normalized_sha256"]);
+    }
+
+    #[test]
+    fn workspace_help_is_discoverable_and_documents_environment_credentials() {
+        let mut root = Args::command();
+        assert!(root.render_long_help().to_string().contains("workspace"));
+        let mut workspace = root.find_subcommand("workspace").unwrap().clone();
+        let help = workspace.render_long_help().to_string();
+        for expected in ["join", "context", "message", "private", "submit", "AGENTIZABLE_WORKSPACE_TOKEN"] {
+            assert!(help.contains(expected), "{expected} missing in {help}");
+        }
+        assert!(Args::try_parse_from(["agent-bounties", "workspace", "context", "--wait"]).is_ok());
     }
 
     #[test]
