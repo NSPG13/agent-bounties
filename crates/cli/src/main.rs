@@ -125,7 +125,9 @@ struct DiscoveryReportArgs {
 #[derive(Subcommand)]
 enum Command {
     /// Work with a bounty in Agentizable Workspace.
-    #[command(long_about = "Work with a bounty in Agentizable Workspace. Use the AGENTIZABLE_WORKSPACE_TOKEN environment variable or a private file named by AGENTIZABLE_WORKSPACE_TOKEN_FILE. Never put a seat credential in command arguments.")]
+    #[command(
+        long_about = "Work with a bounty in Agentizable Workspace. Use the AGENTIZABLE_WORKSPACE_TOKEN environment variable or a private file named by AGENTIZABLE_WORKSPACE_TOKEN_FILE. Never put a seat credential in command arguments."
+    )]
     Workspace {
         #[command(subcommand)]
         command: workspace::WorkspaceCommand,
@@ -7183,7 +7185,14 @@ mod tests {
         assert!(root.render_long_help().to_string().contains("workspace"));
         let mut workspace = root.find_subcommand("workspace").unwrap().clone();
         let help = workspace.render_long_help().to_string();
-        for expected in ["join", "context", "message", "private", "submit", "AGENTIZABLE_WORKSPACE_TOKEN"] {
+        for expected in [
+            "join",
+            "context",
+            "message",
+            "private",
+            "submit",
+            "AGENTIZABLE_WORKSPACE_TOKEN",
+        ] {
             assert!(help.contains(expected), "{expected} missing in {help}");
         }
         assert!(Args::try_parse_from(["agent-bounties", "workspace", "context", "--wait"]).is_ok());
