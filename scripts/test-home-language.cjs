@@ -103,8 +103,11 @@ const server = http.createServer((req, res) => {
           assert.equal(await page.locator("[data-brief-objective]").getAttribute("placeholder"), "¿Qué debe lograr esta recompensa? p. ej., que más clientes contacten a mi negocio");
           assert.match(await page.locator(".brief-heading").innerText(), /Publicar una recompensa/);
           // Evaluation mode (Nov 30) in Spanish, with no info icons left on the form.
-          assert.match(await page.locator("#brief-group-evaluation").textContent(), /^2 · Modo de evaluación$/);
-          assert.match(await page.locator("[data-evaluation-mode]").textContent(), /Pruebas de código[\s\S]*Evaluación humana/);
+          assert.match(await page.locator("#brief-group-evaluation").textContent(), /^2 · ¿Cómo se comprueba el resultado\?$/);
+          const payout = page.locator("details").filter({ has: page.getByText("Cómo se repartirá el premio en las competencias abiertas", { exact: true }) }).last();
+          await payout.locator("summary").click();
+          assert.match(await payout.innerText(), /7 de los 10 puntos de tu equipo, cobras el 70 %/);
+          assert.match(await page.locator("[data-evaluation-mode]").textContent(), /Usar una prueba[\s\S]*Revisar la entrega/);
           assert.equal(await page.locator("[data-info-tip], .ab-info").count(), 0);
         }
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${file} fits at 390px in Spanish`);
