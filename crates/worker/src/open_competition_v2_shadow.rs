@@ -1,15 +1,18 @@
+mod reads;
 use super::{
     nonempty, parse_u64_env, OpenCompetitionV2IndexerConfig, AUTONOMOUS_LOG_ADDRESS_BATCH_SIZE,
 };
 use anyhow::{anyhow, Context};
 use chain_base::{
-    decode_open_competition_v2_logs, fetch_base_contract_logs, fetch_base_multi_contract_logs,
-    fetch_exact_block_identity, fetch_safe_block_identity, open_competition_v2_event_topics,
-    rpc_logs_to_evm_logs, BaseContractLogQuery, BaseMultiContractLogQuery, OpenCompetitionV2Event,
-    OpenCompetitionV2EventKind, OPEN_COMPETITION_V2_PROTOCOL_VERSION,
+    decode_open_competition_v2_logs, fetch_base_contract_logs_with_transport,
+    fetch_base_multi_contract_logs_with_transport, fetch_block_identity_with_transport,
+    open_competition_v2_event_topics, rpc_logs_to_evm_logs, BaseContractLogQuery,
+    BaseMultiContractLogQuery, OpenCompetitionV2Event, OpenCompetitionV2EventKind,
+    OPEN_COMPETITION_V2_PROTOCOL_VERSION,
 };
 use chrono::Utc;
 use db::{OpenCompetitionV2IndexerAgreement, PostgresStore};
+use reads::Reads;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::collections::HashMap;
@@ -124,12 +127,21 @@ pub async fn poll_open_competition_v2_shadow_with_cache(
         .get_base_log_cursor(&config.indexer.network, &config.indexer.factory_contract)
         .await?
         .ok_or_else(|| anyhow!("the primary V2 indexer has not persisted a cursor"))?;
-    let primary_safe =
-        fetch_safe_block_identity(&config.indexer.rpc_url, config.indexer.request_id + 100_000)
-            .await?;
-    let shadow_safe =
-        fetch_safe_block_identity(&config.shadow_rpc_url, config.indexer.request_id + 100_001)
-            .await?;
+    let reads = Reads::new()?;
+    let primary_safe = fetch_block_identity_with_transport(
+        &config.indexer.rpc_url,
+        "safe",
+        config.indexer.request_id + 100_000,
+        &reads,
+    )
+    .await?;
+    let shadow_safe = fetch_block_identity_with_transport(
+        &config.shadow_rpc_url,
+        "safe",
+        config.indexer.request_id + 100_001,
+        &reads,
+    )
+    .await?;
     let common_safe_block = primary_cursor
         .last_scanned_block
         .min(primary_safe.number)
@@ -139,32 +151,36 @@ pub async fn poll_open_competition_v2_shadow_with_cache(
             "no common safe V2 block is available at or after deployment"
         ));
     }
-    let primary_identity = fetch_exact_block_identity(
+    let primary_identity = fetch_block_identity_with_transport(
         &config.indexer.rpc_url,
-        common_safe_block,
+        &format!("0x{:x}", common_safe_block),
         config.indexer.request_id + 100_002,
+        &reads,
     )
     .await?;
-    let shadow_identity = fetch_exact_block_identity(
+    let shadow_identity = fetch_block_identity_with_transport(
         &config.shadow_rpc_url,
-        common_safe_block,
+        &format!("0x{:x}", common_safe_block),
         config.indexer.request_id + 100_003,
+        &reads,
     )
     .await?;
     let previous = reusable_prefix(previous, config, common_safe_block).await?;
     let shadow_events = fetch_shadow_events(config, common_safe_block, previous.as_ref()).await?;
     // A block reorganization during a scan must not certify logs fetched from
     // different histories. The target commits to the entire cached prefix too.
-    let primary_after = fetch_exact_block_identity(
+    let primary_after = fetch_block_identity_with_transport(
         &config.indexer.rpc_url,
-        common_safe_block,
+        &format!("0x{:x}", common_safe_block),
         config.indexer.request_id + 100_006,
+        &reads,
     )
     .await?;
-    let shadow_after = fetch_exact_block_identity(
+    let shadow_after = fetch_block_identity_with_transport(
         &config.shadow_rpc_url,
-        common_safe_block,
+        &format!("0x{:x}", common_safe_block),
         config.indexer.request_id + 100_007,
+        &reads,
     )
     .await?;
     let primary_events = store
@@ -260,16 +276,19 @@ async fn reusable_prefix(
     }) else {
         return Ok(None);
     };
-    let primary = fetch_exact_block_identity(
+    let reads = Reads::new()?;
+    let primary = fetch_block_identity_with_transport(
         &config.indexer.rpc_url,
-        previous.block,
+        &format!("0x{:x}", previous.block),
         config.indexer.request_id + 100_004,
+        &reads,
     )
     .await?;
-    let shadow = fetch_exact_block_identity(
+    let shadow = fetch_block_identity_with_transport(
         &config.shadow_rpc_url,
-        previous.block,
+        &format!("0x{:x}", previous.block),
         config.indexer.request_id + 100_005,
+        &reads,
     )
     .await?;
     if primary.number != previous.block || shadow.number != previous.block {
@@ -291,6 +310,7 @@ async fn fetch_shadow_events(
     to_block: u64,
     previous: Option<&VerifiedShadowPrefix>,
 ) -> anyhow::Result<Vec<OpenCompetitionV2Event>> {
+    let reads = Reads::new()?;
     let topics = open_competition_v2_event_topics();
     let mut events = previous
         .map(|prefix| prefix.events.clone())
@@ -314,9 +334,14 @@ async fn fetch_shadow_events(
             topics.clone(),
         )?;
         let logs = rpc_logs_to_evm_logs(
-            fetch_base_contract_logs(&config.shadow_rpc_url, &query, request_id)
-                .await?
-                .result,
+            fetch_base_contract_logs_with_transport(
+                &config.shadow_rpc_url,
+                &query,
+                request_id,
+                &reads,
+            )
+            .await?
+            .result,
         )?;
         events.extend(decode_shadow_range(
             logs,
@@ -354,9 +379,14 @@ async fn fetch_shadow_events(
                 topics.clone(),
             )?;
             let logs = rpc_logs_to_evm_logs(
-                fetch_base_multi_contract_logs(&config.shadow_rpc_url, &query, request_id)
-                    .await?
-                    .result,
+                fetch_base_multi_contract_logs_with_transport(
+                    &config.shadow_rpc_url,
+                    &query,
+                    request_id,
+                    &reads,
+                )
+                .await?
+                .result,
             )?;
             events.extend(decode_shadow_range(logs, from_block, end, batch)?);
             pace_shadow_requests(config).await;
@@ -496,9 +526,14 @@ mod tests {
                     };
                     recorded.lock().unwrap().push(request.clone());
                     timestamps.lock().unwrap().push(Utc::now());
+                    let result = respond(&request);
+                    if let Some(delay) = result.get("fixture_retry_after").and_then(Value::as_u64) {
+                        let response=format!("HTTP/1.1 429 Too Many Requests\r\nRetry-After: {delay}\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
+                        stream.write_all(response.as_bytes()).await.unwrap();
+                        return;
+                    }
                     let body =
-                        json!({"jsonrpc":"2.0","id":request["id"],"result":respond(&request)})
-                            .to_string();
+                        json!({"jsonrpc":"2.0","id":request["id"],"result":result}).to_string();
                     let response = format!("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}", body.len(), body);
                     stream.write_all(response.as_bytes()).await.unwrap();
                 });
@@ -559,6 +594,70 @@ mod tests {
         decode_open_competition_v2_logs(rpc_logs_to_evm_logs([log]).unwrap())
             .unwrap()
             .remove(0)
+    }
+
+    #[tokio::test]
+    async fn shadow_hold_longer_than_read_deadline_never_sends_an_early_retry() {
+        let peer = rpc_fixture(|_| json!({"fixture_retry_after":3600})).await;
+        let config = config("http://primary.invalid", &peer.url);
+        let e = tokio::time::timeout(
+            Duration::from_secs(5),
+            fetch_shadow_events(&config, 12, None),
+        )
+        .await
+        .unwrap()
+        .unwrap_err();
+        assert!(matches!(
+            e.downcast_ref::<chain_base::ChainBaseError>(),
+            Some(chain_base::ChainBaseError::RpcRetryAfter {
+                status: 429,
+                retry_after_seconds: 3600
+            })
+        ));
+        assert_eq!(peer.requests.lock().unwrap().len(), 1);
+    }
+
+    #[tokio::test]
+    async fn shadow_retries_only_the_limited_range_and_keeps_earlier_events() {
+        use std::sync::atomic::{AtomicBool, Ordering};
+        let first = AtomicBool::new(true);
+        let peer = rpc_fixture(move |q| {
+            let filter = &q["params"][0];
+            if filter["address"].is_string() && filter["fromBlock"] == "0x1" {
+                return json!([creation_log(2, "44")]);
+            }
+            if filter["address"].is_array()
+                && filter["fromBlock"] == "0xb"
+                && first.swap(false, Ordering::SeqCst)
+            {
+                return json!({"fixture_retry_after":1});
+            }
+            json!([])
+        })
+        .await;
+        let mut config = config("http://primary.invalid", &peer.url);
+        config.indexer.max_blocks_per_query = 10;
+        let events = tokio::time::timeout(
+            Duration::from_secs(60),
+            fetch_shadow_events(&config, 25, None),
+        )
+        .await
+        .unwrap()
+        .unwrap();
+        assert_eq!(events.len(), 1);
+        assert_eq!(events[0].block_number, 2);
+        let requests = peer.requests.lock().unwrap();
+        let starts = requests
+            .iter()
+            .map(|q| q["params"][0]["fromBlock"].as_str().unwrap())
+            .collect::<Vec<_>>();
+        assert_eq!(starts, ["0x1", "0xb", "0x15", "0x1", "0xb", "0xb", "0x15"]);
+        assert_eq!(requests[4], requests[5]);
+        let times = peer.observed_at.lock().unwrap();
+        assert!(
+            (times[5] - times[4]).num_seconds() >= 30,
+            "must also respect the process-wide provider hold"
+        );
     }
 
     #[tokio::test]
@@ -722,13 +821,21 @@ mod tests {
                 json!({"number":number,"hash":if reorg.load(Ordering::SeqCst) {format!("0x{}","bb".repeat(32))} else {hash()},"timestamp":"0x1"})
             }).await
         };
+        let throttle = Arc::new(AtomicBool::new(false));
+        let limited = Arc::new(tokio::sync::Notify::new());
         let shadow = {
+            let throttle = throttle.clone();
+            let limited = limited.clone();
             let head = head.clone();
             let logs = logs.clone();
             let reorg = reorg.clone();
             let reorg_on_logs = reorg_on_logs.clone();
             rpc_fixture(move |request| {
                 if request["method"] == "eth_getLogs" {
+                    if throttle.swap(false, Ordering::SeqCst) {
+                        limited.notify_one();
+                        return json!({"fixture_retry_after":1});
+                    }
                     if reorg_on_logs.load(Ordering::SeqCst) { reorg.store(true, Ordering::SeqCst); }
                     let query = &request["params"][0];
                     let from = u64::from_str_radix(query["fromBlock"].as_str().unwrap().trim_start_matches("0x"), 16).unwrap();
@@ -810,9 +917,36 @@ mod tests {
             .await
             .unwrap();
         shadow.requests.lock().unwrap().clear();
-        let warm = poll_open_competition_v2_shadow_with_cache(&store, &config, &mut cache)
-            .await
-            .unwrap();
+        throttle.store(true, Ordering::SeqCst);
+        let warm = {
+            let scan = poll_open_competition_v2_shadow_with_cache(&store, &config, &mut cache);
+            tokio::pin!(scan);
+            tokio::select! {
+                _ = limited.notified() => {},
+                _ = &mut scan => panic!("comparison completed before the restricted read"),
+                _ = sleep(Duration::from_secs(10)) => panic!("expected rate limit"),
+            }
+            let during_hold = store
+                .get_open_competition_v2_indexer_agreement(
+                    &config.indexer.network,
+                    &config.indexer.factory_contract,
+                )
+                .await
+                .unwrap()
+                .unwrap();
+            assert_eq!(during_hold.common_safe_block, agreement.common_safe_block);
+            assert_eq!(during_hold.observed_at, agreement.observed_at);
+            assert_eq!(
+                during_hold.canonical_event_set_hash,
+                agreement.canonical_event_set_hash
+            );
+            tokio::time::timeout(Duration::from_secs(60), scan)
+                .await
+                .unwrap()
+                .unwrap()
+        };
+        assert_eq!(warm.common_safe_block, 12);
+        assert_eq!(warm.shadow_event_count, 2);
         assert!(warm.agrees);
         assert_eq!(
             warm.canonical_event_set_hash,

@@ -351,3 +351,9 @@ adversarial regression, external poster and solver loops, complete proof-job
 refund accounting, positive realized net reward, and unassisted instruction
 tests listed in the Beta plan. It has no arbitrary day count, proof-job count,
 or proof-cost percentage. Graduation is a separately announced decision.
+
+## Independent replay during RPC throttling
+
+A rate limit on one shadow read pauses that exact request. Earlier ranges remain in memory for the current comparison. A retry uses the same RPC, method, request ID, parameters and address batch. The endpoint admission hold and provider Retry-After both apply. A single read has at most five attempts within 150 seconds, including time spent waiting for admission. A delay that cannot fit ends the comparison. Every HTTP attempt has a 15-second timeout and redirects are disabled.
+
+Only block identity and log queries use this transport. No partial comparison can refresh the agreement. A terminal error, cancellation, changed block identity or different event set invalidates reuse. Recovery still requires both providers to agree on the common safe block and all canonical events. Long scans retain their original observation time. Check that the next incremental comparison is current before opening public operations.
