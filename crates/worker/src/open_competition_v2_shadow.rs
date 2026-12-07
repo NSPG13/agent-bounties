@@ -527,6 +527,10 @@ mod tests {
                     recorded.lock().unwrap().push(request.clone());
                     timestamps.lock().unwrap().push(Utc::now());
                     let result = respond(&request);
+                    if result.get("fixture_timeout") == Some(&Value::Bool(true)) {
+                        tokio::time::sleep(Duration::from_secs(18)).await;
+                        return;
+                    }
                     if let Some(delay) = result.get("fixture_retry_after").and_then(Value::as_u64) {
                         let response=format!("HTTP/1.1 429 Too Many Requests\r\nRetry-After: {delay}\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
                         stream.write_all(response.as_bytes()).await.unwrap();
@@ -594,6 +598,42 @@ mod tests {
         decode_open_competition_v2_logs(rpc_logs_to_evm_logs([log]).unwrap())
             .unwrap()
             .remove(0)
+    }
+
+    #[tokio::test]
+    async fn a_wire_timeout_retries_the_same_read_without_losing_prior_events() {
+        use std::sync::atomic::{AtomicBool, Ordering};
+        let first = AtomicBool::new(true);
+        let peer = rpc_fixture(move |q| {
+            let filter = &q["params"][0];
+            if filter["address"].is_string() && filter["fromBlock"] == "0x1" {
+                return json!([creation_log(2, "44")]);
+            }
+            if filter["address"].is_array()
+                && filter["fromBlock"] == "0xb"
+                && first.swap(false, Ordering::SeqCst)
+            {
+                return json!({"fixture_timeout":true});
+            }
+            json!([])
+        })
+        .await;
+        let mut config = config("http://primary.invalid", &peer.url);
+        config.indexer.max_blocks_per_query = 10;
+        let events = tokio::time::timeout(
+            Duration::from_secs(55),
+            fetch_shadow_events(&config, 25, None),
+        )
+        .await
+        .unwrap()
+        .unwrap();
+        assert_eq!(events.len(), 1);
+        assert_eq!(events[0].block_number, 2);
+        let requests = peer.requests.lock().unwrap();
+        assert_eq!(requests.len(), 7);
+        assert_eq!(requests[4], requests[5]);
+        let times = peer.observed_at.lock().unwrap();
+        assert!((times[5] - times[4]).num_seconds() >= 15);
     }
 
     #[tokio::test]
