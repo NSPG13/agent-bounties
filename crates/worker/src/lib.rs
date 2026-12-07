@@ -373,7 +373,7 @@ fn autonomous_address_batch_size(enabled: bool, start: u64, end: u64) -> usize {
             .checked_sub(start)
             .is_some_and(|distance| distance < 256)
     {
-        64
+        32
     } else {
         AUTONOMOUS_LOG_ADDRESS_BATCH_SIZE
     }
@@ -958,14 +958,15 @@ async fn poll_autonomous_indexer_with_policy(
     let mut fetched_logs = factory_logs.len();
     let mut ordered_contracts = bounty_contracts.iter().cloned().collect::<Vec<_>>();
     ordered_contracts.sort();
-    for (index, bounty_contract_batch) in ordered_contracts
-        .chunks(autonomous_address_batch_size(
-            config.group_short_scans && matches!(discovery, DiscoveryEnqueuePolicy::Suppressed),
-            from_block,
-            to_block,
-        ))
-        .enumerate()
-    {
+    let mut batch_size = autonomous_address_batch_size(
+        config.group_short_scans && matches!(discovery, DiscoveryEnqueuePolicy::Suppressed),
+        from_block,
+        to_block,
+    );
+    let mut remaining = ordered_contracts.as_slice();
+    let mut request_offset = 2u64;
+    while !remaining.is_empty() {
+        let (bounty_contract_batch, rest) = remaining.split_at(batch_size.min(remaining.len()));
         let query = BaseMultiContractLogQuery::new(
             bounty_contract_batch.iter().cloned(),
             from_block,
@@ -974,9 +975,23 @@ async fn poll_autonomous_indexer_with_policy(
         )?;
         let request_id = config
             .request_id
-            .checked_add(2 + index as u64)
+            .checked_add(request_offset)
             .ok_or_else(|| anyhow!("autonomous indexer request id overflowed"))?;
-        let response = fetch_base_multi_contract_logs(&config.rpc_url, &query, request_id).await?;
+        request_offset = request_offset
+            .checked_add(1)
+            .ok_or_else(|| anyhow!("autonomous indexer request id overflowed"))?;
+        let response =
+            match fetch_base_multi_contract_logs(&config.rpc_url, &query, request_id).await {
+                Err(ChainBaseError::RpcProviderError { code: -32201, .. })
+                    if bounty_contract_batch.len() > AUTONOMOUS_LOG_ADDRESS_BATCH_SIZE =>
+                {
+                    // The range provider refused this filter. Keep the same start address.
+                    batch_size = AUTONOMOUS_LOG_ADDRESS_BATCH_SIZE;
+                    continue;
+                }
+                result => result?,
+            };
+        remaining = rest;
         let logs = rpc_logs_to_evm_logs(response.result)?;
         fetched_logs += logs.len();
         let bounty_events = decode_autonomous_bounty_logs(logs)?;

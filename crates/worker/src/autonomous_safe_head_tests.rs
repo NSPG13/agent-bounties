@@ -532,11 +532,11 @@ async fn historical_availability_is_factory_scoped_and_does_not_invent_freshness
 #[test]
 fn short_scan_groups_only_the_qualified_inclusive_block_span() {
     for (start, end, size) in [
-        (0, 0, 64),
-        (100, 355, 64),
+        (0, 0, 32),
+        (100, 355, 32),
         (100, 356, 10),
         (2, 1, 10),
-        (u64::MAX, u64::MAX, 64),
+        (u64::MAX, u64::MAX, 32),
     ] {
         assert_eq!(super::autonomous_address_batch_size(true, start, end), size);
         assert_eq!(super::autonomous_address_batch_size(false, start, end), 10);

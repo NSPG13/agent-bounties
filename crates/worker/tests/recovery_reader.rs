@@ -291,11 +291,13 @@ async fn short_scan_batches_cover_all_children_before_checkpoint() {
         .await
         .unwrap();
     assert_eq!(expected.len(), 73);
-    for (offset, enabled, sizes) in [
-        (1, false, vec![10, 10, 10, 10, 10, 10, 10, 3]),
-        (2, true, vec![64, 9]),
+    for (offset, enabled, maximum, sizes) in [
+        (1, false, 32, vec![10, 10, 10, 10, 10, 10, 10, 3]),
+        (2, true, 32, vec![32, 32, 9]),
+        (3, true, 10, vec![32, 10, 10, 10, 10, 10, 10, 10, 3]),
     ] {
         config.group_short_scans = enabled;
+        rpc.max_log_addresses.store(maximum, Ordering::SeqCst);
         rpc.requests.lock().unwrap().clear();
         rpc.safe.store(START + offset, Ordering::SeqCst);
         let r = worker::poll_autonomous_recovery_once_with_heartbeat(&fixture.store, &config)
@@ -312,6 +314,7 @@ async fn short_scan_batches_cover_all_children_before_checkpoint() {
         assert_eq!(groups.iter().map(|g| g.len()).collect::<Vec<_>>(), sizes);
         let actual: Vec<_> = groups
             .into_iter()
+            .filter(|group| group.len() <= maximum)
             .flatten()
             .map(|v| v.as_str().unwrap().to_owned())
             .collect();
@@ -325,4 +328,35 @@ async fn short_scan_batches_cover_all_children_before_checkpoint() {
         assert_eq!(checkpoint.block_number, START + offset);
         assert!(!checkpoint.invalidated);
     }
+    // A ten-address refusal is terminal. No rejected range may advance the cursor.
+    let previous = fixture
+        .store
+        .autonomous_canonical_checkpoint("base-mainnet", FACTORY)
+        .await
+        .unwrap()
+        .unwrap();
+    rpc.max_log_addresses.store(9, Ordering::SeqCst);
+    rpc.safe.store(START + 4, Ordering::SeqCst);
+    rpc.requests.lock().unwrap().clear();
+    assert!(
+        worker::poll_autonomous_recovery_once_with_heartbeat(&fixture.store, &config)
+            .await
+            .is_err()
+    );
+    let attempts: Vec<_> = rpc
+        .requests
+        .lock()
+        .unwrap()
+        .iter()
+        .filter(|r| r["method"] == "eth_getLogs")
+        .filter_map(|r| r["params"][0]["address"].as_array().map(Vec::len))
+        .collect();
+    assert_eq!(attempts, vec![32, 10]);
+    let after = fixture
+        .store
+        .autonomous_canonical_checkpoint("base-mainnet", FACTORY)
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(previous, after);
 }
