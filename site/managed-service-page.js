@@ -130,15 +130,15 @@
     const wasHidden = el('status-card').hidden;
     const expired = Date.now() >= record.input.expires_at * 1000;
     const future = Date.now() < record.input.issued_at * 1000;
-    el('heading').textContent = 'Review your quote'; el('reference').textContent = 'Quote ' + record.input.quote_id;
+    el('heading').textContent = 'Your bounty checkout'; el('reference').textContent = 'Quote ' + record.input.quote_id;
     status(expired ? 'This quote has expired. You can check for an earlier acceptance; a new acceptance will be declined.' : future ? 'This quote is not valid yet. Refresh when its offer period starts.' : 'Review the deliverable, remedies, and full price before accepting.');
     // The status card steps aside for a valid quote. Its live message would go unannounced, so the
     // quote heading takes focus once, when the card first hides (not on later redraws).
     el('status-card').hidden = !expired && !future;
     if (!expired && !future && !wasHidden) el('heading').focus({ preventScroll: true });
-    el('accept').textContent = expired ? 'Recover earlier acceptance' : 'Accept quote';
+    el('accept').textContent = expired ? 'Recover earlier acceptance' : 'Continue to Stripe';
     el('acceptance').hidden = future;
-    el('next').textContent = 'Accepting saves your agreement. You will choose whether to continue to Stripe in the next step.';
+    el('next').textContent = 'Stripe shows the full price before you pay.';
     clearTimeout(expiry);
     if (!expired && !future) expiry = setTimeout(() => { if (record && !order) quoteState(); }, Math.min(2147483647, record.input.expires_at * 1000 - Date.now() + 1));
     controls();
@@ -325,6 +325,7 @@
       const value = await core.order(reply.order, expected, null, hash); current(token);
       target = core.target('?managed_order=' + value.order_id); history.replaceState(null, '', target.path);
       busy = false; drawOrder(value);
+      if (Date.now() < q.input.expires_at * 1000 && value.status === 'awaiting_payment') await checkout();
     } catch (error) { failure(error, token, true); }
   }
   async function checkout() {

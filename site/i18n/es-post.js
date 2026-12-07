@@ -3,6 +3,15 @@
 (function (root) {
   "use strict";
   const entries = {
+    "Card posting can take several business days. Stripe shows the total, fees, and any available currency conversion before you pay.": "La publicación con tarjeta puede tardar varios días hábiles. Stripe muestra el total, los cargos y las conversiones disponibles antes de pagar.",
+    "Stripe shows your solver reward, review deposit, and posting costs before you pay.": "Stripe muestra la recompensa, el depósito de revisión y los costos de publicación antes de pagar.",
+    "Card funding": "Financiar recompensa abre Stripe. Ahí verás el total desglosado y decidirás si pagas. La recompensa se publica cuando los fondos están disponibles y se confirma el financiamiento en Base. Puede tardar varios días hábiles.",
+    " Fund bounty opens Stripe, where you see the itemized total and choose whether to pay. Your bounty opens after the funds clear and funding is confirmed on Base. This can take several business days.": "Condiciones de pago con tarjeta y reembolsos",
+    "Card funding and refund terms": "Al financiar este borrador se aplican el entregable, los criterios y el plazo indicados. Antes de que se reserve el financiamiento, puedes solicitar el reembolso total de un pago liquidado. Después, solo se pueden devolver la recompensa y los cargos de verificación si la recompensa se cancela o vence, se cierran las reclamaciones y apelaciones, y se recuperan los fondos. Se conservan los cargos de publicación y plataforma.",
+    "Funding this draft uses the deliverable, criteria, and delivery window shown above. Before funding is reserved, you can request a full refund of a settled payment. After funding, only the reward and verification charges are refundable if the bounty is cancelled or expires, all claims and appeals are closed, and the funds are recovered. Posting and platform fees are retained.": "En revisión humana, el depósito del 10 % se devuelve a tu tarjeta al pagarse la recompensa. Si rechazas una entrega y se revierte tu decisión en una apelación, el depósito corresponde al participante. Una entrega puntual puede aceptarse después de tres días sin decisión. El participante tiene 48 horas para apelar.",
+    "Opening Stripe Checkout…": "Abriendo Stripe Checkout…",
+    "Stripe shows the solver reward, review deposit, fees, and any available currency conversion before you pay.": "Stripe muestra la recompensa, el depósito de revisión, los cargos y las conversiones disponibles antes de pagar.",
+
     "FUND BOUNTY": "FINANCIAR RECOMPENSA",
     "What do you want someone to achieve?": "¿Qué quieres que alguien logre?",
     "How will you know the work is done?": "¿Cómo sabrás que el trabajo está terminado?",

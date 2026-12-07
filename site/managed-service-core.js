@@ -141,6 +141,34 @@
     requireValue(match[1] === sessionId);
     return u.href;
   }
+  // Invoked only by the Fund bounty action on the reviewed draft. Recovery links are read-only on load.
+  async function checkoutFromDraft({offer, owner, document, solver, live, request, remember, current}) {
+    const q = await quote(offer.quote, offer.quote_digest, owner);
+    const i = q.input, t = i.terms, now = Math.floor(Date.now()/1000);
+    requireValue(current() && i.issued_at <= now && i.expires_at > now && i.solver_reward_micro_usdc === solver);
+    if (live || i.livemode) requireValue(i.livemode && i.currency === 'usd' && i.stripe_account_id === 'acct_1UcqSlDaRu8N5fKe');
+    const b = document.benchmark, bounded = (value, title) => new TextEncoder().encode(value).length <= 16000
+      ? value : title + '\n\nThe complete text is in the published bounty terms ' + i.bounty.terms_hash + '.';
+    requireValue(offer.terms_hash === i.bounty.terms_hash && offer.predicted_bounty_contract === i.bounty.predicted_bounty);
+    requireValue(t.deliverable === bounded(document.title + '\n\n' + document.goal, document.title)
+      && t.acceptance_criteria === bounded(document.acceptance_criteria.map(c => '- ' + c).join('\n'), 'Acceptance criteria')
+      && t.delivery_window_days === b.delivery_window_days && t.delivery_deadline === b.delivery_deadline);
+    remember('managed_quote', i.quote_id);
+    async function checkOwner() { requireValue(current() && session(await request('/v1/site-auth/session')) === owner && current()); }
+    await checkOwner();
+    const accepted = await request('/v1/managed-service/quotes/' + i.quote_id + '/accept',
+      {quote_digest:offer.quote_digest, idempotency_key:acceptanceKey(q,offer.quote_digest)});
+    const o = await order(accepted.order, owner, null, offer.quote_digest);
+    remember('managed_order', o.order_id);
+    if (o.status !== 'awaiting_payment') return null;
+    await checkOwner();
+    const reply = await request('/v1/managed-service/orders/' + o.order_id + '/checkout', {});
+    requireValue(current() && reply.order_id === o.order_id);
+    if (reply.status === 'payment_received' || reply.checkout?.status === 'busy') return null;
+    const c = reply.checkout;
+    requireValue(c?.status === 'bound' && new RegExp('^cs_' + (i.livemode ? 'live' : 'test') + '_[a-zA-Z0-9]+$').test(c.session_id));
+    return c.checkout_url === null ? null : checkoutURL(c.checkout_url, c.session_id);
+  }
   function money(minor, currency) {
     const value = integer(minor, false), whole = (value / 100n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
     requireValue(['usd', 'mxn'].includes(currency));
@@ -223,7 +251,7 @@
     requireValue(new TextEncoder().encode(JSON.stringify(input)).length <= 60000);
     return JSON.parse(JSON.stringify({ document: d, solver_reward_micro_usdc: input.solver_reward_micro_usdc }));
   }
-  const api = { target, apiOrigin, session, quote, order, acceptanceKey, checkoutURL, money, review, verdict, artifactURL, cardQuoteRequest };
+  const api = { checkoutFromDraft, target, apiOrigin, session, quote, order, acceptanceKey, checkoutURL, money, review, verdict, artifactURL, cardQuoteRequest };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.ManagedService = Object.freeze(api);
 })(typeof window === 'object' ? window : globalThis);

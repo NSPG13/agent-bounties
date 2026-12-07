@@ -30,6 +30,13 @@ function controller(response, released = 'true') {
     async fetch(url, init) { context.requests.push([url, JSON.parse(init.body)]); return response; },
     window: {
       AgentBountiesWorkflow: { UUID: /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/ },
+      ManagedService: {session:()=> 'owner',target:s=>({path:'account.html'+s}),async checkoutFromDraft({offer,remember,solver}) {
+        assert.equal(solver,25000000);
+        assert.equal(offer.quote.input.quote_id,ID);
+        remember('managed_order',ID);
+        return 'https://checkout.stripe.com/c/pay/cs_test_demo';
+      }},
+      history: {replaceState() {}},
       location: { assign(url) { context.opened = url; } },
     },
   };
@@ -59,10 +66,10 @@ for (const released of [undefined, 'false', 'TRUE', '1']) {
   });
 }
 
-test('a confirmed quote opens its itemized order page and sends the exact solver reward', async () => {
+test('a confirmed quote opens Stripe Checkout and sends the exact solver reward', async () => {
   const { payByCard, context } = controller({ ok: true, json: async () => ({ quote: { input: { quote_id: ID } } }) });
   await payByCard();
-  assert.equal(context.opened, `account.html?managed_quote=${ID}`);
+  assert.equal(context.opened, 'https://checkout.stripe.com/c/pay/cs_test_demo');
   const [url, body] = context.requests[0];
   assert.equal(url, 'https://api.agentizable.ai/v1/managed-service/bounty-quotes');
   assert.equal(body.solver_reward_micro_usdc, 25000000);
@@ -138,6 +145,6 @@ test('a signed-in poster without a wallet gets a card quote instead of wallet se
     await payByCard();
     assert.equal(context.loggedIn, false);
     assert.equal(context.requests.length, 1);
-    assert.equal(context.opened, `account.html?managed_quote=${ID}`);
+    assert.equal(context.opened, 'https://checkout.stripe.com/c/pay/cs_test_demo');
   }
 });

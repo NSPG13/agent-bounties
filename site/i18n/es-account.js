@@ -3,6 +3,10 @@
 (function (root) {
   "use strict";
   const entries = {
+    "Your bounty checkout": "Pago de tu recompensa",
+    "Stripe shows the full price before you pay.": "Stripe muestra el precio total antes de pagar.",
+    "Continuing saves these bounty terms and opens Stripe Checkout. You decide whether to pay there.": "Al continuar, se guardan estas condiciones y se abre Stripe Checkout. Ahí decides si pagas.",
+
     "Your service order — Agentizable": "Tu pedido de servicio — Agentizable",
     "Private service order": "Pedido de servicio privado",
     "YOUR DELIVERABLE · YOUR AGREED PRICE": "TU ENTREGABLE · TU PRECIO ACORDADO",

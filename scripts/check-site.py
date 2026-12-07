@@ -1767,9 +1767,9 @@ def main() -> int:
             # The theme script runs blocking, before first paint, and only reads the theme key.
             # The language scripts (owner request, Dec 3) only read the language choice and
             # translate interface text; the agreed terms are marked data-i18n-skip.
-            if scripts != ['<script src="managed-service-theme.js?v=20261123"></script>', '<script src="i18n/es-account.js?v=3" defer></script>',
-                           '<script src="i18n.js?v=10" defer></script>', '<script src="managed-service-core.js?v=20261207b" defer></script>',
-                           '<script src="managed-service-page.js?v=20261207d" defer></script>']:
+            if scripts != ['<script src="managed-service-theme.js?v=20261123"></script>', '<script src="i18n/es-account.js?v=4" defer></script>',
+                           '<script src="i18n.js?v=10" defer></script>', '<script src="managed-service-core.js?v=20261207e" defer></script>',
+                           '<script src="managed-service-page.js?v=20261207e" defer></script>']:
                 fail(f"{relative}: only the private managed-service scripts may load")
             if re.search(r"\bon\w+\s*=|shared-navigation:|<(?:iframe|form)\b", text, re.IGNORECASE):
                 fail(f"{relative}: inline handlers, shared journey handlers, forms and frames are forbidden")
@@ -1778,7 +1778,7 @@ def main() -> int:
                 '<meta http-equiv="Content-Security-Policy"',
                 "default-src 'none'", "base-uri 'none'", "form-action 'none'",
                 'id="managed-private" hidden', 'id="managed-consent-note"',
-                "By accepting the quote you accept this deliverable, acceptance criteria, deadline, customer remedies, and full price.",
+                "Continuing saves these bounty terms and opens Stripe Checkout. You decide whether to pay there.",
                 'id="managed-deposit-note"',
                 "Stripe may offer your local currency with a conversion fee. Stripe shows the rate and total before you pay.",
             ])

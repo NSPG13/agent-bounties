@@ -33,7 +33,7 @@
   }
   function showReviewShare() {
     if (!reviewShare) return;
-    if (money && money.currency !== 'usdc' && evaluationMode() === 'human_review') { reviewShare.textContent = 'The quote shows your solver reward, review deposit and posting costs before you pay.'; return; }
+    if (money && money.currency !== 'usdc' && evaluationMode() === 'human_review') { reviewShare.textContent = 'Stripe shows your solver reward, review deposit, and posting costs before you pay.'; return; }
     const reward = helper.reviewReward(budget.value);
     // With code tests the 10% pays the verifiers that run them; with human review it is the creator's.
     const who = evaluationMode() === "code_tests" ? "pays the verifiers who run the tests" : "is your review reward";
