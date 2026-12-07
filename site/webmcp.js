@@ -612,7 +612,6 @@
       const field = form.querySelector(selector);
       if (field && !field.checkValidity() && !fieldErrors.some((item) => item.field === name)) fieldErrors.push({ code: "invalid_value", field: name, message: field.validationMessage });
     }
-    if(values.budget_currency!=="usdc" && values.evaluation_mode!=="human_review")fieldErrors.push({code:"unsupported_funding_method",field:"budget_currency",message:"Code tests require USDC on Base."});
     window.dispatchEvent(new CustomEvent("posting-form-filled",{detail:{field:fieldErrors[0]?.field}}));
     return {
       status: fieldErrors.length ? "form_needs_changes" : "form_filled",

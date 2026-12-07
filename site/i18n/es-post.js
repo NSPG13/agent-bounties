@@ -3,6 +3,11 @@
 (function (root) {
   "use strict";
   const entries = {
+    "You can draft a code-test bounty in fiat or USDC. Card checkout opens only when the approved test verifiers are available.": "Puedes preparar una recompensa con pruebas de código en moneda local o USDC. Podrás pagar con tarjeta cuando estén disponibles los verificadores autorizados.",
+    "Card funding for code tests is waiting for an authorized verifier. Your draft is saved. Nothing was charged.": "El pago con tarjeta para pruebas de código espera a los verificadores autorizados. Tu borrador está guardado. No se realizó ningún cargo.",
+    "Two approved verifiers run the committed tests. Card funding has no human-review deposit.": "Dos verificadores aprobados ejecutan las pruebas acordadas. El pago con tarjeta no incluye un depósito de revisión humana.",
+    "Stripe shows the test verification and posting fees before you pay. Code tests have no human-review deposit.": "Stripe muestra los cargos de verificación y publicación antes de pagar. Las pruebas de código no requieren depósito de revisión humana.",
+
     "Card posting can take several business days. Stripe shows the total, fees, and any available currency conversion before you pay.": "La publicación con tarjeta puede tardar varios días hábiles. Stripe muestra el total, los cargos y las conversiones disponibles antes de pagar.",
     "Stripe shows your solver reward, review deposit, and posting costs before you pay.": "Stripe muestra la recompensa, el depósito de revisión y los costos de publicación antes de pagar.",
     "Card funding": "Financiar recompensa abre Stripe. Ahí verás el total desglosado y decidirás si pagas. La recompensa se publica cuando los fondos están disponibles y se confirma el financiamiento en Base. Puede tardar varios días hábiles.",

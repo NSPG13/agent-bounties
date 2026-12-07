@@ -13,7 +13,7 @@ assert.ok(start > 0 && end > start, 'card payment controller not found');
 function controller(response, released = 'true') {
   const button = () => ({ hidden: true, disabled: true, dataset: { cardPaymentEnabled: released } });
   const context = {
-    API: 'https://api.agentizable.ai',
+    API: 'https://api.agentizable.ai', REGRESSION_ENGINE:'sandboxed_regression_v1',
     ui: { card: button(), cardNote: button(), cardStatus: button() },
     state: {
       draft: { title: 'T', goal: 'G', acceptance_criteria: ['C'], evidence_schema: { type: 'object' } },
