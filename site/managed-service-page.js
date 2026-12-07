@@ -331,8 +331,7 @@
       const c = reply.checkout;
       if (c?.status !== 'bound' || typeof c.session_id !== 'string' || !new RegExp('^cs_' + (live ? 'live' : 'test') + '_[a-zA-Z0-9]+$').test(c.session_id)) throw new Error('Invalid Checkout response');
       if (c.checkout_url === null) { await load(); return; }
-      const url = core.checkoutURL(c.checkout_url);
-      if (new URL(url).pathname !== '/c/pay/' + c.session_id) throw new Error('Wrong Checkout URL');
+      const url = core.checkoutURL(c.checkout_url, c.session_id);
       clear(); status('Opening Stripe for this order…'); window.location.assign(url);
     } catch (error) { failure(error, token, true); }
   }

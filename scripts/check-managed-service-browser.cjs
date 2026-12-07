@@ -269,7 +269,7 @@ test('quote review shows full amounts and terms, with safe mobile layout', async
   assert.equal(f.requests.some(r => /analytics|wallet|ethereum|onramp/.test(r.url)), false); await f.close();
 });
 test('lost acceptance response survives reload with the original key, then explicit Stripe handoff', async () => {
-  const f = await setup({ dropAccept: true }); await f.go(); await visible(f.page, 'Review the deliverable');
+  const f = await setup({ dropAccept: true, checkoutReply: { order_id: orderId, checkout: { status: 'bound', session_id: 'cs_test_fixture', checkout_url: 'https://checkout.stripe.com/g/pay/cs_test_fixture#synthetic' } } }); await f.go(); await visible(f.page, 'Review the deliverable');
   await f.page.click('#managed-accept'); await visible(f.page, 'result could not be confirmed');
   assert.equal(f.accepts.length, 1); await f.page.reload(); await visible(f.page, 'Review the deliverable');
   assert.equal(f.accepts.length, 1); await f.page.click('#managed-accept'); await visible(f.page, 'Payment is not confirmed');
