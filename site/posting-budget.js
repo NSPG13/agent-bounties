@@ -34,7 +34,7 @@
       valid={n:BigInt(n),d:BigInt(d),inc:BigInt(inc),digits}; local.disabled=false;local.step=String(inc/(10**digits));
       local.min=String(Number((222n*valid.n+100n*valid.d*valid.inc-1n)/(100n*valid.d*valid.inc)*valid.inc)/10**digits);
       local.placeholder=String(Math.ceil(20*n/d/inc)*inc/(10**digits));
-      help.textContent=code==="usdc"?"Your wallet pays USDC on Base and network fees in ETH. The bounty opens after network confirmation.":"Card posting can take several business days. Your quote shows the USD total, including fees. Stripe shows any available currency conversion before payment.";
+      help.textContent=code==="usdc"?"Your wallet pays USDC on Base and network fees in ETH. The bounty opens after network confirmation.":"Card posting can take several business days. Stripe shows the total, fees, and any available currency conversion before you pay.";
       if(ttl)timer=setTimeout(()=>select(true),ttl);
     } catch(_){if(id!==epoch)return;help.textContent="Exchange rate unavailable. Retry or select another currency.";retry.hidden=false;}
     if(id===epoch){pending=false;announce();}

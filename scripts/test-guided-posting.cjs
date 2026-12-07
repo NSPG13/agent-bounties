@@ -17,10 +17,11 @@ const server = http.createServer((req, res) => {
     for (const [width,currency] of [[390,"usd"],[1440,"mxn"],[390,"usdc"],[320,"eur"],[390,"jpy"]]) {
       const context = await browser.newContext({viewport:{width,height:1000},reducedMotion:"reduce"});
       const externalWrites = [], errors = [];
-      const quoteRequests=[], drafts=new Map();
+      const quoteRequests=[], checkoutCalls=[], drafts=new Map(); let offer;
+      const owner="a".repeat(64), orderId="22222222-2222-4222-8222-222222222222";
       await context.route("**/*", route => {
         const req = route.request(), url = new URL(req.url());
-        if(url.pathname==="/auth/session" || url.pathname.endsWith("/site-auth/session")) return route.fulfill({json:{authenticated:true,user:{id:"synthetic-owner"},account_status:"ready",account_complete:true,posting_drafts_enabled:true}});
+        if(url.pathname==="/auth/session" || url.pathname.endsWith("/site-auth/session")) return route.fulfill({json:{authenticated:true,user:{id:owner},account_status:"ready",account_complete:true,posting_drafts_enabled:true}});
         if(url.pathname.includes("/posting-drafts/")){
           const id=url.pathname.split("/").pop(), old=drafts.get(id);
           if(req.method()==="GET") return route.fulfill({status:old?200:404,json:old||{error:"draft_not_found"}});
@@ -31,7 +32,22 @@ const server = http.createServer((req, res) => {
           const row={...data,operation_id:id,draft_hash:hash,revision:(old?.revision||0)+1,updated_at:new Date().toISOString()};drafts.set(id,row);return route.fulfill({json:row});
         }
         if(url.pathname.includes("/budget-rate/"))return route.fulfill({json:{currency:url.pathname.split("/").pop(),digits:currency==="jpy"?0:2,increment:1,basis:{minor_units_per_usdc_numerator:currency==="mxn"?2000:currency==="jpy"?150:100,minor_units_per_usdc_denominator:1,valid_until:Math.floor(Date.now()/1000)+600}}});
-        if(url.pathname.endsWith("/bounty-quotes")){quoteRequests.push(req.postDataJSON());return route.fulfill({status:422,json:{}});}
+        if(url.pathname.endsWith("/bounty-quotes")){
+          const data=req.postDataJSON();quoteRequests.push(data);
+          if(currency!=="usd")return route.fulfill({status:422,json:{}});
+          const q=structuredClone(require('../site/fixtures/managed-service-quote.json').quote), i=q.input;
+          const now=Math.floor(Date.now()/1000),doc=data.document;
+          Object.assign(i,{issued_at:now-1,expires_at:now+600,currency:"usd",solver_reward_micro_usdc:data.solver_reward_micro_usdc});
+          i.price_basis.valid_until=now+600;i.price_basis.minor_units_per_usdc_numerator=100;i.bounty.funding_deadline=now+3600;
+          i.terms={deliverable:doc.title+"\n\n"+doc.goal,acceptance_criteria:doc.acceptance_criteria.map(c=>"- "+c).join("\n"),delivery_window_days:7,terms_version:"fixture-v1",remedies:"Fixture remedies."};
+          q.platform_fee_micro_usdc=1350000;q.bounty_target_micro_usdc=24350000;
+          [18000000,5000000,1350000].forEach((n,j)=>Object.assign(q.lines[j],{amount_micro_usdc:n,amount_minor:n/10000}));q.total_minor=q.lines.reduce((a,l)=>a+l.amount_minor,0);
+          offer={quote:q,quote_digest:require("node:crypto").createHash("sha256").update("agent-bounties:managed-service-quote:v2\0"+JSON.stringify(q)).digest("hex"),terms_hash:i.bounty.terms_hash,predicted_bounty_contract:i.bounty.predicted_bounty};
+          return route.fulfill({json:offer});
+        }
+        if(url.pathname.endsWith("/accept")){checkoutCalls.push("accept");assert.equal(req.postDataJSON().quote_digest,offer.quote_digest);return route.fulfill({json:{order:{order_id:orderId,quote:offer.quote,quote_digest:offer.quote_digest,accepted_at:offer.quote.input.issued_at,status:"awaiting_payment"}}});}
+        if(url.pathname.endsWith("/checkout")){checkoutCalls.push("checkout");assert.ok(url.pathname.includes(orderId));return route.fulfill({json:{order_id:orderId,checkout:{status:"bound",session_id:"cs_test_fixture",checkout_url:"https://checkout.stripe.com/c/pay/cs_test_fixture"}}});}
+        if(url.origin==="https://checkout.stripe.com")return route.fulfill({contentType:"text/html",body:"<h1>Synthetic Stripe Checkout</h1>"});
         if (url.origin === origin) return route.continue();
         if (req.method() !== "GET") externalWrites.push(url.href);
         if (url.pathname.endsWith("/session")) return route.fulfill({json:{authenticated:false,providers:{google:true,microsoft:true,github:true},posting_drafts_enabled:false}});
@@ -66,7 +82,10 @@ const server = http.createServer((req, res) => {
       assert.equal(await page.locator('[data-pay-card]').isVisible(),false);assert.equal(await page.locator('[data-open-funding]').isVisible(),false);
       assert.deepEqual(errors,[]);assert.deepEqual(externalWrites,[]);
       const fund=page.getByRole('button',{name:'FUND BOUNTY',exact:true});assert.equal(await fund.count(),1);
-      await fund.click();if(currency!=="usdc"){await page.waitForFunction(()=>document.querySelector('[data-card-payment-status]').textContent.includes('422'));assert.equal(quoteRequests.length,1);assert.deepEqual(quoteRequests[0].document.benchmark,{engine:'customer_review_v1',delivery_window_days:7});assert.equal(quoteRequests[0].solver_reward_micro_usdc,18000000);assert.equal(await page.locator('#funding-dialog').isVisible(),false);}else{await page.locator("#funding-dialog").waitFor({state:"visible"}).catch(async()=>{throw Error(JSON.stringify(await page.locator("[data-composer-status],[data-payment-status],[data-draft-sync-status],[data-card-payment-status]").allTextContents())+" drafts="+drafts.size+" errors="+errors.join(","));});assert.equal(quoteRequests.length,0);}
+      await fund.click();if(currency==="usd"){
+        await page.waitForURL("https://checkout.stripe.com/c/pay/cs_test_fixture",{timeout:6000});
+        assert.equal(quoteRequests.length,1);assert.deepEqual(checkoutCalls,["accept","checkout"]);
+      }else if(currency!=="usdc"){await page.waitForFunction(()=>document.querySelector('[data-card-payment-status]').textContent.includes('422'));assert.equal(quoteRequests.length,1);assert.deepEqual(quoteRequests[0].document.benchmark,{engine:'customer_review_v1',delivery_window_days:7});assert.equal(quoteRequests[0].solver_reward_micro_usdc,18000000);assert.equal(await page.locator('#funding-dialog').isVisible(),false);}else{await page.locator("#funding-dialog").waitFor({state:"visible"}).catch(async()=>{throw Error(JSON.stringify(await page.locator("[data-composer-status],[data-payment-status],[data-draft-sync-status],[data-card-payment-status]").allTextContents())+" drafts="+drafts.size+" errors="+errors.join(","));});assert.equal(quoteRequests.length,0);}
       if(currency==="usdc"){
         await page.keyboard.press("Escape");
         await page.locator("[data-revise-card]").click();

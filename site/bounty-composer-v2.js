@@ -1128,7 +1128,7 @@
     // The evaluation mode the person chose (Nov 30): human review is the creator's own review.
     if (ui.evaluationMode) ui.evaluationMode.textContent = `Evaluation mode: ${state.draft.benchmark?.engine === "creator_review_v1" ? "Human review" : "Code tests"}`;
     ui.reward.textContent = `${formatUsdc(state.fundingUsdc)} USDC (${formatUsdc(Number(rewards.solver) / 1_000_000)} solver + ${formatUsdc(Number(rewards.verifier) / 1_000_000)} ${state.draft.benchmark?.engine === "creator_review_v1" ? "creator-review reserve" : "verifier reward"})`;
-    if (state.budgetCurrency && state.budgetCurrency!=="usdc") ui.reward.textContent = formatUsdc(Number(rewards.solver)/1e6)+" USDC solver reward. The USD quote itemizes all charges before payment.";
+    if (state.budgetCurrency && state.budgetCurrency!=="usdc") ui.reward.textContent = formatUsdc(Number(rewards.solver)/1e6)+" USDC solver reward. Stripe shows the full price before you pay.";
     if (state.metaParent) ui.reward.textContent += ` · Qualifying child for: ${state.metaParent.title}`;
     ui.deadline.textContent = state.scope === "mission"
       ? `${state.taskWindowDays} days for this task · ${state.horizon.label} mission`
@@ -1178,7 +1178,7 @@
     if (benchmark.engine === "creator_review_v1") {
       const reward = currentRewardSplit();
       const card = !!state.budgetCurrency && state.budgetCurrency !== "usdc";
-      ui.verifierSummary.textContent = card ? "Review the delivered work from the account you use to fund this bounty. Your itemized quote explains the review deposit before you pay." : `You review the delivered files and confirm the verdict in your wallet. You receive a ${formatUsdc(Number(reward.verifier) / 1_000_000)} USDC review payment after either confirmed verdict. A failed review pays from the solver's bond and leaves the bounty fully funded. The creator-review reserve is not an automatic refund for doing nothing. You are the reviewer.`;
+      ui.verifierSummary.textContent = card ? "Review the delivered work from the account you use to fund this bounty. A 10% review deposit is included at Checkout." : `You review the delivered files and confirm the verdict in your wallet. You receive a ${formatUsdc(Number(reward.verifier) / 1_000_000)} USDC review payment after either confirmed verdict. A failed review pays from the solver's bond and leaves the bounty fully funded. The creator-review reserve is not an automatic refund for doing nothing. You are the reviewer.`;
       ui.verifier.replaceChildren();
       for (const [label, value] of [["Reviewer", state.budgetCurrency && state.budgetCurrency!=="usdc" ? "You, from the account that pays for the bounty" : "You, using the wallet that funds this bounty"], ["Due", state.horizon.label], ["Evidence", "Public deliverable URL and SHA-256 digest"], ["Review window", "48 hours after submission"], card ? ["Payment", "Card through Stripe Checkout"] : ["Wallet cost", "Base gas is additional; this route does not promise sponsorship"]]) {
         const dt = document.createElement("dt"), dd = document.createElement("dd"); dt.textContent = label; dd.textContent = value; ui.verifier.append(dt, dd);
@@ -1778,7 +1778,7 @@
   }
 
   // Card payment: the server composes the public terms with the platform funding wallet as
-  // creator and returns the binding itemized quote. Acceptance and Stripe happen on the private order page.
+  // creator and returns the binding itemized quote. The buyer confirms payment on Stripe.
   function cardEligible() {
     const benchmark = missionBenchmark(state.draft?.benchmark || {});
     return Boolean(state.draft && !state.metaParent && state.scope !== "mission" && (state.deliveryDeadline || state.deliveryWindowDays)
@@ -1798,6 +1798,8 @@
     const eligible = ui.card.dataset.cardPaymentEnabled === "true" && cardEligible();
     ui.card.hidden = true;
     if (ui.cardNote) ui.cardNote.hidden = !eligible || state.budgetCurrency === "usdc";
+    const terms = window.document?.querySelector?.("[data-card-payment-terms]");
+    if (terms) terms.hidden = !eligible || state.budgetCurrency === "usdc";
     ui.card.disabled = !eligible || state.reviewStale || !state.imageReady;
   }
 
@@ -1817,6 +1819,7 @@
     if (state.reviewStale) { setCardStatus("Your brief changed. Choose Review draft to update the card, then pay.", "pending"); return; }
     if (!state.imageReady) { setCardStatus("The bounty card is still loading. Try again in a moment.", "pending"); return; }
     if (state.postingAccountStatus !== "ready") { beginPostingLogin(); return; }
+    const solver = Number(currentRewardSplit().solver);
     const document = {
       title: state.draft.title,
       goal: state.draft.goal,
@@ -1828,12 +1831,12 @@
     if (state.bountyImage) document.image = canonicalJsonValue(state.bountyImage);
     if (state.bountyImages.length) document.images = canonicalJsonValue(state.bountyImages);
     ui.card.disabled = true;
-    setCardStatus("Preparing your card price…", "pending");
+    setCardStatus("Opening Stripe Checkout…", "pending");
     try {
       const response = await fetch(`${API}/v1/managed-service/bounty-quotes`, {
         method: "POST", credentials: "include", cache: "no-store", redirect: "error",
         headers: { Accept: "application/json", "Content-Type": "application/json" },
-        body: JSON.stringify({ document, solver_reward_micro_usdc: Number(currentRewardSplit().solver) }),
+        body: JSON.stringify({ document, solver_reward_micro_usdc: solver }),
       });
       if (!response.ok) {
         const reason = response.status === 401 ? "Sign in again to pay by card. Your draft is saved."
@@ -1842,10 +1845,37 @@
           : "This proposal can't be paid by card. The deadline must be at least a day after the quote and within 30 days, with public artifact evidence.";
         throw new Error(`${reason} (code ${response.status})`);
       }
-      const id = (await response.json())?.quote?.input?.quote_id;
-      if (!window.AgentBountiesWorkflow.UUID.test(id || "")) throw new Error("The card price could not be confirmed. Nothing was charged.");
-      setCardStatus("Opening your itemized card price. Nothing is charged until you accept it and pay on Stripe.", "success");
-      window.location.assign(`account.html?managed_quote=${id}`);
+      const offer = await response.json(), core = window.ManagedService;
+      let recovery;
+      const remember = (kind, id) => {
+        recovery = core.target("?" + kind + "=" + id).path;
+        window.history.replaceState({...window.history.state, bountyCheckout:recovery}, "");
+      };
+      try {
+        const owner = core.session(state.accountSession);
+        const next = await core.checkoutFromDraft({
+          offer, owner, document, solver,
+          live: window.location.origin === "https://agentizable.ai",
+          request: async (path, body) => {
+            const response = await fetch(API + path, {
+              method: body === undefined ? "GET" : "POST", credentials: "include", cache: "no-store",
+              redirect: "error", referrerPolicy: "no-referrer", signal: AbortSignal.timeout(15000),
+              headers: body === undefined ? {Accept:"application/json"} : {Accept:"application/json","Content-Type":"application/json"},
+              ...(body === undefined ? {} : {body:JSON.stringify(body)})
+            });
+            if (!response.ok) throw new Error("Checkout could not be confirmed.");
+            return response.json();
+          },
+          remember,
+          current: () => !window.document.hidden && !state.reviewStale && core.session(state.accountSession) === owner
+        });
+        state.checkoutLeaving = true;
+        window.location.assign(next || recovery);
+      } catch (error) {
+        // A lost acceptance or Checkout response must recover this order, never create another quote.
+        if (recovery) { state.checkoutLeaving = true; window.location.replace(recovery); return; }
+        throw new Error("The card price could not be confirmed. Nothing was charged.");
+      }
     } catch (error) {
       setCardStatus(error.message || String(error), "error");
       syncCardPayment();
@@ -2209,7 +2239,7 @@
     const gas = fees?.estimatedTotalWei != null
       ? ` Estimated network fee for this request: ${window.AgentBountiesFundingReadiness.formatUnits(fees.estimatedTotalWei, 18, 18)} ETH. Your wallet confirms the final fee; the estimate is not a maximum.`
       : " Your wallet pays Base ETH network fees for allowance approval and bounty creation. Review each fee in the wallet.";
-    for (const selector of ["[data-posting-cost]", "[data-wallet-cost]"]) { const output = document.querySelector(selector); if (output) output.textContent = selector==="[data-posting-cost]" && state.budgetCurrency && state.budgetCurrency!=="usdc" ? "Your itemized USD quote shows your total, including fees and the review deposit, before you accept. Stripe displays any available conversion before payment." : cost + debit + gas; }
+    for (const selector of ["[data-posting-cost]", "[data-wallet-cost]"]) { const output = document.querySelector(selector); if (output) output.textContent = selector==="[data-posting-cost]" && state.budgetCurrency && state.budgetCurrency!=="usdc" ? "Stripe shows the solver reward, review deposit, fees, and any available currency conversion before you pay." : cost + debit + gas; }
   }
 
   function updatePostingTracker() {
@@ -2771,13 +2801,23 @@
     }
   }
 
+  // Keep references out of posting-page URLs. Recover the same order on Back or refresh.
+  function resumeCardCheckout() {
+    const path = window.history.state?.bountyCheckout;
+    if (typeof path !== "string" || !path.startsWith("/account.html?")) return;
+    try {
+      const safe = window.ManagedService.target(path.slice(path.indexOf("?"))).path;
+      if (safe === path) window.location.replace(safe);
+    } catch (_) { /* An unrelated history entry is inert. */ }
+  }
+  window.addEventListener("pageshow", resumeCardCheckout);
   ui.form.addEventListener("submit",handleComposerSubmit);
   ui.approve.addEventListener("click", (event) => {
     if (!event.isTrusted) return;
     if (ui.approve.dataset.nextAction === "login") beginPostingLogin();
     else if (ui.approve.dataset.nextAction === "approve") {
       if (state.budgetCurrency && state.budgetCurrency !== "usdc") {
-        if (state.quoteBusy) return; state.quoteBusy=true;ui.approve.disabled=true;
+        if (state.quoteBusy || state.checkoutLeaving) return; state.quoteBusy=true;ui.approve.disabled=true;
         payByCard().catch(e=>setCardStatus(e.message,"error")).finally(()=>{state.quoteBusy=false;syncPrimaryAction();});
       } else (state.approved ? openFunding() : approveCard()).catch(e=>setStatus(e.message,"error"));
     }
@@ -2785,7 +2825,7 @@
   ui.revise.addEventListener("click",reviseCard);
   ui.share.addEventListener("click",shareBountyCard);
   ui.fund.addEventListener("click",openFunding);
-  ui.card?.addEventListener("click", () => payByCard().catch((error) => setCardStatus(error.message, "error")));
+  // The reviewed draft is the only interactive card entry point.
   ui.closeDialog.addEventListener("click",()=>ui.dialog.close());
   ui.cryptoMethod.addEventListener("click",chooseCryptoWallet);
   document.querySelector("[data-change-funding-wallet]")?.addEventListener("click", () => {

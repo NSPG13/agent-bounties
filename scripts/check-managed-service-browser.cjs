@@ -103,7 +103,7 @@ test('WebMCP prepares an account-bound quote visibly without accepting or openin
   assert.equal(result.total_minor, 217375); assert.equal(result.accepted, false); assert.equal(result.checkout_created, false);
   // No checkbox: pressing "Accept quote" is the acceptance, and the note under it says what it covers.
   await visible(f.page, 'Review the deliverable'); assert.equal(await f.page.locator('#managed-consent').count(), 0);
-  assert.match(await f.page.locator('#managed-consent-note').innerText(), /By accepting the quote you accept this deliverable/);
+  assert.match(await f.page.locator('#managed-consent-note').innerText(), /Continuing saves these bounty terms/);
   assert.ok(await f.page.locator('#managed-consent-note + #managed-accept').count(), 'the terms note is read before the Accept quote button');
   assert.equal(await f.page.locator('#managed-deposit-note').isVisible(), false, 'no deposit line, no deposit note');
   assert.equal(f.accepts.length, 0, 'preparing never accepts');
@@ -111,7 +111,7 @@ test('WebMCP prepares an account-bound quote visibly without accepting or openin
   assert.match((await prepare(f.page)).error, /current quote/); assert.equal(f.calls.filter(c => c.method === 'POST').length, 1); await f.close();
 });
 test('a fractional USDC reward can display exactly MXN10 with all itemized costs', async () => {
-  const f = await setup(), q = f.state.quote.quote;
+  const f = await setup({ checkoutReply: {order_id:orderId, checkout:{status:'busy'}} }), q = f.state.quote.quote;
   q.input.solver_reward_micro_usdc = 178000; q.input.verifier_reserve_micro_usdc = 100000;
   q.platform_fee_micro_usdc = 13350; q.bounty_target_micro_usdc = 291350;
   const amounts = [[178000,344],[100000,193],[13350,26]];
@@ -168,7 +168,7 @@ test('standard managed service price and deposit are disclosed before acceptance
 });
 test('payment terms stay available during review, after acceptance and after reload, before Stripe', async () => {
   // The MXN 10 quote with a refundable review deposit (same amounts as the fractional-reward scenario).
-  const f = await setup(), q = f.state.quote.quote;
+  const f = await setup({ checkoutReply: {order_id:orderId, checkout:{status:'busy'}} }), q = f.state.quote.quote;
   q.input.solver_reward_micro_usdc = 178000; q.input.verifier_reserve_micro_usdc = 100000;
   q.platform_fee_micro_usdc = 13350; q.bounty_target_micro_usdc = 291350;
   const amounts = [[178000,344],[100000,193],[13350,26]];
@@ -188,7 +188,7 @@ test('payment terms stay available during review, after acceptance and after rel
   };
   await f.go(); await visible(f.page, 'Review the deliverable');
   await terms('quote review');
-  await f.page.click('#managed-accept'); await visible(f.page, 'Payment is not confirmed');
+  await f.page.click('#managed-accept'); await visible(f.page, 'existing checkout is being recovered');
   assert.equal(await f.page.locator('#managed-checkout').isVisible(), true, 'Continue to Stripe is offered after acceptance');
   assert.equal(await f.page.locator('#managed-acceptance').isVisible(), false);
   await terms('after acceptance', { opened: true });
@@ -301,11 +301,9 @@ test('lost acceptance response survives reload with the original key, then expli
   const f = await setup({ dropAccept: true, checkoutReply: { order_id: orderId, checkout: { status: 'bound', session_id: 'cs_test_fixture', checkout_url: 'https://checkout.stripe.com/g/pay/cs_test_fixture#synthetic' } } }); await f.go(); await visible(f.page, 'Review the deliverable');
   await f.page.click('#managed-accept'); await visible(f.page, 'result could not be confirmed');
   assert.equal(f.accepts.length, 1); await f.page.reload(); await visible(f.page, 'Review the deliverable');
-  assert.equal(f.accepts.length, 1); await f.page.click('#managed-accept'); await visible(f.page, 'Payment is not confirmed');
+  assert.equal(f.accepts.length, 1); await f.page.click('#managed-accept'); await f.page.waitForURL('https://checkout.stripe.com/**');
   assert.equal(f.accepts.length, 2); assert.deepEqual(f.accepts[0], f.accepts[1]);
-  assert.equal(new URL(f.page.url()).search, '?managed_order=' + orderId);
-  assert.equal(f.calls.filter(c => c.path.endsWith('/checkout')).length, 0);
-  await f.page.click('#managed-checkout'); await f.page.waitForURL('https://checkout.stripe.com/**');
+  assert.equal(f.calls.filter(c => c.path.endsWith('/checkout')).length, 1);
   const destination = f.requests.find(r => r.url.startsWith('https://checkout.stripe.com/'));
   assert.equal(destination.headers.referer, undefined);
   for (const call of f.calls.filter(c => c.method === 'POST')) {
@@ -318,7 +316,7 @@ test('concurrent clicks cannot send two acceptances', async () => {
   await f.go(); await visible(f.page, 'Review the deliverable');
   await f.page.evaluate(() => { const b = document.getElementById('managed-accept'); b.click(); b.click(); });
   await f.page.waitForFunction(() => document.getElementById('managed-status').textContent.includes('Saving'));
-  await new Promise(resolve => setTimeout(resolve, 50)); release(); await visible(f.page, 'Payment is not confirmed'); assert.equal(f.accepts.length, 1); await f.close();
+  await new Promise(resolve => setTimeout(resolve, 50)); release(); await f.page.waitForURL('https://checkout.stripe.com/**'); assert.equal(f.accepts.length, 1); await f.close();
 });
 test('return parameters never prove payment; only later owner status changes the display', async () => {
   const f = await setup(); await f.go('managed_order', '&checkout_session_id=cs_live_forged&paid=true&cancelled=true'); await visible(f.page, 'Payment is not confirmed');
@@ -415,7 +413,7 @@ test('a timed-out acceptance can retry only the original request', async () => {
   for (let i = 0; !f.accepts.length && i < 100; i++) await new Promise(resolve => setTimeout(resolve, 10));
   assert.equal(f.accepts.length, 1);
   await f.page.clock.runFor(15100); await visible(f.page, 'result could not be confirmed');
-  release(); await f.page.click('#managed-accept'); await visible(f.page, 'Payment is not confirmed');
+  release(); await f.page.click('#managed-accept'); await f.page.waitForURL('https://checkout.stripe.com/**');
   assert.equal(f.accepts.length, 2); assert.deepEqual(f.accepts[0], f.accepts[1]); await f.close();
 });
 test('return polling is read-only and stops after two minutes', async () => {
