@@ -339,6 +339,9 @@ pub fn submission_summary(submission: &Submission) -> String {
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct AutonomousIndexerConfig {
+    /// Qualified short-range eth_getLogs batching for the recovery reader.
+    #[serde(default)]
+    pub group_short_scans: bool,
     pub network: String,
     pub rpc_url: String,
     /// Optional historical logs provider, used only before the first checkpoint.
@@ -354,6 +357,26 @@ pub struct AutonomousIndexerConfig {
     pub max_blocks_per_query: u64,
     pub request_id: u64,
     pub public_base_url: String,
+}
+
+fn short_scan_option(value: Option<&str>) -> anyhow::Result<bool> {
+    match value {
+        None | Some("false") => Ok(false),
+        Some("true") => Ok(true),
+        _ => anyhow::bail!("BASE_INDEXER_GROUP_SHORT_SCANS must be true or false"),
+    }
+}
+
+fn autonomous_address_batch_size(enabled: bool, start: u64, end: u64) -> usize {
+    if enabled
+        && end
+            .checked_sub(start)
+            .is_some_and(|distance| distance < 256)
+    {
+        64
+    } else {
+        AUTONOMOUS_LOG_ADDRESS_BATCH_SIZE
+    }
 }
 
 impl AutonomousIndexerConfig {
@@ -461,6 +484,9 @@ impl AutonomousIndexerConfig {
             rpc_url,
             bootstrap_archive_rpc_url,
             head_rpc_url,
+            group_short_scans: short_scan_option(
+                lookup("BASE_INDEXER_GROUP_SHORT_SCANS").as_deref(),
+            )?,
             factory_contract,
             start_block,
             poll_seconds,
@@ -933,7 +959,11 @@ async fn poll_autonomous_indexer_with_policy(
     let mut ordered_contracts = bounty_contracts.iter().cloned().collect::<Vec<_>>();
     ordered_contracts.sort();
     for (index, bounty_contract_batch) in ordered_contracts
-        .chunks(AUTONOMOUS_LOG_ADDRESS_BATCH_SIZE)
+        .chunks(autonomous_address_batch_size(
+            config.group_short_scans && matches!(discovery, DiscoveryEnqueuePolicy::Suppressed),
+            from_block,
+            to_block,
+        ))
         .enumerate()
     {
         let query = BaseMultiContractLogQuery::new(

@@ -223,6 +223,7 @@ impl Rpc {
     }
     pub fn config(&self) -> worker::AutonomousIndexerConfig {
         worker::AutonomousIndexerConfig {
+            group_short_scans: false,
             network: "base-mainnet".into(),
             rpc_url: self.url.clone(),
             bootstrap_archive_rpc_url: None,

@@ -163,6 +163,7 @@ while True: time.sleep(0.05)
         limits = {
             'BASE_RPC_READ_WIRE_INTERVAL_MS': '1000',
             'BASE_INDEXER_MAX_BLOCKS_PER_QUERY': '1000',
+            'BASE_INDEXER_GROUP_SHORT_SCANS': 'true',
             'BASE_INDEXER_RETRY_INITIAL_SECONDS': '5',
             'BASE_INDEXER_RETRY_MAX_SECONDS': '120',
             'BASE_INDEXER_EXIT_AFTER_FAILURES': '8',
@@ -177,7 +178,7 @@ while True: time.sleep(0.05)
 
     def test_unset_limits_keep_binary_defaults_and_do_not_expand_standby(self):
         limits = {key: None for key in [
-            'BASE_RPC_READ_WIRE_INTERVAL_MS', 'BASE_INDEXER_MAX_BLOCKS_PER_QUERY',
+            'BASE_RPC_READ_WIRE_INTERVAL_MS', 'BASE_INDEXER_MAX_BLOCKS_PER_QUERY', 'BASE_INDEXER_GROUP_SHORT_SCANS',
             'BASE_INDEXER_RETRY_INITIAL_SECONDS', 'BASE_INDEXER_RETRY_MAX_SECONDS',
             'BASE_INDEXER_EXIT_AFTER_FAILURES',
         ]}

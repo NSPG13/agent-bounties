@@ -631,6 +631,7 @@ mod tests {
         })
         .await;
         let config = AutonomousIndexerConfig {
+            group_short_scans: false,
             network: "base-sepolia".into(),
             rpc_url: primary,
             bootstrap_archive_rpc_url: Some(archive),
@@ -807,6 +808,7 @@ mod tests {
         });
         let factory = format!("0x{}", "61".repeat(20));
         let config = AutonomousIndexerConfig {
+            group_short_scans: false,
             network: "base-sepolia".into(),
             rpc_url: format!("http://{address}"),
             bootstrap_archive_rpc_url: None,
@@ -1033,6 +1035,7 @@ mod tests {
         let factory = format!("0x{}", "61".repeat(20));
         let child = format!("0x{}", "62".repeat(20));
         let config = AutonomousIndexerConfig {
+            group_short_scans: false,
             network: "base-sepolia".into(),
             rpc_url: format!("http://{address}"),
             bootstrap_archive_rpc_url: None,

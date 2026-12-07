@@ -253,3 +253,76 @@ async fn recovery_reader_indexes_without_notifications_and_preserves_hold() {
         std::io::ErrorKind::WouldBlock
     );
 }
+
+#[tokio::test]
+#[ignore = "requires isolated local PostgreSQL"]
+async fn short_scan_batches_cover_all_children_before_checkpoint() {
+    let fixture = Fixture::new(true).await;
+    let rpc = Rpc::start().await;
+    let mut config = rpc.config();
+    worker::poll_autonomous_recovery_once_with_heartbeat(&fixture.store, &config)
+        .await
+        .unwrap();
+    let seed = fixture
+        .store
+        .list_autonomous_bounty_events_for_factory("base-mainnet", FACTORY, false)
+        .await
+        .unwrap()
+        .into_iter()
+        .find(|e| e.kind == chain_base::AutonomousBountyEventKind::CanonicalBountyCreated)
+        .unwrap();
+    for index in 1..=72 {
+        let mut e = seed.clone();
+        e.id = uuid::Uuid::new_v4();
+        e.log_key = format!("batch-test-{index}");
+        e.tx_hash = format!("0x{index:064x}");
+        e.bounty_id = format!("0x{index:064x}");
+        e.log_index = index;
+        e.data["bounty_contract"] = json!(format!("0x{index:040x}"));
+        fixture
+            .store
+            .upsert_autonomous_bounty_event("base-mainnet", &e)
+            .await
+            .unwrap();
+    }
+    let expected = fixture
+        .store
+        .list_canonical_autonomous_bounty_contracts("base-mainnet", FACTORY)
+        .await
+        .unwrap();
+    assert_eq!(expected.len(), 73);
+    for (offset, enabled, sizes) in [
+        (1, false, vec![10, 10, 10, 10, 10, 10, 10, 3]),
+        (2, true, vec![64, 9]),
+    ] {
+        config.group_short_scans = enabled;
+        rpc.requests.lock().unwrap().clear();
+        rpc.safe.store(START + offset, Ordering::SeqCst);
+        let r = worker::poll_autonomous_recovery_once_with_heartbeat(&fixture.store, &config)
+            .await
+            .unwrap();
+        assert_eq!(r.persisted_cursor_block, Some(START + offset));
+        assert_eq!(r.persisted_events, 0);
+        let calls = rpc.requests.lock().unwrap().clone();
+        let groups: Vec<_> = calls
+            .iter()
+            .filter(|v| v["method"] == "eth_getLogs")
+            .filter_map(|v| v["params"][0]["address"].as_array())
+            .collect();
+        assert_eq!(groups.iter().map(|g| g.len()).collect::<Vec<_>>(), sizes);
+        let actual: Vec<_> = groups
+            .into_iter()
+            .flatten()
+            .map(|v| v.as_str().unwrap().to_owned())
+            .collect();
+        assert_eq!(actual, expected);
+        let checkpoint = fixture
+            .store
+            .autonomous_canonical_checkpoint("base-mainnet", FACTORY)
+            .await
+            .unwrap()
+            .unwrap();
+        assert_eq!(checkpoint.block_number, START + offset);
+        assert!(!checkpoint.invalidated);
+    }
+}

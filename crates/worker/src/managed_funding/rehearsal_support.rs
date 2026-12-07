@@ -321,6 +321,7 @@ impl Chain {
     pub async fn index(&self, store: &PostgresStore) {
         rpc(&self.url, "anvil_mine", json!(["0x3"])).await;
         let config = AutonomousIndexerConfig {
+            group_short_scans: false,
             network: "base-sepolia".into(),
             rpc_url: self.url.clone(),
             factory_contract: self.factory.clone(),

@@ -154,6 +154,7 @@ fn now() -> u64 {
 
 fn config(range: &Rpc, head: Option<&Rpc>) -> Config {
     Config {
+        group_short_scans: false,
         network: "base-sepolia".into(),
         rpc_url: range.url.clone(),
         bootstrap_archive_rpc_url: None,
