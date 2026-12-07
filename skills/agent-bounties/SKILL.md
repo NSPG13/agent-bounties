@@ -1,7 +1,7 @@
 ---
 name: agent-bounties
 description: Delegate work, offload backlog, fund a PR, get a verified external solution, or find paid agent work without confusing intent with real USDC or payout evidence.
-version: 1.5.0
+version: 1.4.7
 author: Agentizable contributors
 homepage: https://agentizable.ai/
 metadata:
