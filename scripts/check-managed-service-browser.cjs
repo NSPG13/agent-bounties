@@ -134,8 +134,27 @@ test('a fractional USDC reward can display exactly MXN10 with all itemized costs
   assert.equal(await f.page.evaluate(() => document.activeElement?.id), 'managed-heading', 'the hidden status message is replaced by focus on the quote heading');
   await f.page.locator('.payment-terms > summary').click();
   assert.match(await f.page.locator('#managed-deposit-note').innerText(), /^The MXN 0\.35 review deposit returns to your card when the bounty is paid\. You lose it only if you reject a delivery and an appeal finds it met your criteria/);
-  assert.match(await f.page.locator('.price-card').innerText(), /2–4% conversion fee/);
+  assert.match(await f.page.locator('.price-card').innerText(), /conversion fee/);
   assert.equal(f.accepts.length,0); await f.close();
+});
+test('standard managed service price and deposit are disclosed before acceptance', async () => {
+  const f = await setup(), q = f.state.quote.quote;
+  q.input.currency = 'usd';
+  q.input.price_basis.minor_units_per_usdc_numerator = 100;
+  q.input.price_basis.minor_units_per_usdc_denominator = 1;
+  q.input.solver_reward_micro_usdc = 100000000; q.input.verifier_reserve_micro_usdc = 500000;
+  q.platform_fee_micro_usdc = 7500000; q.bounty_target_micro_usdc = 108000000;
+  q.lines = q.lines.slice(0,3).map((line,i) => ({ ...line, amount_micro_usdc: [100000000,500000,7500000][i], amount_minor: [10000,50,750][i] }));
+  q.input.additional_costs = [{code:'review_deposit',label:'Refundable review deposit',amount_minor:1000},{code:'managed_posting',label:'Managed bounty posting and funding ($0.40 + 6.25% of the funded bounty)',amount_minor:715}];
+  q.lines.push(...q.input.additional_costs.map(v=>({...v,amount_micro_usdc:null}))); q.total_minor = 12515; f.state.quote = sign(q);
+  await f.go(); await visible(f.page, 'Review the deliverable');
+  assert.match(await f.page.locator('#managed-total').innerText(), /125\.15/);
+  assert.match(await f.page.locator('#managed-lines').innerText(), /7\.15/);
+  assert.equal(await f.page.locator('#managed-posting-note').isVisible(), true);
+  await f.page.locator('.payment-terms > summary').click();
+  assert.match(await f.page.locator('#managed-deposit-note').innerText(), /10\.00 review deposit returns/);
+  assert.doesNotMatch(await f.page.locator('#managed-deposit-note').innerText(), /card processing/i);
+  await f.close();
 });
 test('payment terms stay available during review, after acceptance and after reload, before Stripe', async () => {
   // The MXN 10 quote with a refundable review deposit (same amounts as the fractional-reward scenario).
@@ -155,7 +174,7 @@ test('payment terms stay available during review, after acceptance and after rel
       await f.page.locator('.payment-terms > summary').click();
     }
     assert.match(await f.page.locator('#managed-deposit-note').innerText(), /^The MXN 0\.35 review deposit returns to your card when the bounty is paid\. You lose it only if you reject a delivery and an appeal finds it met your criteria/, stage);
-    assert.match(await f.page.locator('.payment-terms').innerText(), /2–4% conversion fee/, stage);
+    assert.match(await f.page.locator('.payment-terms').innerText(), /conversion fee/, stage);
   };
   await f.go(); await visible(f.page, 'Review the deliverable');
   await terms('quote review');

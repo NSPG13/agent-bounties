@@ -82,7 +82,11 @@
     if (!Number.isFinite(d.getTime())) throw new Error('Unsupported deadline');
     return d.toLocaleString(globalThis.AgentBountiesI18n?.locale?.(), { dateStyle: 'medium', timeStyle: 'short', timeZoneName: undefined }) + ' (your local time)';
   }
+  function hasCharge(q, code) {
+    return !!q?.input?.additional_costs?.some(line => line.code === code && line.amount_minor > 0);
+  }
   function drawQuote(q) {
+    el('posting-note').hidden = !hasCharge(q, 'managed_posting');
     el('deliverable').textContent = q.input.terms.deliverable;
     el('criteria').textContent = q.input.terms.acceptance_criteria;
     el('deadline').textContent = date(q.input.terms.delivery_deadline);
@@ -95,7 +99,7 @@
     // The deposit terms are read before acceptance: when it returns, when it is lost, and what is kept.
     const deposit = q.input.additional_costs.find(c => c.code === 'review_deposit');
     el('deposit-note').hidden = !deposit;
-    el('deposit-note').textContent = deposit ? 'The ' + core.money(deposit.amount_minor, q.input.currency) + ' review deposit returns to your card when the bounty is paid. You lose it only if you reject a delivery and an appeal finds it met your criteria; it then goes to that solver. Card processing on it is not refunded.' : '';
+    el('deposit-note').textContent = deposit ? 'The ' + core.money(deposit.amount_minor, q.input.currency) + ' review deposit returns to your card when the bounty is paid. You lose it only if you reject a delivery and an appeal finds it met your criteria; it then goes to that solver.' + (hasCharge(q, 'payment_processing') ? ' Card processing on it is not refunded.' : '') : '';
     el('mode').textContent = q.input.livemode ? 'Service order' : 'Test mode — no real payment';
     el('total').textContent = core.money(q.total_minor, q.input.currency);
     el('expiry').textContent = 'Offer valid until ' + date(q.input.expires_at) + '.';
@@ -235,7 +239,7 @@
     if (!d) return '';
     const amount = core.money(d.amount_minor, d.currency);
     return {
-      held: 'Refundable review deposit: ' + amount + '. It returns to your card when the bounty is paid, unless an appeal reverses a rejection you made. The card processing on it is not refunded.',
+      held: 'Refundable review deposit: ' + amount + '. It returns to your card when the bounty is paid, unless an appeal reverses a rejection you made.' + (hasCharge(record, 'payment_processing') ? ' The card processing on it is not refunded.' : ''),
       refund_pending: 'Your ' + amount + ' review deposit refund is being sent to your card.',
       refunded: 'Stripe confirms your ' + amount + ' review deposit refund was sent.',
       refund_failed: 'Stripe could not complete your ' + amount + ' review deposit refund. Agentizable will contact you to send it another way.',
