@@ -1035,12 +1035,14 @@ body.metrics-page {
 
 .source-item header {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 20px;
+  gap: 8px 20px;
 }
 
 .source-item h3 {
+  overflow-wrap: normal;
   margin: 0;
   font-size: 13px;
 }
@@ -1053,6 +1055,9 @@ body.metrics-page {
 }
 
 .source-state {
+  flex: 0 0 auto;
+  white-space: nowrap;
+  overflow-wrap: normal;
   color: var(--metrics-accent);
   font: 700 10px / 1 ui-monospace, SFMono-Regular, Consolas, monospace;
   text-transform: uppercase;
