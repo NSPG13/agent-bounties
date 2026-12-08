@@ -71,4 +71,22 @@ async function main() {
       assert.equal(await page.locator(".ab-hero textarea, .ab-hero input:not([type=hidden])").count(), 0, "hero has text instead of a task input");
       assert.equal(await page.locator("[data-missing-ingredient]").innerText(), "More compute");
       assert.equal(await page.locator(".ab-ingredient-result").innerText(), "they will get your work done.");
-      assert
+      assert.equal(await page.locator(".ab-site-nav a:has-text('Log in')").count(), 1);
+      await page.locator(".ab-site-nav a:has-text('Log in')").click();
+      await page.waitForSelector("#auth-dialog[open]");
+      assert.equal(await page.getByRole("button", { name: "Sign up with Google" }).count(), 1);
+      await page.locator("[data-close-dialog]").click();
+      await page.waitForSelector("#auth-dialog", { state: "detached" });
+      mode = "ready";
+      await page.goto(origin + "/leaderboard");
+      await page.waitForLoadState("networkidle");
+      assert.ok((await page.locator(".ab-leaderboard-entry").count()) > 0);
+      mode = "invalid";
+      await page.reload();
+      await page.waitForLoadState("networkidle");
+      assert.equal(await page.locator(".ab-prize").isVisible(), false);
+      assert.equal(await page.locator("[data-leaderboard-table]").isVisible(), false);
+    }
+  } finally { await browser.close(); await new Promise(r => server.close(r)); }
+}
+main();
