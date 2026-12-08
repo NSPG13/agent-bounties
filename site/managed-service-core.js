@@ -132,10 +132,12 @@
     return { ...v, quote: q };
   }
   function acceptanceKey(q, digest) { requireValue(uuid(q.input.quote_id) && HEX.test(digest)); return 'managed-web-v1:' + q.input.quote_id + ':' + digest; }
-  function checkoutURL(value) {
+  function checkoutURL(value, sessionId) {
     requireValue(typeof value === 'string' && value.length <= 8192 && !/[\s\u0000-\u001f\u007f\\]/u.test(value));
     const u = new URL(value);
-    requireValue(u.origin === 'https://checkout.stripe.com' && !u.username && !u.password && u.pathname.startsWith('/c/pay/') && u.pathname.length > 7);
+    const match = /^\/(?:c|g)\/pay\/(cs_(?:test|live)_[A-Za-z0-9_]+)$/.exec(u.pathname);
+    requireValue(u.origin === 'https://checkout.stripe.com' && !u.username && !u.password && match);
+    requireValue(match[1] === sessionId);
     return u.href;
   }
   function money(minor, currency) {
