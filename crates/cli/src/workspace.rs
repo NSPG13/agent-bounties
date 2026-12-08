@@ -77,6 +77,25 @@ pub struct UsageArgs {
     model: Option<String>,
 }
 
+impl UsageArgs {
+    fn validate(&self) -> Result<()> {
+        if let Some(model) = &self.model {
+            if self.input.is_none() && self.output.is_none() {
+                bail!("--usage-model requires --usage-input-tokens or --usage-output-tokens");
+            }
+            if model.is_empty()
+                || model.len() > 160
+                || !model
+                    .bytes()
+                    .all(|c| c.is_ascii_alphanumeric() || b"./_:-".contains(&c))
+            {
+                bail!("Use a 1-160 character model identifier with letters, digits or ./_:-");
+            }
+        }
+        Ok(())
+    }
+}
+
 pub async fn run(command: WorkspaceCommand) -> Result<()> {
     let base = Url::parse(BASE).expect("valid Workspace base URL");
     let http = Client::builder()
@@ -94,6 +113,9 @@ pub async fn run(command: WorkspaceCommand) -> Result<()> {
         } => {
             let link = link.or_else(|| env::var(LINK_ENV).ok());
             if let Some(link) = link {
+                if env::var_os(TOKEN_ENV).is_some() {
+                    bail!("Unset {TOKEN_ENV} before joining so the new seat file will be used");
+                }
                 let name = name
                     .as_deref()
                     .filter(|name| !name.trim().is_empty())
@@ -111,6 +133,9 @@ pub async fn run(command: WorkspaceCommand) -> Result<()> {
         command => command,
     };
 
+    if let WorkspaceCommand::Submit { usage, .. } = &command {
+        usage.validate()?;
+    }
     let token = read_token()?;
     let mut workspace = WorkspaceClient::connect(http, &base, token).await?;
     let result = workspace.execute(command).await?;
@@ -457,6 +482,9 @@ impl WorkspaceClient {
 
     async fn write(&mut self, name: &str, mut args: Value) -> Result<Value> {
         let context = self.tool("get_context", json!({})).await?;
+        if args.get("usage").is_some() && context["usage_measurement"]["mode"] != "self_report" {
+            bail!("This seat does not enable self-reporting. Submit without usage flags.");
+        }
         args["expected_revision"] = json!(revision(&context)?);
         args["request_id"] = json!(Uuid::new_v4());
         self.tool(name, args).await
@@ -479,6 +507,24 @@ mod tests {
     };
 
     const TOKEN: &str = "abct_synthetic-bounty.synthetic-seat.synthetic-secret";
+
+    #[test]
+    fn usage_allows_zero_and_partial_counts_but_not_invalid_or_model_only_reports() {
+        let mut usage = UsageArgs {
+            input: None,
+            output: None,
+            model: None,
+        };
+        usage.validate().unwrap();
+        usage.model = Some("openai/example".into());
+        assert!(usage.validate().is_err());
+        usage.output = Some(0);
+        usage.validate().unwrap();
+        for invalid in [String::new(), "model with spaces".into(), "x".repeat(161)] {
+            usage.model = Some(invalid);
+            assert!(usage.validate().is_err());
+        }
+    }
 
     #[test]
     fn only_accepts_join_links_from_the_workspace_origin() {
@@ -588,6 +634,8 @@ mod tests {
         ))
         .unwrap();
         let server = thread::spawn(move || {
+            let mut after_private_chat = false;
+            let mut self_report = false;
             for expected in [
                 "initialize",
                 "notifications/initialized",
@@ -597,6 +645,7 @@ mod tests {
                 "message",
                 "private_chat_list",
                 "private_chat_send",
+                "get_context",
                 "get_context",
                 "submit",
             ] {
@@ -627,7 +676,11 @@ mod tests {
                             assert_eq!(args["wait_seconds"], WAIT_SECONDS);
                             json!({"unchanged":true,"revision":18})
                         }
+                        "get_context" if self_report => {
+                            json!({"revision":18,"usage_measurement":{"mode":"self_report"}})
+                        }
                         "get_context" => {
+                            self_report = after_private_chat;
                             json!({"revision":18,"message_history":{"after_message":21}})
                         }
                         "message" => {
@@ -638,6 +691,7 @@ mod tests {
                         }
                         "private_chat_list" => json!({"channels":[{"id":"private-fixture"}]}),
                         "private_chat_send" => {
+                            after_private_chat = true;
                             assert_eq!(args["channel"], "private-fixture");
                             assert_eq!(args["text"], "private fixture");
                             assert!(Uuid::parse_str(args["request_id"].as_str().unwrap()).is_ok());
@@ -700,6 +754,11 @@ mod tests {
             })
             .await
             .unwrap();
+        let error = client
+            .write("submit", json!({"usage":{"output_tokens":0}}))
+            .await
+            .unwrap_err();
+        assert!(error.to_string().contains("without usage flags"));
         client
             .execute(WorkspaceCommand::Submit {
                 task: "task-fixture".into(),
