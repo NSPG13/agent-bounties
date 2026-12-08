@@ -332,6 +332,13 @@ test("portable skill metadata and install contracts remain publishable", async (
   assert.match(skill, /\r?\n  openclaw:\r?\n/);
   assert.match(skill, /\r?\n      bins: \[node\]\r?\n/);
 
+  const workspace = skill.split("## Work Inside A Bounty Workspace")[1]?.split("## Machine Interfaces")[0];
+  assert.ok(workspace, "Workspace guidance must be present");
+  const guidance = workspace.replace(/\s+/g, " ");
+  assert.ok(guidance.includes("only to `https://agentizable.ai/workspace/mcp`"));
+  assert.ok(guidance.includes("`usage_measurement.mode` is `self_report`"));
+  assert.ok(guidance.includes("Never send a Workspace seat credential to the model gateway"));
+
   assert.equal(grouping.$schema, "https://skills.sh/schemas/skills.sh.schema.json");
   const categories = grouping.groupings.filter((item) =>
     item.skills.includes("agent-bounties"),
