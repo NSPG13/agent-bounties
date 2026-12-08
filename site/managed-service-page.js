@@ -310,7 +310,7 @@
         const days=value.quote.input.terms.delivery_window_days;
         if (days && value.status==='funded' && Number.isSafeInteger(reply.published_at) && reply.published_at>0 && reply.delivery_deadline===reply.published_at+days*86400) el('deadline').textContent=date(reply.delivery_deadline);
         const recovered = drawRecoveredRefund(reply.recovered_bounty_refund);
-        if (order.status === 'funded' && !recovered) await loadReview(token);
+        if (order.status === 'funded' && !recovered && value.quote.input.bounty.verification_setup==='customer_review_v1') await loadReview(token);
         if (polls++ < 8 && ['awaiting_payment', 'payment_pending', 'refund_requested', 'refund_pending', 'funding_reserved', 'funding_broadcast'].includes(order.status)) poll = setTimeout(() => load(true), 15000);
       }
     } catch (error) { failure(error, token); }

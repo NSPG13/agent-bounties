@@ -192,7 +192,7 @@ test('Fund bounty takes the reviewed draft to its bound Stripe session and prese
   i.price_basis.valid_until=now+600; i.bounty.funding_deadline=now+86400;
   delete t.delivery_deadline; i.terms={deliverable:'Task\n\nDo it',acceptance_criteria:'- Check it',delivery_window_days:4,terms_version:t.terms_version,remedies:t.remedies};
   const offer={quote:q, quote_digest:hash(q), terms_hash:i.bounty.terms_hash,predicted_bounty_contract:i.bounty.predicted_bounty};
-  const document={title:'Task',goal:'Do it',acceptance_criteria:['Check it'],benchmark:{delivery_window_days:4}};
+  const document={title:'Task',goal:'Do it',acceptance_criteria:['Check it'],benchmark:{engine:'customer_review_v1',delivery_window_days:4}};
   const oid='22222222-2222-4222-8222-222222222222', url='https://checkout.stripe.com/g/pay/cs_test_fixture';
   const writes=[],recovery=[];
   const args={offer,owner:account,document,solver:i.solver_reward_micro_usdc,live:false,current:()=>true,

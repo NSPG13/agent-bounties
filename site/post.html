@@ -116,7 +116,7 @@
                 <label for="brief-local-amount">Total budget</label>
                 <div class="guided-money"><select id="brief-currency" aria-label="Budget currency" data-budget-unit><optgroup label="Card"><option value="usd">USD · US dollar</option><option value="mxn">MXN · Mexican peso</option><option value="eur">EUR · Euro</option><option value="gbp">GBP · British pound</option><option value="cad">CAD · Canadian dollar</option><option value="jpy">JPY · Japanese yen</option></optgroup><optgroup label="Wallet"><option value="usdc">USDC on Base</option></optgroup></select><input id="brief-local-amount" data-guided-amount type="number" step=".01" min="2.22" inputmode="decimal" placeholder="20.00" required aria-describedby="brief-currency-help"></div>
                 <input id="brief-budget" name="total_budget_usdc" data-brief-budget type="hidden">
-                <small data-evaluation-funding-note hidden>Code-test bounties use USDC on Base. Card funding is available for human review.</small>
+                <small data-evaluation-funding-note hidden>You can draft a code-test bounty in fiat or USDC. Card checkout opens only when the approved test verifiers are available.</small>
                 <small id="brief-currency-help" data-budget-help aria-live="polite"></small><button type="button" class="button secondary" data-retry-budget hidden>Retry exchange rate</button>
                 <small data-manual-only data-brief-review-share>10% of the total is your review reward, set automatically.</small>
               </div>
@@ -403,11 +403,11 @@
     <script src="posting-brief.js?v=9"></script>
     <script src="ai-bounty-handoff.js?v=16"></script>
     <script src="funding-guide.js?v=4"></script>
-    <script src="managed-service-core.js?v=20261207e"></script>
-    <script src="bounty-composer-v2.js?v=56"></script>
+    <script src="managed-service-core.js?v=20261207f"></script>
+    <script src="bounty-composer-v2.js?v=57"></script>
     <script src="posting-budget.js?v=2"></script>
-    <script src="posting-workspace.js?v=17"></script>
-    <script src="posting-questions.js?v=1"></script>
+    <script src="posting-workspace.js?v=18"></script>
+    <script src="posting-questions.js?v=2"></script>
     <script src="forest-posting.js?v=6"></script>
     <script src="posting-drafts.js?v=1"></script>
   <!-- shared-footer:start -->

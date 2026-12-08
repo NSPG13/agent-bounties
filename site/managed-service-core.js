@@ -149,6 +149,7 @@
     if (live || i.livemode) requireValue(i.livemode && i.currency === 'usd' && i.stripe_account_id === 'acct_1UcqSlDaRu8N5fKe');
     const b = document.benchmark, bounded = (value, title) => new TextEncoder().encode(value).length <= 16000
       ? value : title + '\n\nThe complete text is in the published bounty terms ' + i.bounty.terms_hash + '.';
+    requireValue(i.bounty.verification_setup === b.engine && (b.engine !== "sandboxed_regression_v1" || !i.additional_costs.some(line=>line.code==="review_deposit")));
     requireValue(offer.terms_hash === i.bounty.terms_hash && offer.predicted_bounty_contract === i.bounty.predicted_bounty);
     requireValue(t.deliverable === bounded(document.title + '\n\n' + document.goal, document.title)
       && t.acceptance_criteria === bounded(document.acceptance_criteria.map(c => '- ' + c).join('\n'), 'Acceptance criteria')

@@ -1189,7 +1189,8 @@
     const runner = benchmark.runner_manifest || {};
     const requiredEvidence = state.draft?.evidence_schema?.required || [];
     const readiness = verificationReadiness(benchmark, state.draft?.evidence_schema);
-    ui.verifierSummary.textContent = readiness.blocked
+    const cardTests = state.budgetCurrency && state.budgetCurrency !== "usdc" && benchmark.engine === REGRESSION_ENGINE;
+    ui.verifierSummary.textContent = cardTests && readiness.executable ? "Two approved verifiers run the committed tests. Card funding has no human-review deposit." : readiness.blocked
       ? "This exact benchmark digest has not been independently reconciled. Choose a reviewed benchmark before connecting a wallet."
       : readiness.executable
         ? "These exact public inputs and direct command decide whether the verifier may sign. Confirm every value before connecting a wallet."
@@ -1782,8 +1783,8 @@
   function cardEligible() {
     const benchmark = missionBenchmark(state.draft?.benchmark || {});
     return Boolean(state.draft && !state.metaParent && state.scope !== "mission" && (state.deliveryDeadline || state.deliveryWindowDays)
-      && benchmark.engine === "creator_review_v1"
-      && window.AgentBountiesCreatorReview.ready(benchmark, state.draft?.evidence_schema));
+      && ((benchmark.engine === REGRESSION_ENGINE && state.deliveryWindowDays && verificationReadiness(benchmark,state.draft?.evidence_schema).executable)
+        || (benchmark.engine === "creator_review_v1" && window.AgentBountiesCreatorReview.ready(benchmark, state.draft?.evidence_schema))));
   }
 
   function syncCardPayment() {
@@ -1819,12 +1820,19 @@
     if (state.reviewStale) { setCardStatus("Your brief changed. Choose Review draft to update the card, then pay.", "pending"); return; }
     if (!state.imageReady) { setCardStatus("The bounty card is still loading. Try again in a moment.", "pending"); return; }
     if (state.postingAccountStatus !== "ready") { beginPostingLogin(); return; }
+    const tests = state.draft.benchmark?.engine === REGRESSION_ENGINE;
+    if (tests) {
+      try {
+        const res = await fetch(API + "/v1/managed-service/funding-options",{cache:"no-store",redirect:"error"});
+        if (!res.ok || (await res.json()).card_code_tests_configured !== true) throw new Error();
+      } catch (_) { setCardStatus("Card funding for code tests is waiting for an authorized verifier. Your draft is saved. Nothing was charged.", "pending"); return; }
+    }
     const solver = Number(currentRewardSplit().solver);
     const document = {
       title: state.draft.title,
       goal: state.draft.goal,
       acceptance_criteria: state.draft.acceptance_criteria,
-      benchmark: { engine: "customer_review_v1", ...(state.deliveryWindowDays ? {delivery_window_days:state.deliveryWindowDays} : {delivery_deadline:Math.floor(Date.parse(state.deliveryDeadline) / 1000)}) },
+      benchmark: { ...(tests ? {engine: REGRESSION_ENGINE, source:state.draft.benchmark.source, runner_manifest:state.draft.benchmark.runner_manifest} : {engine:"customer_review_v1"}), ...(state.deliveryWindowDays ? {delivery_window_days:state.deliveryWindowDays} : {delivery_deadline:Math.floor(Date.parse(state.deliveryDeadline) / 1000)}) },
       evidence_schema: canonicalJsonValue(stripVisualExtension(state.draft.evidence_schema)),
     };
     if (state.sourceUrl) document.source_url = state.sourceUrl;
@@ -2239,7 +2247,7 @@
     const gas = fees?.estimatedTotalWei != null
       ? ` Estimated network fee for this request: ${window.AgentBountiesFundingReadiness.formatUnits(fees.estimatedTotalWei, 18, 18)} ETH. Your wallet confirms the final fee; the estimate is not a maximum.`
       : " Your wallet pays Base ETH network fees for allowance approval and bounty creation. Review each fee in the wallet.";
-    for (const selector of ["[data-posting-cost]", "[data-wallet-cost]"]) { const output = document.querySelector(selector); if (output) output.textContent = selector==="[data-posting-cost]" && state.budgetCurrency && state.budgetCurrency!=="usdc" ? "Stripe shows the solver reward, review deposit, fees, and any available currency conversion before you pay." : cost + debit + gas; }
+    for (const selector of ["[data-posting-cost]", "[data-wallet-cost]"]) { const output = document.querySelector(selector); if (output) output.textContent = selector==="[data-posting-cost]" && state.budgetCurrency && state.budgetCurrency!=="usdc" ? "Stripe shows the solver reward, verification charges, fees, and any available currency conversion before you pay." : cost + debit + gas; }
   }
 
   function updatePostingTracker() {

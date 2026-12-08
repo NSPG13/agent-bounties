@@ -34,6 +34,7 @@
   function showReviewShare() {
     if (!reviewShare) return;
     if (money && money.currency !== 'usdc' && evaluationMode() === 'human_review') { reviewShare.textContent = 'Stripe shows your solver reward, review deposit, and posting costs before you pay.'; return; }
+    if (money && money.currency !== "usdc" && evaluationMode()==="code_tests") {reviewShare.textContent="Stripe shows the test verification and posting fees before you pay. Code tests have no human-review deposit.";return;}
     const reward = helper.reviewReward(budget.value);
     // With code tests the 10% pays the verifiers that run them; with human review it is the creator's.
     const who = evaluationMode() === "code_tests" ? "pays the verifiers who run the tests" : "is your review reward";
@@ -230,7 +231,6 @@
     event.preventDefault(); event.stopImmediatePropagation(); save();
     if (!form.reportValidity()) return;
     if ((money && !money.ready) || !budget.value) { status.textContent="Choose a currency and enter a valid budget."; return; }
-    if (mode.value === "manual" && evaluationMode() === "code_tests" && money && money.currency !== "usdc") {status.textContent="Code-test bounties currently require USDC on Base. Choose it in the budget step or select human review."; return;}
     const journey = client.load();
     if (mode.value === "manual") {
       const submit = form.querySelector("[data-composer-submit]");

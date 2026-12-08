@@ -12,12 +12,7 @@
   let active="mode";const isTests=()=>q("[value=code_tests]").checked;
   function list(){const manual=mode.value==="manual";return steps.filter(([key,el])=> (key!=="mode"||!mode.disabled) && (!["objective","criteria","evaluation","tests","schema"].includes(key)||manual) && (!["tests","schema"].includes(key)||isTests()) && (key!=="images"||!el.hidden));}
   function fundingOptions(){
-    const picker=q("[data-budget-unit]"), limited=mode.value==="manual" && isTests();
-    picker.querySelector('option[value="usd"]').parentElement.disabled=limited;
-    q("[data-evaluation-funding-note]").hidden=!limited;
-    if(limited && picker.value!=="usdc"){
-      picker.value="usdc";picker.dispatchEvent(new Event("change",{bubbles:true}));
-    }
+    q("[data-evaluation-funding-note]").hidden=!(mode.value==="manual" && isTests());
   }
   function draw(key,focus=false){
     const l=list();let i=l.findIndex(s=>s[0]===key);if(i<0)i=0; active=l[i][0];
@@ -33,7 +28,7 @@
     const el=steps.find(([n])=>n===active)[1];
     if(active==="budget"){
       const input=q("[data-guided-amount]"),currency=q("[data-budget-unit]");
-      const error=!window.AgentizableBudget?.ready?"Wait for the exchange rate or choose another currency.":mode.value==="manual"&&isTests()&&currency.value!=="usdc"?"Code tests currently require USDC on Base. Choose it here or go back and select human review.":"";
+      const error=!window.AgentizableBudget?.ready?"Wait for the exchange rate or choose another currency.":"";
       currency.setCustomValidity(error);if(!currency.reportValidity())return false;
       input.setCustomValidity(!q("[data-brief-budget]").value?"Enter a valid amount for this currency.":"");
     }

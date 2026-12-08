@@ -65,6 +65,34 @@ const server = http.createServer((req, res) => {
       await page.locator('[data-period="90d"]').focus(); await page.keyboard.press("Enter");
       await page.waitForFunction(() => document.querySelector("[data-audit-status]").textContent === "mismatch");
       assert.match(await page.locator("[data-audit-copy]").innerText(), /does not match/);
+      // A non-wrapping status must not squeeze the adjacent title into broken words.
+      for (const lang of ["en", "es"]) {
+        await page.goto(`${origin}/metrics.html?lang=${lang}`);
+        await page.locator("#data-sources > summary").click();
+        const headers = page.locator("[data-source-ledger] .source-item header");
+        await headers.first().waitFor({ state: "visible" });
+        await page.waitForFunction(language => document.documentElement.lang.startsWith(language), lang);
+        assert.equal(await headers.count(), 7);
+        const broken = await headers.evaluateAll(items => items.flatMap(header => {
+          const label = header.querySelector(".source-state"), title = header.querySelector("h3");
+          const range = document.createRange();
+          range.selectNodeContents(label);
+          if (range.getClientRects().length !== 1 || header.scrollWidth > header.clientWidth + 1) {
+            return [label.textContent];
+          }
+          const words = [];
+          const walker = document.createTreeWalker(title, NodeFilter.SHOW_TEXT);
+          for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+            for (const match of node.data.matchAll(/\S+/gu)) {
+              range.setStart(node, match.index);
+              range.setEnd(node, match.index + match[0].length);
+              if (range.getClientRects().length > 1) words.push(match[0]);
+            }
+          }
+          return words;
+        }));
+        assert.deepEqual(broken, [], `${width}px ${lang}: keep source labels and words intact`);
+      }
       assert.deepEqual(errors, []);
       console.log(`Historical proof:65rows/exact total/links/keyboard409recovery/reload/mismatch/no overflow pass at${width}`);
       await context.close();
