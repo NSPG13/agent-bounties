@@ -94,6 +94,8 @@
     const days = Number(raw.task_window_days);
     if (!Number.isInteger(days) || days < 1 || days > 30) throw new Error("task_window_days must be a whole number from 1 to 30.");
 
+    if (raw.delivery_window_days != null && (raw.delivery_window_days!==days || raw.delivery_deadline)) throw new Error("The delivery window must be 1–30 whole days and cannot include an absolute deadline.");
+    if (raw.budget_currency && !["usd","usdc","mxn","eur","gbp","cad","jpy"].includes(raw.budget_currency)) throw new Error("Unsupported budget currency.");
     const sourceUrl = raw.source_url == null || String(raw.source_url).trim() === ""
       ? null
       : String(raw.source_url).trim();
@@ -111,6 +113,8 @@
       solver_reward_usdc: solver,
       verifier_reward_usdc: verifier,
       task_window_days: days,
+      ...(raw.delivery_window_days != null ? {delivery_window_days:raw.delivery_window_days} : {}),
+      ...(raw.budget_currency ? {budget_currency:raw.budget_currency} : {}),
       // evaluation_mode is the form's name for the same choice: human_review is creator review.
       review_mode: raw.review_mode === "creator" || (raw.review_mode == null && raw.evaluation_mode === "human_review") ? "creator" : "automated",
       delivery_deadline: window.AgentBountiesCreatorReview.deadline(raw.delivery_deadline),
@@ -279,6 +283,9 @@
   panel.querySelector("[data-import-ai-draft]")?.addEventListener("click", async () => {
     try {
       const draft = parseDraft(importInput.value);
+      const brief=currentContext?.brief;
+      if (brief?.delivery_window_days!=null && (draft.delivery_window_days!==brief.delivery_window_days || draft.budget_currency!==brief.budget_currency))
+        throw new Error("The imported draft must preserve the delivery window and budget currency you chose.");
       if (!window.AgentBountiesComposer) throw new Error("The draft controller is still loading. Retry the same import.");
       await window.AgentBountiesComposer.stage(draft);
       setImportStatus("Draft imported locally. Review every field before approving it.", "success");

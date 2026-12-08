@@ -3,6 +3,9 @@
 (function (root) {
   "use strict";
   const entries = {
+    "Buy Base USDC with Stripe": "Comprar USDC en Base con Stripe",
+    "Stripe checks eligibility and identity and shows the price and fees. USDC goes to your linked Base wallet. Return here to fund the bounty. Network fees require ETH. Buying USDC does not publish the bounty.": "Stripe comprueba la identidad y la elegibilidad y muestra el precio y los cargos. Los USDC llegan a tu wallet vinculada en Base. Vuelve aquí para financiar la recompensa. Necesitas ETH para los cargos de red. Comprar USDC no publica la recompensa.",
+
     // About
     "Skip to About Agentizable": "Ir a Acerca de Agentizable",
     "Open work · verifiable outcomes": "Trabajo abierto · resultados verificables",

@@ -178,6 +178,9 @@ REQUIRED_FILES = {
     "posting-prompt.js",
     "posting-auth.js",
     "posting-brief.js",
+    "posting-questions.js",
+    "posting-questions.css",
+    "posting-budget.js",
     "bounty-images.js",
     "posting-drafts.js",
     "posting-session.js",
@@ -298,6 +301,9 @@ ALLOWED_UI_CODE = {
     "posting-prompt.js",
     "posting-auth.js",
     "posting-brief.js",
+    "posting-questions.js",
+    "posting-questions.css",
+    "posting-budget.js",
     "bounty-images.js",
     "posting-drafts.js",
     "posting-session.js",
@@ -875,7 +881,7 @@ def check_analytics(site_dir: Path, repo_root: Path) -> None:
             "data-card-verifier",
             "function renderVerifierTerms",
             "if (!ui.verifierSummary || !ui.verifier) return;",
-            'bounty-composer-v2.js?v=54',
+            'bounty-composer-v2.js?v=57',
             "function verificationReadiness",
             "verificationReadiness(benchmark, state.draft?.evidence_schema)",
             'sourceSnapshotDigest.pattern === "^sha256:[0-9a-f]{64}$"',
@@ -913,7 +919,7 @@ def check_analytics(site_dir: Path, repo_root: Path) -> None:
             'data-post-auth-start',
             'posting-auth.js?v=3',
             'solarpunk-home.js?v=49',
-            'bounty-composer-v2.js?v=54',
+            'bounty-composer-v2.js?v=57',
             'label: "LOG IN TO POST"',
             'credentials: "include"',
             'account_status === "ready" && payload.account_complete === true',
@@ -1761,9 +1767,9 @@ def main() -> int:
             # The theme script runs blocking, before first paint, and only reads the theme key.
             # The language scripts (owner request, Dec 3) only read the language choice and
             # translate interface text; the agreed terms are marked data-i18n-skip.
-            if scripts != ['<script src="managed-service-theme.js?v=20261123"></script>', '<script src="i18n/es-account.js?v=1" defer></script>',
-                           '<script src="i18n.js?v=10" defer></script>', '<script src="managed-service-core.js?v=20261030" defer></script>',
-                           '<script src="managed-service-page.js?v=20261121" defer></script>']:
+            if scripts != ['<script src="managed-service-theme.js?v=20261123"></script>', '<script src="i18n/es-account.js?v=4" defer></script>',
+                           '<script src="i18n.js?v=10" defer></script>', '<script src="managed-service-core.js?v=20261207f" defer></script>',
+                           '<script src="managed-service-page.js?v=20261207f" defer></script>']:
                 fail(f"{relative}: only the private managed-service scripts may load")
             if re.search(r"\bon\w+\s*=|shared-navigation:|<(?:iframe|form)\b", text, re.IGNORECASE):
                 fail(f"{relative}: inline handlers, shared journey handlers, forms and frames are forbidden")
@@ -1772,9 +1778,9 @@ def main() -> int:
                 '<meta http-equiv="Content-Security-Policy"',
                 "default-src 'none'", "base-uri 'none'", "form-action 'none'",
                 'id="managed-private" hidden', 'id="managed-consent-note"',
-                "By accepting the quote you accept this deliverable, acceptance criteria, deadline, customer remedies, and full price.",
+                "Continuing saves these bounty terms and opens Stripe Checkout. You decide whether to pay there.",
                 'id="managed-deposit-note"',
-                "Stripe may offer your local currency for an extra 2–4% conversion fee, shown before you pay.",
+                "Stripe may offer your local currency with a conversion fee. Stripe shows the rate and total before you pay.",
             ])
         else:
             require_phrases(relative, text, [

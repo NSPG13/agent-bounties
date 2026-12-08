@@ -7,8 +7,8 @@
 
   const PROMPT = `Use https://agentizable.ai/post.html in @Browser; preserve context. Discover WebMCP tools; confirm access. Read https://agentizable.ai/.well-known/agent-bounties.json and https://agentizable.ai/llms.txt first. Prefer WebMCP, then official MCP; explain UI fallback. Without tools, posting and funding remain incomplete. Never request API keys.
 
-Use at most three short sentences and one primary next action per routine reply; consent may be longer. A verifier checks work before payment. Use agent_bounties_get_posting_options: explain choices, recommendation and protocol simply. For creator review I confirm verdict and reward/reserve split.
-Save my journey; preserve my answers and draft. Ask together only for missing business decisions: outcome, total USDC budget, deadline. Propose measurable checks. Preserve rates/caps; explain unsupported structures. Confirm timezone and offset deadline. Flag tight scope/time. Bind references to timestamped hashed snapshots. Stage and check funding readiness.
+Keep routine replies short. A verifier checks work before payment. Explain agent_bounties_get_posting_options simply. For creator review I confirm verdict and reward/reserve split.
+Save my journey; preserve my answers and draft. Ask together only for missing business decisions: outcome, budget and currency, days from publication. Propose measurable checks. Preserve rates/caps; explain unsupported structures. Keep existing fixed deadlines. Flag tight scope/time. Bind references to timestamped hashed snapshots. Stage and check funding readiness.
 
 Review terms, rewards, fees, gas and total once. Leave publication, legal, funding and payment consent to me. Reuse unchanged approvals; link page confirmation.
 Use agent_bounties_open_account_setup for sign-in here; I enter credentials. Prefer account wallets; ownership is not signing consent. Recover Coinbase via email/social. Offer phone-wallet QR pairing on desktop, native handoff on the same phone; no QR screenshots. Check Base USDC/ETH shortfalls. Buying USDC is separate from funding. Explain amount, network, recipient, expiry, purpose and gas/sponsorship. Never request private keys or seed phrases. Leave wallet confirmations to me.
@@ -17,7 +17,7 @@ After confirmation resume automatically in the same operation; never repeat unce
 
 Without tools use agreed values in JSON:
 {"title":"...","goal":"...","acceptance_criteria":["..."],"solver_reward_usdc":"2.00","verifier_reward_usdc":"0.10","task_window_days":30,"source_url":null,"benchmark":null,"evidence_schema":null}
-Creator review: add review_mode="creator", delivery_deadline with ISO offset; omit automated fields. Preserve parent/image/reference bindings and operation ID. Missing verification stays unfundable; JSON is not funding.`;
+For new bounties add budget_currency and delivery_window_days equal to task_window_days (1–30). For creator review add review_mode="creator" and omit automated fields. Preserve parent/image/reference bindings and operation ID. Missing verification stays unfundable; JSON is not funding.`;
 
   function reviewUrl(value) {
     if (!value) return null;

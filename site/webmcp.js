@@ -192,6 +192,8 @@
       solver_reward_usdc: positiveUsdc(input?.solver_reward_usdc, "Solver reward"),
       verifier_reward_usdc: positiveUsdc(input?.verifier_reward_usdc, "Verifier reward"),
       task_window_days: days,
+      ...(input.delivery_window_days==null ? {} : {delivery_window_days:input.delivery_window_days}),
+      ...(input.budget_currency ? {budget_currency:input.budget_currency} : {}),
       review_mode: input.review_mode === "creator" ? "creator" : "automated",
       delivery_deadline: input.delivery_deadline || null,
       posting_operation_id: input.posting_operation_id || null,
@@ -501,7 +503,9 @@
         verifier_reward_usdc: { type: "string", pattern: "^\\d+(?:\\.\\d{1,6})?$" },
         task_window_days: { type: "integer", minimum: 1, maximum: 30 },
         review_mode: { type: "string", enum: ["automated", "creator"], description: "For design work without a supported automated benchmark, explicitly propose creator review: the poster signs the completion verdict. It is not automatic or independent verification. Meta children still require automated review." },
-        delivery_deadline: { type: "string", description: "Exact agreed ISO timestamp with timezone offset. Required for creator review; preserve the person’s calendar deadline." },
+        delivery_window_days:{type:"integer",minimum:1,maximum:30},
+        budget_currency:{type:"string",enum:["usd","mxn","eur","cad","gbp","jpy","usdc"]},
+        delivery_deadline: { type: "string", description: "Existing absolute delivery agreement. Mutually exclusive with delivery_window_days." },
         posting_operation_id: { type: "string", format: "uuid" },
         image: { type: "object", description: "Preserve the person's approved bounty cover image and its complete metadata." },
         image_required: { type: "boolean" },
@@ -530,7 +534,7 @@
         // change the approval hash when the same draft is restored on reload.
         return result;
       }
-      client.save({ ...journey, draft, draft_stale: false, goal: draft.goal, brief: { ...journey.brief, goal: draft.goal, budget_usdc: String(Number(draft.solver_reward_usdc) + Number(draft.verifier_reward_usdc)), deadline_at: draft.delivery_deadline || journey.brief?.deadline_at || null }, meta_child: draft.meta_child, role: "post" });
+      client.save({ ...journey, draft, draft_stale: false, goal: draft.goal, brief: { ...journey.brief, goal: draft.goal, budget_usdc: String(Number(draft.solver_reward_usdc) + Number(draft.verifier_reward_usdc)), budget_currency:draft.budget_currency || "usdc", delivery_window_days:draft.delivery_window_days ?? null, deadline_at: draft.delivery_deadline || null }, meta_child: draft.meta_child, role: "post" });
       if (!persistPendingDraft(draft)) throw new Error("This browser cannot preserve the draft across navigation. Open /post.html and call this tool again.");
       const target = new URL("/post.html?from=webmcp", window.location.origin).href;
       window.setTimeout(() => window.location.assign(target), 0);
@@ -547,19 +551,25 @@
   // The posting form is the only place a bounty is published (owner rule). Agents fill its named
   // inputs exactly as a person would; the person then reviews, approves and signs on the same page.
   const FORM_INPUTS = { objective: "[data-brief-objective]", description: "#bounty-composer-input",
-    acceptance_criteria: "[data-brief-criteria]", total_budget_usdc: "[data-brief-budget]", delivery_deadline: "[data-brief-deadline]",
+    acceptance_criteria: "[data-brief-criteria]", total_budget_usdc: "[data-guided-amount]", delivery_window_days:"[data-delivery-days]", delivery_deadline: "[data-brief-deadline]",
     benchmark: "[data-brief-benchmark]", evidence_schema: "[data-brief-evidence-schema]" };
   function formValues(input, now = Date.now()) {
     const text = (value) => value == null ? "" : String(value);
     // Deprecated aliases, converted on input: goal → objective, the two rewards → total, a day count → deadline.
     const total = input.total_budget_usdc ?? (input.solver_reward_usdc != null && input.verifier_reward_usdc != null
       ? (Math.round((Number(input.solver_reward_usdc) + Number(input.verifier_reward_usdc)) * 100) / 100).toFixed(2) : "");
-    const deadline = input.delivery_deadline ?? (Number.isInteger(input.task_window_days) ? new Date(now + input.task_window_days * 86400000).toISOString() : "");
+    const deadline = input.delivery_deadline || "";
+    const days=input.delivery_window_days ?? (deadline ? null : input.task_window_days);
+    if (deadline && input.delivery_window_days!=null) throw new Error("Choose a delivery window or an existing absolute deadline, not both.");
+    if(days!=null && (!Number.isInteger(days)||days<1||days>30))throw new Error("Delivery windows are 1–30 whole days.");
+    const currency = input.budget_currency ?? "usdc";
+    if(!["usd","mxn","eur","cad","gbp","jpy","usdc"].includes(currency)) throw new Error("Unsupported budget currency.");
+    if(currency!=="usdc" && input.total_budget_usdc!=null && input.budget_amount==null) throw new Error("Specify budget_amount in the selected currency.");
     const criteria = Array.isArray(input.acceptance_criteria) ? input.acceptance_criteria.map(text).join("\n") : text(input.acceptance_criteria);
     const json = (value) => value && typeof value === "object" ? JSON.stringify(value, null, 2) : text(value);
     // One field holds the title and the objective: a title is used only when no objective is sent.
     return { objective: text(input.objective ?? input.goal ?? input.title), description: text(input.description),
-      acceptance_criteria: criteria, total_budget_usdc: text(total), delivery_deadline: text(deadline),
+      acceptance_criteria: criteria, total_budget_usdc: text(input.budget_amount ?? total), budget_currency:currency, delivery_window_days:days, delivery_deadline: text(deadline),
       benchmark: json(input.benchmark), evidence_schema: json(input.evidence_schema),
       // Code tests is the default evaluation mode (owner decision, Nov 30).
       evaluation_mode: input.evaluation_mode === "human_review" ? "human_review" : "code_tests" };
@@ -577,9 +587,15 @@
     const zone = form.querySelector("[data-brief-timezone]")?.value || Intl.DateTimeFormat().resolvedOptions().timeZone;
     const evaluation = form.querySelector(`[data-brief-evaluation][value="${values.evaluation_mode === "human_review" ? "human_review" : "code_tests"}"]`);
     if (evaluation && !evaluation.checked) { evaluation.checked = true; evaluation.dispatchEvent(new Event("change", { bubbles: true })); }
+    const journey=client.load();
+    client.save({...journey,brief:{...journey.brief,budget_currency:values.budget_currency,budget_local:values.total_budget_usdc,deadline_at:values.delivery_deadline || null,deadline_local:"",delivery_window_days:values.delivery_window_days ?? null}});
+    const picker=form.querySelector("[data-budget-unit]");
+    if(picker){picker.value=values.budget_currency||"usdc";await window.AgentizableBudget.select(false);}
+    const absolute=form.querySelector("[data-brief-deadline]"), relative=form.querySelector("[data-delivery-days]");
+    if(relative){absolute.disabled=absolute.hidden=!values.delivery_deadline;relative.disabled=relative.hidden=!!values.delivery_deadline;}
     for (const [name, selector] of Object.entries(FORM_INPUTS)) {
       const field = form.querySelector(selector);
-      if (!field) continue;
+      if (!field || field.disabled) continue;
       let value = values[name] ?? "";
       if (name === "delivery_deadline" && value) {
         const instant = Date.parse(value);
@@ -596,13 +612,14 @@
       const field = form.querySelector(selector);
       if (field && !field.checkValidity() && !fieldErrors.some((item) => item.field === name)) fieldErrors.push({ code: "invalid_value", field: name, message: field.validationMessage });
     }
+    window.dispatchEvent(new CustomEvent("posting-form-filled",{detail:{field:fieldErrors[0]?.field}}));
     return {
       status: fieldErrors.length ? "form_needs_changes" : "form_filled",
       field_errors: fieldErrors,
       next_action: fieldErrors.length ? "Correct the listed fields with the person, then fill the form again."
-        : "Ask the person to check the form and press Review draft. Nothing is posted, funded or signed until they approve the card and confirm in their wallet.",
+        : "Ask the person to check the form and press Review draft. Nothing is posted, funded or signed until they review the terms and confirm funding.",
       approval_required: true,
-      wallet_confirmation_required: true,
+      wallet_confirmation_required: values.budget_currency==="usdc",
     };
   }
   function consumePendingForm() {
@@ -625,7 +642,7 @@
         description: { type: "string", maxLength: 4000, description: "Optional context, links and preferences. Objective and description together stay under 4,000 characters." },
         acceptance_criteria: { type: "array", minItems: 1, maxItems: 20, items: { type: "string", minLength: 1, maxLength: 1000 } },
         total_budget_usdc: { type: "string", pattern: "^\\d+(?:\\.\\d{1,2})?$", description: "At least 2.22. The platform keeps 10% as the review reward; the worker receives the rest." },
-        delivery_deadline: { type: "string", description: "ISO 8601 date-time with offset, in the future and within 30 days. The only deadline." },
+        delivery_deadline: { type: "string", description: "Existing absolute delivery date with offset. For new bounties use delivery_window_days." },
         evaluation_mode: { type: "string", enum: ["code_tests", "human_review"], description: "How the delivery is judged. code_tests (default) needs at least one executable test in benchmark; human_review means the person reviews it against the acceptance criteria." },
         benchmark: { type: "object", description: "The executable tests for code_tests: a supported benchmark with the command that runs them." },
         evidence_schema: { type: "object", description: "The evidence schema paired with the tests." },
@@ -633,7 +650,10 @@
         title: { type: "string", maxLength: 200, description: "Deprecated: the title is taken from the objective. Used as the objective only when no objective is sent." },
         solver_reward_usdc: { type: "string", description: "Deprecated: send total_budget_usdc." },
         verifier_reward_usdc: { type: "string", description: "Deprecated: send total_budget_usdc." },
-        task_window_days: { type: "integer", minimum: 1, maximum: 30, description: "Deprecated: send delivery_deadline." },
+        task_window_days: {type:"integer",minimum:1,maximum:30,description:"Alias for delivery_window_days."},
+        delivery_window_days:{type:"integer",minimum:1,maximum:30,description:"Calendar days from confirmed publication."},
+        budget_currency:{type:"string",enum:["usd","mxn","eur","cad","gbp","jpy","usdc"]},
+        budget_amount:{type:"string",description:"Amount in the selected budget currency. USDC is paid with a Base wallet and fiat uses card Checkout."},
       },
       additionalProperties: false,
     },

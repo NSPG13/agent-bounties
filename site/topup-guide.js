@@ -5,12 +5,38 @@
   let snapshot = null, view = "method", previous = "", lastAccount = null, selectedBrand = null;
   function text(selector, value) { const node = $(selector); if (node && node.textContent !== value) node.textContent = value; }
   function feedback(message, tone) { const output = $("[data-topup-feedback]"); output.textContent = message; output.hidden = !message; output.dataset.tone = tone; }
+  let onrampConfigured=false, onrampBusy=false;
+  const onramp = $("[data-corp-onramp]");
+  if (onramp) {
+    fetch("https://api.agentizable.ai/v1/managed-service/funding-options",{cache:"no-store",redirect:"error"})
+      .then(r=>r.ok?r.json():{}).then(r=>{onrampConfigured=r.wallet_onramp_configured===true;render();}).catch(()=>{});
+    onramp.addEventListener("click",async event=>{
+      if (!event.isTrusted || !onrampConfigured || onrampBusy || !snapshot?.fresh || snapshot.usdc===null || !snapshot.account) return;
+      const wallet=snapshot.account, short=snapshot.required-snapshot.usdc; if(short<=0n)return;
+      const cents=(short+9999n)/10000n;
+      onrampBusy=true;onramp.disabled=true;
+      try {
+        const res=await fetch("https://api.agentizable.ai/v1/managed-service/crypto-onramp/session",{
+          method:"POST",credentials:"include",cache:"no-store",redirect:"error",referrerPolicy:"no-referrer",signal:AbortSignal.timeout(20000),
+          headers:{"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify({wallet_address:wallet,destination_amount:(cents/100n)+"."+(cents%100n).toString().padStart(2,"0")})});
+        if(!res.ok)throw new Error(res.status===401||res.status===403?"Sign in and link this Base wallet before using Stripe.":"Stripe could not start this purchase. You can still use your wallet app.");
+        const r=await res.json(), u=new URL(r.redirect_url);
+        if(snapshot.account!==wallet || !r.livemode || r.wallet_address.toLowerCase()!==wallet.toLowerCase() || r.destination_network!=="base" || r.bounty_funded!==false || u.origin!=="https://crypto.link.com" || u.username||u.password||u.pathname!=="/"||u.hash||[...u.searchParams].length!==1||!/^[-_a-zA-Z0-9]+$/.test(u.searchParams.get("session_hash")||""))throw new Error("Stripe did not confirm this wallet and network.");
+        window.location.assign(u.href);
+      }catch(e){feedback(e.message,"error");}finally{onrampBusy=false;render();}
+    });
+  }
   function render(s = snapshot) {
     if (!s) return;
     snapshot = s;
     if (s.account !== lastAccount) { view = new URLSearchParams(window.location.search).get("source") === "moonpay" ? "moonpay" : "method"; selectedBrand = null; lastAccount = s.account; }
     const units = value => window.AgentBountiesFundingReadiness.formatUnits(value);
     const short = s.usdc === null ? null : s.required > s.usdc ? s.required - s.usdc : 0n;
+    if(onramp){
+      onramp.hidden=!onrampConfigured;
+      $("[data-corp-onramp-note]").hidden=!onrampConfigured;
+      onramp.disabled=onrampBusy||!s.fresh||short===null||short<=0n;
+    }
     const ready = s.fresh && short === 0n;
     // Wallet liquidity and provider-order completion are different facts.
     // Keep the uncertain order recorded, but do not trap an adequately funded wallet.

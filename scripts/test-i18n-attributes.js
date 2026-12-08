@@ -57,3 +57,21 @@ test("a multi-line placeholder keeps its line breaks in Spanish", () => {
   assert.equal(i18n.translate("One check per line, e.g.\nLanding page loads on mobile\nIncludes a contact form"),
     "Una comprobación por línea, p. ej.:\nLa página carga en el móvil\nIncluye un formulario de contacto");
 });
+
+test("the Spanish card funding notice and refund details stay attached to their own text", () => {
+  const file = path.join(site, "post.html");
+  const html = fs.readFileSync(file, "utf8");
+  const i18n = dictionaryFor(file, html);
+  const parts = (pattern) => {
+    const block = html.match(pattern);
+    assert.ok(block, String(pattern));
+    return block[1].split(/<[^>]+>/).map(s => s.trim()).filter(Boolean).map(s => i18n.translate(s));
+  };
+  const [heading, notice] = parts(/<p[^>]*data-card-payment-note[^>]*>([\s\S]*?)<\/p>/);
+  assert.equal(heading, "Financiamiento con tarjeta");
+  assert.match(notice, /Stripe.*Base.*días hábiles/);
+  const [summary, refund, review] = parts(/<details[^>]*data-card-payment-terms[^>]*>([\s\S]*?)<\/details>/);
+  assert.equal(summary, "Condiciones de pago con tarjeta y reembolsos");
+  assert.match(refund, /reembolso total.*no se devuelven/);
+  assert.match(review, /10 %.*tres días.*48 horas/);
+});

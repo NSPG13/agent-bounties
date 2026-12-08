@@ -65,6 +65,8 @@
 
         <section data-topup-panel="method" hidden>
           <p class="topup-amount" data-topup-needed></p>
+          <button class="button secondary" type="button" data-corp-onramp hidden>Buy Base USDC with Stripe</button>
+          <p data-corp-onramp-note hidden>Stripe checks eligibility and identity and shows the price and fees. USDC goes to your linked Base wallet. Return here to fund the bounty. Network fees require ETH. Buying USDC does not publish the bounty.</p>
           <button class="button primary" type="button" data-topup-wallet-buy>Use my wallet app</button>
           <button class="button secondary" type="button" data-topup-card-buy>Buy with a card</button>
           <button class="button secondary" type="button" data-topup-moonpay-transfer>Use money in MoonPay</button>
@@ -172,11 +174,11 @@
     <script src="phone-wallet-config.js?v=1"></script>
     <script src="phone-wallet.js?v=9"></script>
     <script src="marketplace-workflow.js?v=17"></script>
-    <script src="analytics-config.js?v=18"></script>
+    <script src="analytics-config.js?v=19"></script>
     <script src="analytics.js?v=8"></script>
     <script src="guild-shell.js?v=4"></script>
     <script src="funding-readiness.js?v=1"></script>
-    <script src="topup-guide.js?v=6"></script>
+    <script src="topup-guide.js?v=7"></script>
     <script src="moonpay-onramp.js?v=8"></script>
     <script src="moonpay-direct-fallback.js?v=5"></script>
   </body>
