@@ -65,8 +65,15 @@ test('retries preserve one quote/digest-bound idempotency key across refreshes',
   assert.notEqual(key, core.acceptanceKey(fixture.quote, '0'.repeat(64)));
 });
 test('checkout handoff rejects alternate schemes, userinfo, deceptive hosts and paths', () => {
-  assert.equal(core.checkoutURL('https://checkout.stripe.com/c/pay/cs_test_example#fid'), 'https://checkout.stripe.com/c/pay/cs_test_example#fid');
-  for (const url of ['javascript:alert(1)', 'http://checkout.stripe.com/c/pay/x', 'https://checkout.stripe.com.evil.example/c/pay/x', 'https://checkout.stripe.com@evil.example/c/pay/x', 'https://evil@checkout.stripe.com/c/pay/x', 'https://checkout.stripe.com/c/pay/', 'https://checkout.stripe.com/other', 'https://checkout.stripe.com/c/pay/../evil', 'https://checkout.stripe.com/c/pay/\nx', 'https://checkout.stripe.com\\evil.example/c/pay/x']) assert.throws(() => core.checkoutURL(url));
+  for (const path of ['c', 'g']) {
+    for (const id of ['cs_test_example', 'cs_live_example']) {
+      const url = 'https://checkout.stripe.com/' + path + '/pay/' + id + '#fid';
+      assert.equal(core.checkoutURL(url, id), url);
+      assert.throws(() => core.checkoutURL(url, 'cs_live_other'));
+      assert.throws(() => core.checkoutURL(url));
+    }
+  }
+  for (const url of ['javascript:alert(1)', 'http://checkout.stripe.com/c/pay/x', 'https://checkout.stripe.com.evil.example/c/pay/x', 'https://checkout.stripe.com@evil.example/c/pay/x', 'https://evil@checkout.stripe.com/c/pay/x', 'https://checkout.stripe.com/c/pay/', 'https://checkout.stripe.com/other', 'https://checkout.stripe.com/c/pay/../evil', 'https://checkout.stripe.com/c/pay/\nx', 'https://checkout.stripe.com\\evil.example/c/pay/x']) assert.throws(() => core.checkoutURL(url, 'cs_test_example'));
 });
 test('only defined owner order states are displayed; paid/payout return assertions are rejected', async () => {
   const order = { order_id: '22222222-2222-4222-8222-222222222222', quote: fixture.quote, quote_digest: fixture.quote_digest, accepted_at: 1800000100, status: 'awaiting_payment' };
@@ -164,4 +171,17 @@ test('card preparation input admits fractional rewards while bounding public dat
     v => { v.document.goal='x'.repeat(4001); },v => { v.document.image={ text:'x'.repeat(60001) }; }]) {
     const value=structuredClone(i); change(value); assert.throws(() => core.cardQuoteRequest(value));
   }
+});
+
+test('a publication window occupies the original signed term position and excludes fixed deadlines', async()=>{
+  const quoteWithDays = days => {
+    const q=copy().quote;
+    q.input.terms=Object.fromEntries(Object.entries(q.input.terms).map(([name,value])=>name==='delivery_deadline'?['delivery_window_days',days]:[name,value]));
+    return q;
+  };
+  for(const days of [1,7,30]){
+    const q=quoteWithDays(days);assert.deepEqual(await core.quote(q,hash(q),account,id),q);
+    q.input.terms.delivery_deadline=1900000000;await assert.rejects(core.quote(q,hash(q),account,id));
+  }
+  for(const days of [0,31,1.5,'7']){const q=quoteWithDays(days);await assert.rejects(core.quote(q,hash(q),account,id));}
 });

@@ -12,10 +12,10 @@
   <script src="managed-service-theme.js?v=20261123"></script>
   <link rel="stylesheet" href="managed-service.css?v=20261203">
   <title>Your service order — Agentizable</title>
-  <script src="i18n/es-account.js?v=1" defer></script>
+  <script src="i18n/es-account.js?v=3" defer></script>
   <script src="i18n.js?v=10" defer></script>
-  <script src="managed-service-core.js?v=20261030" defer></script>
-  <script src="managed-service-page.js?v=20261121" defer></script>
+  <script src="managed-service-core.js?v=20261207b" defer></script>
+  <script src="managed-service-page.js?v=20261207d" defer></script>
 </head>
 <body>
   <header><a class="brand" href="./"><img src="favicon.svg" alt="" width="26" height="26"><span>Agentizable<span class="brand-tld">.ai</span></span></a><span class="header-tools"><span class="header-note">Private service order</span><button id="managed-logout" class="secondary header-button" type="button" hidden>Sign out</button></span></header>
@@ -45,6 +45,7 @@
         <div class="card price-card">
           <h3>Full price</h3>
           <p class="small">Your solver reward stays intact. Verification, the 7.5% platform fee, and any other charges are added separately.</p>
+          <p id="managed-posting-note" class="small" hidden>Managed posting includes posting and funding your bounty, tracking its status, and handling review and recovery. The same service price applies regardless of how you pay. It excludes your refundable review deposit.</p>
           <dl id="managed-lines" class="prices"></dl>
           <div class="total"><strong>Total</strong><strong id="managed-total"></strong></div>
           <p id="managed-expiry" class="small"></p>
@@ -52,7 +53,7 @@
           <details class="payment-terms">
             <summary>Payment terms</summary>
             <p id="managed-deposit-note" class="small" hidden></p>
-            <p class="small">Stripe may offer your local currency for an extra 2–4% conversion fee, shown before you pay. You can keep the quoted currency.</p>
+            <p class="small">Stripe may offer your local currency with a conversion fee. Stripe shows the rate and total before you pay. You can keep the quoted currency.</p>
           </details>
           <div id="managed-acceptance" hidden>
             <p id="managed-consent-note" class="small consent-note">By accepting the quote you accept this deliverable, acceptance criteria, deadline, customer remedies, and full price.</p>

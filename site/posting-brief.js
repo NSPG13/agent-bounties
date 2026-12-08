@@ -142,12 +142,15 @@
     if (!criteria.length || criteria.length > 20 || criteria.some(s => s.length > 1000)) throw fieldError("criteria_required", "acceptance_criteria", "Add 1–20 acceptance criteria, one per line, with up to 1,000 characters each.");
     const total = cents(brief.budget_usdc), reserve = total === null ? null : reviewRewardCents(total);
     if (total === null || total > 900000000000 || total - reserve < 200) throw fieldError("min_total_budget", "total_budget_usdc", `Enter a total budget of at least 2.22 USDC: the worker receives at least 2 USDC after the ${REVIEW_SHARE_PERCENT}% review reward.`);
-    if (!Number.isFinite(Date.parse(brief.deadline_at))) throw fieldError("deadline_required", "delivery_deadline", "Choose a future delivery deadline within 30 days. Use a smaller milestone for longer work.");
+    const relative = brief.delivery_window_days != null;
+    const days = brief.delivery_window_days;
+    if (relative && (!Number.isInteger(days) || days < 1 || days > 30 || brief.deadline_at)) throw fieldError("invalid_days", "delivery_window_days", "Enter a whole number of days from 1 to 30.");
+    if (!relative && !Number.isFinite(Date.parse(brief.deadline_at))) throw fieldError("deadline_required", "delivery_deadline", "Choose a future delivery deadline within 30 days. Use a smaller milestone for longer work.");
     const remaining = Date.parse(brief.deadline_at) - now;
-    if (!Number.isFinite(remaining) || remaining <= 0) throw fieldError("deadline_in_past", "delivery_deadline", "Choose a future delivery deadline within 30 days. Use a smaller milestone for longer work.");
-    if (remaining > 30 * 86400000) throw fieldError("deadline_too_far", "delivery_deadline", "Choose a future delivery deadline within 30 days. Use a smaller milestone for longer work.");
+    if (!relative && (!Number.isFinite(remaining) || remaining <= 0)) throw fieldError("deadline_in_past", "delivery_deadline", "Choose a future delivery deadline within 30 days. Use a smaller milestone for longer work.");
+    if (!relative && remaining > 30 * 86400000) throw fieldError("deadline_too_far", "delivery_deadline", "Choose a future delivery deadline within 30 days. Use a smaller milestone for longer work.");
     if (brief.review_consent !== true) throw fieldError("review_consent_required", "review_consent", "Confirm that you will review submissions yourself.");
-    const draft = { title, goal, acceptance_criteria: criteria, solver_reward_usdc: ((total - reserve) / 100).toFixed(2), verifier_reward_usdc: (reserve / 100).toFixed(2), task_window_days: Math.max(1, Math.ceil(remaining / 86400000)), delivery_deadline: brief.deadline_at, review_mode: "creator", discovery_source: "Platform form (no AI)", ...(Array.isArray(brief.images) && brief.images.length ? { images: brief.images } : {}) };
+    const draft = { title, goal, acceptance_criteria: criteria, solver_reward_usdc: ((total - reserve) / 100).toFixed(2), verifier_reward_usdc: (reserve / 100).toFixed(2), task_window_days: relative ? days : Math.max(1, Math.ceil(remaining / 86400000)), ...(relative ? { delivery_window_days: days } : {delivery_deadline: brief.deadline_at}), ...(brief.budget_currency ? {budget_currency: brief.budget_currency} : {}), review_mode: "creator", discovery_source: "Platform form (no AI)", ...(Array.isArray(brief.images) && brief.images.length ? { images: brief.images } : {}) };
     // Evaluation mode (owner decision, Nov 30): Code tests is the default and needs at least one
     // executable test; Human review is the creator's own review against the acceptance criteria.
     // A brief saved before the choice existed is decided by whether it carries tests.
@@ -158,10 +161,11 @@
       if (evaluation === "code_tests") throw fieldError("tests_required", "benchmark", "Add at least one executable test, or choose Human review.");
       return draft;
     }
+    if (relative && (Object.hasOwn(benchmark,"delivery_deadline") || (Object.hasOwn(benchmark,"delivery_window_days") && benchmark.delivery_window_days!==days))) throw fieldError("conflicting_delivery_terms","benchmark","The test benchmark and the chosen delivery window must agree.");
     if (evaluation === "code_tests" && !hasExecutableTest(benchmark)) throw fieldError("tests_required", "benchmark", "Add at least one executable test: the command that runs it.");
     const evidenceSchema = jsonObject(brief.evidence_schema, "invalid_evidence_schema", "evidence_schema", "The evidence schema must be one JSON object.");
     const { delivery_deadline: _creatorDeadline, ...automated } = draft;
-    return { ...automated, review_mode: "automated", benchmark, ...(evidenceSchema ? { evidence_schema: evidenceSchema } : {}), discovery_source: "Platform form (code tests)" };
+    return { ...automated, review_mode: "automated", benchmark:relative ? {...benchmark,delivery_window_days:days} : benchmark, ...(evidenceSchema ? { evidence_schema: evidenceSchema } : {}), discovery_source: "Platform form (code tests)" };
   }
   // At least one test the runner can execute: a non-empty command (the sandbox runner's argument
   // list, or a single command line). Whether it can be funded is checked again on review.

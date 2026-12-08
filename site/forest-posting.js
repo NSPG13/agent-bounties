@@ -20,7 +20,7 @@
     const ready = preview && !preview.hidden;
     placeholder.hidden = ready;
     const fundStep = document.querySelector('[data-stage-target="fund"]');
-    fundStep.disabled = !ready || funding.disabled || approve.dataset.approved !== "true";
+    fundStep.disabled = !ready || approve.disabled;
     stage(ready ? (fundStep.disabled ? "review" : "fund") : "details");
   }
   function useTask(value) {
@@ -65,7 +65,7 @@
     const target = button.dataset.stageTarget;
     if (target === "details") { scroll(form); (goal.required ? goal : document.querySelector("[data-brief-objective]") || goal).focus({ preventScroll: true }); }
     if (target === "review") scroll(preview.hidden ? placeholder : preview);
-    if (target === "fund" && !button.disabled) funding.click();
+    if (target === "fund" && !button.disabled) { scroll(approve); approve.focus({preventScroll:true}); }
     stage(target);
   }));
   new MutationObserver(sync).observe(preview, { attributes: true, attributeFilter: ["hidden"] });

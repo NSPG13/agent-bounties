@@ -63,7 +63,7 @@
     const original = journey.brief || {};
     const budget = String(original.budget_usdc ?? "").trim(), decimal = /^(\d+)(?:\.(\d{0,6}))?$/.exec(budget);
     const fraction = decimal?.[2]?.replace(/0+$/, "") || "";
-    const deadline = original.deadline_at || journey.draft?.delivery_deadline || null;
+    const deadline = original.delivery_window_days != null ? null : original.deadline_at || journey.draft?.delivery_deadline || null;
     const manual = original.preparation_mode === "manual" ? {
       preparation_mode: "manual", title: String(original.title || "").slice(0, 200),
       criteria: String(original.criteria || "").slice(0, 20000),
@@ -80,7 +80,7 @@
     const images = Array.isArray(original.images) ? { images: original.images.slice(0, 4).map((image) => ({
       source: String(image?.source || ""), alt_text: String(image?.alt_text || "").slice(0, 500), asset_url: String(image?.asset_url || "").slice(0, 2048),
       sha256: String(image?.sha256 || "").slice(0, 64), mime_type: String(image?.mime_type || "").slice(0, 30) })) } : {};
-    const brief = journey.brief ? { ...manual, ...images, goal: String(original.goal || journey.draft?.goal || journey.goal || "").trim(),
+    const brief = journey.brief ? { ...manual, ...images, ...(original.budget_currency ? {budget_currency:original.budget_currency,budget_local:original.budget_local ?? ""} : {}), ...(original.delivery_window_days!=null ? {delivery_window_days:original.delivery_window_days} : {}), goal: String(original.goal || journey.draft?.goal || journey.goal || "").trim(),
       budget_usdc: decimal ? `${BigInt(decimal[1])}${fraction ? `.${fraction}` : ""}` : budget,
       deadline_at: deadline && Number.isFinite(Date.parse(deadline)) ? new Date(deadline).toISOString() : deadline } : null;
     return { schema: "agent-bounties/posting-draft-v1", id: journey.id, role: "post", goal: journey.goal || "", preferences: journey.preferences || "",

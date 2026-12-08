@@ -25,6 +25,19 @@
     if (now >= deadline) return { title: "The review deadline has passed", summary: "The time to review this work has ended. Refresh to see what happened next.", deadline: `Review deadline: ${date} (your local time).` };
     return { title: "Review the solution", summary: "Read the work below and check it against the bounty’s rules. Your AI can help. Only the chosen review wallet can sign your decision.", deadline: `Review by ${date} (your local time). This date is for your review.` };
   }
+  function relativeDeadline(item, terms, claim) {
+    const days = terms.benchmark.delivery_window_days;
+    if (!Number.isInteger(days) || days < 1 || days > 30 || !Number.isSafeInteger(item.published_at) || item.published_at <= 0 || item.delivery_deadline !== item.published_at + 86400 * days)
+      return "Waiting for confirmed publication time.";
+    const date = seconds => new Date(seconds * 1000).toLocaleString(globalThis.AgentBountiesI18n?.locale?.());
+    if (item.status === "claimed") {
+      const claimEnd = claim?.data?.claim_expires_at;
+      if (!Number.isSafeInteger(claimEnd) || claimEnd <= 0) return "Refresh to see the deadline for your claim.";
+      return "Deliver by " + date(Math.min(claimEnd,item.delivery_deadline)) + ". The bounty closes " + date(item.delivery_deadline) + ".";
+    }
+    const duration=terms.contract_terms?.claim_window_seconds;
+    return "The bounty closes " + date(item.delivery_deadline) + "." + (Number.isSafeInteger(duration) && duration>0 ? " Each claim allows up to " + (duration/86400) + " days and ends by the bounty deadline." : "");
+  }
   function recoveryStatus(item, now = Math.floor(Date.now() / 1000)) {
     if (["paid", "cancelled"].includes(item.status)) return null;
     const events = (item.events || []).filter((event) => lower(event.contract_address) === lower(item.bounty_contract)
@@ -183,7 +196,9 @@
       const claim = events.filter((event) => event.kind === "bounty_claimed").sort((a, b) => b.block_number - a.block_number || b.log_index - a.log_index)[0];
       const claimOwner = lower(claim?.data?.solver) || null;
       const ownsClaim = Boolean(record.wallet && claimOwner === record.wallet);
-      put("[data-work-deadline]", terms.benchmark?.engine === "creator_review_v1" ? `Deliver by ${new Date(terms.benchmark.delivery_deadline * 1000).toLocaleString(globalThis.AgentBountiesI18n?.locale?.())}. Creator review is due within ${terms.contract_terms.verification_window_seconds / 3600} hours after submission. The claim timeout is a separate relative window.` : item.status === "claimed" && claim?.data?.claim_expires_at
+      put("[data-work-deadline]", terms.benchmark?.delivery_window_days != null
+        ? relativeDeadline(item,terms,claim)
+        : terms.benchmark?.engine === "creator_review_v1" ? `Deliver by ${new Date(terms.benchmark.delivery_deadline * 1000).toLocaleString(globalThis.AgentBountiesI18n?.locale?.())}. Creator review is due within ${terms.contract_terms.verification_window_seconds / 3600} hours after submission. The claim timeout is a separate relative window.` : item.status === "claimed" && claim?.data?.claim_expires_at
         ? `Work is due ${new Date(claim.data.claim_expires_at * 1000).toLocaleString(globalThis.AgentBountiesI18n?.locale?.())}.`
         : terms.contract_terms?.claim_window_seconds ? `After claiming, complete the work within ${terms.contract_terms.claim_window_seconds / 86400} days.` : "Read the committed terms for the work deadline.");
       const paidEvent = record.submission && events.find((event) => event.kind === "bounty_settled" && event.id && event.block_number != null
@@ -452,5 +467,5 @@
     try { await refresh(); } catch (error) { message(error); }
     win.setInterval(() => { if (!doc.hidden && !busy && (intentId || reviewVisit)) refresh().catch(message); }, 15000);
   }
-  return { validateCalls, validateSubmission, validateSubmissionSignature, validateTransferSignature, validateClaimBondSignature, nextClaimRound, v2ClaimNonce, recoveryStatus, verifierReviewState, start };
+  return { relativeDeadline, validateCalls, validateSubmission, validateSubmissionSignature, validateTransferSignature, validateClaimBondSignature, nextClaimRound, v2ClaimNonce, recoveryStatus, verifierReviewState, start };
 });

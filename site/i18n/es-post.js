@@ -3,6 +3,20 @@
 (function (root) {
   "use strict";
   const entries = {
+    "FUND BOUNTY": "FINANCIAR RECOMPENSA",
+    "What do you want someone to achieve?": "¿Qué quieres que alguien logre?",
+    "How will you know the work is done?": "¿Cómo sabrás que el trabajo está terminado?",
+    "What else should the solver know? (optional)": "¿Qué más debe saber quien haga el trabajo? (opcional)",
+    "Who will check the work?": "¿Quién revisará el trabajo?",
+    "Code-test bounties use USDC on Base. Card funding is available for human review.": "Las recompensas con pruebas de código se financian con USDC en Base. Puedes pagar con tarjeta si eliges revisión humana.",
+    "Days to deliver": "Días para entregar",
+    "Choose 1–30 calendar days. Your delivery window starts when the bounty opens to solvers.": "Elige de 1 a 30 días naturales. El plazo empieza cuando la recompensa se abre a participantes.",
+    "Agreed delivery deadline": "Fecha de entrega acordada",
+    "Retry exchange rate": "Reintentar tipo de cambio",
+    "Card posting can take several business days. Your quote shows the USD total, including fees. Stripe shows any available currency conversion before payment.": "La publicación con tarjeta puede tardar varios días hábiles. La cotización muestra el total en USD con los cargos incluidos. Stripe muestra las conversiones disponibles antes de pagar.",
+    "Your wallet pays USDC on Base and network fees in ETH. The bounty opens after network confirmation.": "Tu wallet paga en USDC en Base y cubre las comisiones de red en ETH. La recompensa se abre después de la confirmación de la red.",
+    "The quote shows your solver reward, review deposit and posting costs before you pay.": "La cotización muestra la recompensa, el depósito de revisión y los costos de publicación antes de pagar.",
+
     // 6B-3: the Images (optional) box and its messages.
     "Images (optional)": "Imágenes (opcional)",
     "Add image": "Agregar imagen",
@@ -113,7 +127,7 @@
     "The artifact, binary checks, live verifier, positive solver net value, and full funding are fixed before signing.": "El artefacto, las verificaciones binarias, el verificador activo, el valor neto positivo para quien resuelve y el financiamiento completo se fijan antes de firmar.",
     "The named verifier and review method are fixed before funding. Creator review requires your signed verdict; automated review requires a supported benchmark.": "El verificador nombrado y el método de revisión se fijan antes de financiar. La revisión por quien crea requiere tu veredicto firmado; la revisión automática requiere una prueba compatible.",
     "No wallet? Pay by card.": "¿Sin billetera? Paga con tarjeta.",
-    "Agentizable funds this exact bounty in USDC from its own wallet after your card payment clears, and you review the delivery from your order page instead of a wallet. The card price adds currency conversion, card processing and a refundable review deposit, all itemized before you pay.": "Agentizable financia esta recompensa exacta en USDC desde su propia billetera cuando se acredita tu pago con tarjeta, y tú revisas la entrega desde tu página del pedido en lugar de una billetera. El precio con tarjeta suma conversión de moneda, procesamiento de la tarjeta y un depósito de revisión reembolsable, todo desglosado antes de pagar.",
+    "Your quote shows the solver reward, service charges, any refundable review deposit, and the total before you pay. The managed posting price is the same however you pay. Your bounty opens after Stripe releases the funds and USDC funding is confirmed on Base. This can take several days. Allow time for funding and delivery. You can track funding, check refund options, and review the delivery on your order page.": "Antes de pagar, verás la recompensa, los cargos por el servicio, cualquier depósito de revisión reembolsable y el total. El precio del servicio de publicación es el mismo con cualquier forma de pago. La recompensa se abre cuando Stripe libera los fondos y se confirma el financiamiento en USDC en Base. Esto puede tardar varios días. Deja tiempo para el financiamiento y la entrega. En la página de tu pedido puedes seguir el financiamiento, consultar las opciones de reembolso y revisar la entrega.",
     "Edit brief": "Editar el resumen",
     "Share draft": "Compartir el borrador",
     "Prepare a proposal first": "Prepara primero una propuesta",

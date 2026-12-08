@@ -82,10 +82,14 @@
     if (!Number.isFinite(d.getTime())) throw new Error('Unsupported deadline');
     return d.toLocaleString(globalThis.AgentBountiesI18n?.locale?.(), { dateStyle: 'medium', timeStyle: 'short', timeZoneName: undefined }) + ' (your local time)';
   }
+  function hasCharge(q, code) {
+    return !!q?.input?.additional_costs?.some(line => line.code === code && line.amount_minor > 0);
+  }
   function drawQuote(q) {
+    el('posting-note').hidden = !hasCharge(q, 'managed_posting');
     el('deliverable').textContent = q.input.terms.deliverable;
     el('criteria').textContent = q.input.terms.acceptance_criteria;
-    el('deadline').textContent = date(q.input.terms.delivery_deadline);
+    el('deadline').textContent = q.input.terms.delivery_window_days ? q.input.terms.delivery_window_days + ' calendar days after the bounty opens to solvers. Each solver must also meet the deadline for their claim.' : date(q.input.terms.delivery_deadline);
     el('remedies').textContent = q.input.terms.remedies;
     el('version').textContent = 'Terms version: ' + q.input.terms.terms_version;
     const b = q.input.bounty, network = b.network === 'base-mainnet' ? 'Base' : 'Base Sepolia (test network)';
@@ -95,7 +99,7 @@
     // The deposit terms are read before acceptance: when it returns, when it is lost, and what is kept.
     const deposit = q.input.additional_costs.find(c => c.code === 'review_deposit');
     el('deposit-note').hidden = !deposit;
-    el('deposit-note').textContent = deposit ? 'The ' + core.money(deposit.amount_minor, q.input.currency) + ' review deposit returns to your card when the bounty is paid. You lose it only if you reject a delivery and an appeal finds it met your criteria; it then goes to that solver. Card processing on it is not refunded.' : '';
+    el('deposit-note').textContent = deposit ? 'The ' + core.money(deposit.amount_minor, q.input.currency) + ' review deposit returns to your card when the bounty is paid. You lose it only if you reject a delivery and an appeal finds it met your criteria; it then goes to that solver.' + (hasCharge(q, 'payment_processing') ? ' Card processing on it is not refunded.' : '') : '';
     el('mode').textContent = q.input.livemode ? 'Service order' : 'Test mode — no real payment';
     el('total').textContent = core.money(q.total_minor, q.input.currency);
     el('expiry').textContent = 'Offer valid until ' + date(q.input.expires_at) + '.';
@@ -148,13 +152,16 @@
       payment_pending: ['Your payment is processing. No additional payment is needed.', 'We are waiting for the payment outcome. This order is not yet confirmed as funded.'],
       payment_failed: ['The payment attempt failed. This order is not funded.', 'Keep this order reference for help with payment recovery. Do not create a duplicate order to retry.'],
       payment_expired: ['The payment session expired. This order is not funded.', 'Keep this order reference for help with payment recovery. An expired session does not establish a refund.'],
-      awaiting_bank_settlement: ['Payment received. Bounty funding has not started.', 'We fund your public bounty from our USDC treasury after a short safety delay. Until funding starts you can cancel for a full refund. Funding is not yet confirmed.'],
+      awaiting_bank_settlement: ['Payment received. Bounty funding has not started.',
+        hasCharge(record, 'managed_posting')
+          ? 'Stripe has confirmed your payment. It can take several days for the funds to become available. Your bounty opens when Base confirms funding. You can request a full refund under your order terms until funding is reserved.'
+          : 'Funding is not yet confirmed. You can request a full refund under your order terms until funding is reserved.'],
       refund_requested: ['Your full refund has been requested.', 'Funding is stopped for this order. The refund has not yet been confirmed as sent. Keep this order reference and refresh for updates.'],
       refund_pending: ['Your full refund is processing.', 'Funding remains stopped. We are waiting for Stripe’s refund confirmation; your bank has not been confirmed credited.'],
       refund_action_required: ['Your refund needs additional attention.', 'Funding remains stopped. Keep this order reference and contact support for the next step. Do not submit another payment.'],
       refund_sent: ['Stripe confirms your full refund was sent.', 'Your bank may take additional time to credit it. This status does not confirm that the credit has reached your bank account.'],
       refund_failed: ['The refund could not be completed.', 'Funding remains stopped. Keep this order reference and contact support to resolve the refund. Do not create another order or payment.'],
-      funding_reserved: ['Your bounty is being funded.', 'Funding has started from our USDC treasury, so this order can no longer be cancelled for a refund. The bounty is not confirmed until Base records its exact funding.'],
+      funding_reserved: ['Your bounty is being funded.', 'Funds have been reserved for this bounty. The window to cancel for a full refund has closed. Your bounty opens when Base confirms funding.'],
       funding_broadcast: ['Your bounty funding transaction was sent.', 'We are waiting for Base to confirm the exact bounty and its full funding. A sent transaction is not confirmed funding.'],
       funded: ['Your bounty is funded on Base.', 'Base confirmed the exact bounty you accepted and its full funding. Solvers can now claim it, and you review the delivered work against your published criteria.'],
       funding_reconciliation_required: ['Bounty funding needs our attention.', 'Your payment is held. We will complete the exact funding you accepted or resolve the order with you. Keep this order reference and do not create another order or payment.']
@@ -235,7 +242,7 @@
     if (!d) return '';
     const amount = core.money(d.amount_minor, d.currency);
     return {
-      held: 'Refundable review deposit: ' + amount + '. It returns to your card when the bounty is paid, unless an appeal reverses a rejection you made. The card processing on it is not refunded.',
+      held: 'Refundable review deposit: ' + amount + '. It returns to your card when the bounty is paid, unless an appeal reverses a rejection you made.' + (hasCharge(record, 'payment_processing') ? ' The card processing on it is not refunded.' : ''),
       refund_pending: 'Your ' + amount + ' review deposit refund is being sent to your card.',
       refunded: 'Stripe confirms your ' + amount + ' review deposit refund was sent.',
       refund_failed: 'Stripe could not complete your ' + amount + ' review deposit refund. Agentizable will contact you to send it another way.',
@@ -300,6 +307,8 @@
       } else {
         const reply = await request('/v1/managed-service/orders/' + target.id, token);
         const value = await core.order(reply.order, account, target.id); current(token); drawOrder(value);
+        const days=value.quote.input.terms.delivery_window_days;
+        if (days && value.status==='funded' && Number.isSafeInteger(reply.published_at) && reply.published_at>0 && reply.delivery_deadline===reply.published_at+days*86400) el('deadline').textContent=date(reply.delivery_deadline);
         const recovered = drawRecoveredRefund(reply.recovered_bounty_refund);
         if (order.status === 'funded' && !recovered) await loadReview(token);
         if (polls++ < 8 && ['awaiting_payment', 'payment_pending', 'refund_requested', 'refund_pending', 'funding_reserved', 'funding_broadcast'].includes(order.status)) poll = setTimeout(() => load(true), 15000);
@@ -331,8 +340,7 @@
       const c = reply.checkout;
       if (c?.status !== 'bound' || typeof c.session_id !== 'string' || !new RegExp('^cs_' + (live ? 'live' : 'test') + '_[a-zA-Z0-9]+$').test(c.session_id)) throw new Error('Invalid Checkout response');
       if (c.checkout_url === null) { await load(); return; }
-      const url = core.checkoutURL(c.checkout_url);
-      if (new URL(url).pathname !== '/c/pay/' + c.session_id) throw new Error('Wrong Checkout URL');
+      const url = core.checkoutURL(c.checkout_url, c.session_id);
       clear(); status('Opening Stripe for this order…'); window.location.assign(url);
     } catch (error) { failure(error, token, true); }
   }
@@ -390,7 +398,7 @@
       annotations: { readOnlyHint: false, untrustedContentHint: true },
       inputSchema: { type: 'object', additionalProperties: false,
         required: ['document', 'solver_reward_micro_usdc', 'currency', 'maximum_charge_minor'],
-        properties: { document: { type: 'object', description: 'Public title, goal, acceptance_criteria, benchmark {engine: customer_review_v1, delivery_deadline: Unix seconds}, evidence_schema; optional source_url and image.' },
+        properties: { document: { type: 'object', description: 'Public title, goal, acceptance_criteria, benchmark with engine customer_review_v1 and exactly one of delivery_window_days (1–30) or an existing absolute delivery_deadline, evidence_schema; optional source_url and image.' },
           solver_reward_micro_usdc: { type: 'integer', minimum: 1, maximum: Number.MAX_SAFE_INTEGER },
           currency: { type: 'string', enum: ['mxn', 'usd'] },
           maximum_charge_minor: { type: 'integer', minimum: 1, maximum: Number.MAX_SAFE_INTEGER } } },

@@ -50,26 +50,31 @@ const server = http.createServer((req, res) => {
       else assert.ok(helpBox.y >= formBox.y + formBox.height - 1, "the help sits below the form");
       assert.equal(await page.locator("[data-brief-mode]").inputValue(), "manual");
       assert.equal(await page.locator('[name="title"]').count(), 0, "one field holds the title and the objective");
-      await page.locator("[data-brief-objective]").fill("Compare competitor prices");
+      const next = () => page.locator("[data-guided-next]").click();
+      const visit = async selector => {
+        const field=page.locator(selector);
+        for(let i=0;i<12 && !await field.isVisible();i++){assert.ok(await page.locator("[data-guided-next]").isVisible(),selector);await next();}
+        assert.ok(await field.isVisible(),selector);
+      };
+      await visit("[data-brief-objective]"); await page.locator("[data-brief-objective]").fill("Compare competitor prices");
+      await visit("[data-brief-criteria]");
       // Criteria are written in one box, one per line.
       await page.locator("[data-brief-criteria]").fill("Includes prices and services\nDelivered as a table\nInclude 20 competitors");
-      await page.locator("[data-brief-budget]").fill("20.01");
-      assert.equal(await page.locator("[data-brief-reserve]").count(), 0, "the review reward is not a form field");
-      assert.match(await page.locator("[data-brief-review-share]").innerText(), /10% of the total \(2\.00 USDC\)/);
-      await page.locator("[data-brief-deadline]").fill(new Date(Date.now() + 7*86400000).toISOString().slice(0,16));
-      // Evaluation mode (Nov 30): its own section after the criteria; Code tests is preselected.
+      await visit('[name="evaluation_mode"]:checked');
       assert.equal(await page.locator('[name="evaluation_mode"]:checked').inputValue(), "code_tests");
-      assert.equal(await page.locator("[data-code-tests]").isVisible(), true);
-      const criteriaBox = await page.locator("[data-brief-criteria]").boundingBox(), evaluationBox = await page.locator("[data-evaluation-mode]").boundingBox();
-      assert.ok(evaluationBox.y > criteriaBox.y, "the evaluation section comes after the acceptance criteria");
+      assert.equal(await page.locator("[data-brief-criteria]").isVisible(),false);
       await page.locator('[name="evaluation_mode"][value="human_review"]').check();
-      assert.equal(await page.locator("[data-code-tests]").isVisible(), false, "Human review needs no tests");
+      await visit("[data-guided-amount]");await page.locator("#brief-currency").selectOption("usdc");
+      await page.locator("[data-guided-amount]").fill("20.01");
+      assert.equal(await page.locator("[data-brief-reserve]").count(),0);
+      assert.match(await page.locator("[data-brief-review-share]").innerText(),/10% of the total \(2\.00 USDC\)/);
+      await visit("[data-delivery-days]");await page.locator("[data-delivery-days]").fill("7");
       await page.reload();
       assert.equal(await page.locator('[name="evaluation_mode"]:checked').inputValue(), "human_review", "the choice is saved with the brief");
       assert.equal(await page.locator("[data-brief-objective]").inputValue(), "Compare competitor prices");
       assert.equal(await page.locator("[data-manual-review-consent]").count(), 0, "no separate review checkbox");
       assert.equal(await page.locator("[data-posting-basics]").count(), 0, "the form opens without the explainer box");
-      await page.locator("[data-composer-submit]").click();
+      await visit("[data-composer-submit]");await page.locator("[data-composer-submit]").click();
       await page.locator("#bounty-preview:not([hidden])").waitFor();
       await page.waitForFunction(() => document.querySelector("[data-brief-status]").textContent.startsWith("Proposal prepared"));
       // Routine draft messages and the continuation link stay out of sight; only problems show.
@@ -86,13 +91,11 @@ const server = http.createServer((req, res) => {
       assert.deepEqual(draft.acceptance_criteria, ["Includes prices and services", "Delivered as a table", "Include 20 competitors"]);
       assert.equal(await page.locator("[data-open-funding]").isDisabled(), true, "preparing does not approve or fund");
       await page.locator("[data-revise-card]").click();
-      // "Edit brief" focuses the description on the next frame; wait for it before typing elsewhere.
-      await page.waitForFunction(() => document.activeElement?.id === "bounty-composer-input");
-      assert.equal(await page.locator("#bounty-composer-input").inputValue(), "");
-      assert.equal(await page.locator("[data-composer-label]").innerText(), "Description");
+      await visit("#bounty-composer-input");assert.equal(await page.locator("#bounty-composer-input").inputValue(),"");
+      await visit("[data-brief-criteria]");
       await page.locator("[data-brief-criteria]").fill("Includes prices and services\nDelivered as a table\nInclude 25 competitors");
       assert.equal(await page.evaluate(() => window.AgentBountiesWorkflow.createClient(window).load().draft_stale), true);
-      await page.locator("[data-composer-submit]").click();
+      await visit("[data-composer-submit]");await page.locator("[data-composer-submit]").click();
       await page.waitForFunction(() => document.querySelector("[data-card-criteria]").textContent.includes("25 competitors"));
       assert.equal(await page.evaluate(() => window.AgentBountiesWorkflow.createClient(window).load().draft.goal), "Compare competitor prices", "editing criteria does not copy them into the goal");
       await page.reload();
@@ -105,7 +108,7 @@ const server = http.createServer((req, res) => {
       await page.screenshot({path:`target/manual-posting/review-${width}.png`,fullPage:true});
       await page.locator("[data-brief-mode]").selectOption("ai");
       assert.equal(await page.locator("[data-brief-objective]").isVisible(), false, "AI mode hides the manual fields");
-      assert.equal(await page.locator("[data-ai-options] > summary").isVisible(), true, "AI mode shows the AI handoff");
+      await visit("[data-ai-options] > summary");assert.equal(await page.locator("[data-ai-options] > summary").isVisible(), true, "AI mode shows the AI handoff");
       assert.deepEqual(externalWrites, [], "preparation never calls a model, publishes or requests payment");
       assert.deepEqual(errors, []);
       await context.close(); console.log(`Manual entry, validation, native review, editing and recovery pass at ${width}px`);
