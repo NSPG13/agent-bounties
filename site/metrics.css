@@ -1053,6 +1053,9 @@ body.metrics-page {
 }
 
 .source-state {
+  flex: 0 0 auto;
+  white-space: nowrap;
+  overflow-wrap: normal;
   color: var(--metrics-accent);
   font: 700 10px / 1 ui-monospace, SFMono-Regular, Consolas, monospace;
   text-transform: uppercase;
