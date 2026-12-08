@@ -1035,12 +1035,14 @@ body.metrics-page {
 
 .source-item header {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 20px;
+  gap: 8px 20px;
 }
 
 .source-item h3 {
+  overflow-wrap: normal;
   margin: 0;
   font-size: 13px;
 }
