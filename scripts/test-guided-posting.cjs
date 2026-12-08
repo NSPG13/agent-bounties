@@ -58,6 +58,17 @@ const server = http.createServer((req, res) => {
       const page = await context.newPage(); page.on("pageerror", e => errors.push(e.message));
       page.setDefaultTimeout(5500);
       await page.goto(origin+'/post.html?mode=manual');const form=page.locator('#bounty-composer-form');
+      if (width === 320) {
+        const language = page.locator("select[data-lang-select]");
+        await language.selectOption("es");
+        await page.getByRole("button", {name: "Continuar", exact: true}).waitFor();
+        const step = page.locator('[data-stage-target="fund"]');
+        assert.match(await step.innerText(), /Financiar/);
+        assert.ok(await step.evaluate(el => el.getBoundingClientRect().right <= document.documentElement.clientWidth),
+          "the Spanish funding step fits on narrow screens");
+        await language.selectOption("en");
+        await page.getByRole("button", {name: "Continue", exact: true}).waitFor();
+      }
       const next=()=>form.locator('[data-guided-next]').click();
       const user=page.locator('#brief-objective');
       await next();await user.fill('Map the streets walked in my neighborhood');await next();

@@ -10,3 +10,9 @@
 
 #bounty-composer-form[data-guided] .brief-field>label:first-child,#bounty-composer-form[data-guided] .brief-choice>legend{font-size:clamp(1.1rem,3.2vw,1.65rem);line-height:1.25;letter-spacing:-.025em}
 #bounty-composer-form[data-guided] .brief-field{min-width:0}
+
+/* Give the translated stage names room on narrow posting screens. */
+@media (max-width: 380px) {
+  .posting-workspace .ab-post-steps { justify-content: space-between; gap: 8px; }
+  .posting-workspace .ab-post-steps button { flex-direction: column; gap: 4px; }
+}
