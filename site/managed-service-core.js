@@ -52,9 +52,10 @@
     requireValue(typeof i.livemode === 'boolean' && ['usd', 'mxn'].includes(i.currency));
     integer(i.issued_at); integer(i.expires_at); requireValue(i.expires_at > i.issued_at);
     const t = i.terms, b = i.price_basis;
-    fields(t, ['deliverable', 'acceptance_criteria', 'delivery_deadline', 'terms_version', 'remedies']);
+    const windowed = Object.hasOwn(t,'delivery_window_days'); const termKey=windowed?'delivery_window_days':'delivery_deadline';
+    fields(t, ['deliverable', 'acceptance_criteria', termKey, 'terms_version', 'remedies']);
     text(t.deliverable, 16384); text(t.acceptance_criteria, 16384); text(t.remedies, 8192); key(t.terms_version);
-    integer(t.delivery_deadline); requireValue(t.delivery_deadline > i.expires_at);
+    integer(t[termKey]); requireValue(windowed ? t[termKey]>=1 && t[termKey]<=30 : t.delivery_deadline > i.expires_at);
     fields(b, ['reference', 'minor_units_per_usdc_numerator', 'minor_units_per_usdc_denominator', 'valid_until']);
     key(b.reference); integer(b.valid_until); requireValue(b.valid_until >= i.expires_at);
     const n = integer(b.minor_units_per_usdc_numerator), d = integer(b.minor_units_per_usdc_denominator) * 1000000n;
@@ -90,7 +91,7 @@
       input: {
         quote_id: i.quote_id, buyer_principal: i.buyer_principal, stripe_account_id: i.stripe_account_id, livemode: i.livemode,
         issued_at: i.issued_at, expires_at: i.expires_at,
-        terms: { deliverable: t.deliverable, acceptance_criteria: t.acceptance_criteria, delivery_deadline: t.delivery_deadline, terms_version: t.terms_version, remedies: t.remedies },
+        terms: { deliverable: t.deliverable, acceptance_criteria: t.acceptance_criteria, [termKey]: t[termKey], terms_version: t.terms_version, remedies: t.remedies },
         currency: i.currency,
         price_basis: { reference: b.reference, minor_units_per_usdc_numerator: b.minor_units_per_usdc_numerator, minor_units_per_usdc_denominator: b.minor_units_per_usdc_denominator, valid_until: b.valid_until },
         solver_reward_micro_usdc: i.solver_reward_micro_usdc, verifier_reserve_micro_usdc: i.verifier_reserve_micro_usdc, additional_costs: extras,
@@ -108,7 +109,7 @@
     address(b.factory); address(b.funding_wallet); address(b.predicted_bounty);
     requireValue(new Set([b.factory, b.funding_wallet, b.predicted_bounty]).size === 3);
     word(b.creation_nonce); word(b.terms_hash); word(b.create_call_keccak256); key(b.verification_setup);
-    integer(b.funding_deadline); requireValue(b.funding_deadline > i.expires_at && b.funding_deadline <= t.delivery_deadline);
+    integer(b.funding_deadline); requireValue(b.funding_deadline > i.expires_at && (Object.hasOwn(t,"delivery_window_days") || b.funding_deadline <= t.delivery_deadline));
     return {
       network: b.network, factory: b.factory, funding_wallet: b.funding_wallet, creation_nonce: b.creation_nonce, terms_hash: b.terms_hash,
       verification_setup: b.verification_setup, funding_deadline: b.funding_deadline, predicted_bounty: b.predicted_bounty, create_call_keccak256: b.create_call_keccak256
@@ -132,11 +133,42 @@
     return { ...v, quote: q };
   }
   function acceptanceKey(q, digest) { requireValue(uuid(q.input.quote_id) && HEX.test(digest)); return 'managed-web-v1:' + q.input.quote_id + ':' + digest; }
-  function checkoutURL(value) {
+  function checkoutURL(value, sessionId) {
     requireValue(typeof value === 'string' && value.length <= 8192 && !/[\s\u0000-\u001f\u007f\\]/u.test(value));
     const u = new URL(value);
-    requireValue(u.origin === 'https://checkout.stripe.com' && !u.username && !u.password && u.pathname.startsWith('/c/pay/') && u.pathname.length > 7);
+    const match = /^\/(?:c|g)\/pay\/(cs_(?:test|live)_[A-Za-z0-9_]+)$/.exec(u.pathname);
+    requireValue(u.origin === 'https://checkout.stripe.com' && !u.username && !u.password && match);
+    requireValue(match[1] === sessionId);
     return u.href;
+  }
+  // Invoked only by the Fund bounty action on the reviewed draft. Recovery links are read-only on load.
+  async function checkoutFromDraft({offer, owner, document, solver, live, request, remember, current}) {
+    const q = await quote(offer.quote, offer.quote_digest, owner);
+    const i = q.input, t = i.terms, now = Math.floor(Date.now()/1000);
+    requireValue(current() && i.issued_at <= now && i.expires_at > now && i.solver_reward_micro_usdc === solver);
+    if (live || i.livemode) requireValue(i.livemode && i.currency === 'usd' && i.stripe_account_id === 'acct_1UcqSlDaRu8N5fKe');
+    const b = document.benchmark, bounded = (value, title) => new TextEncoder().encode(value).length <= 16000
+      ? value : title + '\n\nThe complete text is in the published bounty terms ' + i.bounty.terms_hash + '.';
+    requireValue(i.bounty.verification_setup === b.engine && (b.engine !== "sandboxed_regression_v1" || !i.additional_costs.some(line=>line.code==="review_deposit")));
+    requireValue(offer.terms_hash === i.bounty.terms_hash && offer.predicted_bounty_contract === i.bounty.predicted_bounty);
+    requireValue(t.deliverable === bounded(document.title + '\n\n' + document.goal, document.title)
+      && t.acceptance_criteria === bounded(document.acceptance_criteria.map(c => '- ' + c).join('\n'), 'Acceptance criteria')
+      && t.delivery_window_days === b.delivery_window_days && t.delivery_deadline === b.delivery_deadline);
+    remember('managed_quote', i.quote_id);
+    async function checkOwner() { requireValue(current() && session(await request('/v1/site-auth/session')) === owner && current()); }
+    await checkOwner();
+    const accepted = await request('/v1/managed-service/quotes/' + i.quote_id + '/accept',
+      {quote_digest:offer.quote_digest, idempotency_key:acceptanceKey(q,offer.quote_digest)});
+    const o = await order(accepted.order, owner, null, offer.quote_digest);
+    remember('managed_order', o.order_id);
+    if (o.status !== 'awaiting_payment') return null;
+    await checkOwner();
+    const reply = await request('/v1/managed-service/orders/' + o.order_id + '/checkout', {});
+    requireValue(current() && reply.order_id === o.order_id);
+    if (reply.status === 'payment_received' || reply.checkout?.status === 'busy') return null;
+    const c = reply.checkout;
+    requireValue(c?.status === 'bound' && new RegExp('^cs_' + (i.livemode ? 'live' : 'test') + '_[a-zA-Z0-9]+$').test(c.session_id));
+    return c.checkout_url === null ? null : checkoutURL(c.checkout_url, c.session_id);
   }
   function money(minor, currency) {
     const value = integer(minor, false), whole = (value / 100n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
@@ -214,13 +246,13 @@
     text(d.title, 200); text(d.goal, 4000);
     requireValue(Array.isArray(d.acceptance_criteria) && d.acceptance_criteria.length > 0 && d.acceptance_criteria.length <= 20);
     d.acceptance_criteria.forEach(c => text(c, 1000));
-    fields(d.benchmark, ['engine', 'delivery_deadline']);
-    requireValue(d.benchmark.engine === 'customer_review_v1'); integer(d.benchmark.delivery_deadline);
+    const term = Object.hasOwn(d.benchmark,'delivery_window_days') ? 'delivery_window_days' : 'delivery_deadline';fields(d.benchmark, ['engine',term]);
+    requireValue(d.benchmark.engine === 'customer_review_v1'); integer(d.benchmark[term]);if(term==="delivery_window_days")requireValue(d.benchmark[term]>=1 && d.benchmark[term]<=30);
     requireValue(d.evidence_schema && typeof d.evidence_schema === 'object' && !Array.isArray(d.evidence_schema));
     requireValue(new TextEncoder().encode(JSON.stringify(input)).length <= 60000);
     return JSON.parse(JSON.stringify({ document: d, solver_reward_micro_usdc: input.solver_reward_micro_usdc }));
   }
-  const api = { target, apiOrigin, session, quote, order, acceptanceKey, checkoutURL, money, review, verdict, artifactURL, cardQuoteRequest };
+  const api = { checkoutFromDraft, target, apiOrigin, session, quote, order, acceptanceKey, checkoutURL, money, review, verdict, artifactURL, cardQuoteRequest };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.ManagedService = Object.freeze(api);
 })(typeof window === 'object' ? window : globalThis);

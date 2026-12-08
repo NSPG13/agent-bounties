@@ -3,6 +3,37 @@
 (function (root) {
   "use strict";
   const entries = {
+    "You can draft a code-test bounty in fiat or USDC. Card checkout opens only when the approved test verifiers are available.": "Puedes preparar una recompensa con pruebas de código en moneda local o USDC. Podrás pagar con tarjeta cuando estén disponibles los verificadores autorizados.",
+    "Card funding for code tests is waiting for an authorized verifier. Your draft is saved. Nothing was charged.": "El pago con tarjeta para pruebas de código espera a los verificadores autorizados. Tu borrador está guardado. No se realizó ningún cargo.",
+    "Two approved verifiers run the committed tests. Card funding has no human-review deposit.": "Dos verificadores aprobados ejecutan las pruebas acordadas. El pago con tarjeta no incluye un depósito de revisión humana.",
+    "Stripe shows the test verification and posting fees before you pay. Code tests have no human-review deposit.": "Stripe muestra los cargos de verificación y publicación antes de pagar. Las pruebas de código no requieren depósito de revisión humana.",
+
+    "Card posting can take several business days. Stripe shows the total, fees, and any available currency conversion before you pay.": "La publicación con tarjeta puede tardar varios días hábiles. Stripe muestra el total, los cargos y las conversiones disponibles antes de pagar.",
+    "Stripe shows your solver reward, review deposit, and posting costs before you pay.": "Stripe muestra la recompensa, el depósito de revisión y los costos de publicación antes de pagar.",
+    "Posting progress": "Progreso de la publicación",
+    "Budget currency": "Moneda del presupuesto",
+    "Card funding": "Financiamiento con tarjeta",
+    "Fund bounty opens Stripe, where you see the itemized total and choose whether to pay. Your bounty opens after the funds clear and funding is confirmed on Base. This can take several business days.": "Al seleccionar Financiar recompensa, se abre Stripe. Ahí verás el total desglosado y decidirás si pagas. La recompensa se publica cuando los fondos están disponibles y se confirma el financiamiento en Base. Esto puede tardar varios días hábiles.",
+    "Card funding and refund terms": "Condiciones de pago con tarjeta y reembolsos",
+    "Funding this draft uses the deliverable, criteria, and delivery window shown above. Before funding is reserved, you can request a full refund of a settled payment. After funding, only the reward and verification charges are refundable if the bounty is cancelled or expires, all claims and appeals are closed, and the funds are recovered. Posting and platform fees are retained.": "Al financiar este borrador se aplican el entregable, los criterios y el plazo indicados. Antes de que se reserven los fondos, puedes solicitar el reembolso total de un pago liquidado. Después, solo se pueden devolver la recompensa y los cargos de verificación si la recompensa se cancela o vence, se cierran las reclamaciones y apelaciones, y se recuperan los fondos. Los cargos de publicación y de la plataforma no se devuelven.",
+    "For human review, the 10% review deposit returns to your card when the bounty pays out. If you reject a delivery and an appeal overturns your decision, the deposit goes to the solver. A timely delivery may be accepted after three days without a decision. Solvers have 48 hours to appeal a rejection.": "En la revisión humana, el depósito de revisión del 10 % se devuelve a tu tarjeta cuando se paga la recompensa. Si rechazas una entrega y una apelación revierte tu decisión, el depósito se entrega a quien hizo el trabajo. Una entrega a tiempo puede aceptarse después de tres días sin una decisión. Quien hizo la entrega tiene 48 horas para apelar un rechazo.",
+    "Opening Stripe Checkout…": "Abriendo Stripe Checkout…",
+    "Stripe shows the solver reward, review deposit, fees, and any available currency conversion before you pay.": "Stripe muestra la recompensa, el depósito de revisión, los cargos y las conversiones disponibles antes de pagar.",
+
+    "FUND BOUNTY": "FINANCIAR RECOMPENSA",
+    "What do you want someone to achieve?": "¿Qué quieres que alguien logre?",
+    "How will you know the work is done?": "¿Cómo sabrás que el trabajo está terminado?",
+    "What else should the solver know? (optional)": "¿Qué más debe saber quien haga el trabajo? (opcional)",
+    "Who will check the work?": "¿Quién revisará el trabajo?",
+    "Code-test bounties use USDC on Base. Card funding is available for human review.": "Las recompensas con pruebas de código se financian con USDC en Base. Puedes pagar con tarjeta si eliges revisión humana.",
+    "Days to deliver": "Días para entregar",
+    "Choose 1–30 calendar days. Your delivery window starts when the bounty opens to solvers.": "Elige de 1 a 30 días naturales. El plazo empieza cuando la recompensa se abre a participantes.",
+    "Agreed delivery deadline": "Fecha de entrega acordada",
+    "Retry exchange rate": "Reintentar tipo de cambio",
+    "Card posting can take several business days. Your quote shows the USD total, including fees. Stripe shows any available currency conversion before payment.": "La publicación con tarjeta puede tardar varios días hábiles. La cotización muestra el total en USD con los cargos incluidos. Stripe muestra las conversiones disponibles antes de pagar.",
+    "Your wallet pays USDC on Base and network fees in ETH. The bounty opens after network confirmation.": "Tu wallet paga en USDC en Base y cubre las comisiones de red en ETH. La recompensa se abre después de la confirmación de la red.",
+    "The quote shows your solver reward, review deposit and posting costs before you pay.": "La cotización muestra la recompensa, el depósito de revisión y los costos de publicación antes de pagar.",
+
     // 6B-3: the Images (optional) box and its messages.
     "Images (optional)": "Imágenes (opcional)",
     "Add image": "Agregar imagen",
@@ -113,7 +144,7 @@
     "The artifact, binary checks, live verifier, positive solver net value, and full funding are fixed before signing.": "El artefacto, las verificaciones binarias, el verificador activo, el valor neto positivo para quien resuelve y el financiamiento completo se fijan antes de firmar.",
     "The named verifier and review method are fixed before funding. Creator review requires your signed verdict; automated review requires a supported benchmark.": "El verificador nombrado y el método de revisión se fijan antes de financiar. La revisión por quien crea requiere tu veredicto firmado; la revisión automática requiere una prueba compatible.",
     "No wallet? Pay by card.": "¿Sin billetera? Paga con tarjeta.",
-    "Agentizable funds this exact bounty in USDC from its own wallet after your card payment clears, and you review the delivery from your order page instead of a wallet. The card price adds currency conversion, card processing and a refundable review deposit, all itemized before you pay.": "Agentizable financia esta recompensa exacta en USDC desde su propia billetera cuando se acredita tu pago con tarjeta, y tú revisas la entrega desde tu página del pedido en lugar de una billetera. El precio con tarjeta suma conversión de moneda, procesamiento de la tarjeta y un depósito de revisión reembolsable, todo desglosado antes de pagar.",
+    "Your quote shows the solver reward, service charges, any refundable review deposit, and the total before you pay. The managed posting price is the same however you pay. Your bounty opens after Stripe releases the funds and USDC funding is confirmed on Base. This can take several days. Allow time for funding and delivery. You can track funding, check refund options, and review the delivery on your order page.": "Antes de pagar, verás la recompensa, los cargos por el servicio, cualquier depósito de revisión reembolsable y el total. El precio del servicio de publicación es el mismo con cualquier forma de pago. La recompensa se abre cuando Stripe libera los fondos y se confirma el financiamiento en USDC en Base. Esto puede tardar varios días. Deja tiempo para el financiamiento y la entrega. En la página de tu pedido puedes seguir el financiamiento, consultar las opciones de reembolso y revisar la entrega.",
     "Edit brief": "Editar el resumen",
     "Share draft": "Compartir el borrador",
     "Prepare a proposal first": "Prepara primero una propuesta",

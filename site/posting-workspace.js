@@ -6,6 +6,8 @@
   const goal = document.querySelector("#bounty-composer-input");
   const budget = document.querySelector("[data-brief-budget]");
   const deadline = document.querySelector("[data-brief-deadline]");
+  const days = document.querySelector("[data-delivery-days]");
+  const money = window.AgentizableBudget;
   const status = document.querySelector("[data-brief-status]");
   const timezone = document.querySelector("[data-brief-timezone]");
   const helper = window.AgentBountiesPostingBrief;
@@ -31,6 +33,8 @@
   }
   function showReviewShare() {
     if (!reviewShare) return;
+    if (money && money.currency !== 'usdc' && evaluationMode() === 'human_review') { reviewShare.textContent = 'Stripe shows your solver reward, review deposit, and posting costs before you pay.'; return; }
+    if (money && money.currency !== "usdc" && evaluationMode()==="code_tests") {reviewShare.textContent="Stripe shows the test verification and posting fees before you pay. Code tests have no human-review deposit.";return;}
     const reward = helper.reviewReward(budget.value);
     // With code tests the 10% pays the verifiers that run them; with human review it is the creator's.
     const who = evaluationMode() === "code_tests" ? "pays the verifiers who run the tests" : "is your review reward";
@@ -53,7 +57,7 @@
     deadline.min = localInput(now);
     // The form's own drafts run up to 30 days. A draft prepared with an AI follows its own review limits.
     deadline.max = manual ? localInput(new Date(now.getTime() + 30 * 86400000)) : "";
-    if (zoneNote) zoneNote.textContent = `In your time zone (${detectedTimezone}).${manual ? " Pick a date and time within the next 30 days." : ""}`;
+    if (zoneNote) zoneNote.textContent = deadline.disabled ? "" : `In your time zone (${detectedTimezone}).${manual ? " Pick a date and time within the next 30 days." : ""}`;
   }
   // An empty description is filled in from the title and criteria when the proposal is prepared.
   // That generated text stays out of the field, so a later edit cannot leave an outdated copy in the terms.
@@ -69,7 +73,7 @@
     }
     for (const block of aiOnly) block.hidden = manual;
     goal.required = !manual;
-    if (goalLabel) goalLabel.textContent = manual ? "Description" : "What do you want delivered?";
+    if (goalLabel) goalLabel.textContent = manual ? "What else should the solver know? (optional)" : "What do you want delivered?";
     goal.placeholder = manual ? "Context agents need: links, background, preferences." : "Describe the result you need.";
     form.querySelector("[data-composer-submit]").textContent = manual ? "Review draft" : "Continue with my AI →";
     showEvaluation();
@@ -99,7 +103,7 @@
     measureActions();
   }
   function render() {
-    const result = helper.resolveDeadline(deadline.value, timezone.value.trim());
+    const result = deadline.disabled ? {iso:null,error: days.value && !(Number.isInteger(days.valueAsNumber) && days.valueAsNumber>=1 && days.valueAsNumber<=30) ? "Choose 1–30 whole days." : ""} : helper.resolveDeadline(deadline.value, timezone.value.trim());
     const journey = client.load();
     const savedDeadline = journey?.brief?.deadline_at || journey?.draft?.delivery_deadline;
     // datetime-local shows minutes. Preserve an already committed second or
@@ -131,14 +135,22 @@
     const brief = journey.brief || {};
     // A journey without a brief (just started) does not clear images the person is adding.
     if (journey.brief || journey.draft) window.AgentBountiesImages?.set?.(Object.prototype.hasOwnProperty.call(brief, "images") ? brief.images : journey.draft?.images || []);
-    const savedDeadline = brief.deadline_at || journey.draft?.delivery_deadline || "";
+    const savedDeadline = Object.hasOwn(brief,"deadline_at") ? brief.deadline_at : journey.draft?.delivery_deadline || "";
     if (brief.preparation_mode && !protectedHandoff) mode.value = brief.preparation_mode;
     // The form keeps the description separately from the composed goal agents read.
     const ownDescription = brief.preparation_mode === "manual" && Object.prototype.hasOwnProperty.call(brief, "description");
     if (document.activeElement !== goal) goal.value = ownDescription ? brief.description : ownGoal(brief.goal || journey.draft?.goal || journey.goal || "", journey);
     // One field holds the title and the objective: an older brief or a draft with only a title fills it.
     if (document.activeElement !== objective) objective.value = brief.objective ?? brief.title ?? journey.draft?.title ?? "";
-    if (document.activeElement !== budget) budget.value = brief.budget_usdc || (journey.draft ? String(Number(journey.draft.solver_reward_usdc) + Number(journey.draft.verifier_reward_usdc)) : "");
+    const legacy = !!savedDeadline && !(Object.hasOwn(brief,"delivery_window_days") ? brief.delivery_window_days : journey.draft?.delivery_window_days);
+    if(days){
+    deadline.hidden = deadline.disabled = !legacy; days.hidden = days.disabled = legacy;
+    document.querySelector('[data-days-label]').htmlFor=legacy?'brief-deadline':'brief-days';document.querySelector('[data-days-label]').textContent=legacy?'Agreed delivery deadline':'Days to deliver';
+    document.querySelector('#brief-days-note').hidden=legacy;
+    if (document.activeElement !== days && (brief.delivery_window_days ?? journey.draft?.delivery_window_days)!=null) days.value = brief.delivery_window_days ?? journey.draft.delivery_window_days;
+    }
+    money?.restore(brief.budget_currency || journey.draft?.budget_currency || (legacy?'usdc':money.currency),brief.budget_local ?? (brief.budget_usdc || null));
+    if (!money && document.activeElement !== budget) budget.value = brief.budget_usdc || (journey.draft ? String(Number(journey.draft.solver_reward_usdc) + Number(journey.draft.verifier_reward_usdc)) : "");
     timezone.value = detectedTimezone;
     if (document.activeElement !== deadline) {
       try {
@@ -175,6 +187,8 @@
     const keptTitle = current.brief?.title ?? current.draft?.title ?? "";
     const brief = { preparation_mode: mode.value, title: manual ? helper.titleFromObjective(objective.value) : keptTitle, criteria: criteria.value, review_reward_usdc: helper.reviewReward(budget.value), review_consent: manual,
       ...(manual ? { objective: objective.value, description: goal.value, evaluation_mode: evaluationMode() } : {}),
+      ...(deadline.disabled ? {delivery_window_days: days.value === "" ? null : Number(days.value)} : {}),
+      ...(money ? {budget_currency:money.currency,budget_local:money.local} : {}),
       goal: manual ? helper.composeGoal(objective.value, goal.value) : ownGoal(goal.value, current), budget_usdc: budget.value, deadline_at: result.iso, deadline_local: deadline.value, timezone: timezone.value.trim(),
       ...(benchmark?.value.trim() ? { benchmark: benchmark.value } : {}), ...(evidenceSchema?.value.trim() ? { evidence_schema: evidenceSchema.value } : {}),
       // Once a brief has had images, an emptied list is saved as [] so the draft's old images don't return.
@@ -190,7 +204,7 @@
       || brief.evaluation_mode !== (before.evaluation_mode ?? (before.benchmark ? "code_tests" : "human_review")))
       || JSON.stringify(brief.images || []) !== JSON.stringify(before.images || []);
     const beforeGoal = before.preparation_mode === "manual" && Object.prototype.hasOwnProperty.call(before, "description") ? before.goal : ownGoal(before.goal || current.draft?.goal || current.goal || "", current);
-    const changed = manualChanged || brief.goal !== beforeGoal
+    const changed = (brief.budget_currency || "") !== (before.budget_currency || "") || (brief.budget_local || "") !== (before.budget_local || "") || brief.delivery_window_days !== before.delivery_window_days || manualChanged || brief.goal !== beforeGoal
       || Number(brief.budget_usdc) !== Number(before.budget_usdc || (current.draft ? Number(current.draft.solver_reward_usdc) + Number(current.draft.verifier_reward_usdc) : ""))
       || (Date.parse(brief.deadline_at) || null) !== (Date.parse(before.deadline_at || current.draft?.delivery_deadline) || null);
     if (changed && current.draft) window.AgentBountiesComposer?.invalidate();
@@ -203,7 +217,8 @@
     window.history?.replaceState?.(null, "", url);
     setMode(); save();
   });
-  for (const input of [goal, budget, deadline, objective, criteria, benchmark, evidenceSchema]) input?.addEventListener("input", save);
+  window.addEventListener("guided-budget-change",()=>{if(!restoring)save();});
+  for (const input of [goal, budget, days, deadline, objective, criteria, benchmark, evidenceSchema]) input?.addEventListener("input", save);
   for (const choice of evaluationChoices) choice.addEventListener("change", () => { showEvaluation(); save(); });
   window.addEventListener("agent-bounties:images-changed", () => { if (!restoring) save(); });
   // "Edit brief" refills the field from the proposal; keep this form's own label and an empty description empty.
@@ -215,6 +230,7 @@
   form.addEventListener("submit", async (event) => {
     event.preventDefault(); event.stopImmediatePropagation(); save();
     if (!form.reportValidity()) return;
+    if ((money && !money.ready) || !budget.value) { status.textContent="Choose a currency and enter a valid budget."; return; }
     const journey = client.load();
     if (mode.value === "manual") {
       const submit = form.querySelector("[data-composer-submit]");

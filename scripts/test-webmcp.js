@@ -1098,3 +1098,14 @@ test("autonomous v2 prepares a normal claim review and preserves the bond and co
   assert.equal(result.user_confirmation_required,true);
   assert.equal(env.navigations.length,0);
 });
+
+test("relative delivery shows the earlier claim limit and the independent bounty deadline",()=>{
+  const {relativeDeadline}=require("../site/participate.js");
+  const start=1800000000, day=86400, item={status:"claimed",published_at:start,delivery_deadline:start+30*day};
+  const terms={benchmark:{delivery_window_days:30},contract_terms:{claim_window_seconds:7*day}};
+  const fmt=t=>new Date(t*1000).toLocaleString();
+  for(const end of [start+7*day,start+31*day])assert.equal(relativeDeadline(item,terms,{data:{claim_expires_at:end}}),"Deliver by "+fmt(Math.min(end,item.delivery_deadline))+". The bounty closes "+fmt(item.delivery_deadline)+".");
+  assert.match(relativeDeadline(item,terms,null),/Refresh/);
+  assert.match(relativeDeadline({...item,status:"claimable"},terms,null),/7 days/);
+  assert.match(relativeDeadline({...item,published_at:null},terms,null),/Waiting/);
+});

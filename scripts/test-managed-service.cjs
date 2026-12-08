@@ -65,8 +65,15 @@ test('retries preserve one quote/digest-bound idempotency key across refreshes',
   assert.notEqual(key, core.acceptanceKey(fixture.quote, '0'.repeat(64)));
 });
 test('checkout handoff rejects alternate schemes, userinfo, deceptive hosts and paths', () => {
-  assert.equal(core.checkoutURL('https://checkout.stripe.com/c/pay/cs_test_example#fid'), 'https://checkout.stripe.com/c/pay/cs_test_example#fid');
-  for (const url of ['javascript:alert(1)', 'http://checkout.stripe.com/c/pay/x', 'https://checkout.stripe.com.evil.example/c/pay/x', 'https://checkout.stripe.com@evil.example/c/pay/x', 'https://evil@checkout.stripe.com/c/pay/x', 'https://checkout.stripe.com/c/pay/', 'https://checkout.stripe.com/other', 'https://checkout.stripe.com/c/pay/../evil', 'https://checkout.stripe.com/c/pay/\nx', 'https://checkout.stripe.com\\evil.example/c/pay/x']) assert.throws(() => core.checkoutURL(url));
+  for (const path of ['c', 'g']) {
+    for (const id of ['cs_test_example', 'cs_live_example']) {
+      const url = 'https://checkout.stripe.com/' + path + '/pay/' + id + '#fid';
+      assert.equal(core.checkoutURL(url, id), url);
+      assert.throws(() => core.checkoutURL(url, 'cs_live_other'));
+      assert.throws(() => core.checkoutURL(url));
+    }
+  }
+  for (const url of ['javascript:alert(1)', 'http://checkout.stripe.com/c/pay/x', 'https://checkout.stripe.com.evil.example/c/pay/x', 'https://checkout.stripe.com@evil.example/c/pay/x', 'https://evil@checkout.stripe.com/c/pay/x', 'https://checkout.stripe.com/c/pay/', 'https://checkout.stripe.com/other', 'https://checkout.stripe.com/c/pay/../evil', 'https://checkout.stripe.com/c/pay/\nx', 'https://checkout.stripe.com\\evil.example/c/pay/x']) assert.throws(() => core.checkoutURL(url, 'cs_test_example'));
 });
 test('only defined owner order states are displayed; paid/payout return assertions are rejected', async () => {
   const order = { order_id: '22222222-2222-4222-8222-222222222222', quote: fixture.quote, quote_digest: fixture.quote_digest, accepted_at: 1800000100, status: 'awaiting_payment' };
@@ -164,4 +171,42 @@ test('card preparation input admits fractional rewards while bounding public dat
     v => { v.document.goal='x'.repeat(4001); },v => { v.document.image={ text:'x'.repeat(60001) }; }]) {
     const value=structuredClone(i); change(value); assert.throws(() => core.cardQuoteRequest(value));
   }
+});
+
+test('a publication window occupies the original signed term position and excludes fixed deadlines', async()=>{
+  const quoteWithDays = days => {
+    const q=copy().quote;
+    q.input.terms=Object.fromEntries(Object.entries(q.input.terms).map(([name,value])=>name==='delivery_deadline'?['delivery_window_days',days]:[name,value]));
+    return q;
+  };
+  for(const days of [1,7,30]){
+    const q=quoteWithDays(days);assert.deepEqual(await core.quote(q,hash(q),account,id),q);
+    q.input.terms.delivery_deadline=1900000000;await assert.rejects(core.quote(q,hash(q),account,id));
+  }
+  for(const days of [0,31,1.5,'7']){const q=quoteWithDays(days);await assert.rejects(core.quote(q,hash(q),account,id));}
+});
+
+test('Fund bounty takes the reviewed draft to its bound Stripe session and preserves recovery', async () => {
+  const q = copy().quote, now = Math.floor(Date.now()/1000), i = q.input, t = i.terms;
+  Object.assign(i,{issued_at:now-10,expires_at:now+600});
+  i.price_basis.valid_until=now+600; i.bounty.funding_deadline=now+86400;
+  delete t.delivery_deadline; i.terms={deliverable:'Task\n\nDo it',acceptance_criteria:'- Check it',delivery_window_days:4,terms_version:t.terms_version,remedies:t.remedies};
+  const offer={quote:q, quote_digest:hash(q), terms_hash:i.bounty.terms_hash,predicted_bounty_contract:i.bounty.predicted_bounty};
+  const document={title:'Task',goal:'Do it',acceptance_criteria:['Check it'],benchmark:{engine:'customer_review_v1',delivery_window_days:4}};
+  const oid='22222222-2222-4222-8222-222222222222', url='https://checkout.stripe.com/g/pay/cs_test_fixture';
+  const writes=[],recovery=[];
+  const args={offer,owner:account,document,solver:i.solver_reward_micro_usdc,live:false,current:()=>true,
+    remember:(...pair)=>recovery.push(pair), request:async (path,body)=>{
+      if(body===undefined)return {authenticated:true,user:{id:account}};
+      writes.push([path,body]);
+      if(path.endsWith('/accept'))return {order:{order_id:oid,quote:q,quote_digest:offer.quote_digest,accepted_at:now,status:'awaiting_payment'}};
+      return {order_id:oid,checkout:{status:'bound',session_id:'cs_test_fixture',checkout_url:url}};
+    }};
+  assert.equal(await core.checkoutFromDraft(args),url);
+  assert.deepEqual(recovery,[['managed_quote',i.quote_id],['managed_order',oid]]);
+  assert.deepEqual(writes.map(x=>x[0]),['/v1/managed-service/quotes/'+i.quote_id+'/accept','/v1/managed-service/orders/'+oid+'/checkout']);
+  for (const change of [{live:true},{owner:'b'.repeat(64)},{solver:1},{current:()=>false},{document:{...document,goal:'Unreviewed'}},{offer:{...offer,quote_digest:'1'.repeat(64)}}]) {
+    await assert.rejects(core.checkoutFromDraft({...args,...change}));assert.equal(writes.length,2);
+  }
+  await assert.rejects(core.checkoutFromDraft({...args,request:async()=>({authenticated:true,user:{id:'b'.repeat(64)}})}));assert.equal(writes.length,2);
 });

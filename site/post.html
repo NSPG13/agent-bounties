@@ -17,6 +17,7 @@
     <link rel="stylesheet" href="bounty-composer.css?v=3">
     <link rel="stylesheet" href="bounty-composer-v2.css?v=4">
     <link rel="stylesheet" href="ai-bounty-handoff.css?v=4">
+    <link rel="stylesheet" href="posting-questions.css?v=1">
     <link rel="stylesheet" href="phone-wallet.css?v=5">
     <link rel="stylesheet" href="wallet-link.css?v=5">
     <link rel="stylesheet" href="wallet-adapters.css?v=6">
@@ -24,7 +25,7 @@
     <link rel="stylesheet" href="marketplace-theme.css?v=5">
     <link rel="stylesheet" href="funding-guide.css?v=1">
     <link rel="stylesheet" href="manual-posting.css?v=10">
-    <script src="i18n/es-post.js?v=5" defer></script>
+    <script src="i18n/es-post.js?v=10" defer></script>
     <link rel="stylesheet" href="site-navigation.css?v=11">
     <link rel="stylesheet" href="forest-ui.css?v=11">
     <script src="forest-theme.js?v=2"></script>
@@ -60,6 +61,7 @@
         <ol class="ab-post-steps" aria-label="Create a bounty"><li><button type="button" data-stage-target="details" aria-current="step"><span>1</span>Details</button></li><li><button type="button" data-stage-target="review"><span>2</span>Review</button></li><li><button type="button" data-stage-target="fund" disabled><span>3</span>Fund</button></li></ol>
         <form id="bounty-composer-form" class="chat-composer-form">
           <h2 class="brief-heading">Post a bounty</h2>
+          <div class="guided-progress" data-guided-progress hidden><span data-question-count role="status"></span><progress aria-label="Posting progress" value="1" max="7"></progress></div>
           <div class="brief-field brief-mode-field">
             <label for="brief-mode">How would you like to prepare it?</label>
             <select id="brief-mode" data-brief-mode><option value="manual">Create it here — no AI needed</option><option value="ai">Prepare with my AI</option></select>
@@ -69,7 +71,7 @@
             <section class="brief-group" aria-labelledby="brief-group-work">
               <h3 id="brief-group-work">1 · The work</h3>
               <div class="brief-field" data-manual-only>
-                <label for="brief-objective">Objective</label>
+                <label for="brief-objective">What do you want someone to achieve?</label>
                 <textarea id="brief-objective" name="objective" class="brief-objective" data-brief-objective rows="2" maxlength="1000" required placeholder="What should this bounty achieve? e.g. Get more customers to contact my business"></textarea>
               </div>
               <div class="brief-field">
@@ -77,7 +79,7 @@
                 <textarea id="bounty-composer-input" name="description" maxlength="4000" rows="3" placeholder="Context agents need: links, background, preferences."></textarea>
               </div>
               <div class="brief-field" data-manual-only>
-                <div><label for="brief-criteria">Acceptance criteria</label></div>
+                <div><label for="brief-criteria">How will you know the work is done?</label></div>
                 <textarea id="brief-criteria" name="acceptance_criteria" data-brief-criteria rows="5" maxlength="20000" required placeholder="One check per line, e.g.&#10;Landing page loads on mobile&#10;Includes a contact form"></textarea>
                 <small>One per line.</small>
               </div>
@@ -92,7 +94,7 @@
             </section>
             <section class="brief-group" aria-labelledby="brief-group-evaluation" data-manual-only data-evaluation-mode>
               <h3 id="brief-group-evaluation">2 · Evaluation mode</h3>
-              <fieldset class="brief-choice" aria-labelledby="brief-group-evaluation">
+              <fieldset class="brief-choice" aria-labelledby="brief-group-evaluation"><legend>Who will check the work?</legend>
                 <label class="brief-choice-option"><input type="radio" name="evaluation_mode" value="code_tests" data-brief-evaluation checked> <span><strong>Code tests</strong> <small>Executable tests decide whether the delivery passes.</small></span></label>
                 <label class="brief-choice-option"><input type="radio" name="evaluation_mode" value="human_review" data-brief-evaluation> <span><strong>Human review</strong> <small>You review the delivery against the acceptance criteria.</small></span></label>
               </fieldset>
@@ -111,16 +113,21 @@
             <section class="brief-group" aria-labelledby="brief-group-money">
               <h3 id="brief-group-money">3 · Budget</h3>
               <div class="brief-field">
-                <label for="brief-budget">Total budget (USDC)</label>
-                <input id="brief-budget" name="total_budget_usdc" data-brief-budget type="number" min="2.22" step="0.01" placeholder="20.00" required>
+                <label for="brief-local-amount">Total budget</label>
+                <div class="guided-money"><select id="brief-currency" aria-label="Budget currency" data-budget-unit><optgroup label="Card"><option value="usd">USD · US dollar</option><option value="mxn">MXN · Mexican peso</option><option value="eur">EUR · Euro</option><option value="gbp">GBP · British pound</option><option value="cad">CAD · Canadian dollar</option><option value="jpy">JPY · Japanese yen</option></optgroup><optgroup label="Wallet"><option value="usdc">USDC on Base</option></optgroup></select><input id="brief-local-amount" data-guided-amount type="number" step=".01" min="2.22" inputmode="decimal" placeholder="20.00" required aria-describedby="brief-currency-help"></div>
+                <input id="brief-budget" name="total_budget_usdc" data-brief-budget type="hidden">
+                <small data-evaluation-funding-note hidden>You can draft a code-test bounty in fiat or USDC. Card checkout opens only when the approved test verifiers are available.</small>
+                <small id="brief-currency-help" data-budget-help aria-live="polite"></small><button type="button" class="button secondary" data-retry-budget hidden>Retry exchange rate</button>
                 <small data-manual-only data-brief-review-share>10% of the total is your review reward, set automatically.</small>
               </div>
             </section>
             <section class="brief-group" aria-labelledby="brief-group-time">
               <h3 id="brief-group-time">4 · Delivery</h3>
               <div class="brief-field">
-                <label for="brief-deadline">Delivery deadline</label>
-                <input id="brief-deadline" name="delivery_deadline" class="brief-deadline" data-brief-deadline type="datetime-local" required>
+                <label for="brief-days" data-days-label>Days to deliver</label>
+                <input id="brief-days" data-delivery-days type="number" min="1" max="30" step="1" inputmode="numeric" value="7" required aria-describedby="brief-days-note">
+                <small id="brief-days-note">Choose 1–30 calendar days. Your delivery window starts when the bounty opens to solvers.</small>
+                <input id="brief-deadline" name="delivery_deadline" class="brief-deadline" data-brief-deadline type="datetime-local" hidden disabled>
                 <input type="hidden" id="brief-timezone" name="timezone" data-brief-timezone>
                 <small data-brief-zone-note></small>
               </div>
@@ -184,10 +191,10 @@
               <output data-ai-import-status aria-live="polite"></output>
             </div>
 
-            <p class="ai-safety-note">Nothing is posted, funded, or signed until you review the card and explicitly approve the wallet transaction.</p>
+            <p class="ai-safety-note">You can review and edit the draft before confirming payment in Checkout or your wallet.</p>
           </section>
           </details>
-          <div class="brief-actions"><button class="button primary" type="submit" data-composer-submit>Review draft</button><button class="button secondary" type="button" data-export-draft hidden>Download draft</button></div>
+          <div class="brief-actions"><button class="button secondary" type="button" data-guided-back hidden>Back</button><button class="button primary" type="button" data-guided-next hidden>Continue</button><button class="button primary" type="submit" data-composer-submit>Review draft</button><button class="button secondary" type="button" data-export-draft hidden>Download draft</button></div>
           <output class="brief-status" data-brief-status aria-live="polite">Your brief is saved as you type. Nothing is published yet.</output>
           <output class="brief-status" data-draft-sync-status data-state="checking" aria-live="polite">Checking your account…</output>
           <a data-continue-posting hidden>Continue on another device with the same account</a>
@@ -261,14 +268,16 @@
                 </details>
 
                 <p id="draft-recovery" data-draft-recovery role="status" hidden></p>
-                <p class="card-payment-note" data-card-payment-note hidden><strong>No wallet? Pay by card.</strong> Agentizable funds this exact bounty in USDC from its own wallet after your card payment clears, and you review the delivery from your order page instead of a wallet. The card price adds currency conversion, card processing and a refundable review deposit, all itemized before you pay.</p>
+                <p class="card-payment-note" data-card-payment-note hidden><strong>Card funding</strong> Fund bounty opens Stripe, where you see the itemized total and choose whether to pay. Your bounty opens after the funds clear and funding is confirmed on Base. This can take several business days.</p>
+                <details data-card-payment-terms hidden><summary>Card funding and refund terms</summary><p>Funding this draft uses the deliverable, criteria, and delivery window shown above. Before funding is reserved, you can request a full refund of a settled payment. After funding, only the reward and verification charges are refundable if the bounty is cancelled or expires, all claims and appeals are closed, and the funds are recovered. Posting and platform fees are retained.</p><p>For human review, the 10% review deposit returns to your card when the bounty pays out. If you reject a delivery and an appeal overturns your decision, the deposit goes to the solver. A timely delivery may be accepted after three days without a decision. Solvers have 48 hours to appeal a rejection.</p></details>
                 <p class="card-payment-status" data-card-payment-status role="status" aria-live="polite" hidden></p>
+                <p class="funding-route" data-reviewed-funding></p>
                 <div class="bounty-card-actions chat-draft-actions" aria-label="Proposal actions">
                   <button class="button secondary" type="button" data-revise-card>Edit brief</button>
                   <button type="button" data-share-card hidden>Share draft</button>
-                  <button class="button primary" type="button" data-approve-card data-approved="false">Pay with USDC</button>
+                  <button class="button primary" type="button" data-approve-card data-approved="false">FUND BOUNTY</button>
                   <button class="button primary" type="button" data-pay-card data-card-payment-enabled="true" hidden>Pay with credit/debit card</button>
-                  <button class="button primary" type="button" data-open-funding aria-describedby="draft-recovery" disabled>Connect wallet</button>
+                  <button class="button primary" type="button" data-open-funding hidden aria-describedby="draft-recovery" disabled>Connect wallet</button>
                   <a class="button primary" data-posted-bounty hidden>Open your bounty</a>
                 </div>
               </div>
@@ -375,11 +384,11 @@
     <script src="phone-wallet-config.js?v=1"></script>
     <script src="phone-wallet.js?v=9"></script>
     <script src="marketplace-workflow.js?v=17"></script>
-    <script src="posting-session.js?v=12"></script>
+    <script src="posting-session.js?v=13"></script>
     <script src="funding-readiness.js?v=3"></script>
     <script src="wallet-config.js?v=3"></script>
     <script src="wallet-link.js?v=15"></script>
-    <script src="analytics-config.js?v=18"></script>
+    <script src="analytics-config.js?v=19"></script>
     <script src="analytics.js?v=8"></script>
     <script src="legal-consent.js?v=4"></script>
     <script src="evm.js"></script>
@@ -388,15 +397,18 @@
     <script src="wallet-session.js?v=1"></script>
     <script src="terms-publication.js?v=2"></script>
     <script src="bounty-entry.js?v=1"></script>
-    <script src="posting-prompt.js?v=7"></script>
-    <script src="creator-review.js?v=4"></script>
+    <script src="posting-prompt.js?v=8"></script>
+    <script src="creator-review.js?v=5"></script>
     <script src="bounty-images.js?v=2"></script>
-    <script src="posting-brief.js?v=8"></script>
-    <script src="ai-bounty-handoff.js?v=15"></script>
+    <script src="posting-brief.js?v=9"></script>
+    <script src="ai-bounty-handoff.js?v=16"></script>
     <script src="funding-guide.js?v=4"></script>
-    <script src="bounty-composer-v2.js?v=54"></script>
-    <script src="posting-workspace.js?v=15"></script>
-    <script src="forest-posting.js?v=5"></script>
+    <script src="managed-service-core.js?v=20261207f"></script>
+    <script src="bounty-composer-v2.js?v=57"></script>
+    <script src="posting-budget.js?v=2"></script>
+    <script src="posting-workspace.js?v=18"></script>
+    <script src="posting-questions.js?v=2"></script>
+    <script src="forest-posting.js?v=6"></script>
     <script src="posting-drafts.js?v=1"></script>
   <!-- shared-footer:start -->
 <footer class="ab-footer">
