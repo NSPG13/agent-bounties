@@ -7151,17 +7151,8 @@ mod tests {
     #[test]
     fn cli_help_matches_compatibility_fixture() {
         let mut root = Args::command();
-        let all_help = root.render_long_help().to_string();
-        // Keep the legacy public snapshot intact and test the additive Workspace family separately.
-        let legacy_help: String = all_help
-            .split_inclusive('\n')
-            .filter(|line| line.split_whitespace().next() != Some("workspace"))
-            .collect();
-        let mut sections = vec![legacy_help];
-        for subcommand in Args::command()
-            .get_subcommands()
-            .filter(|cmd| cmd.get_name() != "workspace")
-        {
+        let mut sections = vec![root.render_long_help().to_string()];
+        for subcommand in Args::command().get_subcommands() {
             let mut subcommand = subcommand.clone();
             let name = subcommand.get_name().to_string();
             sections.push(format!(
