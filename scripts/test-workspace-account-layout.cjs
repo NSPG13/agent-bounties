@@ -16,7 +16,7 @@ const project = "0988a16c-3d9a-4c16-8c7d-d5664aee2961", bounty = `0x${"ab".repea
 (async () => {
   await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
   const origin = `http://127.0.0.1:${server.address().port}`;
-  const browser = await chromium.launch({ headless:true });
+  const browser = await chromium.launch({ headless: true, executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || undefined });
   try {
     for (const [name, target, linked, available, returns] of [
       ["test", `/workspace/?project=${project}`, false, true, true],
@@ -50,20 +50,41 @@ const project = "0988a16c-3d9a-4c16-8c7d-d5664aee2961", bounty = `0x${"ab".repea
         if (url.origin !== origin) return route.abort();
         return route.continue();
       });
-      await page.goto(`${origin}/?workspaceReturn=${encodeURIComponent(target)}#login`);
+      const entry = `${origin}/?workspaceReturn=${encodeURIComponent(target)}#login`;
+      const waitForAccount = tab => tab.waitForFunction(
+        status => document.querySelector("[data-auth-dialog]")?.dataset.accountStatus === status,
+        available ? "ready" : "unavailable"
+      );
+      await page.goto(entry);
       await page.locator("[data-auth-dialog][open]").waitFor();
       await page.waitForFunction(() => document.querySelector('[data-auth-provider="google"]').getAttribute("aria-disabled") === "false");
       await page.locator('[data-auth-provider="google"]').click();
-      await page.waitForURL("**/auth/login/google");
+      await page.waitForURL(url => url.origin === origin && url.pathname === "/auth/login/google");
+      assert.equal(new URL(page.url()).search, "?return_to=workspace", name);
       signedIn = true;
-      await page.goto(`${origin}/?auth=success&provider=google#login`);
+      // Simulate a return from Workspace after OAuth. A bounce must never loop automatically.
+      await page.goto(entry);
+      await waitForAccount(page);
+      assert.deepEqual(navigations, [], name);
+      const retry = page.getByRole("button", { name: "Continue to Workspace" });
+      assert.equal(await retry.isVisible(), returns, name);
       if (returns) {
+        await retry.click();
         await page.waitForURL(origin + target);
         assert.deepEqual(navigations, [target], name);
+      }
+      // A signed-in first visit has no previous handoff and can still redirect once.
+      const firstVisit = await context.newPage();
+      firstVisit.on("pageerror", error => errors.push(error.message));
+      navigations.length = 0;
+      await firstVisit.goto(entry);
+      if (returns) {
+        await firstVisit.waitForURL(origin + target);
+        assert.deepEqual(navigations, [target], name);
       } else {
-        await page.waitForFunction(status => document.querySelector("[data-auth-dialog]")?.dataset.accountStatus === status, available ? "ready" : "unavailable");
+        await waitForAccount(firstVisit);
         assert.deepEqual(navigations, [], name);
-        assert.equal(await page.getByRole("button", {name:"Continue to Workspace"}).isVisible(), false, name);
+        assert.equal(await firstVisit.getByRole("button", { name: "Continue to Workspace" }).isVisible(), false, name);
       }
       assert.deepEqual(walletRequests, [], "no wallet link/signature request is made by the test-entry exception");
       assert.deepEqual(errors, [], name);

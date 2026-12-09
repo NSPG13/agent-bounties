@@ -65,6 +65,37 @@
     "JSON Feed": "Feed JSON",
     "Poll public opportunity updates conditionally with ETag or Last-Modified.": "Consulta de forma condicional las actualizaciones públicas de oportunidades con ETag o Last-Modified.",
     // Metrics
+    "Connecting": "Conectando",
+    "Checking the latest figures…": "Consultando las cifras más recientes…",
+    "Live data": "Datos en vivo",
+    "Partial": "Parcial",
+    "Delayed": "Con retraso",
+    "partial": "parcial",
+    "ready": "disponible",
+    "reconciled": "conciliado",
+    "mismatch": "discrepancia",
+    "not available": "no disponible",
+    "Payments and completed work use the selected dates. Funded opportunities show current availability.": "Los pagos y los trabajos terminados corresponden al periodo elegido. Las oportunidades financiadas muestran la disponibilidad actual.",
+    "Some sources are updating slowly. Check the last update above and the source details below.": "Algunas fuentes se actualizan con retraso. Consulta la fecha de actualización arriba y los detalles de cada fuente abajo.",
+    "Some data or payment checks are incomplete. Available figures are shown; see the details below for source status.": "Faltan algunos datos o comprobaciones de pago. Se muestran las cifras disponibles. Consulta el estado de cada fuente más abajo.",
+    "Identity totals are partial because a required participation source is unavailable or incomplete.": "El recuento de identidades es parcial porque una de las fuentes de participación no aportó todos los datos.",
+    "One or more required sources are delayed; values remain visible with their source timestamps.": "Hay retrasos en una o más fuentes necesarias. Cada cifra se muestra con la fecha y hora de su fuente.",
+    "Marketplace metrics are temporarily unavailable; no missing value has been replaced with zero.": "Las métricas del mercado no están disponibles por el momento. Los datos faltantes no se sustituyen por ceros.",
+    "Repository acquisition is unavailable or incomplete; historical snapshots remain labeled and are not substituted as live data.": "Faltan datos de tráfico del repositorio. Las cifras históricas conservan su fecha y no se usan como datos en vivo.",
+    "External interface usage is unavailable; API, CLI, and MCP request counts are not estimated.": "No hay datos sobre el uso de interfaces externas. No se estima el número de solicitudes de API, CLI y MCP.",
+    "External interface usage is delayed or incomplete; the last observed aggregate remains labeled with its timestamp.": "Los datos de uso de interfaces externas están retrasados o incompletos. El último total disponible conserva su fecha y hora.",
+    "The payout proof ledger does not yet reconcile to the aggregate; payout values are marked partial.": "El registro de comprobantes de pago aún no coincide con el total. Las cifras de pagos se marcan como parciales.",
+    "The public payout proof streams are unavailable, so payout auditability is temporarily partial.": "Los comprobantes públicos de pago no están disponibles. Por ahora solo es posible auditar parte de los pagos.",
+    "Live aggregate for lifetime since launch. Roles are not additive.": "Totales en vivo desde el lanzamiento. Las cifras por rol no se suman.",
+    "Historical records exactly match the selected headline components, settlement count and daily totals. Indexer freshness and participation coverage remain separate checks.": "Los registros históricos coinciden con el desglose, la cantidad de liquidaciones y los totales diarios del periodo seleccionado. La actualización del índice y la cobertura de participación se comprueban por separado.",
+    "Historical proof does not match the selected totals. Treat payment checks as partial; refresh to obtain one new reporting snapshot.": "Los comprobantes históricos no coinciden con los totales seleccionados. La verificación de pagos es parcial. Actualiza la página para consultar un nuevo informe.",
+    "Loading verified card-payment metrics…": "Cargando las métricas verificadas de pagos con tarjeta…",
+    "Loading separate award records…": "Cargando los registros de premios por separado…",
+    "in the selected period": "en el periodo seleccionado",
+    "Direct payments reviewed by maintainers. Shown separately from contract payouts and completed bounties. Summaries use USD at $1 per USDC face value; transaction links retain exact USDC.": "El equipo de mantenimiento revisó estos pagos directos. Se muestran por separado de los pagos de contratos y las recompensas completadas. Los resúmenes usan el valor nominal de 1 USD por USDC. Los enlaces conservan el monto exacto en USDC.",
+    "Only reviewed public awards are listed.": "Solo se incluyen los premios públicos revisados.",
+    "Source records": "Registros de origen",
+    ". These payments are excluded from the contract totals and charts above.": ". Estos pagos se excluyen de los totales y las gráficas de contratos anteriores.",
     "Skip to metrics": "Ir a las métricas",
     "Agentizable in numbers": "Agentizable en números",
     "Marketplace activity": "Actividad del mercado",
@@ -564,6 +595,11 @@
     "Wallet provider": "Proveedor de billetera",
   };
   const patterns = [
+    [/^Live aggregate for (7|28|90)d\. Roles are not additive\.$/, "Totales en vivo de los últimos $1 días. Las cifras por rol no se suman."],
+    [/^([\d,]+) paid orders · ([\d,]+) confirmed refunds in the selected period\. Includes live launch tests\. Amounts use each accepted quote’s price basis; these are USD equivalents, not executed FX or bank settlement\.$/, (_, orders, refunds) =>
+      `En el periodo seleccionado hubo ${orders} ${orders === "1" ? "pedido pagado" : "pedidos pagados"} y ${refunds} ${refunds === "1" ? "reembolso confirmado" : "reembolsos confirmados"}. Se incluyen pruebas reales de lanzamiento. Los equivalentes en USD se calculan con el precio de cada cotización aceptada. No representan operaciones de cambio ni liquidaciones bancarias.`],
+    [/^(\d+) paid awards? · (\$[\d,.]+)$/, (_, count, amount) => `${count} ${count === "1" ? "premio pagado" : "premios pagados"} · ${amount}`],
+    [/^(.+) — see the winning work$/, "$1 — ver el trabajo ganador"],
     [/^In (your Base app \(Coinbase Wallet\)|MetaMask), tap Buy\. Choose (.+) on Base\. Use the address above\. Return here when it arrives\.$/, (_, app, asset) => `En ${app === "MetaMask" ? "MetaMask" : "tu app de Base (Coinbase Wallet)"}, toca Comprar. Elige ${asset} en Base. Usa la dirección de arriba. Vuelve aquí cuando llegue.`],
     [/^Public destination: (.+)$/, "Destino público: $1"],
     [/^Checked on Base at (.+)\. Updates automatically\.$/, "Revisado en Base a las $1. Se actualiza solo."],
@@ -575,7 +611,7 @@
     [/^(.+?) Last source update: (.+)\.$/, (_, text, when) => {
       const translate = root.AgentBountiesI18n ? root.AgentBountiesI18n.translate : () => null;
       const body = translate(text) || text;
-      return `${body} Última actualización de la fuente: ${when === "No source timestamp" ? "sin marca de tiempo" : when}.`;
+      return `${body} Última actualización de la fuente: ${when === "No source timestamp" ? "sin marca de tiempo" : when.replace(/\.$/, "")}.`;
     }],
     [/^Historical payout proof is unavailable: (.+)\. No missing value is replaced with zero\.$/, "La prueba histórica de pagos no está disponible: $1. Ningún valor faltante se sustituye por cero."],
     [/^Recognition record updated (\S+)\. Each check covers only its stated scope and date\.$/, "Registro de reconocimiento actualizado el $1. Cada verificación cubre solo su alcance y fecha declarados."],
