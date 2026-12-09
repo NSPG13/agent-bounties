@@ -507,6 +507,24 @@ test('a funded mainnet order returns the public bounty link to share', async () 
   assert.equal(await f.page.locator('#managed-share-link').innerText(), url);
   assert.ok(await f.page.locator('#managed-share').isVisible()); await f.close();
 });
+test('a paid order checks for publication without asking the customer to pay again', async () => {
+  const f = await setup({ status: 'awaiting_bank_settlement', network: 'base-mainnet' });
+  await f.page.clock.install(); await f.go('managed_order');
+  await visible(f.page, 'Payment received');
+  assert.equal(await f.page.locator('#managed-share').isVisible(), false);
+  assert.equal(await f.page.locator('#managed-checkout').isVisible(), false);
+  await f.page.check('#managed-refund-consent');
+  await f.page.clock.runFor(60010);
+  assert.equal(await f.page.locator('#managed-refund-consent').isChecked(), true);
+  assert.equal(f.calls.filter(c => c.path.endsWith('/' + orderId)).length, 1);
+  await f.page.uncheck('#managed-refund-consent');
+  f.state.status = 'funded';
+  await f.page.clock.runFor(60010);
+  await visible(f.page, 'funded on Base and published');
+  assert.ok(await f.page.locator('#managed-share').isVisible());
+  assert.ok(f.calls.every(c => c.method === 'GET'));
+  await f.close();
+});
 test('a funded order reviews only its committed submission and sends an exact, reasoned verdict', async () => {
   const f = await setup({ status: 'funded' }); await f.go('managed_order'); await visible(f.page, 'funded on Base');
   await f.page.waitForSelector('#managed-review-form', { state: 'visible' });
