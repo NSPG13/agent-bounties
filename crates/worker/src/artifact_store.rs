@@ -1,7 +1,9 @@
 //! S3/R2 evidence storage. Credentials never enter artifacts, reports or errors.
 use anyhow::{anyhow, Result};
 use broad_verification::{digest, safe_path, Manifest, MAX_EXPANDED, MAX_FILES, MAX_UPLOAD};
-use object_store::{aws::AmazonS3Builder, path::Path, Certificate, ClientOptions, ObjectStore};
+use object_store::{
+    aws::AmazonS3Builder, path::Path, Certificate, ClientOptions, ObjectStore, ObjectStoreExt,
+};
 use std::{
     collections::BTreeMap,
     io::{Cursor, Read},
@@ -153,7 +155,8 @@ pub fn validate_archive(path: &str, bytes: &[u8]) -> Result<u64> {
             file.name_raw(),
         )
         .map_err(|_| anyhow!("unsafe_archive_headers"))?;
-        let name = file.name().trim_end_matches('/');
+        let decoded = file.name().map_err(|_| anyhow!("unsafe_archive_member"))?;
+        let name = decoded.trim_end_matches('/');
         if !safe_path(name)
             || !names.insert(name.to_owned())
             || file

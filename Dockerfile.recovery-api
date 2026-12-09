@@ -2,9 +2,13 @@
 # Credential-free recovery staging; normal production Dockerfile is unchanged.
 ARG RUST_VERSION=1.94
 FROM rust:${RUST_VERSION}-bookworm AS builder
+RUN cargo install --locked --version 0.7.8 cargo-auditable
 WORKDIR /workspace
 COPY Cargo.toml Cargo.lock ./
 COPY crates ./crates
+COPY ops/runtime-dependencies ./ops/runtime-dependencies
+RUN --mount=type=cache,target=/usr/local/cargo/registry,sharing=locked \
+    bash ops/runtime-dependencies/prepare.sh
 COPY bounties ./bounties
 COPY contracts ./contracts
 COPY fixtures ./fixtures
@@ -21,7 +25,7 @@ RUN --mount=type=cache,target=/usr/local/cargo/registry,sharing=locked \
     --mount=type=cache,target=/workspace/target,sharing=locked \
     find crates bounties contracts fixtures migrations ops schemas site deployments \
         -type f -exec touch {} + \
-    && cargo build --locked --release -p api \
+    && cargo auditable build --locked --release -p api \
     && cp target/release/api /tmp/agent-bounties-service
 
 FROM debian:bookworm-slim
