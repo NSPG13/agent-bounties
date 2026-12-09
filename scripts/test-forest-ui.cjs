@@ -3,7 +3,7 @@
 const assert = require("node:assert/strict"), fs = require("node:fs"), path = require("node:path"), http = require("node:http");
 const { chromium } = require("../tools/browser-layout/node_modules/playwright");
 const site = path.resolve(__dirname, "../site"), artifacts = process.env.FOREST_UI_ARTIFACTS;
-const mime = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".json": "application/json", ".webp": "image/webp", ".mp4": "video/mp4", ".ttf": "font/ttf", ".woff2": "font/woff2" };
+const mime = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".json": "application/json", ".webp": "application/webp", ".mp4": "video/mp4", ".ttf": "font/ttf", ".woff2": "font/woff2" };
 const server = http.createServer((req, res) => {
   let file = path.resolve(site, "." + decodeURIComponent(new URL(req.url, "http://localhost").pathname));
   if (file !== site && !file.startsWith(site + path.sep)) return res.writeHead(403).end();
