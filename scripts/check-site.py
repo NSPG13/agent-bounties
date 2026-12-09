@@ -1767,9 +1767,9 @@ def main() -> int:
             # The theme script runs blocking, before first paint, and only reads the theme key.
             # The language scripts (owner request, Dec 3) only read the language choice and
             # translate interface text; the agreed terms are marked data-i18n-skip.
-            if scripts != ['<script src="managed-service-theme.js?v=20261123"></script>', '<script src="i18n/es-account.js?v=4" defer></script>',
+            if scripts != ['<script src="managed-service-theme.js?v=20261123"></script>', '<script src="i18n/es-account.js?v=5" defer></script>',
                            '<script src="i18n.js?v=10" defer></script>', '<script src="managed-service-core.js?v=20261207f" defer></script>',
-                           '<script src="managed-service-page.js?v=20261207f" defer></script>']:
+                           '<script src="managed-service-page.js?v=20261208" defer></script>']:
                 fail(f"{relative}: only the private managed-service scripts may load")
             if re.search(r"\bon\w+\s*=|shared-navigation:|<(?:iframe|form)\b", text, re.IGNORECASE):
                 fail(f"{relative}: inline handlers, shared journey handlers, forms and frames are forbidden")

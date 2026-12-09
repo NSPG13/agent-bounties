@@ -154,7 +154,7 @@
       payment_expired: ['The payment session expired. This order is not funded.', 'Keep this order reference for help with payment recovery. An expired session does not establish a refund.'],
       awaiting_bank_settlement: ['Payment received. Bounty funding has not started.',
         hasCharge(record, 'managed_posting')
-          ? 'Stripe has confirmed your payment. It can take several days for the funds to become available. Your bounty opens when Base confirms funding. You can request a full refund under your order terms until funding is reserved.'
+          ? 'Stripe has confirmed your payment. It can take several days for the funds to become available. Return to this order for the public bounty link once Base confirms funding. You can request a full refund under your order terms until funding is reserved.'
           : 'Funding is not yet confirmed. You can request a full refund under your order terms until funding is reserved.'],
       refund_requested: ['Your full refund has been requested.', 'Funding is stopped for this order. The refund has not yet been confirmed as sent. Keep this order reference and refresh for updates.'],
       refund_pending: ['Your full refund is processing.', 'Funding remains stopped. We are waiting for Stripe’s refund confirmation; your bank has not been confirmed credited.'],
@@ -174,6 +174,7 @@
     const shared = order.status === 'funded' && record.input.bounty.network === 'base-mainnet' && /^0x[0-9a-fA-F]{40}$/.test(record.input.bounty.predicted_bounty || '');
     el('share').hidden = !shared;
     if (shared) {
+      status('Your bounty is funded on Base and published.');
       const url = location.origin + '/participate.html?bountyContract=' + record.input.bounty.predicted_bounty.toLowerCase() + '&network=base-mainnet';
       el('share-link').href = url; el('share-link').textContent = url;
     }
@@ -292,6 +293,12 @@
       await loadReview(token);
     } catch (error) { failure(error, token, true); }
   }
+  function pollWhileAwaitingSettlement() {
+    poll = setTimeout(() => {
+      if (busy || el('refund-consent').checked) pollWhileAwaitingSettlement();
+      else load(true);
+    }, 60000);
+  }
   async function load(automatic = false) {
     if (!target || document.hidden) return;
     if (!automatic) polls = 0;
@@ -311,7 +318,8 @@
         if (days && value.status==='funded' && Number.isSafeInteger(reply.published_at) && reply.published_at>0 && reply.delivery_deadline===reply.published_at+days*86400) el('deadline').textContent=date(reply.delivery_deadline);
         const recovered = drawRecoveredRefund(reply.recovered_bounty_refund);
         if (order.status === 'funded' && !recovered && value.quote.input.bounty.verification_setup==='customer_review_v1') await loadReview(token);
-        if (polls++ < 8 && ['awaiting_payment', 'payment_pending', 'refund_requested', 'refund_pending', 'funding_reserved', 'funding_broadcast'].includes(order.status)) poll = setTimeout(() => load(true), 15000);
+        if (order.status === 'awaiting_bank_settlement') pollWhileAwaitingSettlement();
+        else if (polls++ < 8 && ['awaiting_payment', 'payment_pending', 'refund_requested', 'refund_pending', 'funding_reserved', 'funding_broadcast'].includes(order.status)) poll = setTimeout(() => load(true), 15000);
       }
     } catch (error) { failure(error, token); }
   }
