@@ -10,20 +10,20 @@ const win = (url, saved = {}, languages = []) => {
 };
 const pick = (url, saved, languages) => i18n.resolve(win(url, saved, languages)).lang;
 
-test("?lang wins, then the saved choice, then the browser's languages, then English", () => {
+test("?lang wins, then the saved choice, then English regardless of browser language", () => {
   assert.equal(pick("https://agentizable.ai/?lang=es", { cookie: "en" }, ["en-US"]), "es", "?lang beats everything");
   assert.equal(pick("https://agentizable.ai/?lang=en", { cookie: "es" }, ["es-AR"]), "en");
   assert.equal(pick("https://agentizable.ai/", { local: "en" }, ["es-ES"]), "en", "a saved English beats a Spanish browser");
   assert.equal(pick("https://agentizable.ai/", { cookie: "es", local: "en" }, []), "es", "the shared cookie comes first");
   assert.equal(pick("https://agentizable.ai/", { old: "es" }, ["en-US"]), "es", "the old site choice still counts");
   assert.equal(pick("https://agentizable.ai/", {}, ["fr-FR"]), "en", "French gets English");
-  assert.equal(pick("https://agentizable.ai/", {}, ["es-AR"]), "es", "Argentine Spanish gets Spanish");
-  assert.equal(pick("https://agentizable.ai/", {}, ["fr-FR", "es", "en"]), "es", "the first Spanish or English language wins");
+  assert.equal(pick("https://agentizable.ai/", {}, ["es-AR"]), "en", "a Spanish browser gets the original English");
+  assert.equal(pick("https://agentizable.ai/", {}, ["fr-FR", "es", "en"]), "en");
   assert.equal(pick("https://agentizable.ai/", {}, ["de", "en-GB", "es"]), "en");
   assert.equal(pick("https://agentizable.ai/", {}, []), "en");
   assert.equal(pick("https://agentizable.ai/?lang=fr", { local: "de" }, ["pt-BR"]), "en", "unknown values fall back to English");
   assert.deepEqual(i18n.resolve(win("https://agentizable.ai/?lang=es")), { lang: "es", persist: true, source: "link" });
-  assert.deepEqual(i18n.resolve(win("https://agentizable.ai/", {}, ["es-MX"])), { lang: "es", persist: false, source: "browser" });
+  assert.deepEqual(i18n.resolve(win("https://agentizable.ai/", {}, ["es-MX"])), { lang: "en", persist: false, source: "default" });
 });
 
 test("dates follow the browser's region when its language matches the page", () => {

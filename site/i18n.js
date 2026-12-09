@@ -3,10 +3,8 @@
    nodes and a few attributes in place from the dictionary below, and keeps
    translating text the page adds later. English restores the original text exactly.
    Choice, first match wins: ?lang=es|en, then the saved choice (shared with the
-   Workspace), then the browser's languages in order (the first Spanish or English
-   one), then English. Every other language gets English with lang="en", so the
-   browser's own translation can take over; addresses, hashes, amounts and code are
-   marked translate="no" so it cannot change them. */
+   Workspace), then English. Addresses, hashes, amounts and code are marked
+   translate="no" to protect them from browser translation. */
 (function (root, factory) {
   const api = factory();
   if (typeof module === "object" && module.exports) module.exports = api;
@@ -244,7 +242,6 @@
     "Auto": "Automático",
     "Public protocol ↗": "Protocolo público ↗",
     "Language": "Idioma",
-    "Automatic": "Automático",
     // Text set by the home page script.
     "Canonical settlement history unavailable": "Historial canónico de liquidaciones no disponible",
     "Checking verified wallets…": "Revisando billeteras verificadas…",
@@ -421,37 +418,28 @@
     try { value = win.localStorage.getItem(KEY) || win.localStorage.getItem(OLD_KEY); } catch (_) { /* Storage can be disabled. */ }
     return LANGS.includes(value) ? value : null;
   }
-  // Save "en" or "es", or clear the choice with null (Automatic). Both stores, both keys.
-  function save(win, value) {
-    const lang = LANGS.includes(value) ? value : null;
+  function save(win, lang) {
     try {
-      if (lang) win.localStorage.setItem(KEY, lang); else win.localStorage.removeItem(KEY);
+      win.localStorage.setItem(KEY, lang);
       win.localStorage.removeItem(OLD_KEY);
     } catch (_) { /* Keep this page's choice. */ }
     try {
       const host = win.location && win.location.hostname || "";
       const domain = /(^|\.)agentizable\.ai$/.test(host) ? "; Domain=agentizable.ai" : "";
       const secure = win.location && win.location.protocol === "https:" ? "; Secure" : "";
-      win.document.cookie = `${COOKIE}=${lang || ""}; Path=/; Max-Age=${lang ? 31536000 : 0}; SameSite=Lax${domain}${secure}`;
+      win.document.cookie = `${COOKIE}=${lang}; Path=/; Max-Age=31536000; SameSite=Lax${domain}${secure}`;
     } catch (_) { /* Cookies can be disabled. */ }
   }
   const browserTags = (win) => {
     const nav = win.navigator || {};
     return [].concat(nav.languages || [], nav.language || []).filter((tag) => typeof tag === "string" && tag);
   };
-  // The first of the browser's languages that is Spanish or English, in the person's own order.
-  function fromBrowser(win) {
-    for (const tag of browserTags(win)) { const base = tag.toLowerCase().split("-")[0]; if (LANGS.includes(base)) return base; }
-    return null;
-  }
   function resolve(win) {
     let requested = null;
     try { requested = new URL(win.location.href).searchParams.get("lang"); } catch (_) { /* Keep the default. */ }
     if (LANGS.includes(requested)) return { lang: requested, persist: true, source: "link" };
     const saved = readSaved(win);
     if (saved) return { lang: saved, persist: false, source: "saved" };
-    const browser = fromBrowser(win);
-    if (browser) return { lang: browser, persist: false, source: "browser" };
     return { lang: "en", persist: false, source: "default" };
   }
   // Dates follow the browser's own region when its language matches the page (es-ES shows
@@ -531,7 +519,7 @@
         if (lang === "es") { translateNode(doc.body); const t = translate(title.en); if (t) doc.title = t; }
         else { restore(doc.body); doc.title = title.en; }
       } finally { applying = false; }
-      syncSelects();
+      for (const select of doc.querySelectorAll("select[data-lang-select]")) select.value = lang;
       // Scripts that write their own text (such as the hero phrase) re-render in the new language.
       if (typeof win.CustomEvent === "function") win.dispatchEvent(new win.CustomEvent("agent-bounties:language", { detail: { lang } }));
       if (lang === "es" && !observer && typeof win.MutationObserver === "function") {
@@ -549,14 +537,7 @@
         observer.observe(doc.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ATTRS });
       } else if (lang === "en" && observer) { observer.disconnect(); observer = null; }
     }
-    // The footer selector shows the saved choice, or Automatic when nothing is saved.
-    function syncSelects() {
-      const value = readSaved(win) || "auto";
-      for (const select of doc.querySelectorAll("select[data-lang-select]")) if (select.value !== value) select.value = value;
-    }
-    // "en" or "es" saves the choice; "auto" clears it and follows the browser again.
     function choose(next) {
-      if (next === "auto") { save(win, null); apply(fromBrowser(win) || "en"); return; }
       if (!LANGS.includes(next)) return;
       save(win, next);
       apply(next);

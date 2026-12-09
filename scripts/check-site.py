@@ -1594,9 +1594,7 @@ def check_install_distribution(repo_root: Path, site_dir: Path) -> None:
 
 
 def check_language_switch_placement(site_dir: Path) -> None:
-    # Owner decision (Dec 3): the language follows ?lang, then the saved choice, then the
-    # browser; people change it in the footer selector "Language · Idioma" (Automatic,
-    # English, Español). The ENG | ESP buttons are gone and must not come back.
+    # Public pages default to English. The footer selector offers English and Español.
     for path in [*site_dir.rglob("*.html"), *site_dir.rglob("*.js"), *site_dir.rglob("*.css")]:
         text = path.read_text(encoding="utf-8")
         if re.search(r"data-lang-choice|ab-lang-control|>\s*ENG\s*<|>\s*ESP\s*<", text):
@@ -1605,7 +1603,7 @@ def check_language_switch_placement(site_dir: Path) -> None:
     if not pages:
         fail("no pages carry the shared header")
     selector = ('<label class="ab-lang-select"><span lang="en" data-i18n-skip>Language</span> · <span lang="es" data-i18n-skip>Idioma</span>'
-                '<select data-lang-select><option value="auto">Automatic</option><option value="en" lang="en">English</option>'
+                '<select data-lang-select><option value="en" lang="en">English</option>'
                 '<option value="es" lang="es">Español</option></select></label>')
     # Pages outside the shared header and footer still offer the same selector at the bottom.
     for name, script in [("account.html", r'<script src="i18n\.js\?v=\d+" defer></script>'),
@@ -1768,7 +1766,7 @@ def main() -> int:
             # The language scripts (owner request, Dec 3) only read the language choice and
             # translate interface text; the agreed terms are marked data-i18n-skip.
             if scripts != ['<script src="managed-service-theme.js?v=20261123"></script>', '<script src="i18n/es-account.js?v=4" defer></script>',
-                           '<script src="i18n.js?v=10" defer></script>', '<script src="managed-service-core.js?v=20261207f" defer></script>',
+                           '<script src="i18n.js?v=11" defer></script>', '<script src="managed-service-core.js?v=20261207f" defer></script>',
                            '<script src="managed-service-page.js?v=20261207f" defer></script>']:
                 fail(f"{relative}: only the private managed-service scripts may load")
             if re.search(r"\bon\w+\s*=|shared-navigation:|<(?:iframe|form)\b", text, re.IGNORECASE):

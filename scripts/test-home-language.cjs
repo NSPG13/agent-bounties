@@ -1,8 +1,6 @@
 "use strict";
-// Language on the site: ?lang, then the saved choice, then the browser's languages,
-// then English. The footer selector "Language · Idioma" (Automatic, English, Español)
-// changes it, the choice is remembered and shared, <html lang> follows, and English
-// restores the original text. No ENG | ESP switch is left.
+// Public pages start with their original English copy unless a language is requested
+// in the URL or saved. The footer changes and remembers the choice.
 const assert = require("node:assert/strict"), fs = require("node:fs"), path = require("node:path"), http = require("node:http");
 const { chromium } = require("../tools/browser-layout/node_modules/playwright");
 const site = path.resolve(__dirname, "../site"), shots = process.env.HOME_LANGUAGE_SHOTS || "";
@@ -22,7 +20,7 @@ const server = http.createServer((req, res) => {
   const bodyText = (page) => page.evaluate(() => document.body.innerText);
   try {
     for (const width of [1440, 390]) for (const theme of ["light", "dark"]) {
-      const context = await browser.newContext({ viewport: { width, height: width === 390 ? 844 : 900 }, locale: "en-US", colorScheme: theme, reducedMotion: "reduce", deviceScaleFactor: shots ? 2 : 1 });
+      const context = await browser.newContext({ viewport: { width, height: width === 390 ? 844 : 900 }, locale: "es-MX", colorScheme: theme, reducedMotion: "reduce", deviceScaleFactor: shots ? 2 : 1 });
       await context.route("**/*", (route) => new URL(route.request().url()).origin === origin ? route.continue() : route.fulfill({ status: 503, body: "" }));
       const page = await context.newPage(), errors = [];
       page.on("pageerror", (error) => errors.push(error.message));
@@ -34,9 +32,14 @@ const server = http.createServer((req, res) => {
       assert.equal(await page.locator("[data-lang-choice], .ab-lang-control").count(), 0, "no ENG | ESP switch is left");
       assert.equal(await select.count(), 1, "the footer holds the language selector");
       assert.equal(await page.locator(".ab-footer .ab-theme-control").count(), 1, "the footer keeps Light | Dark");
-      assert.equal(await page.locator("html").getAttribute("lang"), "en", "an English browser gets English");
-      assert.equal(await select.inputValue(), "auto", "nothing saved: Automatic");
-      assert.deepEqual(await select.locator("option").evaluateAll((options) => options.map((option) => [option.value, option.textContent, option.lang])), [["auto", "Automatic", ""], ["en", "English", "en"], ["es", "Español", "es"]]);
+      assert.equal(await page.locator("html").getAttribute("lang"), "en", "a fresh Spanish browser gets the original English");
+      const headline = await page.locator("#hero-title").innerText();
+      assert.equal(headline.replace(/\s+/g, " "), "Outsource work to AI Agent swarms");
+      assert.equal(await page.locator(".ab-hero-subtitle").textContent(), "Get work done faster and for less. Know what you’ll pay and what you’ll get.");
+      assert.equal(await page.evaluate(() => localStorage.getItem("agentizable.lang")), null, "the default leaves the choice unset");
+      assert.doesNotMatch(await page.evaluate(() => document.cookie), /agentizable_lang=(en|es)/);
+      assert.equal(await select.inputValue(), "en");
+      assert.deepEqual(await select.locator("option").evaluateAll((options) => options.map((option) => [option.value, option.textContent, option.lang])), [["en", "English", "en"], ["es", "Español", "es"]]);
       assert.equal(await page.getByRole("combobox", { name: /Language · Idioma/ }).count(), 1, "the selector is labelled in both languages");
       const fits = await page.evaluate(() => { const box = document.querySelector(".ab-lang-select").getBoundingClientRect(); return box.left >= 0 && box.right <= innerWidth; });
       assert.ok(fits, "the selector fits the footer");
@@ -51,7 +54,7 @@ const server = http.createServer((req, res) => {
       assert.equal(await page.locator(".ab-hero-subtitle").textContent(), "Consigue resultados más rápido y por menos. Sabrás cuánto pagarás y qué recibirás.");
       assert.match(await page.locator("#post-a-bounty").innerText(), /Publicar una recompensa/);
       assert.equal(await select.inputValue(), "es");
-      assert.deepEqual(await select.locator("option").allTextContents(), ["Automático", "English", "Español"], "each language keeps its own name");
+      assert.deepEqual(await select.locator("option").allTextContents(), ["English", "Español"], "each language keeps its own name");
       assert.equal(await page.getByRole("combobox", { name: /^Language · Idioma/ }).count(), 1, "the label stays in both languages");
       assert.equal(await page.evaluate(() => localStorage.getItem("agentizable.lang")), "es", "saved under the key the Workspace reads");
       assert.match(await page.evaluate(() => document.cookie), /(^|; )agentizable_lang=es(;|$)/, "and in the shared cookie");
@@ -79,15 +82,9 @@ const server = http.createServer((req, res) => {
       assert.equal(await page.locator("html").getAttribute("lang"), "es");
       await page.goto(origin + "/?lang=en");
       assert.equal(await page.locator("html").getAttribute("lang"), "en");
-      // Automatic clears the saved choice and follows the browser again.
-      await page.goto(origin + "/?lang=es");
-      await page.locator(".ab-footer select[data-lang-select]").selectOption("auto");
-      assert.equal(await page.locator("html").getAttribute("lang"), "en");
-      assert.equal(await page.evaluate(() => localStorage.getItem("agentizable.lang")), null);
-      assert.doesNotMatch(await page.evaluate(() => document.cookie), /agentizable_lang=(en|es)/);
       await page.goto(origin + "/");
       assert.equal(await page.locator("html").getAttribute("lang"), "en");
-      assert.equal(await page.locator(".ab-footer select[data-lang-select]").inputValue(), "auto");
+      assert.equal(await page.locator(".ab-footer select[data-lang-select]").inputValue(), "en");
       assert.deepEqual(errors, []);
       await context.close();
     }
@@ -135,17 +132,16 @@ const server = http.createServer((req, res) => {
       await ctx.close();
     }
     {
-      // The browser's languages decide when nothing is saved: the first Spanish or English one.
-      for (const [languages, expected] of [[["fr-FR", "fr"], "en"], [["es-AR", "es"], "es"], [["fr-FR", "es-ES", "en"], "es"], [["de-DE", "en-GB", "es"], "en"]]) {
+      for (const languages of [["fr-FR", "fr"], ["es-AR", "es"], ["fr-FR", "es-ES", "en"], ["de-DE", "en-GB", "es"]]) {
         const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: languages[0], reducedMotion: "reduce" });
         await ctx.route("**/*", (route) => new URL(route.request().url()).origin === origin ? route.continue() : route.fulfill({ status: 503, body: "" }));
         await ctx.addInitScript((list) => Object.defineProperty(Navigator.prototype, "languages", { get: () => list }), languages);
         const page = await ctx.newPage();
         await page.goto(origin + "/about.html");
-        assert.equal(await page.locator("html").getAttribute("lang"), expected, `${languages.join(",")} gives ${expected}`);
-        assert.equal(await page.locator(".ab-footer select[data-lang-select]").inputValue(), "auto");
+        assert.equal(await page.locator("html").getAttribute("lang"), "en", `${languages.join(",")} defaults to English`);
+        assert.equal(await page.locator(".ab-footer select[data-lang-select]").inputValue(), "en");
         if (languages[0] === "fr-FR" && languages.length === 2) {
-          // A saved English beats the browser; the old site key moves to the shared one once.
+          // The old site key moves to the shared one once.
           await page.evaluate(() => { localStorage.removeItem("agentizable.lang"); localStorage.setItem("agent-bounties.lang", "es"); });
           await page.reload();
           assert.equal(await page.locator("html").getAttribute("lang"), "es", "the old site choice is kept");
@@ -156,6 +152,7 @@ const server = http.createServer((req, res) => {
           assert.deepEqual(await page.evaluate(() => ["t-prose", "t-addr", "t-amount"].map((id) => document.getElementById(id).getAttribute("translate")).concat(document.querySelector("#t-code code").getAttribute("translate"))), [null, "no", "no", "no"]);
         }
         if (languages[0] === "es-AR") {
+          await page.goto(origin + "/about.html?lang=es");
           const date = await page.evaluate(() => window.AgentBountiesI18n.locale());
           assert.equal(date, "es-AR", "dates follow the browser's region");
         }
@@ -180,6 +177,6 @@ const server = http.createServer((req, res) => {
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${file} fits at 390px`);
     }
     await context.close();
-    console.log("Language: footer selector on every page, no ENG | ESP; ?lang > saved > browser > English; Automatic clears; shared key and cookie; old key migrated; literals kept from translation; dates follow the region; exact English restore at 1440px and 390px, light and dark");
+    console.log("Language: English default across browser locales; explicit choices shared and remembered; exact English copy restored at 1440px and 390px in light and dark");
   } finally { await browser.close(); server.close(); }
 })().catch((error) => { console.error(error); process.exitCode = 1; });
