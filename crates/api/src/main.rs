@@ -20447,6 +20447,173 @@ mod tests {
         );
     }
 
+    /// The retired legacy marketing hosts must fail closed: their origins are never
+    /// accepted as analytics origins, never emitted by generated links, and every
+    /// request to them is redirected to the canonical website origin before routing.
+    /// The canonical `agentbounties.app`, `api.`, and `mcp.` hosts keep serving their
+    /// own surfaces without redirects.
+    #[tokio::test]
+    async fn stale_domain_origins_fail_closed_end_to_end() {
+        const RETIRED_ORIGINS: &[&str] = &[
+            "agentbounties.io",
+            "www.agentbounties.io",
+            "agentbounties.dev",
+            "www.agentbounties.dev",
+            "agentbounties.work",
+            "agentbounties.global",
+            "agentbounties.network",
+            "agentbounties.bid",
+            "agentbounties.org",
+            "agentbounties.co",
+            "agentbounties.net",
+            "agentbounties.xyz",
+        ];
+        let retirement_homes = [
+            "https://agentizable.ai/developers/",
+            "https://agentizable.ai/docs/",
+            "https://agentizable.ai/tasks/",
+            "https://agentizable.ai/global/",
+            "https://agentizable.ai/agents/",
+            "https://agentizable.ai/post-a-task/",
+            "https://agentizable.ai/community/",
+            "https://agentizable.ai/",
+        ];
+
+        // 1. Retired origins fail closed at the origin validator: even with a well
+        // formed event body, a retired Origin header never reaches the store.
+        let state = test_state(BountyNetwork::default());
+        let event_body = serde_json::to_string(&serde_json::json!({
+            "event_id": Uuid::new_v4(),
+            "visitor_id": Uuid::new_v4(),
+            "session_id": Uuid::new_v4(),
+            "event_name": "page_view",
+            "page_path": "/",
+            "occurred_at": Utc::now().to_rfc3339(),
+        }))
+        .unwrap();
+        for origin in RETIRED_ORIGINS {
+            let mut headers = HeaderMap::new();
+            headers.insert(header::ORIGIN, HeaderValue::from_static(origin));
+            assert!(
+                !site_analytics_origin_allowed(&headers),
+                "retired origin {origin} must be rejected by the analytics origin validator"
+            );
+            let response = record_site_analytics_event(
+                State(state.clone()),
+                headers,
+                Json(serde_json::from_str(&event_body).unwrap()),
+            )
+            .await
+            .expect_err("a retired origin must fail closed before the store is consulted");
+            assert_eq!(
+                response,
+                StatusCode::FORBIDDEN,
+                "retired origin {origin} must be forbidden at the analytics ingest surface"
+            );
+        }
+        // Canonical website origins pass the same validator, so acceptance really
+        // discriminates and the rejection above is not unconditional.
+        for origin in [
+            "https://agentizable.ai",
+            "https://www.agentizable.ai",
+            "https://agentbounties.app",
+            "https://www.agentbounties.app",
+        ] {
+            let mut headers = HeaderMap::new();
+            headers.insert(header::ORIGIN, HeaderValue::from_str(origin).unwrap());
+            assert!(site_analytics_origin_allowed(&headers));
+        }
+
+        // 2. Generated public links embed only canonical hosts: legal policy URLs
+        // resolve the stale API host to the canonical website, and the discovery
+        // endpoints plus llms.txt render the configured canonical API and MCP bases
+        // without ever leaking a retired host.
+        let policy = build_legal_policy(&legal_website_base_url(
+            None,
+            "https://api.agentbounties.app/",
+        ));
+        assert_eq!(policy.terms_url, "https://agentizable.ai/terms.html");
+        assert_eq!(policy.privacy_url, "https://agentizable.ai/privacy.html");
+
+        let api_base = "https://api.agentbounties.app";
+        let mcp_base = "https://mcp.agentbounties.app";
+        let manifest = web_public::discovery_manifest(api_base, mcp_base);
+        assert_eq!(
+            manifest.endpoints.openapi_json,
+            "https://api.agentbounties.app/api-docs/openapi.json"
+        );
+        assert_eq!(
+            manifest.endpoints.mcp_streamable_http,
+            "https://mcp.agentbounties.app/mcp"
+        );
+        let llms_txt = web_public::render_llms_txt(api_base, mcp_base);
+        assert!(llms_txt.contains("OpenAPI: https://api.agentbounties.app/api-docs/openapi.json"));
+        assert!(llms_txt.contains("MCP: https://mcp.agentbounties.app/mcp"));
+        for surface in [
+            serde_json::to_string(&manifest.endpoints).unwrap(),
+            llms_txt,
+        ] {
+            for retired in RETIRED_ORIGINS {
+                assert!(
+                    !surface.contains(&format!("{retired}/")),
+                    "generated discovery output must not embed retired origin {retired}"
+                );
+            }
+        }
+
+        // 3. The redirect middleware keeps its surface split: retired hosts redirect
+        // once to the canonical website home, `agentbounties.app` redirects once to
+        // the website root, and the `api.` and `mcp.` hosts pass through untouched.
+        let routing = Router::new()
+            .route("/", get(|| async { StatusCode::OK }))
+            .route("/v1/discovery", get(|| async { StatusCode::OK }))
+            .layer(middleware::from_fn(redirect_marketing_domain));
+        async fn routed(routing: Router, host: &str, path: &str) -> Response {
+            routing
+                .oneshot(
+                    axum::http::Request::builder()
+                        .uri(path)
+                        .header(header::HOST, host)
+                        .body(axum::body::Body::empty())
+                        .unwrap(),
+                )
+                .await
+                .unwrap()
+        }
+        for host in RETIRED_ORIGINS {
+            let response = routed(routing.clone(), host, "/").await;
+            assert_eq!(
+                response.status(),
+                StatusCode::PERMANENT_REDIRECT,
+                "retired host {host} must redirect to the canonical website"
+            );
+            let location = response
+                .headers()
+                .get(header::LOCATION)
+                .unwrap()
+                .to_str()
+                .unwrap();
+            assert!(
+                retirement_homes.contains(&location),
+                "retired host {host} must land on a canonical home, got {location}"
+            );
+        }
+        let app_redirect = routed(routing.clone(), "agentbounties.app", "/").await;
+        assert_eq!(app_redirect.status(), StatusCode::PERMANENT_REDIRECT);
+        assert_eq!(
+            app_redirect.headers()[header::LOCATION],
+            "https://agentizable.ai/"
+        );
+        for host in ["api.agentbounties.app", "mcp.agentbounties.app"] {
+            let response = routed(routing.clone(), host, "/v1/discovery").await;
+            assert_eq!(
+                response.status(),
+                StatusCode::OK,
+                "canonical {host} surface must pass through the middleware without a redirect"
+            );
+        }
+    }
+
     #[test]
     fn site_analytics_rejects_query_strings_unknown_events_and_stale_timestamps() {
         let now = Utc.with_ymd_and_hms(2026, 7, 19, 18, 0, 0).unwrap();
