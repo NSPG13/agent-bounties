@@ -66,6 +66,7 @@ const server = http.createServer((req, res) => {
       await page.waitForFunction(() => document.querySelector("[data-audit-status]").textContent === "mismatch");
       assert.match(await page.locator("[data-audit-copy]").innerText(), /does not match/);
       // A non-wrapping status must not squeeze the adjacent title into broken words.
+      let englishNotices;
       for (const lang of ["en", "es"]) {
         await page.goto(`${origin}/metrics.html?lang=${lang}`);
         await page.locator("#data-sources > summary").click();
@@ -73,6 +74,31 @@ const server = http.createServer((req, res) => {
         await headers.first().waitFor({ state: "visible" });
         await page.waitForFunction(language => document.documentElement.lang.startsWith(language), lang);
         assert.equal(await headers.count(), 7);
+        await page.waitForFunction(() => document.querySelector("[data-audit-status]").dataset.status === "partial");
+        const notices = page.locator("[data-source-notices]");
+        const overview = page.locator("[data-dashboard-notice]");
+        if (lang === "en") {
+          englishNotices = await notices.textContent();
+          assert.match(englishNotices, /^Identity totals are partial .*The payout proof ledger/);
+          assert.match(await overview.innerText(), /Some data or payment checks are incomplete/);
+        } else {
+          const translated = await notices.textContent();
+          assert.match(translated, /^El recuento de identidades .* Faltan datos de tráfico .* No hay datos sobre el uso .* El registro de comprobantes/);
+          assert.match(await overview.innerText(), /^Faltan algunos datos/);
+          assert.equal(await page.locator("[data-audit-status]").textContent(), "discrepancia");
+          await page.selectOption("[data-lang-select]", "en");
+          assert.equal(await notices.textContent(), englishNotices);
+          await page.selectOption("[data-lang-select]", "es");
+          assert.equal(await notices.textContent(), translated);
+          // Refresh with a different source combination while Spanish stays selected.
+          mode = "ready";
+          await page.locator('[data-period="28d"]').click();
+          await page.waitForFunction(() => document.querySelector("[data-audit-status]").textContent === "conciliado");
+          assert.match(await notices.textContent(), /^El recuento de identidades .* No hay datos sobre el uso/);
+          assert.doesNotMatch(await notices.textContent(), /El registro de comprobantes|Identity totals|payout proof ledger/);
+          await page.locator("#payment-records > summary").click();
+          assert.equal(await page.locator("[data-audit-total]").innerText(), "73.065 USDC");
+        }
         const broken = await headers.evaluateAll(items => items.flatMap(header => {
           const label = header.querySelector(".source-state"), title = header.querySelector("h3");
           const range = document.createRange();

@@ -1017,7 +1017,8 @@
       if (audit.status === "partial") notices.push("The payout proof ledger does not yet reconcile to the aggregate; payout values are marked partial.");
       if (audit.status === "unavailable") notices.push("The public payout proof streams are unavailable, so payout auditability is temporarily partial.");
       if (overallStatus === "ready") notices.push(`Live aggregate for ${state.period === "lifetime" ? "lifetime since launch" : state.period}. Roles are not additive.`);
-      setText("[data-source-notices]", notices.join(" "));
+      // The translator tracks each text node. Sources can change independently on refresh.
+      one("[data-source-notices]")?.replaceChildren(...notices.map((notice, index) => index ? " " + notice : notice));
       const overviewNotice = overallStatus === "ready"
         ? "Payments and completed work use the selected dates. Funded opportunities show current availability."
         : overallStatus === "unavailable"
