@@ -40,6 +40,7 @@ mod review_tasks;
 mod secure_operations;
 mod security_auth;
 mod site_auth;
+mod site_posting_materials;
 mod sponsored_contribution;
 mod sponsored_creation;
 mod sponsored_revocation;
@@ -52,7 +53,6 @@ mod timeout_relay;
 mod timeout_revalidation;
 mod verification;
 mod wallet_funding;
-mod site_posting_materials;
 
 use app::{
     build_audience_report, build_live_money_readiness_report, build_objective_canonical_evidence,
@@ -3371,7 +3371,10 @@ async fn main() -> anyhow::Result<()> {
             site_auth.clone(),
             state.clone(),
         ))
-        .merge(site_posting_materials::router(site_auth.clone(), state.clone()))
+        .merge(site_posting_materials::router(
+            site_auth.clone(),
+            state.clone(),
+        ))
         .merge(wallet_funding::router(site_auth.clone(), state))
         .merge(site_auth::router(site_auth))
         .layer(middleware::from_fn(request_contract::corrective_errors))
@@ -19261,7 +19264,8 @@ mod tests {
     const AUTONOMOUS_V2_FIXTURE: &str =
         include_str!("../../chain-base/tests/fixtures/autonomous-v2-loop.json");
 
-    pub(super) fn autonomous_v2_fixture_feed() -> (serde_json::Value, Vec<AutonomousBountyFeedItem>) {
+    pub(super) fn autonomous_v2_fixture_feed() -> (serde_json::Value, Vec<AutonomousBountyFeedItem>)
+    {
         let fixture: serde_json::Value = serde_json::from_str(AUTONOMOUS_V2_FIXTURE).unwrap();
         let logs: Vec<chain_base::RpcEvmLog> =
             serde_json::from_value(fixture["logs"].clone()).unwrap();

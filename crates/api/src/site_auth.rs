@@ -3165,7 +3165,9 @@ pub(crate) fn posting_material_account_fixture(
     subject: &str,
 ) -> (SiteAuthService, String, HeaderMap) {
     let (mut service, account, headers) = managed_payment_account_fixture(Some(store), subject);
-    Arc::get_mut(&mut service.inner).unwrap().posting_drafts_enabled = true;
+    Arc::get_mut(&mut service.inner)
+        .unwrap()
+        .posting_drafts_enabled = true;
     (service, account, headers)
 }
 
