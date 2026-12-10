@@ -186,7 +186,9 @@ const uncertainReceipts=['receipt-empty','receipt-array','receipt-unknown-status
     assert.equal(await page.locator('[data-fund-now]').isEnabled(),true);assert.equal(await page.locator('[data-fund-now]').innerText(),'Finish posting');
     await page.reload();await awaitPosting(page);
     assert.equal((await page.evaluate(()=>JSON.parse(sessionStorage.getItem('agent-bounties.posting-operation.v1')))).phase,'v2_creation_pending');
-    if(!await page.locator('#funding-dialog[open]').count())await page.locator('[data-open-funding]').click();
+    await page.locator('[data-approve-card][data-resume-posting]').filter({hasText:/^Finish posting$/}).waitFor();
+    assert.equal(await page.evaluate(()=>window.__v2Sends),0,'reload never sends a wallet request');
+    await page.locator('[data-approve-card][data-resume-posting]').click();
     await page.locator('#funding-dialog[open]').waitFor();
     await page.getByRole('button',{name:/MetaMask/}).click();
     await page.locator('[data-fund-now]').filter({hasText:'Finish posting'}).waitFor();

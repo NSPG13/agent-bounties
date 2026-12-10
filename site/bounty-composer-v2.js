@@ -308,6 +308,7 @@
 
   function syncPrimaryAction() {
     ui.fund.hidden = true;
+    ui.approve.removeAttribute("data-resume-posting");
     syncCardPayment();
     if (!state.approved) ui.fundNow.disabled = true;
     const expired = expiredDeliveryDeadline();
@@ -355,9 +356,11 @@
     }
     ui.approve.dataset.nextAction = action.action;
     const wallet = state.budgetCurrency === "usdc" || !state.budgetCurrency;
-    ui.approve.disabled = action.disabled || (!wallet && (ui.card?.disabled || !cardEligible())) || (wallet && state.approved && Boolean(postingJournal.load() && !postingSession.canContinue() && !v2CreationResumable()));
+    const resumeCreation = wallet && state.approved && v2CreationResumable();
+    ui.approve.disabled = action.disabled || (!wallet && (ui.card?.disabled || !cardEligible())) || (wallet && state.approved && Boolean(postingJournal.load() && !postingSession.canContinue() && !resumeCreation));
     ui.approve.dataset.approved = String(state.approved);
-    ui.approve.textContent = "FUND BOUNTY";
+    ui.approve.toggleAttribute("data-resume-posting", resumeCreation && !ui.approve.disabled);
+    ui.approve.textContent = resumeCreation ? "Finish posting" : "FUND BOUNTY";
     ui.fund.disabled = !state.approved || Boolean(postingJournal.load() && !postingSession.canContinue() && !v2CreationResumable());
     if (!state.approved) setStatus(postingAuthMessage(), state.postingAccountStatus === "ready" && state.postingAuthReceipt ? "success" : "pending");
     updatePostingTracker();
