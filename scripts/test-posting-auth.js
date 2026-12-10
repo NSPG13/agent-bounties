@@ -130,7 +130,8 @@ function postingController(fetchImpl) {
   const ui = Object.fromEntries(['fundNow', 'fund', 'approve', 'confidence', 'recovery'].map(key => [key, element()]));
   const state = { draft: {}, imageReady: true, reviewStale: false, postingAccountStatus: 'checking', approved: false };
   const timers = new Map(); let timerId = 0;
-  const context = { ui, state, API: 'https://api.agentizable.ai', AbortController,
+  const context = { ui, state, API: 'https://api.agentizable.ai', AbortController, privateMaterials: null,
+    postingBusy: false, v2CreationResumable: () => false,
     fetch: fetchImpl, postingAccountStatus: composer.postingAccountStatus, postingPrimaryAction: composer.postingPrimaryAction,
     expiredDeliveryDeadline: () => false, supportedVerificationPolicy: () => {}, syncCardPayment: () => {},
     postingJournal: { load: () => null }, postingSession: { canContinue: () => false, invalidate: () => {}, hydrate: async () => {}, approved: async () => false, snapshot: () => ({ status: "saved", conflict: false }), unavailableCalls: 0, accountUnavailable() { this.unavailableCalls++; } },
