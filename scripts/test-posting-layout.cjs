@@ -100,6 +100,7 @@ async function fixtures(context, origin, options = {}) {
     ` });
     return route.continue();
   });
+  if (options.withoutWallet) return mock;
   if (options.phoneRestored) await context.addInitScript(() => localStorage.setItem("agent-bounties-phone-connected-v1", "ab-phone-11111111-1111-4111-8111-111111111111"));
   await context.addInitScript(() => {
     window.__walletWrites = []; window.__walletRequests = [];
@@ -369,6 +370,45 @@ async function modalBounds(page, selector) {
   });
   assert.ok(value.bounded && value.noHorizontal, selector + " exceeds the viewport: " + JSON.stringify(value));
 }
+async function postingTopupBalanceRegression(browser, origin) {
+  const context = await browser.newContext();
+  try {
+    const mock = await fixtures(context, origin, { withoutWallet: true });
+    mock.usdcBalance = "0xf4240";
+    const page = await context.newPage();
+    const onrampUrl = origin + "/onramp.html?purpose=post&amount=2.01&analytics=off&wallet=" + wallet.address;
+    const mutations = [];
+    let configReads = 0;
+    page.on("request", request => {
+      if (request.url() === origin + "/protocol-v2.json") configReads++;
+      if (request.method() !== "GET" && new URL(request.url()).origin !== "https://mainnet.base.org") {
+        mutations.push(request.url());
+      }
+    });
+    const v1 = await page.request.get(origin + "/protocol.json");
+    assert.equal((await v1.json()).status, "recovery_only");
+    await page.goto(onrampUrl);
+    const balanceMessage = page.locator("[data-topup-needed]");
+    await page.waitForFunction(() =>
+      /USDC still needed|Balance unavailable/.test(document.querySelector("[data-topup-needed]").textContent));
+    assert.equal(await balanceMessage.textContent(), "1.01 USDC still needed");
+    assert.equal(await page.locator("[data-topup-address]").textContent(), wallet.address);
+    assert.equal(await page.locator("[data-topup-connection]").getAttribute("data-connected"), "false");
+    const status = await page.evaluate(() => window.AgentBountiesOnramp.status());
+    assert.equal(status.usdc_balance, "1");
+    assert.equal(status.balance_error, null);
+    assert.equal(status.purchase_opened, false);
+    assert.equal(status.payment_authorized, false);
+    assert.equal(status.bounty_funded, false);
+    assert.ok(configReads > 0, "Public balance checks use the active Base configuration for new bounties");
+    assert.ok(mock.rpcRequests.some(call => call.method === "eth_getBalance" && call.params[0] === wallet.address));
+    assert.ok(mock.rpcRequests.some(call => call.method === "eth_call" && call.params[0].data.endsWith(wallet.address.slice(2))));
+    assert.deepEqual(mutations, []);
+    assert.equal(context.pages().length, 1);
+    console.log("PASS posting top-up reads the public USDC balance when V1 is recovery-only, without connecting or buying");
+  } finally { await context.close(); }
+}
+
 async function guidedTopupRegressions(browser, origin) {
   for (const width of [390, 532, 1280]) {
     const context = await browser.newContext({ viewport: { width, height: 844 }, reducedMotion: "reduce" });
@@ -626,6 +666,8 @@ async function main() {
   ];
   try {
     if (process.env.POSTING_LAYOUT_RESTORE_ONLY) { await recoveryRegressions(browser, origin); return; }
+    await postingTopupBalanceRegression(browser, origin);
+    if (process.env.POSTING_LAYOUT_ONRAMP_BALANCE_ONLY) return;
     if (process.env.POSTING_LAYOUT_GUIDE_ONLY) { await walletBrandRegressions(browser, origin); await signedMoonpayDestinationRegressions(browser, origin); await guidedTopupRegressions(browser, origin);
     await topupPhoneConnectionRegression(browser, origin); return; }
     for (const size of sizes) {
