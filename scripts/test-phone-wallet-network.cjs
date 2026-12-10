@@ -38,7 +38,7 @@ async function fixture({ adapted = true, change = null, pending = false, rejectA
   mutateAt = null, mutation = "draft", syncFailure = false, planTamper = null, quoteTamper = null, eth = 1n, allowance = 0n,
   missingPublicationHelper = false, publicationFault = null } = {}) {
   const storage = new Map(), signing = [], statuses = [], network = [], checkpoints = [], publications = [], fetches = [];
-  let broadcast = false, sends = 0, sendingSaves = 0;
+  let broadcast = false, sends = 0;
   const store = { getItem: key => storage.get(key) || null, setItem: (key, value) => storage.set(key, value), removeItem: key => storage.delete(key) };
   store.setItem("agent-bounties-phone-connected-v1", "ab-phone-12345678-1234-1234-1234-123456789012");
   const namespace = { chains: ["eip155:8453"], accounts: [`eip155:8453:${address}`], methods: ["eth_signTypedData_v4", "wallet_sendCalls", "eth_sendTransaction"], events: [], rpcMap: { "eip155:8453": "http://127.0.0.1:1" } };
@@ -149,11 +149,15 @@ async function fixture({ adapted = true, change = null, pending = false, rejectA
     snapshot: () => ({ operation_id: journey.id }),
     refresh: async () => { if (mutateAt === "refresh") mutate(); },
     flush: async (options = {}) => {
-      checkpoints.push({ required: options.requireServer === true, phase: journal.load()?.phase });
-      if (mutateAt === "sending_sync" && journal.load()?.phase === "sending" && options.requireServer) mutate();
-      const creationSave = options.requireServer && journal.load()?.phase === "sending" && ++sendingSaves === 2;
-      if (options.requireServer && (syncFailure === true || (syncFailure && syncFailure === journal.load()?.phase) || (syncFailure === "creation_sending" && creationSave)
-        || (syncFailure === "creation_submitted" && journal.load()?.phase === "submitted" && journal.load().transactions.length === 2))) throw new Error("Account sync unavailable; no further wallet request dispatched");
+      const phase = journal.load()?.phase;
+      checkpoints.push({ required: options.requireServer === true, phase });
+      if (mutateAt === "sending_sync" && phase === "v2_allowance_sending" && options.requireServer) mutate();
+      const failCreationSave = syncFailure === "creation_sending" && phase === "sending" && journal.load()?.transactions.length === 1;
+      if (options.requireServer && (syncFailure === true || (syncFailure && syncFailure === phase) || failCreationSave
+        || (syncFailure === "creation_submitted" && phase === "submitted" && journal.load().transactions.length === 2))) {
+        if (failCreationSave) syncFailure = false;
+        throw new Error("Account sync unavailable; no further wallet request dispatched");
+      }
       for (const identifier of journal.load()?.transactions || []) assert.equal(typeof identifier, "string", "durable recovery accepts transaction identifiers, not response objects");
     },
     approved: async () => state.approved,
@@ -161,7 +165,8 @@ async function fixture({ adapted = true, change = null, pending = false, rejectA
       return { creation_confirmed: done, funding_confirmed: done, claimable: done, public_inventory_verified: done }; },
   };
   const run = vm.runInNewContext(legalFunctions + bindingFunctions + publicationFunction + walletFunctions + batchFunction + finishFunction + fundingFunction, {
-    postingBusy: false, postingBinding: null, postingJournal: journal, postingSession, state, window: win, ui: { form: { querySelectorAll: () => [] }, fundNow: {}, badge: {} },
+    postingBusy: false, postingBinding: null, postingJournal: journal, postingSession, privateMaterials: null,
+    state, window: win, ui: { form: { querySelectorAll: () => [] }, dialog: { open: true }, fundNow: {}, badge: {} },
     document: { querySelector: selector => selector === "[data-v2-cost-consent]" ? { checked: true } : null },
     sessionStorage: store, addressWord: value => String(value).toLowerCase().replace(/^0x/, "").padStart(64, "0"),
     fetch: async url => { fetches.push(url); throw new Error("No direct fetch, relay or sponsor may be reached"); },
@@ -267,9 +272,9 @@ test("a resumed creation re-approves only when the recorded allowance is not on 
   assert.deepEqual(env.sentData().slice(2),env.context.plan.wallet_calls.map(call=>call.data));
   assert.equal(env.journal.load().phase,"funding_confirmed");assert.equal(env.signing.length,4);
 });
-test("an uncertain allowance reply is resumable; an uncertain creation reply stays locked", async()=>{
-  const allowance=await fixture({lostAt:1});await allowance.run();assert.equal(allowance.journal.load().phase,pendingPhase);
-  await allowance.run();assert.equal(allowance.journal.load().phase,"funding_confirmed");assert.equal(allowance.signing.length,3);
+test("uncertain allowance and creation replies stay locked", async()=>{
+  const allowance=await fixture({lostAt:1});await allowance.run();assert.equal(allowance.journal.load().phase,"v2_allowance_sending");
+  await allowance.run();assert.equal(allowance.signing.length,1,"an uncertain allowance is never requested again");assert.match(allowance.statuses.at(-1),/already recorded/);
   const creation=await fixture({lostAt:2});await creation.run();assert.equal(creation.journal.load().phase,"sending");assert.match(creation.statuses.at(-1),/response was lost/);
   await creation.run();assert.equal(creation.signing.length,2,"an uncertain creation is never requested again");assert.match(creation.statuses.at(-1),/already recorded/);
 });
@@ -313,7 +318,7 @@ for (const mutateAt of ["refresh","legal","fees","sending_sync"]) for (const mut
  const env=await fixture({mutateAt,mutation});await env.run();assert.equal(env.signing.length,0);assert.match(env.statuses.at(-1),/approved draft or wallet changed|signing account or Base network changed/);
  assert.equal(env.journal.load(),null,"a request the wallet never received leaves no recorded operation");
 });
-for (const syncFailure of [true,"prepared","sending"]) test(`durable sync failure ${syncFailure} prevents any wallet request`,async()=>{
+for (const syncFailure of [true,"prepared","v2_allowance_sending"]) test(`durable sync failure ${syncFailure} prevents any wallet request`,async()=>{
  const env=await fixture({syncFailure});await env.run();assert.equal(env.signing.length,0);assert.match(env.statuses.at(-1),/sync unavailable/);
  assert.equal(env.journal.load(),null);
 });
