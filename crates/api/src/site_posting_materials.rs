@@ -973,7 +973,7 @@ mod tests {
         let app = router_with(
             auth,
             crate::tests::test_state_with_operator_token_and_store(
-                domain::BountyNetwork::default(),
+                crate::BountyNetwork::default(),
                 "unused",
                 store.clone(),
             ),
