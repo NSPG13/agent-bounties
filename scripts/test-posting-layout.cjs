@@ -70,7 +70,15 @@ async function fixtures(context, origin, options = {}) {
     }
     if (url.pathname === "/v1/base/gas-sponsorship") return route.fulfill({ json: { schema: "agent-bounties/gas-sponsorship-v1", network: "base-mainnet", creation: { available: mock.sponsorAvailable !== false } } });
     if (url.pathname === "/v1/base/autonomous-bounties/events") return route.fulfill({ json: mock.events });
-    if (url.pathname === "/v1/opportunities") return route.fulfill({ json: { schema_version: "agent-bounties/opportunity-projection-v1", items: mock.inventory } });
+    if (url.pathname === "/v1/opportunities") return route.fulfill({ json: {
+      schema_version: "agent-bounties/opportunity-projection-v1", coverage_scope: "inventory_page",
+      coverage: "complete", degraded: false, items: mock.inventory,
+      source_statuses: [{
+        source_type: "canonical_base", coverage: "complete", available: true, item_count: mock.inventory.length,
+        protocol_statuses: ["autonomous-v1", "open-competition-v1", "open-competition-v2-beta3", "autonomous-v2"]
+          .map(protocol => ({ protocol, coverage: "complete", item_count: 0, error: null }))
+      }]
+    } });
     if (url.origin === "https://mainnet.base.org") {
       const call = request.postDataJSON(); mock.rpcRequests.push(call);
       if (mock.rpcFailure) return route.fulfill({ status: 503, json: { error: { message: "Synthetic outage" } } });
@@ -154,7 +162,7 @@ async function recoveryRegressions(browser, origin) {
     assert.equal(approved.review.funding_ready, true);
     assert.ok(approved.approval.hash);
     const exactTarget = page.url();
-    const account = page.locator("[data-post-auth-start]");
+    const account = page.getByRole("navigation", { name: "Primary navigation" }).locator("[data-post-auth-start]");
     assert.equal(await account.textContent(), "Account");
     await Promise.all([page.waitForURL(origin + "/#account"), account.click()]);
     await page.locator("[data-auth-dialog][open]").waitFor();
@@ -183,13 +191,15 @@ async function recoveryRegressions(browser, origin) {
     assert.equal(await page.locator("[data-funding-topup]").isVisible(), false);
     assert.equal(await page.locator("[data-fund-now]").isDisabled(), true, "Unaccepted legal terms keep payment disabled");
     await page.locator("[data-legal-consent-checkbox]").check();
+    assert.equal(await page.locator("[data-fund-now]").isDisabled(), true, "Wallet-paid fees require their own acknowledgment");
+    await page.locator("[data-v2-cost-consent]").check();
     assert.equal(await page.locator("[data-fund-now]").isEnabled(), true);
-    mock.sponsorAvailable = false;
+    const availableEth = mock.ethBalance;
+    mock.ethBalance = "0x0";
     await page.getByRole("button", { name: "Check my balance", exact: true }).click();
-    await page.waitForFunction(() => document.querySelector("[data-payment-status]")?.textContent.includes("sponsorship is unavailable") || document.querySelector("#funding-dialog").dataset.fundingView === "topup");
+    await page.waitForFunction(() => document.querySelector("[data-payment-status]")?.textContent.includes("requires Base ETH"));
     assert.equal(await page.locator("[data-fund-now]").isDisabled(), true);
-    assert.equal(await page.getByRole("link", { name: "Add Base ETH", exact: true }).count(), 0);
-    mock.sponsorAvailable = true;
+    mock.ethBalance = availableEth;
     await page.getByRole("button", { name: "Check my balance", exact: true }).click();
     await page.waitForFunction(() => document.querySelector("#funding-dialog").dataset.fundingView === "review");
 
@@ -197,6 +207,8 @@ async function recoveryRegressions(browser, origin) {
     await page.getByRole("button", { name: "Change wallet", exact: true }).click();
     await page.getByRole("button", { name: /Test wallet .*Saved to your account/ }).click();
     await page.getByRole("button", { name: "Use this wallet", exact: true }).click();
+    await page.getByRole("button", { name: "Change wallet", exact: true }).click();
+    await page.getByRole("button", { name: "Choose or recover another wallet", exact: true }).click();
     await page.locator(".wallet-link-dialog details > summary").filter({ hasText: "Other wallets" }).click();
     await page.getByRole("button", { name: /^Use a phone wallet / }).click();
     await page.getByRole("button", { name: "Connect again with a new QR code", exact: true }).click();
@@ -319,8 +331,12 @@ async function recoveryRegressions(browser, origin) {
   try {
     const partialPage = await partialContext.newPage();
     await partialPage.goto(origin + "/post.html"); await awaitPosting(partialPage);
+    await partialPage.locator("[data-brief-mode]").selectOption("ai");
+    await partialPage.locator("[data-guided-next]").click();
     await partialPage.locator("#bounty-composer-input").fill("A short video of the homepage background");
-    await partialPage.locator("[data-brief-budget]").fill("5");
+    await partialPage.locator("[data-guided-next]").click();
+    await partialPage.locator("[data-budget-unit]").selectOption("usdc");
+    await partialPage.locator("[data-guided-amount]").fill("5");
     await partialPage.waitForFunction(() => window.AgentBountiesPostingSession.create(window).snapshot().status === "saved");
     const continuation = await partialPage.evaluate(async () => { const session = window.AgentBountiesPostingSession.create(window); await session.flush({ requireServer: true }); return session.snapshot().continuation_url; });
     const next = await browser.newContext({ viewport: { width: 390, height: 844 } });
@@ -329,7 +345,7 @@ async function recoveryRegressions(browser, origin) {
       const p = await next.newPage(); await p.goto(continuation); await awaitPosting(p);
       await p.waitForFunction(() => window.AgentBountiesPostingSession.create(window).snapshot().status === "saved");
       assert.equal(await p.locator("#bounty-composer-input").inputValue(), "A short video of the homepage background");
-      assert.equal(await p.locator("[data-brief-budget]").inputValue(), "5");
+      assert.equal(await p.locator("[data-brief-budget]").inputValue(), "5.00");
       const review = await p.evaluate(() => window.AgentBountiesComposer.review());
       assert.equal(review.explicitly_approved, false); assert.equal(review.status, "no_staged_bounty");
       assert.equal(review.funding_ready, false); assert.equal(review.next_required_action, "prepare_terms");
@@ -631,6 +647,7 @@ async function main() {
     await topupPhoneConnectionRegression(browser, origin); return; }
     for (const size of sizes) {
       const context = await browser.newContext({ viewport: { width: size.width, height: size.height }, reducedMotion: "reduce" });
+      await context.addInitScript(() => localStorage.setItem("agent-bounties.theme", "dark"));
       const page = await context.newPage();
       const errors = [];
       page.on("pageerror", error => { errors.push(error.message); console.error(error.stack); });
@@ -655,7 +672,7 @@ async function main() {
         await page.setViewportSize(size);
       }
       await wheelToEnd(page);
-      const footer = await page.locator("[data-composer-submit]").boundingBox();
+      const footer = await page.locator("#bounty-composer-form .brief-actions").boundingBox();
       const dock = await page.locator(".bounty-card-actions").boundingBox();
       assert.ok(footer.y + footer.height < dock.y, "Bottom content must clear the action dock");
       if (process.env.POSTING_LAYOUT_SCREENSHOTS) {
@@ -674,6 +691,8 @@ async function main() {
         const r = el.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight;
       }), true, "Wallet setup link must be keyboard reachable");
       await page.locator("[data-close-funding]").click();
+      await page.locator('[data-stage-target="fund"]').click();
+      assert.equal(await page.locator("[data-open-funding]").evaluate(el => document.activeElement === el), true);
       await hitTarget(page, "[data-open-funding]");
       await page.locator("[data-open-funding]").click();
       await page.locator(".wallet-option").first().waitFor();
@@ -728,7 +747,7 @@ async function main() {
       await page.keyboard.press("Tab");
       await page.locator("[data-revise-card]").click();
       assert.equal(await page.locator("#bounty-composer-input").inputValue(), fixture.goal);
-      assert.equal(await page.locator("#bounty-composer-input").evaluate(el => document.activeElement === el), true);
+      assert.equal(await page.locator("[data-brief-mode]").evaluate(el => document.activeElement === el), true);
       await noHorizontalOverflow(page);
       assert.deepEqual(await page.evaluate(() => window.__walletWrites), []);
       assert.deepEqual(errors, [], "No browser runtime errors");
@@ -752,7 +771,7 @@ async function main() {
       await page.goto(`${origin}/post.html?from=ai-app&title=Preserve+this+exact+draft&testMarker=opaque`);
       await page.waitForFunction(() => window.AgentBountiesComposer);
       await page.evaluate(draft => window.AgentBountiesComposer.stage(draft), fixture);
-      const login = page.getByRole("button", { name: "LOG IN TO POST", exact: true });
+      const login = page.locator('[data-approve-card][data-next-action="login"]');
       await login.waitFor();
       assert.equal(await login.isEnabled(), true);
       const exactTarget = page.url();

@@ -123,8 +123,8 @@ impl PostgresStore {
         Ok(())
     }
 
-    /// Freeze the materials against the server-derived destination before any wallet action.
-    /// A retry of the same plan succeeds even after the wallet step is recorded.
+    /// Freeze the materials against the server-derived destination before funding.
+    /// A retry of the same plan succeeds even after the creation step is recorded.
     pub async fn bind_site_posting_materials(
         &self,
         account_id: &str,
@@ -185,7 +185,17 @@ impl PostgresStore {
                 Err(PostingMaterialError::Conflict)
             };
         }
-        if draft_has_wallet_activity(&state) {
+        let awaiting_creation = state["phase"] == "v2_creation_pending"
+            && state["bounty_id"]
+                .as_str()
+                .is_some_and(|id| id.eq_ignore_ascii_case(&destination.bounty_id))
+            && state["bounty_contract"]
+                .as_str()
+                .is_some_and(|address| address.eq_ignore_ascii_case(&destination.bounty_contract))
+            && state["authorizationIssued"] != serde_json::Value::Bool(true)
+            && state.get("continuation_hash").is_none()
+            && state.get("submission_attempt_id").is_none();
+        if draft_has_wallet_activity(&state) && !awaiting_creation {
             return Err(PostingMaterialError::Conflict);
         }
         let written = sqlx::query(
@@ -549,6 +559,75 @@ mod tests {
         assert!(matches!(
             store
                 .bind_site_posting_materials(&owner, operation, &sha256, &destination)
+                .await,
+            Err(PostingMaterialError::Conflict)
+        ));
+        let existing_draft = store
+            .get_site_posting_draft(&owner, operation)
+            .await
+            .unwrap()
+            .unwrap();
+        let mut checkpoint = json!({
+            "bounty_id": destination.bounty_id,
+            "bounty_contract": destination.bounty_contract,
+            "phase": "v2_allowance_sending",
+            "wallet_method": "eth_sendTransaction",
+            "transactions": []
+        });
+        let before_allowance = store
+            .save_site_posting_draft(
+                &owner,
+                operation,
+                &existing_draft.draft,
+                existing_draft.revision,
+                Some(&approved),
+                &checkpoint,
+            )
+            .await
+            .unwrap();
+        assert!(matches!(
+            store
+                .bind_site_posting_materials(&owner, operation, &approved, &destination)
+                .await,
+            Err(PostingMaterialError::Conflict)
+        ));
+        let cancelled = store
+            .save_site_posting_draft(
+                &owner,
+                operation,
+                &existing_draft.draft,
+                before_allowance.revision,
+                Some(&approved),
+                &json!({}),
+            )
+            .await
+            .unwrap();
+        store
+            .check_site_posting_material_upload(&owner, operation)
+            .await
+            .unwrap();
+        checkpoint["phase"] = json!("v2_creation_pending");
+        checkpoint["transactions"] = json!([format!("0x{}", "5".repeat(64))]);
+        store
+            .save_site_posting_draft(
+                &owner,
+                operation,
+                &existing_draft.draft,
+                cancelled.revision,
+                Some(&approved),
+                &checkpoint,
+            )
+            .await
+            .unwrap();
+        let other_destination = PostingMaterialDestination {
+            bounty_contract: format!("0x{}", "6".repeat(40)),
+            bounty_id: destination.bounty_id.clone(),
+            creator: destination.creator.clone(),
+            terms_hash: destination.terms_hash.clone(),
+        };
+        assert!(matches!(
+            store
+                .bind_site_posting_materials(&owner, operation, &approved, &other_destination)
                 .await,
             Err(PostingMaterialError::Conflict)
         ));

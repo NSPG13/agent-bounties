@@ -75,7 +75,7 @@ html:has(.posting-page)::-webkit-scrollbar-thumb, .posting-page dialog::-webkit-
 }
 .posting-workspace .bounty-card-actions .button { flex: 0 1 240px; min-width: 0; }
 .posting-workspace .bounty-card-actions:has([data-approve-card][data-approved="false"]) [data-open-funding],
-.posting-workspace .bounty-card-actions [data-approve-card][data-approved="true"]:not([data-resume-posting]) { display: none; }
+.posting-workspace .bounty-card-actions [data-approve-card][data-approved="true"] { display: none; }
 .posting-workspace .bounty-card-actions [data-approve-card] { color: #152006; border-color: #8ee46b; background: #8ee46b; }
 .posting-workspace .card-payment-status { margin: 16px 0 0; padding: 12px 14px; border: 1px solid #405044; border-radius: 12px; font-size: 15px; line-height: 1.5; }
 .posting-workspace .card-payment-status[data-tone="error"] { border-color: #e0805a; color: #ffd9c9; }

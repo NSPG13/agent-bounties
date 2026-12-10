@@ -1007,6 +1007,8 @@ fn valid_posting_recovery(value: &Value) -> bool {
                 "prepared",
                 "signing",
                 "sending",
+                "v2_allowance_sending",
+                "v2_creation_pending",
                 "authorized",
                 "pending",
                 "submitted",
@@ -3174,6 +3176,21 @@ pub(crate) fn posting_material_account_fixture(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn posting_material_wallet_checkpoints_pass_recovery_validation() {
+        let mut recovery = json!({
+            "phase": "v2_allowance_sending",
+            "bounty_id": format!("0x{}", "1".repeat(64)),
+            "bounty_contract": format!("0x{}", "2".repeat(40)),
+            "wallet_method": "eth_sendTransaction",
+            "transactions": []
+        });
+        assert!(valid_posting_recovery(&recovery));
+        recovery["phase"] = json!("v2_creation_pending");
+        recovery["transactions"] = json!([format!("0x{}", "3".repeat(64))]);
+        assert!(valid_posting_recovery(&recovery));
+    }
 
     #[test]
     fn migration_auth_defaults_keep_both_owned_origins_and_isolate_custom_sites() {
