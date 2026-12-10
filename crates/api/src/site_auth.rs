@@ -1086,6 +1086,8 @@ async fn session(Extension(service): Extension<SiteAuthService>, headers: Header
             // Authentication permits setup/challenge access; it does not complete an account.
             "authenticated": user.is_some(),
             "posting_drafts_enabled": account_id.as_deref().is_some_and(|id| service.posting_drafts_enabled_for(id)),
+            "posting_materials_enabled": account_id.as_deref().is_some_and(|id| service.posting_drafts_enabled_for(id))
+                && service.inner.store.is_some() && crate::site_posting_materials::configured(),
             "user": browser_user,
             "providers": service.configured_providers(),
         }),
@@ -3154,6 +3156,16 @@ pub(crate) fn managed_payment_account_fixture(
         format!("{SESSION_COOKIE}={token}").parse().unwrap(),
     );
     headers.insert(header::ORIGIN, "https://agentizable.ai".parse().unwrap());
+    (service, account, headers)
+}
+
+#[cfg(test)]
+pub(crate) fn posting_material_account_fixture(
+    store: PostgresStore,
+    subject: &str,
+) -> (SiteAuthService, String, HeaderMap) {
+    let (mut service, account, headers) = managed_payment_account_fixture(Some(store), subject);
+    Arc::get_mut(&mut service.inner).unwrap().posting_drafts_enabled = true;
     (service, account, headers)
 }
 

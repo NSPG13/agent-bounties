@@ -178,7 +178,22 @@ impl PostgresStore {
         account_id: &str,
         offset: u32,
     ) -> Result<Vec<SitePostingDraftSummary>, PostingDraftError> {
-        let rows = sqlx::query("SELECT operation_id, left(COALESCE(NULLIF(draft->'draft'->>'title', ''), NULLIF(draft->>'goal', ''), 'Untitled bounty'), 160) AS title, updated_at, expires_at, revision, recovery_state ? 'bounty_id' AS needs_reconciliation, recovery_state->>'bounty_contract' AS bounty_contract, recovery_state->>'bounty_id' AS bounty_id, (recovery_state - 'display_context') = '{}'::jsonb AS can_delete FROM site_posting_drafts WHERE account_id = $1 AND NOT EXISTS (SELECT 1 FROM posting_authorization_retirements r WHERE r.account_id=site_posting_drafts.account_id AND r.operation_id=site_posting_drafts.operation_id) AND (expires_at > now() OR recovery_state ? 'bounty_id') ORDER BY updated_at DESC, operation_id DESC LIMIT 51 OFFSET $2")
+        let rows = sqlx::query(
+            "SELECT d.operation_id,
+                left(COALESCE(NULLIF(d.draft->'draft'->>'title', ''), NULLIF(d.draft->>'goal', ''), 'Untitled bounty'), 160) AS title,
+                d.updated_at, d.expires_at, d.revision, d.recovery_state ? 'bounty_id' AS needs_reconciliation,
+                d.recovery_state->>'bounty_contract' AS bounty_contract,
+                d.recovery_state->>'bounty_id' AS bounty_id,
+                (d.recovery_state - 'display_context') = '{}'::jsonb AND NOT EXISTS (
+                    SELECT 1 FROM site_posting_material_destinations m
+                    WHERE m.account_id = d.account_id AND m.operation_id = d.operation_id
+                ) AS can_delete
+             FROM site_posting_drafts d WHERE d.account_id = $1
+               AND NOT EXISTS (SELECT 1 FROM posting_authorization_retirements r
+                   WHERE r.account_id = d.account_id AND r.operation_id = d.operation_id)
+               AND (d.expires_at > now() OR d.recovery_state ? 'bounty_id')
+             ORDER BY d.updated_at DESC, d.operation_id DESC LIMIT 51 OFFSET $2",
+        )
             .bind(account_id).bind(i64::from(offset)).fetch_all(&self.pool).await?;
         rows.into_iter()
             .map(|row| {
@@ -225,9 +240,12 @@ impl PostgresStore {
                 Err(PostingDraftError::NotFound)
             };
         };
-        let retired: bool = sqlx::query_scalar("SELECT EXISTS(SELECT 1 FROM posting_authorization_retirements WHERE account_id=$1 AND operation_id=$2)")
+        let retired_or_bound: bool = sqlx::query_scalar(
+            "SELECT EXISTS(SELECT 1 FROM posting_authorization_retirements WHERE account_id=$1 AND operation_id=$2)
+             OR EXISTS(SELECT 1 FROM site_posting_material_destinations WHERE account_id=$1 AND operation_id=$2)",
+        )
             .bind(account_id).bind(operation_id).fetch_one(&mut *tx).await?;
-        if retired || draft_has_wallet_activity(&existing.recovery_state) {
+        if retired_or_bound || draft_has_wallet_activity(&existing.recovery_state) {
             return Err(PostingDraftError::WalletActivity);
         }
         if existing.revision != expected_revision {
@@ -291,9 +309,18 @@ impl PostgresStore {
         if deleted {
             return Err(PostingDraftError::Deleted);
         }
-        sqlx::query("DELETE FROM site_posting_drafts WHERE expires_at <= now() AND NOT (recovery_state ? 'bounty_id')")
-            .execute(&mut *tx)
-            .await?;
+        sqlx::query(
+            "DELETE FROM site_posting_drafts d WHERE d.expires_at <= now()
+             AND NOT (d.recovery_state ? 'bounty_id')
+             AND NOT EXISTS (
+                 SELECT 1 FROM site_posting_material_destinations b
+                 JOIN site_posting_materials m USING (account_id, operation_id)
+                 WHERE b.account_id = d.account_id AND b.operation_id = d.operation_id
+                 AND m.sealed IS NOT NULL
+             )",
+        )
+        .execute(&mut *tx)
+        .await?;
         let existing = sqlx::query("SELECT operation_id, draft, recovery_state, draft_hash, approved_draft_hash, revision, updated_at, expires_at FROM site_posting_drafts WHERE account_id = $1 AND operation_id = $2 FOR UPDATE")
             .bind(account_id).bind(operation_id).fetch_optional(&mut *tx).await?
             .map(from_row).transpose()?;

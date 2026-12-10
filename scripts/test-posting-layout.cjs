@@ -42,7 +42,8 @@ async function fixtures(context, origin, options = {}) {
   const mock = { authenticated: options.authenticated !== false, wallets: options.wallets || [], drafts: options.drafts || new Map(), rpcRequests: [], draftRequests: [], events: [], inventory: [], usdcBalance: "0x5f5e100", ethBalance: "0x2386f26fc10000" };
   await context.route("**/*", async route => {
     const request = route.request(), url = new URL(request.url());
-    const session = { authenticated: mock.authenticated, account_status: mock.authenticated ? "ready" : "signed_out", account_complete: mock.authenticated, providers: { github: true }, user: mock.authenticated ? { id: "layout-qa", name: "Posting QA", email: "posting-qa@example.test" } : null };
+    const session = { authenticated: mock.authenticated, account_status: mock.authenticated ? "ready" : "signed_out", account_complete: mock.authenticated, providers: { github: true }, user: mock.authenticated ? { id: "layout-qa", name: "Posting QA", email: "posting-qa@example.test" } : null,
+      posting_materials_enabled: mock.authenticated && options.postingMaterials === true };
     if (["/auth/session", "/v1/site-auth/session"].includes(url.pathname)) return route.fulfill(mock.sessionReadFailure
       ? { status: 503, json: { message: "Synthetic temporary session outage" } } : { json: session });
     if (["/auth/account", "/v1/site-auth/account"].includes(url.pathname)) return route.fulfill({ json: { ...session, wallets: mock.wallets, data_status: "unavailable", reason: "marketplace_evidence_unavailable" } });

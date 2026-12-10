@@ -267,6 +267,23 @@
                   <p>The named verifier and review method are fixed before funding. Creator review requires your signed verdict; automated review requires a supported benchmark.</p>
                 </details>
 
+                <section class="bounty-card-section brief-field" data-private-materials hidden aria-labelledby="workspace-materials-title">
+                  <h3 id="workspace-materials-title">Private Workspace materials</h3>
+                  <p>These are shared through Workspace after funding with a linked wallet. Keep wallet keys, seed phrases and personal passwords out of this form.</p>
+                  <label for="workspace-access-note">Access note (optional)</label>
+                  <textarea id="workspace-access-note" rows="3" autocomplete="off" spellcheck="false" data-private-access></textarea>
+                  <div>
+                    <button class="button secondary" type="button" data-save-private-access>Save access note</button>
+                    <button class="button secondary" type="button" data-delete-private-access hidden>Remove saved note</button>
+                  </div>
+                  <p data-saved-private-access hidden>Access note saved</p>
+                  <div><span id="workspace-private-files">Files (optional)</span></div>
+                  <small>Up to 6 files (10 MB each) and 4 images (5 MB each).</small>
+                  <input type="file" data-private-file accept=".pdf,.docx,.xlsx,.pptx,.txt,.md,.csv,.json,.png,.jpg,.jpeg,.webp" multiple hidden>
+                  <button class="button secondary" type="button" data-add-private-file>Add files</button>
+                  <ol class="bounty-image-list" data-private-file-list aria-labelledby="workspace-private-files"></ol>
+                  <output data-private-material-status aria-live="polite"></output>
+                </section>
                 <p id="draft-recovery" data-draft-recovery role="status" hidden></p>
                 <p class="card-payment-note" data-card-payment-note hidden><strong>Card funding</strong> Fund bounty opens Stripe, where you see the itemized total and choose whether to pay. Your bounty opens after the funds clear and funding is confirmed on Base. This can take several business days.</p>
                 <details data-card-payment-terms hidden><summary>Card funding and refund terms</summary><p>Funding this draft uses the deliverable, criteria, and delivery window shown above. Before funding is reserved, you can request a full refund of a settled payment. After funding, only the reward and verification charges are refundable if the bounty is cancelled or expires, all claims and appeals are closed, and the funds are recovered. Posting and platform fees are retained.</p><p>For human review, the 10% review deposit returns to your card when the bounty pays out. If you reject a delivery and an appeal overturns your decision, the deposit goes to the solver. A timely delivery may be accepted after three days without a decision. Solvers have 48 hours to appeal a rejection.</p></details>
@@ -404,7 +421,8 @@
     <script src="ai-bounty-handoff.js?v=16"></script>
     <script src="funding-guide.js?v=4"></script>
     <script src="managed-service-core.js?v=20261207f"></script>
-    <script src="bounty-composer-v2.js?v=57"></script>
+    <script src="posting-materials.js?v=1"></script>
+    <script src="bounty-composer-v2.js?v=58"></script>
     <script src="posting-budget.js?v=2"></script>
     <script src="posting-workspace.js?v=18"></script>
     <script src="posting-questions.js?v=2"></script>

@@ -70,6 +70,7 @@ pub use review_notifications::{
     ReviewNotificationRound, ReviewNotificationSync,
 };
 mod site_posting_drafts;
+pub mod site_posting_materials;
 mod wallet_funding;
 pub use site_posting_drafts::{PostingDraftError, SitePostingDraft, SitePostingDraftSummary};
 pub use wallet_funding::WalletTopupAttempt;
@@ -1647,6 +1648,7 @@ impl PostgresStore {
                 include_str!("../../../migrations/0082_autonomous_canonical_checkpoints.sql"),
                 include_str!("../../../migrations/0083_site_posting_draft_tombstones.sql"),
                 include_str!("../../../migrations/0084_bounty_image_uploads.sql"),
+                include_str!("../../../migrations/0085_site_posting_materials.sql"),
                 SECURITY_PRINCIPALS_MIGRATION,
                 OWNED_MUTATIONS_MIGRATION,
                 VERIFIER_REVIEW_NOTIFICATIONS_MIGRATION,

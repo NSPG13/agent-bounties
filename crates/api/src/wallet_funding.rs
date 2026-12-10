@@ -4,6 +4,7 @@ use axum::Extension;
 use serde_json::{json, Value};
 
 mod providers;
+pub(crate) use providers::parse_units as parse_reviewed_usdc;
 
 #[utoipa::path(get, path = "/v1/wallet-funding/capabilities", responses((status = 200, description = "Public rollout flags; flags alone never prove sponsorship eligibility")))]
 pub(crate) async fn capabilities() -> Json<Value> {

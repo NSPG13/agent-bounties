@@ -225,6 +225,7 @@
 
   const postingJournal = window.AgentBountiesWorkflow.createPostingJournal(window);
   const postingSession = window.AgentBountiesPostingSession.create(window);
+  const privateMaterials = window.AgentBountiesPostingMaterials?.create(window, postingSession, API);
   let postingBusy = false;
   let postingBinding = null;
   let walletConnecting = false;
@@ -405,6 +406,7 @@
       if (saved.conflict || saved.status === "unavailable") throw new Error(saved.message || "Account draft restoration is unavailable");
       state.approved = await postingSession.approved();
       state.postingAccountStatus = accountStatus;
+      privateMaterials?.setAccount(payload);
       syncPrimaryAction();
       if (payload.authenticated) {
         try {
@@ -414,6 +416,7 @@
       }
     } catch (_) {
       state.accountSession = null;
+      privateMaterials?.setAccount(null);
       state.linkedWallets = [];
       state.postingAccountStatus = "unavailable";
       // Only a check that never answered changes the draft status line; a
@@ -1841,6 +1844,7 @@
     ui.card.disabled = true;
     setCardStatus("Opening Stripe Checkout…", "pending");
     try {
+      await privateMaterials?.prepareForCard();
       const response = await fetch(`${API}/v1/managed-service/bounty-quotes`, {
         method: "POST", credentials: "include", cache: "no-store", redirect: "error",
         headers: { Accept: "application/json", "Content-Type": "application/json" },
@@ -2498,7 +2502,7 @@
       await postingSession.refresh();
       if (postingJournal.load() && !(resuming && v2CreationResumable())) throw new Error("This posting already has a recorded wallet operation. Reconcile it before continuing.");
       await assertPostingBinding();
-      await postingSession.flush({ requireServer: true });
+      const savedDraft = await postingSession.flush({ requireServer: true });
       await assertPostingBinding();
       await refreshWalletReadiness();
       if (state.metaParent) throw new Error("Sponsored child creation still needs a caller-preserving wallet path. Your draft is saved; no gas will be charged.");
@@ -2572,6 +2576,10 @@
         termsRegistry: childPlan?.terms_registry, validatedCalls: (checkedV2?.calls || childPlan?.pre_claim_wallet_calls || plan.wallet_calls || []).map(call => ({ ...call })) };
       if (!state.approved || state.draft !== approvedDraft) throw new Error("The bounty changed during preparation. Review the revised commitment before funding.");
       if (state.account !== approvedAccount || String((await state.provider.request({ method: "eth_accounts" }))[0]).toLowerCase() !== String(approvedAccount).toLowerCase() || String(await state.provider.request({ method: "eth_chainId" })).toLowerCase() !== "0x2105") throw new Error("The wallet or network changed. Reopen the same review before funding.");
+      if (checkedV2) {
+        await privateMaterials?.prepareForWallet(savedDraft, create);
+        await assertPostingBinding();
+      }
       const deferEmbeddedCheckpoint = !checkedV2 && !childPlan && Boolean(state.provider.agentBountiesCapabilities?.reviewedPostingOnly && plan.eip3009_authorization);
       if (resuming) {
         const recorded = postingJournal.load();
