@@ -410,7 +410,8 @@ async fn stage(
         .check_site_posting_material_upload(&owner, operation)
         .await
         .map_err(storage_status)?;
-    let attempt = service_runtime::auth::hash_secret(&Uuid::new_v4().to_string());
+    let request_id = Uuid::new_v4();
+    let attempt = service_runtime::auth::hash_secret(&request_id.to_string());
     config
         .db
         .consume_security_quota_once(
@@ -423,6 +424,13 @@ async fn stage(
         )
         .await
         .map_err(|error| crate::security_auth::status(error.into()))?;
+    if request_id.as_bytes()[0] & 15 == 0 {
+        config
+            .db
+            .prune_security_auth_state()
+            .await
+            .map_err(|error| crate::security_auth::status(error.into()))?;
+    }
     let _slot = config
         .upload_slots
         .try_acquire()

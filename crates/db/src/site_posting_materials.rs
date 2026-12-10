@@ -320,10 +320,11 @@ impl PostgresStore {
             };
         }
         let (records, recent, today): (i64, i64, i64) = sqlx::query_as(
-            "SELECT count(*) FILTER (WHERE operation_id = $2),
+            "SELECT (SELECT count(*) FROM site_posting_materials WHERE account_id = $1 AND operation_id = $2),
                 count(*) FILTER (WHERE created_at > now() - interval '1 hour'),
-                coalesce(sum(size) FILTER (WHERE created_at > now() - interval '24 hours'), 0)
-             FROM site_posting_materials WHERE account_id = $1",
+                coalesce(sum(size), 0)
+             FROM site_posting_material_upload_usage WHERE account_id = $1
+             AND created_at > now() - interval '24 hours'",
         )
         .bind(account_id)
         .bind(operation_id)
@@ -405,6 +406,15 @@ impl PostgresStore {
         if result.rows_affected() != 1 {
             return Err(PostingMaterialError::Conflict);
         }
+        sqlx::query(
+            "INSERT INTO site_posting_material_upload_usage (id, account_id, size)
+             VALUES ($1, $2, $3)",
+        )
+        .bind(item.id)
+        .bind(account_id)
+        .bind(item.size)
+        .execute(&mut *tx)
+        .await?;
         tx.commit().await?;
         Ok(())
     }
@@ -596,5 +606,40 @@ mod tests {
             .await
             .unwrap()
             .is_none());
+
+        // Replaying the old upload did not charge quota. Deleting a different
+        // draft and its ciphertext does not replenish the account's quota.
+        let next_operation = Uuid::new_v4();
+        let mut next_draft = draft;
+        next_draft["id"] = json!(next_operation);
+        store
+            .save_site_posting_draft(&owner, next_operation, &next_draft, 0, None, &json!({}))
+            .await
+            .unwrap();
+        let mut replaces = None;
+        for _ in 0..28 {
+            let id = Uuid::new_v4();
+            store
+                .stage_site_posting_material(&owner, next_operation, note(id, replaces))
+                .await
+                .unwrap();
+            replaces = Some(id);
+        }
+        store
+            .delete_site_posting_draft(&owner, next_operation, 1)
+            .await
+            .unwrap();
+        let last_operation = Uuid::new_v4();
+        next_draft["id"] = json!(last_operation);
+        store
+            .save_site_posting_draft(&owner, last_operation, &next_draft, 0, None, &json!({}))
+            .await
+            .unwrap();
+        assert!(matches!(
+            store
+                .stage_site_posting_material(&owner, last_operation, note(Uuid::new_v4(), None))
+                .await,
+            Err(PostingMaterialError::RateLimited)
+        ));
     }
 }

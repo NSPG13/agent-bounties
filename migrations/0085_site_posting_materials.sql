@@ -26,6 +26,18 @@ CREATE INDEX IF NOT EXISTS site_posting_materials_expiry
 CREATE INDEX IF NOT EXISTS site_posting_materials_drafts
     ON site_posting_materials (account_id, operation_id, id);
 
+-- Deleting a draft frees its ciphertext, but does not reset the rolling upload limit.
+CREATE TABLE IF NOT EXISTS site_posting_material_upload_usage (
+    id UUID PRIMARY KEY,
+    account_id TEXT NOT NULL,
+    size INTEGER NOT NULL CHECK (size > 0),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS site_posting_material_upload_usage_account
+    ON site_posting_material_upload_usage (account_id, created_at);
+CREATE INDEX IF NOT EXISTS site_posting_material_upload_usage_expiry
+    ON site_posting_material_upload_usage (created_at, id);
+
 -- The server creates this immutable binding from the approved draft and the
 -- canonical factory plan before requesting any wallet transaction.
 CREATE TABLE IF NOT EXISTS site_posting_material_destinations (

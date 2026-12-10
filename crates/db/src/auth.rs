@@ -229,6 +229,10 @@ impl PostgresStore {
         sqlx::query("DELETE FROM security_wallet_sessions WHERE token_hash IN (SELECT token_hash FROM security_wallet_sessions WHERE expires_at<now()-interval '1 hour' LIMIT 1000)").execute(&self.pool).await?;
         sqlx::query("DELETE FROM security_wallet_challenges WHERE id IN (SELECT c.id FROM security_wallet_challenges c WHERE c.expires_at<now()-interval '1 hour' AND NOT EXISTS(SELECT 1 FROM security_wallet_sessions s WHERE s.challenge_id=c.id) LIMIT 1000)").execute(&self.pool).await?;
         sqlx::query("DELETE FROM security_quota_reservations WHERE ctid IN (SELECT ctid FROM security_quota_reservations WHERE expires_at<=now() LIMIT 1000)").execute(&self.pool).await?;
+        sqlx::query("DELETE FROM site_posting_material_upload_usage WHERE id IN (
+            SELECT id FROM site_posting_material_upload_usage
+            WHERE created_at <= now() - interval '24 hours' ORDER BY created_at, id LIMIT 1000
+        )").execute(&self.pool).await?;
         Ok(())
     }
 }
