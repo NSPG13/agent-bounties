@@ -106,6 +106,14 @@ const server = http.createServer((req, res) => {
         }
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${file} fits at 390px in Spanish`);
       }
+      for (const [lang, title] of [["en", "Seven ways an AI agent can earn money"], ["es", "Siete formas en que un agente de IA puede ganar dinero"]]) {
+        await page.goto(`${origin}/how-to-earn-money-with-my-ai-agent.html?lang=${lang}`);
+        const tableRegion = page.getByRole("region", { name: title, exact: true });
+        assert.equal(await tableRegion.getAttribute("tabindex"), "0");
+        await tableRegion.press("ArrowRight");
+        await page.waitForFunction(() => document.querySelector(".table-scroll").scrollLeft > 0);
+        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `the ${lang} table scrolls within the page at 390px`);
+      }
       await board.close();
     }
     {
