@@ -9,6 +9,7 @@
   const announcedProviders = [];
   const state = {
     protocol: null,
+    balanceToken: null,
     providers: [],
     provider: null,
     account: null,
@@ -128,6 +129,23 @@
     return protocol;
   }
 
+  async function loadBalanceToken() {
+    if (state.balanceToken) return state.balanceToken;
+    // Public balances use the active Base configuration for current posting.
+    const response = await fetch("protocol-v2.json", { cache: "no-store" });
+    if (!response.ok) throw new Error("The Base balance configuration is unavailable.");
+    const protocol = await response.json();
+    if (protocol?.status !== "active"
+      || protocol.protocol_version !== "agent-bounties/autonomous-v2"
+      || protocol.network !== "base-mainnet"
+      || protocol.chain_id !== 8453
+      || !ADDRESS.test(protocol.native_usdc || "")) {
+      throw new Error("The active Base balance configuration could not be verified.");
+    }
+    state.balanceToken = protocol.native_usdc;
+    return state.balanceToken;
+  }
+
   async function switchToBase(provider) {
     try {
       await provider.request({
@@ -233,8 +251,8 @@
     const wallet = state.account;
     const read = ++state.balanceRead;
     try {
-      const protocol = await loadProtocol();
-      const balances = await window.AgentBountiesFundingReadiness.readBalances({ wallet, usdcAddress: protocol.native_usdc });
+      const usdcAddress = await loadBalanceToken();
+      const balances = await window.AgentBountiesFundingReadiness.readBalances({ wallet, usdcAddress });
       if (read !== state.balanceRead || wallet !== state.account) return;
       state.ethBalance = balances.eth;
       state.usdcBalance = balances.usdc;

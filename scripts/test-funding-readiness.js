@@ -9,6 +9,8 @@ const { test } = require("node:test");
 const root = path.resolve(__dirname, "..");
 const wallet = `0x${"a".repeat(40)}`;
 const usdc = "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913";
+const postingProtocol = require("../site/protocol-v2.json");
+const recoveryProtocol = require("../site/protocol.json");
 const runScript = (context, name) => vm.runInContext(fs.readFileSync(path.join(root, "site", name), "utf8"), context, { filename: name });
 
 function helperContext(fetch) {
@@ -356,7 +358,7 @@ test("changed EIP3009 identity, economics, expiry or exact types cannot request 
   assert.throws(() => api.validateFundingAuthorization(zero), /authorization does not match/);
 });
 
-async function onrampContext({ saved = new Map(), balance = "0x1e8480", contract = "", checkoutError = false, returnUrl = "https://agentizable.ai/post.html?journey=saved-123" } = {}) {
+async function onrampContext({ saved = new Map(), balance = "0x1e8480", contract = "", checkoutError = false, legacyActive = false, returnUrl = "https://agentizable.ai/post.html?journey=saved-123" } = {}) {
   const elements = new Map();
   const opened = [];
   const requests = [];
@@ -387,7 +389,8 @@ async function onrampContext({ saved = new Map(), balance = "0x1e8480", contract
     document: { hidden: false, querySelector: element, querySelectorAll: () => [], createElement: () => ({ textContent: "" }), addEventListener() {} },
     fetch: async (url, options = {}) => {
       requests.push({ url, options });
-      if (url === "protocol.json") return { ok: true, json: async () => ({ status: "active", network: "base-mainnet", chain_id: 8453, native_usdc: usdc, mcp_base_url: "https://mcp.agentizable.ai" }) };
+      if (url === "protocol-v2.json") return { ok: true, json: async () => postingProtocol };
+      if (url === "protocol.json") return { ok: true, json: async () => legacyActive ? { ...recoveryProtocol, status: "active" } : recoveryProtocol };
       if (String(url).includes("/checkout")) {
         if (checkoutError) throw new Error("connection lost");
         return { ok: false, status: 503, json: async () => ({ message: "Partner unavailable" }) };
@@ -407,7 +410,22 @@ test("handoff reads destination balance and shows the exact shortfall without a 
   assert.equal(element("[data-usdc-shortfall]").textContent, "3 USDC");
   assert.equal(element("[data-fiat-amount]").value, "");
   assert.match(element("[data-quote-guidance]").textContent, /receive at least 3 USDC/);
+  assert.ok(requests.some(({ url }) => url === "protocol-v2.json"));
+  assert.ok(!requests.some(({ url }) => url === "protocol.json"));
   assert.equal(requests.filter(({ url }) => String(url).includes("/checkout")).length, 0);
+});
+
+test("working public balances do not reopen the recovery-only partner checkout", async () => {
+  const app = await onrampContext({ contract: `0x${"b".repeat(40)}` });
+  assert.equal(app.element("[data-usdc-shortfall]").textContent, "3 USDC");
+  app.element("[data-fiat-amount]").value = "5.00";
+  app.element("[data-onramp-ack]").checked = true;
+  await app.element("[data-start-moonpay]").handlers.click();
+  assert.match(app.element("[data-onramp-output]").textContent, /protocol configuration could not be verified/);
+  assert.ok(app.requests.some(({ url }) => url === "protocol.json"));
+  assert.ok(!app.requests.some(({ url }) => String(url).includes("/checkout")));
+  assert.equal(app.opened.length, 0);
+  assert.equal(app.context.window.AgentBountiesOnramp.hasPendingPurchase(), false);
 });
 
 test("an open purchase is reused and blocks duplicates across reloads until explicitly resolved", async () => {
@@ -434,7 +452,7 @@ test("an open purchase is reused and blocks duplicates across reloads until expl
 });
 
 test("an uncertain checkout response cannot trigger a repeated request", async () => {
-  const app = await onrampContext({ contract: `0x${"b".repeat(40)}`, checkoutError: true });
+  const app = await onrampContext({ contract: `0x${"b".repeat(40)}`, checkoutError: true, legacyActive: true });
   app.element("[data-fiat-amount]").value = "5.00";
   app.element("[data-onramp-ack]").checked = true;
   app.element("[data-start-moonpay]").handlers.click();

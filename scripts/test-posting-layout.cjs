@@ -100,6 +100,7 @@ async function fixtures(context, origin, options = {}) {
     ` });
     return route.continue();
   });
+  if (options.withoutWallet) return mock;
   if (options.phoneRestored) await context.addInitScript(() => localStorage.setItem("agent-bounties-phone-connected-v1", "ab-phone-11111111-1111-4111-8111-111111111111"));
   await context.addInitScript(() => {
     window.__walletWrites = []; window.__walletRequests = [];
@@ -369,6 +370,45 @@ async function modalBounds(page, selector) {
   });
   assert.ok(value.bounded && value.noHorizontal, selector + " exceeds the viewport: " + JSON.stringify(value));
 }
+async function postingTopupBalanceRegression(browser, origin) {
+  const context = await browser.newContext();
+  try {
+    const mock = await fixtures(context, origin, { withoutWallet: true });
+    mock.usdcBalance = "0xf4240";
+    const page = await context.newPage();
+    const onrampUrl = origin + "/onramp.html?purpose=post&amount=2.01&analytics=off&wallet=" + wallet.address;
+    const mutations = [];
+    let configReads = 0;
+    page.on("request", request => {
+      if (request.url() === origin + "/protocol-v2.json") configReads++;
+      if (request.method() !== "GET" && new URL(request.url()).origin !== "https://mainnet.base.org") {
+        mutations.push(request.url());
+      }
+    });
+    const v1 = await page.request.get(origin + "/protocol.json");
+    assert.equal((await v1.json()).status, "recovery_only");
+    await page.goto(onrampUrl);
+    const balanceMessage = page.locator("[data-topup-needed]");
+    await page.waitForFunction(() =>
+      /USDC still needed|Balance unavailable/.test(document.querySelector("[data-topup-needed]").textContent));
+    assert.equal(await balanceMessage.textContent(), "1.01 USDC still needed");
+    assert.equal(await page.locator("[data-topup-address]").textContent(), wallet.address);
+    assert.equal(await page.locator("[data-topup-connection]").getAttribute("data-connected"), "false");
+    const status = await page.evaluate(() => window.AgentBountiesOnramp.status());
+    assert.equal(status.usdc_balance, "1");
+    assert.equal(status.balance_error, null);
+    assert.equal(status.purchase_opened, false);
+    assert.equal(status.payment_authorized, false);
+    assert.equal(status.bounty_funded, false);
+    assert.ok(configReads > 0, "Public balance checks use the active Base configuration for new bounties");
+    assert.ok(mock.rpcRequests.some(call => call.method === "eth_getBalance" && call.params[0] === wallet.address));
+    assert.ok(mock.rpcRequests.some(call => call.method === "eth_call" && call.params[0].data.endsWith(wallet.address.slice(2))));
+    assert.deepEqual(mutations, []);
+    assert.equal(context.pages().length, 1);
+    console.log("PASS posting top-up reads the public USDC balance when V1 is recovery-only, without connecting or buying");
+  } finally { await context.close(); }
+}
+
 async function guidedTopupRegressions(browser, origin) {
   for (const width of [390, 532, 1280]) {
     const context = await browser.newContext({ viewport: { width, height: 844 }, reducedMotion: "reduce" });
@@ -521,6 +561,12 @@ async function topupPhoneConnectionRegression(browser, origin) {
 async function signedMoonpayDestinationRegressions(browser, origin) {
   const context = await browser.newContext();
   const mock = await fixtures(context, origin); mock.usdcBalance = "0x0";
+  // Exercise the retained legacy checkout with its own active fixture. The
+  // public balance regression separately tests the published recovery-only V1.
+  await context.route(origin + "/protocol.json", async route => {
+    const response = await route.fetch();
+    return route.fulfill({ json: { ...await response.json(), status: "active" } });
+  });
   const bounty = "0x2222222222222222222222222222222222222222";
   const valid = {
     schema_version: "agent-bounties/moonpay-onramp-checkout-v1", provider: "moonpay", environment: "live",
@@ -528,8 +574,11 @@ async function signedMoonpayDestinationRegressions(browser, origin) {
     bounty_funded: false, canonical_funding_event: null, external_transaction_id: "test-order",
     checkout_url: "https://buy.moonpay.com/?apiKey=pk_live_fixture&walletAddress=" + wallet.address + "&currencyCode=usdc_base&signature=fixture"
   };
-  let plan = valid, checkoutNavigations = 0;
-  await context.route("**/v1/onramps/moonpay/checkout", route => route.fulfill({ json: plan }));
+  let plan = valid, checkoutRequests = 0, checkoutNavigations = 0;
+  await context.route("**/v1/onramps/moonpay/checkout", route => {
+    checkoutRequests++;
+    return route.fulfill({ json: plan });
+  });
   await context.route("https://buy.moonpay.com/**", route => { checkoutNavigations++; return route.fulfill({ body: "Fixture checkout" }); });
   const cases = [
     ["sandbox", { ...valid, environment: "sandbox", checkout_url: valid.checkout_url.replace("buy.moonpay.com", "buy-sandbox.moonpay.com") }],
@@ -549,6 +598,7 @@ async function signedMoonpayDestinationRegressions(browser, origin) {
   try {
     for (const [name, response] of cases) {
       plan = response;
+      const previousRequests = checkoutRequests;
       await page.goto(origin + "/onramp.html?amount=2.01&wallet=" + wallet.address + "&bountyContract=" + bounty);
       await page.waitForFunction(() => window.AgentBountiesOnramp?.canOpenPurchase());
       // Exercise the retained legacy partner control against an isolated mock.
@@ -558,6 +608,7 @@ async function signedMoonpayDestinationRegressions(browser, origin) {
       await page.locator("[data-onramp-ack]").check();
       await page.locator("[data-start-moonpay]").click();
       await page.waitForFunction(() => document.querySelector("[data-topup-feedback]").dataset.tone === "error");
+      assert.equal(checkoutRequests, previousRequests + 1, name + " reaches signed checkout validation");
       assert.equal(checkoutNavigations, 0, name + " must never open a checkout");
       assert.equal(await page.evaluate(() => window.AgentBountiesOnramp.hasPendingPurchase()), false, name + " known pre-navigation refusal must not leave an uncertain purchase");
     }
@@ -571,6 +622,7 @@ async function signedMoonpayDestinationRegressions(browser, origin) {
     await page.locator("[data-onramp-ack]").check();
     await page.locator("[data-start-moonpay]").click();
     await page.waitForURL(url => url.hostname === "buy.moonpay.com");
+    assert.equal(checkoutRequests, cases.length + 1, "A valid plan reaches signed checkout validation once");
     assert.equal(checkoutNavigations, 1, "A valid live signed plan preserves the approved destination");
     console.log("PASS signed MoonPay rejects sandbox, wrong wallet/network/asset, duplicate destinations, unsigned and unapproved URLs");
   } finally { await context.close(); }
@@ -626,6 +678,8 @@ async function main() {
   ];
   try {
     if (process.env.POSTING_LAYOUT_RESTORE_ONLY) { await recoveryRegressions(browser, origin); return; }
+    await postingTopupBalanceRegression(browser, origin);
+    if (process.env.POSTING_LAYOUT_ONRAMP_BALANCE_ONLY) return;
     if (process.env.POSTING_LAYOUT_GUIDE_ONLY) { await walletBrandRegressions(browser, origin); await signedMoonpayDestinationRegressions(browser, origin); await guidedTopupRegressions(browser, origin);
     await topupPhoneConnectionRegression(browser, origin); return; }
     for (const size of sizes) {
