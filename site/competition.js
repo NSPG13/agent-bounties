@@ -379,37 +379,52 @@ Safety:
     const params = new URLSearchParams(win.location.search);
     const contract = String(params.get("bountyContract") || "").toLowerCase();
     const status = doc.querySelector("[data-competition-status]");
-    if (!/^0x[0-9a-f]{40}$/.test(contract)) {
-      if (status) { status.dataset.tone = "error"; status.textContent = "A valid Base competition contract is required. Return to the unified marketplace and select an opportunity."; }
+    function showUnavailable(message, retryable) {
       app.dataset.state = "unavailable";
+      doc.querySelector("[data-competition-facts]")?.setAttribute("aria-busy", "false");
+      setText(doc, "[data-competition-phase]", "Currently unavailable");
+      setText(doc, "[data-competition-goal]", "");
+      const workspace = doc.querySelector("[data-competition-app] .competition-workspace");
+      if (workspace) workspace.hidden = true;
+      const child = doc.querySelector("[data-child-post-started]");
+      if (child) { child.hidden = true; child.removeAttribute("href"); }
+      if (status) status.textContent = message;
+      const recovery = doc.querySelector("[data-competition-recovery]");
+      if (recovery) recovery.hidden = !retryable;
+      const retry = doc.querySelector("[data-competition-retry]");
+      if (retry && retryable) retry.onclick = () => win.location.reload();
+    }
+    if (!/^0x[0-9a-f]{40}$/.test(contract)) {
+      showUnavailable("A valid Base competition contract is required. Return to the unified marketplace and select an opportunity.", false);
+      return;
+    }
+    const network = params.get("network") || "base-mainnet";
+    if (network !== "base-mainnet") {
+      showUnavailable("This competition link uses an unsupported network.", false);
       return;
     }
     try {
-      // A detail page must retain blocked and closed records. The earning
-      // board keeps its separate strict ready-to-earn filter.
-      const network = params.get("network") || "base-mainnet";
-      if (network !== "base-mainnet") throw new Error("Unsupported competition network");
       const id = `open-competition-v2:${network}:${contract}`;
       const url = `${marketplace.apiBase(win.location)}/v1/opportunities?network=${network}&view=recent&source_type=canonical_base&opportunity_id=${encodeURIComponent(id)}&limit=1`;
       const response = await win.fetch(url, { cache: "no-store", credentials: "omit", referrerPolicy: "no-referrer", headers: { Accept: "application/json" } });
-      if (!response.ok) throw new Error(`Competition status request failed (${response.status})`);
+      if (!response.ok) throw new Error("Competition lookup failed");
       const payload = await response.json();
       if (payload?.schema_version !== "agent-bounties/opportunity-projection-v1" || payload.network !== network
         || payload.applied_view !== "recent" || !Array.isArray(payload.items)) {
         throw new Error("Canonical competition status is unavailable");
       }
-      marketplace.canonicalCoverage(payload, id);
+      const coverage = marketplace.canonicalCoverage(payload, id);
+      if (coverage.state !== "complete") throw new Error("Competition lookup incomplete");
       const item = payload.items.find((candidate) => candidate.opportunity_id === id && candidate.network === network
         && candidate.source_type === "canonical_base" && marketplace.isV2(candidate) && String(candidate.source_id).toLowerCase() === contract);
-      if (!item) throw new Error("This competition has no available public canonical record");
+      if (!item && !payload.items.length) {
+        showUnavailable("We couldn’t find a public competition at this address. Check the link or return to the bounty board.", true);
+        return;
+      }
+      if (!item) throw new Error("Competition identity mismatch");
       render(item, win, doc);
-    } catch (error) {
-      app.dataset.state = "unavailable";
-      doc.querySelector("[data-competition-facts]")?.setAttribute("aria-busy", "false");
-      const child = doc.querySelector("[data-child-post-started]");
-      if (child) { child.hidden = true; child.removeAttribute("href"); }
-      setText(doc, "[data-competition-phase]", "Currently unavailable");
-      if (status) { status.dataset.tone = "error"; status.textContent = `${error.message}. No stale or guessed competition state is shown.`; }
+    } catch {
+      showUnavailable("We can’t check this competition right now. You can try again or return to the bounty board.", true);
     }
   }
 

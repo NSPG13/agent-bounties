@@ -345,3 +345,33 @@ test("a proof window that has not opened does not label funding as completed", (
   assert.equal(manifest.hosted_proof_quote, null);
   assert.deepEqual(manifest.browser_workflow, {});
 });
+
+test("a direct competition link can retry a 503 or an unavailable projection without exposing an action", async () => {
+  const contract = "0x" + "11".repeat(20);
+  const id = `open-competition-v2:base-mainnet:${contract}`;
+  for (const scenario of ["503", "missing reader", "checked and empty"]) {
+    const complete = scenario === "checked and empty";
+    const coverage = complete ? "complete" : "unavailable";
+    const data = {schema_version: "agent-bounties/opportunity-projection-v1", network: "base-mainnet",
+      applied_view: "recent", requested_opportunity_id: id, coverage_scope: "canonical_identity",
+      coverage, degraded: !complete, items: [], source_statuses: [{source_type: "canonical_base",
+        available: complete, coverage, protocol_statuses: [{protocol: "open-competition-v2-beta3",
+          coverage, item_count: complete ? 0 : null, error: complete ? null : "unavailable"}]}]};
+    const nodes = new Map();
+    const doc = {querySelector(key) {
+      if (!nodes.has(key)) nodes.set(key, {dataset: {}, setAttribute() {}, removeAttribute() {}});
+      return nodes.get(key);
+    }};
+    let retries = 0;
+    const win = {location: {search: `?bountyContract=${contract}`, reload() { retries++; }},
+      fetch: async () => ({ok: scenario !== "503", status: scenario === "503" ? 503 : 200, json: async () => data})};
+    await competition.start(win, doc);
+    const message = doc.querySelector("[data-competition-status]").textContent;
+    assert.match(message, complete ? /couldn’t find a public competition/ : /can’t check this competition/);
+    assert.doesNotMatch(message, /503|reader|release_not_configured/);
+    assert.equal(doc.querySelector("[data-competition-recovery]").hidden, false);
+    assert.equal(doc.querySelector("[data-child-post-started]").hidden, true);
+    doc.querySelector("[data-competition-retry]").onclick();
+    assert.equal(retries, 1);
+  }
+});
