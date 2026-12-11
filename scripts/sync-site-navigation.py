@@ -52,12 +52,14 @@ def sync(check=False):
         result = re.sub(r'\s*<(?:link\b[^>]*href|script\b[^>]*src)="' + re.escape(prefix) + r'(?:site-navigation\.css|site-navigation\.js|forest-ui\.css|forest-theme\.js|forest-hall\.css|i18n\.js|info-tip\.css|info-tip\.js)\?v=\d+"[^>]*>(?:</script>)?', '', result)
         # The agent posting guide is discoverable from every page (P7).
         result = re.sub(r'\s*<link rel="alternate" type="text/markdown" href="[^"]*agent/post\.md"[^>]*>', '', result)
-        home_atmosphere = '    <link rel="stylesheet" href="forest-hall.css?v=18">\n' if relative.as_posix() == "index.html" else ""
+        is_home = relative.as_posix() == "index.html"
+        home_atmosphere = '    <link rel="stylesheet" href="forest-hall.css?v=19">\n' if is_home else ""
+        i18n_version = 12 if is_home else 11
         assets = f'''    <link rel="stylesheet" href="{prefix}site-navigation.css?v=11">
     <link rel="stylesheet" href="{prefix}forest-ui.css?v=11">
 {home_atmosphere}    <script src="{prefix}forest-theme.js?v=2"></script>
     <script src="{prefix}site-navigation.js?v=7" defer></script>
-    <script src="{prefix}i18n.js?v=11" defer></script>
+    <script src="{prefix}i18n.js?v={i18n_version}" defer></script>
     <link rel="alternate" type="text/markdown" href="{prefix}agent/post.md" title="How AI agents post a bounty">
 '''
         result = re.sub(r"[ \t]*</head>", lambda _: assets + "  </head>", result)

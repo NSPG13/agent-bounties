@@ -1,3 +1,54 @@
+.ab-integrations {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: clamp(48px, 7vw, 88px) 24px;
+}
+.ab-integrations h2 {
+  margin: 0;
+  font: 400 clamp(30px, 4.5vw, 52px)/1.12 var(--ab-display);
+  text-align: center;
+  text-wrap: balance;
+}
+.ab-integrations > p {
+  margin: 12px 0 32px;
+  color: var(--ab-muted);
+  text-align: center;
+}
+.ab-integration-group + .ab-integration-group { margin-top: 24px; }
+.ab-integration-group h3 {
+  margin: 0 0 10px;
+  color: var(--ab-muted);
+  font: 700 .875rem/1.4 var(--ab-body);
+}
+.ab-integration-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.ab-integration-grid li {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 8px;
+  padding: 14px 8px;
+  background: var(--ab-panel);
+  border: 1px solid var(--ab-line);
+  border-radius: 14px;
+  font-weight: 700;
+  text-align: center;
+}
+.ab-integration-grid img {
+  display: block;
+  background: #fff;
+  border-radius: 10px;
+}
+@media (max-width: 560px) {
+  .ab-integration-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
 /* Cinematic forest atmosphere, independent of task/account/payment state. */
 .forest-home .ab-hero { padding-top: 62px; }
 .forest-home .ab-hero h1 { max-width: 1060px; font-size: clamp(26px, 7.5vw, 54px); line-height: 1.26; }

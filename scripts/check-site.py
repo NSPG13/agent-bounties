@@ -393,6 +393,10 @@ EXPECTED_SCENE_ASSETS = {
     "assets/solarpunk/scene-night-mobile.webp",
     "assets/solarpunk/scene-night.webp",
 }
+EXPECTED_INTEGRATION_ASSETS = {
+    f"assets/integrations/{provider}.webp"
+    for provider in ("asana", "azure-boards", "github", "google-sheets", "jira", "linear", "monday", "slack")
+}
 ADDRESS = re.compile(r"^0x[0-9a-fA-F]{40}$")
 
 
@@ -1710,8 +1714,9 @@ def main() -> int:
     if ui_code != ALLOWED_UI_CODE:
         fail(f"orphaned or missing UI code: extra={sorted(ui_code - ALLOWED_UI_CODE)} missing={sorted(ALLOWED_UI_CODE - ui_code)}")
     images = {path.relative_to(site_dir).as_posix() for path in site_dir.rglob("*.webp")}
-    if images != EXPECTED_SCENE_ASSETS:
-        fail(f"orphaned or missing WebP assets: extra={sorted(images - EXPECTED_SCENE_ASSETS)} missing={sorted(EXPECTED_SCENE_ASSETS - images)}")
+    expected_webp = EXPECTED_SCENE_ASSETS | EXPECTED_INTEGRATION_ASSETS
+    if images != expected_webp:
+        fail(f"orphaned or missing WebP assets: extra={sorted(images - expected_webp)} missing={sorted(expected_webp - images)}")
     for name, budget in (("agent-hall-v1.webp", 500_000), ("agent-hall-small-v1.webp", 200_000), ("agent-hall-loop-poster-v2.webp", 500_000), ("agent-hall-loop-poster-small-v2.webp", 200_000), ("agent-hall-veo-v2.mp4", 20_000_000), ("agent-hall-veo-small-v2.mp4", 5_000_000)):
         if (site_dir / "assets/forest" / name).stat().st_size > budget:
             fail(f"forest hall artwork exceeds its delivery budget: {name}")
