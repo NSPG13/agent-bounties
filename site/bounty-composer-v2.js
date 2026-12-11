@@ -225,6 +225,7 @@
 
   const postingJournal = window.AgentBountiesWorkflow.createPostingJournal(window);
   const postingSession = window.AgentBountiesPostingSession.create(window);
+  const privateMaterials = window.AgentBountiesPostingMaterials?.create(window, postingSession, API);
   let postingBusy = false;
   let postingBinding = null;
   let walletConnecting = false;
@@ -354,10 +355,16 @@
     }
     ui.approve.dataset.nextAction = action.action;
     const wallet = state.budgetCurrency === "usdc" || !state.budgetCurrency;
-    ui.approve.disabled = action.disabled || (!wallet && (ui.card?.disabled || !cardEligible())) || (wallet && state.approved && Boolean(postingJournal.load() && !postingSession.canContinue() && !v2CreationResumable()));
+    const continuation = postingSession.canContinue();
+    const resumeCreation = v2CreationResumable();
+    const walletUnavailable = postingBusy || postingSession.snapshot().conflict
+      || Boolean(postingJournal.load() && (state.canonical?.funding_confirmed || (!continuation && !resumeCreation)));
+    ui.approve.disabled = action.disabled || (!wallet && (ui.card?.disabled || !cardEligible())) || (wallet && state.approved && walletUnavailable);
     ui.approve.dataset.approved = String(state.approved);
     ui.approve.textContent = "FUND BOUNTY";
-    ui.fund.disabled = !state.approved || Boolean(postingJournal.load() && !postingSession.canContinue() && !v2CreationResumable());
+    ui.fund.disabled = action.disabled || !wallet || !state.approved || walletUnavailable;
+    ui.fund.hidden = ui.fund.disabled;
+    if (!ui.fund.hidden) ui.fund.textContent = resumeCreation ? "Finish posting" : continuation ? "Continue funding" : "Connect wallet";
     if (!state.approved) setStatus(postingAuthMessage(), state.postingAccountStatus === "ready" && state.postingAuthReceipt ? "success" : "pending");
     updatePostingTracker();
   }
@@ -405,6 +412,7 @@
       if (saved.conflict || saved.status === "unavailable") throw new Error(saved.message || "Account draft restoration is unavailable");
       state.approved = await postingSession.approved();
       state.postingAccountStatus = accountStatus;
+      privateMaterials?.setAccount(payload);
       syncPrimaryAction();
       if (payload.authenticated) {
         try {
@@ -414,6 +422,7 @@
       }
     } catch (_) {
       state.accountSession = null;
+      privateMaterials?.setAccount(null);
       state.linkedWallets = [];
       state.postingAccountStatus = "unavailable";
       // Only a check that never answered changes the draft status line; a
@@ -1755,9 +1764,7 @@
     try { await postingSession.refresh(); await postingSession.approve(); }
     catch (error) { setStatus(error.message || "Approval could not be saved. Review the saved draft and retry.", "error"); return; }
     state.approved = true;
-    ui.approve.dataset.approved = "true";
-    ui.approve.textContent = "FUND BOUNTY";
-    ui.fund.disabled = false;
+    syncPrimaryAction();
     // The card confirmation leads straight to wallet review; no duplicate chat approval.
     openFunding().catch((error) => setPaymentStatus(error.message, "error"));
     setProgress("fund");
@@ -1770,6 +1777,7 @@
     ui.approve.dataset.approved = "false";
     ui.approve.textContent = "FUND BOUNTY";
     ui.fund.disabled = true;
+    ui.fund.hidden = true;
     const savedGoal = ui.input.value;
     setComposer({ phase:"revise", prompt:"Edit your brief, then prepare the updated proposal.", label:"What do you want delivered?", placeholder:"Describe the result you need.", button:"Review draft", hint:"Review the updated terms before approving." });
     ui.input.value = savedGoal || state.draft?.goal || state.originalRequest;
@@ -1841,6 +1849,7 @@
     ui.card.disabled = true;
     setCardStatus("Opening Stripe Checkout…", "pending");
     try {
+      await privateMaterials?.prepareForCard();
       const response = await fetch(`${API}/v1/managed-service/bounty-quotes`, {
         method: "POST", credentials: "include", cache: "no-store", redirect: "error",
         headers: { Accept: "application/json", "Content-Type": "application/json" },
@@ -1891,7 +1900,7 @@
   }
 
   async function openFunding() {
-    if (!state.approved || expiredDeliveryDeadline()) return;
+    if (!state.approved || postingBusy || expiredDeliveryDeadline()) return;
     const attribution = state.distributionAttribution;
     if (attribution) {
       ui.fund.disabled = true;
@@ -2300,14 +2309,14 @@
   async function copyUsdcAddress(){const protocol=await loadProtocol();await navigator.clipboard.writeText(protocol.native_usdc);setPaymentStatus("Base USDC contract address copied. Verify the network and address inside your wallet before acquiring tokens.","success");}
 
   function signatureParts(signature){const value=String(signature).replace(/^0x/,"");if(!/^[0-9a-f]{128}(?:1b|1c|00|01)$/i.test(value))throw new Error("This factory requires an exact 65-byte wallet authorization. A wallet using a longer contract signature needs the open creator-review flow; preserve this request and check its status before changing workflows.");return{r:`0x${value.slice(0,64)}`,s:`0x${value.slice(64,128)}`,v:Number.parseInt(value.slice(128,130),16)};}
-  async function sendTransaction(transaction) {
+  async function sendTransaction(transaction, initialAllowance = false) {
     if (!transaction?.to || !transaction.data || Number(transaction.value_wei || 0) !== 0) throw new Error("The planned transaction is invalid.");
     const continuation = Boolean(state.provider.agentBountiesCapabilities?.reviewedPostingOnly && postingSession.canContinue());
     await prepareWalletRequest([transaction]);
     // "sending" means the wallet may have this request, so record it only after
     // every pre-wallet check passes, and persist it before the wallet sees it.
     if (!continuation) {
-      postingJournal.checkpoint("sending", null, "eth_sendTransaction");
+      postingJournal.checkpoint(initialAllowance ? "v2_allowance_sending" : "sending", null, "eth_sendTransaction");
       try { await postingSession.flush({ requireServer: true }); await assertPostingBinding(); }
       catch (error) { throw Object.assign(error, { walletUnreached: true }); }
     }
@@ -2597,16 +2606,25 @@
           let sent = null;
           try {
             await assertPostingBinding();
-            sent = await sendTransaction(call);
+            if (call === creation) {
+              // An allowance does not transfer funds. Freeze the private
+              // materials only before requesting the funding transaction.
+              postingJournal.checkpoint(V2_CREATION_PENDING);
+              const savedDraft = await postingSession.flush({ requireServer: true });
+              await privateMaterials?.prepareForWallet(savedDraft, create);
+              await assertPostingBinding();
+            }
+            sent = await sendTransaction(call, call === allowance && !resuming);
             await waitReceipt(sent);
             transactionHash = sent;
           } catch (error) {
             const recorded = postingJournal.load();
             const submitted = Boolean(sent) || (recorded?.transactions?.length || 0) > before;
-            const unreached = !submitted && (recorded?.phase !== "sending" || error.code === 4001 || error.walletUnreached === true);
+            const atWallet = ["sending", "v2_allowance_sending"].includes(recorded?.phase);
+            const unreached = !submitted && (!atWallet || error.code === 4001 || error.walletUnreached === true);
             // reject() below clears a first allowance the wallet never sent.
             if (call === allowance && unreached && !before) postingJournal.checkpoint("prepared");
-            else if (call === allowance || unreached || error.reverted) postingJournal.checkpoint(V2_CREATION_PENDING);
+            else if (unreached || error.reverted) postingJournal.checkpoint(V2_CREATION_PENDING);
             throw error;
           }
         }
@@ -2632,6 +2650,7 @@
       postingBinding = null;
       if (!postingJournal.load()) for (const field of ui.form.querySelectorAll("input, textarea, button")) field.disabled = false;
       renderFundingGuide();
+      if (!ui.dialog.open) syncPrimaryAction();
     }
   }
 
@@ -2843,6 +2862,7 @@
     void chooseCryptoWallet().catch(error => setPaymentStatus(error.message, "error"));
   });
   ui.dialog.addEventListener("change", renderFundingGuide);
+  ui.dialog.addEventListener("close", syncPrimaryAction);
   ui.watchUsdc.addEventListener("click",watchUsdcAsset);
   ui.copyUsdc.addEventListener("click",copyUsdcAddress);
   ui.recheck.addEventListener("click",()=>refreshWalletReadiness().catch((error)=>setPaymentStatus(error.message||String(error),"error")));

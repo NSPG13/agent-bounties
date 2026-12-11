@@ -62,6 +62,19 @@ pub fn draft_has_wallet_activity(recovery_state: &Value) -> bool {
     }
 }
 
+fn has_only_initial_allowance_state(state: &Value) -> bool {
+    let phase_and_method = match state["phase"].as_str() {
+        Some("prepared") => state.get("wallet_method").is_none(),
+        Some("v2_allowance_sending") => state["wallet_method"] == "eth_sendTransaction",
+        _ => false,
+    };
+    phase_and_method
+        && state["transactions"].as_array().is_some_and(Vec::is_empty)
+        && state["authorizationIssued"] != Value::Bool(true)
+        && state.get("continuation_hash").is_none()
+        && state.get("submission_attempt_id").is_none()
+}
+
 // RFC8785 uses ECMAScript number formatting and UTF-16 property ordering, matching
 // the browser's sorted JSON including fractional visual annotations and Unicode.
 // Approval binds only to this content. It never authorizes a wallet operation.
@@ -178,7 +191,22 @@ impl PostgresStore {
         account_id: &str,
         offset: u32,
     ) -> Result<Vec<SitePostingDraftSummary>, PostingDraftError> {
-        let rows = sqlx::query("SELECT operation_id, left(COALESCE(NULLIF(draft->'draft'->>'title', ''), NULLIF(draft->>'goal', ''), 'Untitled bounty'), 160) AS title, updated_at, expires_at, revision, recovery_state ? 'bounty_id' AS needs_reconciliation, recovery_state->>'bounty_contract' AS bounty_contract, recovery_state->>'bounty_id' AS bounty_id, (recovery_state - 'display_context') = '{}'::jsonb AS can_delete FROM site_posting_drafts WHERE account_id = $1 AND NOT EXISTS (SELECT 1 FROM posting_authorization_retirements r WHERE r.account_id=site_posting_drafts.account_id AND r.operation_id=site_posting_drafts.operation_id) AND (expires_at > now() OR recovery_state ? 'bounty_id') ORDER BY updated_at DESC, operation_id DESC LIMIT 51 OFFSET $2")
+        let rows = sqlx::query(
+            "SELECT d.operation_id,
+                left(COALESCE(NULLIF(d.draft->'draft'->>'title', ''), NULLIF(d.draft->>'goal', ''), 'Untitled bounty'), 160) AS title,
+                d.updated_at, d.expires_at, d.revision, d.recovery_state ? 'bounty_id' AS needs_reconciliation,
+                d.recovery_state->>'bounty_contract' AS bounty_contract,
+                d.recovery_state->>'bounty_id' AS bounty_id,
+                (d.recovery_state - 'display_context') = '{}'::jsonb AND NOT EXISTS (
+                    SELECT 1 FROM site_posting_material_destinations m
+                    WHERE m.account_id = d.account_id AND m.operation_id = d.operation_id
+                ) AS can_delete
+             FROM site_posting_drafts d WHERE d.account_id = $1
+               AND NOT EXISTS (SELECT 1 FROM posting_authorization_retirements r
+                   WHERE r.account_id = d.account_id AND r.operation_id = d.operation_id)
+               AND (d.expires_at > now() OR d.recovery_state ? 'bounty_id')
+             ORDER BY d.updated_at DESC, d.operation_id DESC LIMIT 51 OFFSET $2",
+        )
             .bind(account_id).bind(i64::from(offset)).fetch_all(&self.pool).await?;
         rows.into_iter()
             .map(|row| {
@@ -225,9 +253,12 @@ impl PostgresStore {
                 Err(PostingDraftError::NotFound)
             };
         };
-        let retired: bool = sqlx::query_scalar("SELECT EXISTS(SELECT 1 FROM posting_authorization_retirements WHERE account_id=$1 AND operation_id=$2)")
+        let retired_or_bound: bool = sqlx::query_scalar(
+            "SELECT EXISTS(SELECT 1 FROM posting_authorization_retirements WHERE account_id=$1 AND operation_id=$2)
+             OR EXISTS(SELECT 1 FROM site_posting_material_destinations WHERE account_id=$1 AND operation_id=$2)",
+        )
             .bind(account_id).bind(operation_id).fetch_one(&mut *tx).await?;
-        if retired || draft_has_wallet_activity(&existing.recovery_state) {
+        if retired_or_bound || draft_has_wallet_activity(&existing.recovery_state) {
             return Err(PostingDraftError::WalletActivity);
         }
         if existing.revision != expected_revision {
@@ -291,13 +322,62 @@ impl PostgresStore {
         if deleted {
             return Err(PostingDraftError::Deleted);
         }
-        sqlx::query("DELETE FROM site_posting_drafts WHERE expires_at <= now() AND NOT (recovery_state ? 'bounty_id')")
-            .execute(&mut *tx)
-            .await?;
+        sqlx::query(
+            "DELETE FROM site_posting_drafts d WHERE d.expires_at <= now()
+             AND NOT (d.recovery_state ? 'bounty_id')
+             AND NOT EXISTS (
+                 SELECT 1 FROM site_posting_material_destinations b
+                 JOIN site_posting_materials m USING (account_id, operation_id)
+                 WHERE b.account_id = d.account_id AND b.operation_id = d.operation_id
+                 AND m.sealed IS NOT NULL
+             )",
+        )
+        .execute(&mut *tx)
+        .await?;
         let existing = sqlx::query("SELECT operation_id, draft, recovery_state, draft_hash, approved_draft_hash, revision, updated_at, expires_at FROM site_posting_drafts WHERE account_id = $1 AND operation_id = $2 FOR UPDATE")
             .bind(account_id).bind(operation_id).fetch_optional(&mut *tx).await?
             .map(from_row).transpose()?;
+        let entering_first_allowance = recovery_state["phase"] == "v2_allowance_sending";
+        if entering_first_allowance
+            && (!has_only_initial_allowance_state(recovery_state)
+                || approved_draft_hash != Some(hash.as_str()))
+        {
+            return Err(PostingDraftError::Conflict);
+        }
         if let Some(existing) = &existing {
+            let before = &existing.recovery_state;
+            if entering_first_allowance
+                && draft_has_wallet_activity(before)
+                && !has_only_initial_allowance_state(before)
+            {
+                return Err(PostingDraftError::Conflict);
+            }
+            if recovery_state["phase"] == "prepared"
+                && recovery_state.get("wallet_method").is_none()
+                && draft_has_wallet_activity(before)
+                && !has_only_initial_allowance_state(before)
+            {
+                return Err(PostingDraftError::Conflict);
+            }
+            // A cancelled initial allowance may drop its journal entry. Until
+            // the creation is prepared there is no private material destination
+            // and the allowance itself cannot fund or create a bounty.
+            let can_clear_allowance = if !draft_has_wallet_activity(recovery_state)
+                && has_only_initial_allowance_state(before)
+                && existing.draft_hash == hash
+                && existing.approved_draft_hash.as_deref() == approved_draft_hash
+            {
+                sqlx::query_scalar::<_, bool>(
+                    "SELECT NOT EXISTS (SELECT 1 FROM site_posting_material_destinations WHERE account_id=$1 AND operation_id=$2)
+                       AND NOT EXISTS (SELECT 1 FROM posting_creation_relays WHERE account_id=$1 AND operation_id=$2)",
+                )
+                .bind(account_id)
+                .bind(operation_id)
+                .fetch_one(&mut *tx)
+                .await?
+            } else {
+                false
+            };
             // A continuation binds one immutable signed request. Once a unique
             // submission attempt is reserved, no device can replace it or
             // downgrade it to a retryable pre-send phase, even at a fresh revision.
@@ -325,7 +405,8 @@ impl PostgresStore {
             {
                 return Err(PostingDraftError::Conflict);
             }
-            if existing.recovery_state.get("bounty_id").is_some()
+            if !can_clear_allowance
+                && existing.recovery_state.get("bounty_id").is_some()
                 && (existing.draft_hash != hash
                     || existing.recovery_state.get("bounty_id") != recovery_state.get("bounty_id")
                     || existing.recovery_state.get("bounty_contract")

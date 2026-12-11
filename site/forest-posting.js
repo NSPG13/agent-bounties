@@ -65,7 +65,11 @@
     const target = button.dataset.stageTarget;
     if (target === "details") { scroll(form); (goal.required ? goal : document.querySelector("[data-brief-objective]") || goal).focus({ preventScroll: true }); }
     if (target === "review") scroll(preview.hidden ? placeholder : preview);
-    if (target === "fund" && !button.disabled) { scroll(approve); approve.focus({preventScroll:true}); }
+    if (target === "fund" && !button.disabled) {
+      const action = funding.hidden ? approve : funding;
+      scroll(action);
+      action.focus({ preventScroll: true });
+    }
     stage(target);
   }));
   new MutationObserver(sync).observe(preview, { attributes: true, attributeFilter: ["hidden"] });

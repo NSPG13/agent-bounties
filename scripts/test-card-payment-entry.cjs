@@ -20,7 +20,7 @@ function controller(response, released = 'true') {
       reviewStale: false, imageReady: true, postingAccountStatus: 'ready',
       deliveryDeadline: '2030-01-01T00:00:00Z', sourceUrl: null, bountyImage: null, bountyImages: [],
     },
-    postingJournal: {load:()=>null}, requests: [], statuses: [], opened: null, loggedIn: false,
+    postingJournal: {load:()=>null}, privateMaterials: null, requests: [], statuses: [], opened: null, loggedIn: false,
     cardEligible: () => true,
     beginPostingLogin() { context.loggedIn = true; },
     canonicalJsonValue: value => value,
@@ -84,6 +84,20 @@ test('uploaded images go into the card quote document in order (6B-3)', async ()
   await payByCard();
   assert.deepEqual(context.requests[0][1].document.images, [image('a'), image('b')]);
   assert.equal(Object.prototype.hasOwnProperty.call(context.requests[0][1].document, 'image'), false);
+});
+
+test('a private materials refusal stops before requesting a card quote', async () => {
+  const { payByCard, context } = controller({ ok: true });
+  const reason = 'Use a wallet linked to your account to publish this bounty with private Workspace materials.';
+  context.privateMaterials = { async prepareForCard() { throw new Error(reason); } };
+  const draft = context.state.draft;
+  await payByCard();
+  assert.deepEqual(context.requests, []);
+  assert.equal(context.opened, null);
+  assert.equal(context.state.draft, draft);
+  assert.equal(context.ui.cardStatus.hidden, false);
+  assert.equal(context.ui.cardStatus.textContent, reason);
+  assert.equal(context.ui.card.disabled, false);
 });
 
 for (const [status, text] of [

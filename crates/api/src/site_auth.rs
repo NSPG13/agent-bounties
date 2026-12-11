@@ -1007,6 +1007,8 @@ fn valid_posting_recovery(value: &Value) -> bool {
                 "prepared",
                 "signing",
                 "sending",
+                "v2_allowance_sending",
+                "v2_creation_pending",
                 "authorized",
                 "pending",
                 "submitted",
@@ -1086,6 +1088,8 @@ async fn session(Extension(service): Extension<SiteAuthService>, headers: Header
             // Authentication permits setup/challenge access; it does not complete an account.
             "authenticated": user.is_some(),
             "posting_drafts_enabled": account_id.as_deref().is_some_and(|id| service.posting_drafts_enabled_for(id)),
+            "posting_materials_enabled": account_id.as_deref().is_some_and(|id| service.posting_drafts_enabled_for(id))
+                && service.inner.store.is_some() && crate::site_posting_materials::configured(),
             "user": browser_user,
             "providers": service.configured_providers(),
         }),
@@ -3158,8 +3162,35 @@ pub(crate) fn managed_payment_account_fixture(
 }
 
 #[cfg(test)]
+pub(crate) fn posting_material_account_fixture(
+    store: PostgresStore,
+    subject: &str,
+) -> (SiteAuthService, String, HeaderMap) {
+    let (mut service, account, headers) = managed_payment_account_fixture(Some(store), subject);
+    Arc::get_mut(&mut service.inner)
+        .unwrap()
+        .posting_drafts_enabled = true;
+    (service, account, headers)
+}
+
+#[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn posting_material_wallet_checkpoints_pass_recovery_validation() {
+        let mut recovery = json!({
+            "phase": "v2_allowance_sending",
+            "bounty_id": format!("0x{}", "1".repeat(64)),
+            "bounty_contract": format!("0x{}", "2".repeat(40)),
+            "wallet_method": "eth_sendTransaction",
+            "transactions": []
+        });
+        assert!(valid_posting_recovery(&recovery));
+        recovery["phase"] = json!("v2_creation_pending");
+        recovery["transactions"] = json!([format!("0x{}", "3".repeat(64))]);
+        assert!(valid_posting_recovery(&recovery));
+    }
 
     #[test]
     fn migration_auth_defaults_keep_both_owned_origins_and_isolate_custom_sites() {

@@ -748,6 +748,7 @@ dependencies = [
  "payments-stripe",
  "payments-x402",
  "reqwest",
+ "ring",
  "risk",
  "serde",
  "serde_json",
@@ -765,6 +766,7 @@ dependencies = [
  "verifier-sdk",
  "web-public",
  "worker",
+ "zeroize",
 ]
 
 [[package]]

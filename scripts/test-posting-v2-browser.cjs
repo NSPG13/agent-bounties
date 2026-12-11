@@ -16,7 +16,7 @@ const protocol=JSON.parse(fs.readFileSync(path.join(root,'site/protocol-v2.json'
 const hash=x=>evm.keccak256Hex(evm.textHex(publication.canonical(x)));
 const statement='Isolated browser fixture agreement. No payment or legal acceptance leaves this browser test.';
 const policy={schema_version:'agent-bounties/legal-policy-v1',terms_version:'fixture',privacy_version:'fixture',statement,statement_hash:'sha256:'+createHash('sha256').update(statement).digest('hex'),supported_actions:['post_bounty']};
-const scenarios=['success','changed-plan','second-request-lost','second-request-rejected','wrong-network','no-eth','account-during-estimate','chain-during-estimate','other-device-during-quote',
+const scenarios=['success','private-materials','first-request-rejected','first-request-lost','changed-plan','second-request-lost','second-request-rejected','wrong-network','no-eth','account-during-estimate','chain-during-estimate','other-device-during-quote',
  // Creation receipts: only an explicit status for the requested hash proves an outcome.
  'creation-reverted','receipt-empty','receipt-array','receipt-unknown-status','receipt-wrong-hash'];
 const uncertainReceipts=['receipt-empty','receipt-array','receipt-unknown-status','receipt-wrong-hash'];
@@ -25,13 +25,50 @@ const uncertainReceipts=['receipt-empty','receipt-array','receipt-unknown-status
  const browser=await playwright.chromium.launch({headless:true,executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE||undefined});
  try { for(const scenario of scenarios){
   const context=await browser.newContext({viewport:{width:scenario==='success'?390:1440,height:950}});
-  const mock=await fixtures(context,origin,{wallets:[wallet]});const requests=[],errors=[];let finalPlan;
+  const privateMaterials = ['private-materials','first-request-rejected','first-request-lost'].includes(scenario);
+  const mock=await fixtures(context,origin,{wallets:[wallet],postingMaterials:privateMaterials});const requests=[],errors=[];let finalPlan;
+  const staged = new Map();
+  const note = 'Use the synthetic workspace account for this test.';
+  const filename = 'private-test.txt';
   await context.route('https://api.agentizable.ai/**',async route=>{
    const req=route.request(),u=new URL(req.url());
+   const materialRoute = /^\/v1\/site-auth\/posting-drafts\/([\da-f-]+)\/materials(?:\/([\da-f-]+|bind)(\/delete)?)?$/i.exec(u.pathname);
+   if (materialRoute) {
+    assert.ok(privateMaterials, 'Accounts without capability never call material routes');
+    const [,operation,item,remove] = materialRoute;
+    if (req.method() === 'GET') {
+     return route.fulfill({json:{items:[...staged.values()]}});
+    }
+    if (item === 'bind') {
+     const saved = mock.drafts.get(operation);
+     const binding = req.postDataJSON();
+     assert.equal(binding.approved_draft_hash, saved.approved_draft_hash);
+     assert.equal(binding.create.creator, wallet.address);
+     assert.equal(await req.frame().page().evaluate(() => window.__v2Sends), 1, 'bind waits for the allowance and precedes creation');
+     assert.equal(staged.size, 2);
+     requests.push('materials-bind');
+     return route.fulfill({status:204});
+    }
+    if (remove) {
+     assert.equal(staged.delete(item), true);
+     return route.fulfill({status:204});
+    }
+    const metadata = JSON.parse(Buffer.from(req.headers()['x-agentizable-material'], 'base64url').toString());
+    const body = req.postDataBuffer();
+    if (metadata.kind === 'access') assert.equal(body.toString(), note);
+    if (metadata.kind === 'file') {
+     assert.equal(metadata.filename, filename);
+     assert.equal(body.toString(), 'Synthetic attachment body');
+    }
+    staged.set(item, {id:item,kind:metadata.kind,filename:metadata.filename,size:body.length});
+    return route.fulfill({status:204});
+   }
    if(u.pathname==='/v1/legal/policy')return route.fulfill({json:policy});
    if(u.pathname==='/v1/legal/acceptances')return route.fulfill({json:{...req.postDataJSON(),acceptance_id:'fixture-receipt'}});
    if(u.pathname==='/v1/base/autonomous-bounties/terms'){
     const input=req.postDataJSON(),document={...input.document};
+    assert.ok(!JSON.stringify(input).includes(note));
+    assert.ok(!JSON.stringify(input).includes(filename));
     const record={creator_wallet:input.creator_wallet,document};for(const [key,value] of Object.entries({terms_hash:document,policy_hash:document.verification_policy,acceptance_criteria_hash:document.acceptance_criteria,benchmark_hash:document.benchmark,evidence_schema_hash:document.evidence_schema}))record[key]=hash(value);
     requests.push('terms');return route.fulfill({json:record});
    }
@@ -79,6 +116,8 @@ const uncertainReceipts=['receipt-empty','receipt-array','receipt-unknown-status
     }
     if(req.method==='eth_sendTransaction'){
      window.__v2Sends++;if(window.__v2Sends===2&&scenario==='second-request-lost')throw Error('lost wallet reply');
+     if(window.__v2Sends===1&&scenario==='first-request-rejected')throw Object.assign(Error('User rejected the allowance'),{code:4001});
+     if(window.__v2Sends===1&&scenario==='first-request-lost')throw Error('lost allowance reply');
      if(window.__v2Sends===2&&scenario==='second-request-rejected'&&!sessionStorage.getItem('__v2RejectedOnce')){sessionStorage.setItem('__v2RejectedOnce','1');throw Object.assign(Error('User rejected second request'),{code:4001});}
      if(window.__v2Sends===2&&!/^(creation-reverted|receipt-)/.test(scenario))window.__v2Finished=true;
      return '0x'+String(window.__v2Sends).repeat(64);
@@ -90,6 +129,19 @@ const uncertainReceipts=['receipt-empty','receipt-array','receipt-unknown-status
   await page.goto(origin+'/post.html?from=webmcp&analytics=off');await awaitPosting(page);
   await page.evaluate(draft=>window.AgentBountiesComposer.stage(draft),fixture);
   await page.waitForFunction(()=>document.querySelector('[data-approve-card]').dataset.nextAction==='approve');
+  if (privateMaterials) {
+   await page.locator('[data-private-materials]').waitFor({state:'visible'});
+   await page.locator('[data-private-access]').fill(note);
+   await page.locator('[data-save-private-access]').click();
+   await page.locator('[data-saved-private-access]').waitFor({state:'visible'});
+   await page.locator('[data-private-file]').setInputFiles({
+    name:filename,mimeType:'text/plain',buffer:Buffer.from('Synthetic attachment body'),
+   });
+   await page.locator('[data-private-file-list]').getByText(/private-test\.txt/).waitFor();
+   const browserDrafts = await page.evaluate(() => JSON.stringify([sessionStorage, localStorage]));
+   assert.ok(!browserDrafts.includes(note));
+   assert.ok(!browserDrafts.includes(filename));
+  }
   await page.locator('[data-approve-card]').click();await page.locator('#funding-dialog[open]').waitFor();
   await page.getByRole('button',{name:/MetaMask/}).click();
   if(['wrong-network','no-eth'].includes(scenario)){
@@ -108,8 +160,31 @@ const uncertainReceipts=['receipt-empty','receipt-array','receipt-unknown-status
    const sends=walletCalls.filter(r=>r.method==='eth_sendTransaction');
    assert.equal(walletCalls.some(r=>/signTyped|sendCalls/.test(r.method)),false);
    if(scenario==='changed-plan'){assert.equal(sends.length,0);assert.equal(journal,null);}
+   else if(scenario==='first-request-rejected'){
+    assert.deepEqual(sends.map(r=>r.params[0].data),[finalPlan.wallet_calls[0].data]);
+    assert.equal(journal,null);
+    assert.ok([...mock.drafts.values()].every(draft=>!draft.recovery_state.bounty_id));
+    assert.equal(requests.includes('materials-bind'),false);
+    await page.locator('[data-close-funding]').click();
+    await page.locator('[data-delete-private-access]').click();
+    await page.locator('[data-saved-private-access]').waitFor({state:'hidden'});
+    assert.equal(staged.size,1);
+   }
+   else if(scenario==='first-request-lost'){
+    assert.deepEqual(sends.map(r=>r.params[0].data),[finalPlan.wallet_calls[0].data]);
+    assert.equal(journal.phase,'v2_allowance_sending');
+    assert.equal(requests.includes('materials-bind'),false);
+    assert.equal(await page.locator('[data-fund-now]').isDisabled(),true);
+    await page.reload();
+    await page.waitForFunction(()=>document.querySelector('[data-approve-card]').dataset.nextAction==='approve');
+    const kept=await page.evaluate(()=>JSON.parse(sessionStorage.getItem('agent-bounties.posting-operation.v1')));
+    assert.equal(kept.phase,'v2_allowance_sending');
+    assert.equal(await page.locator('[data-open-funding]').isVisible(),false);
+    assert.equal(await page.evaluate(()=>window.__v2Sends),0);
+   }
    else if(['account-during-estimate','chain-during-estimate','other-device-during-quote'].includes(scenario)){assert.equal(sends.length,0);assert.equal(journal,null,'a request the wallet never received leaves no recorded operation');}
    else {assert.equal(sends.length,2);assert.equal(sends[0].params[0].data,finalPlan.wallet_calls[0].data);assert.equal(sends[1].params[0].data,finalPlan.wallet_calls[1].data);assert.ok(journal);}
+   if (scenario==='private-materials') assert.equal(requests.filter(kind=>kind==='materials-bind').length,1);
    if(scenario==='second-request-lost'){
     // The wallet may have the creation: never offer it again, only reconcile.
     assert.equal(journal.transactions.length,1);assert.equal(journal.phase,'sending');assert.equal(await page.locator('[data-fund-now]').isDisabled(),true);
@@ -139,7 +214,9 @@ const uncertainReceipts=['receipt-empty','receipt-array','receipt-unknown-status
     assert.equal(await page.locator('[data-fund-now]').isEnabled(),true);assert.equal(await page.locator('[data-fund-now]').innerText(),'Finish posting');
     await page.reload();await awaitPosting(page);
     assert.equal((await page.evaluate(()=>JSON.parse(sessionStorage.getItem('agent-bounties.posting-operation.v1')))).phase,'v2_creation_pending');
-    if(!await page.locator('#funding-dialog[open]').count())await page.locator('[data-open-funding]').click();
+    await page.locator('[data-open-funding]').filter({hasText:/^Finish posting$/}).waitFor();
+    assert.equal(await page.evaluate(()=>window.__v2Sends),0,'reload never sends a wallet request');
+    await page.locator('[data-open-funding]').click();
     await page.locator('#funding-dialog[open]').waitFor();
     await page.getByRole('button',{name:/MetaMask/}).click();
     await page.locator('[data-fund-now]').filter({hasText:'Finish posting'}).waitFor();
@@ -153,7 +230,7 @@ const uncertainReceipts=['receipt-empty','receipt-array','receipt-unknown-status
     assert.equal((await page.evaluate(()=>JSON.parse(sessionStorage.getItem('agent-bounties.posting-operation.v1')))).bounty_contract,journal.bounty_contract);
     requests.splice(3);
    }
-   assert.deepEqual(requests,['terms','quote','plan']);
+   assert.deepEqual(requests,scenario==='private-materials' ? ['terms','quote','plan','materials-bind'] : ['terms','quote','plan']);
   }
   assert.deepEqual(errors,[]);console.log('PASS',scenario);await context.close();
  }} finally{await browser.close();await new Promise(resolve=>server.close(resolve));}

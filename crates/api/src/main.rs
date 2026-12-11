@@ -40,6 +40,7 @@ mod review_tasks;
 mod secure_operations;
 mod security_auth;
 mod site_auth;
+mod site_posting_materials;
 mod sponsored_contribution;
 mod sponsored_creation;
 mod sponsored_revocation;
@@ -3367,6 +3368,10 @@ async fn main() -> anyhow::Result<()> {
     managed_bounty_recovery::start(state.clone());
     let app = public_app
         .merge(github_origin::private_router(
+            site_auth.clone(),
+            state.clone(),
+        ))
+        .merge(site_posting_materials::router(
             site_auth.clone(),
             state.clone(),
         ))
@@ -19259,7 +19264,8 @@ mod tests {
     const AUTONOMOUS_V2_FIXTURE: &str =
         include_str!("../../chain-base/tests/fixtures/autonomous-v2-loop.json");
 
-    fn autonomous_v2_fixture_feed() -> (serde_json::Value, Vec<AutonomousBountyFeedItem>) {
+    pub(super) fn autonomous_v2_fixture_feed() -> (serde_json::Value, Vec<AutonomousBountyFeedItem>)
+    {
         let fixture: serde_json::Value = serde_json::from_str(AUTONOMOUS_V2_FIXTURE).unwrap();
         let logs: Vec<chain_base::RpcEvmLog> =
             serde_json::from_value(fixture["logs"].clone()).unwrap();

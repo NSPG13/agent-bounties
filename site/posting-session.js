@@ -120,7 +120,7 @@
       win.sessionStorage.setItem(OWNER, JSON.stringify({ owner, operation_id: remoteId }));
       win.sessionStorage.setItem(SYNC, JSON.stringify({ owner, operation_id: remoteId, revision, hash }));
     }
-    function uncertain(value) { return Boolean(value && (value.authorizationIssued || value.transactions?.length || ["signing", "sending", "authorized", "pending", "submitted", "batch_submitted", "creation_confirmed", "funding_confirmed"].includes(value.phase))); }
+    function uncertain(value) { return Boolean(value && (value.authorizationIssued || value.transactions?.length || ["signing", "sending", "v2_allowance_sending", "authorized", "pending", "submitted", "batch_submitted", "creation_confirmed", "funding_confirmed"].includes(value.phase))); }
     function journal(value) {
       if (!value || typeof value !== "object") return null;
       const clean = { ...value }; delete clean.display_context;

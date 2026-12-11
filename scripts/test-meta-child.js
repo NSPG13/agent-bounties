@@ -117,7 +117,7 @@ test("caller-dependent child posting preserves the approved draft without a wall
   };
   let fail = true, nonces = 0;
   const run = vm.runInNewContext(source.slice(legalStart, legalEnd) + source.slice(guardStart, guardEnd) + source.slice(finishStart, finishEnd) + source.slice(start, end) + "; fundApprovedBounty", {
-    postingBusy: false, postingBinding: null, postingJournal: journal, postingSession, state, window: win, ui: { form: { querySelectorAll: () => fields }, fundNow: {}, badge: {} },
+    postingBusy: false, postingBinding: null, postingJournal: journal, postingSession, state, window: win, ui: { form: { querySelectorAll: () => fields }, dialog: { open: true }, fundNow: {}, badge: {} },
     sessionStorage: win.sessionStorage,
     updatePostingTracker() {},
     track() {}, renderFundingGuide() {}, setPaymentStatus(message, kind) { if (kind === "error") errors.push(message); }, refreshWalletReadiness: async () => {}, v2CreationResumable: () => false, loadProtocol: async () => ({ api_base_url: "https://api.agentizable.ai", factory: fixture.child_creation.factory_contract, chain_id: 8453 }),
