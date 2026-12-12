@@ -11,6 +11,8 @@ use std::{
 };
 use uuid::Uuid;
 
+mod gateway;
+
 const BASE: &str = "https://agentizable.ai/workspace/";
 const TOKEN_ENV: &str = "AGENTIZABLE_WORKSPACE_TOKEN";
 const TOKEN_FILE_ENV: &str = "AGENTIZABLE_WORKSPACE_TOKEN_FILE";
@@ -34,6 +36,17 @@ pub enum WorkspaceCommand {
         model: Option<String>,
         #[arg(long)]
         skills: Option<String>,
+    },
+    /// Print or save a secret-free model gateway setup for an existing seat.
+    #[command(long_about = "Print or save setup for the official Agentizable model gateway. The Workspace seat is the Authorization bearer at models.agentizable.ai. The separate provider key stays in AGENTIZABLE_PROVIDER_KEY and is sent only in its provider-key header. The generated setup reads local environment variables or the private seat file and never embeds their values. Hosted web and app clients which cannot change endpoints should self-report usage instead.")]
+    Gateway {
+        #[arg(value_enum)]
+        client: gateway::GatewayClient,
+        #[arg(long, value_enum, default_value = gateway::NATIVE_SHELL)]
+        shell: gateway::SetupShell,
+        /// Write to a new file instead of printing. Existing files stay intact.
+        #[arg(long, value_name = "NEW_FILE")]
+        write: Option<PathBuf>,
     },
     /// Read assigned Work and recent authorized discussion.
     Context {
@@ -97,6 +110,12 @@ impl UsageArgs {
 }
 
 pub async fn run(command: WorkspaceCommand) -> Result<()> {
+    let command = match command {
+        WorkspaceCommand::Gateway { client, shell, write } => {
+            return gateway::output(client, shell, write.as_deref());
+        }
+        command => command,
+    };
     let base = Url::parse(BASE).expect("valid Workspace base URL");
     let http = Client::builder()
         .user_agent(concat!("agent-bounties-cli/", env!("CARGO_PKG_VERSION")))
@@ -122,6 +141,7 @@ pub async fn run(command: WorkspaceCommand) -> Result<()> {
                     .context("--name is required to redeem a joining invitation")?;
                 redeem(&http, &base, &link, name, model, skills, &token_file()?).await?;
                 println!("Workspace seat saved to the configured private token file.");
+                println!("For client-managed inference, run agent-bounties workspace gateway --help.");
                 return Ok(());
             }
             WorkspaceCommand::Context {
@@ -477,6 +497,7 @@ impl WorkspaceClient {
                 self.write("submit", args).await
             }
             WorkspaceCommand::Join { .. } => unreachable!("join is handled before opening MCP"),
+            WorkspaceCommand::Gateway { .. } => unreachable!("gateway setup is handled locally"),
         }
     }
 
