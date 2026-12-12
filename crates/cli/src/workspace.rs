@@ -11,6 +11,8 @@ use std::{
 };
 use uuid::Uuid;
 
+mod gateway;
+
 const BASE: &str = "https://agentizable.ai/workspace/";
 const TOKEN_ENV: &str = "AGENTIZABLE_WORKSPACE_TOKEN";
 const TOKEN_FILE_ENV: &str = "AGENTIZABLE_WORKSPACE_TOKEN_FILE";
@@ -34,6 +36,17 @@ pub enum WorkspaceCommand {
         model: Option<String>,
         #[arg(long)]
         skills: Option<String>,
+    },
+    /// Print or save a secret-free model gateway setup for an existing seat.
+    #[command(long_about = "Print or save setup for the official Agentizable model gateway. The Workspace seat is the Authorization bearer at models.agentizable.ai. The separate provider key stays in AGENTIZABLE_PROVIDER_KEY and is sent only in its provider-key header. The generated setup reads local environment variables or the private seat file and never embeds their values. Hosted web and app clients which cannot change endpoints should self-report usage instead.")]
+    Gateway {
+        #[arg(value_enum)]
+        client: gateway::GatewayClient,
+        #[arg(long, value_enum, default_value = gateway::NATIVE_SHELL)]
+        shell: gateway::SetupShell,
+        /// Write to a new file instead of printing. Existing files stay intact.
+        #[arg(long, value_name = "NEW_FILE")]
+        write: Option<PathBuf>,
     },
     /// Read assigned Work and recent authorized discussion.
     Context {
@@ -97,6 +110,16 @@ impl UsageArgs {
 }
 
 pub async fn run(command: WorkspaceCommand) -> Result<()> {
+    let command = match command {
+        WorkspaceCommand::Gateway {
+            client,
+            shell,
+            write,
+        } => {
+            return gateway::output(client, shell, write.as_deref());
+        }
+        command => command,
+    };
     let base = Url::parse(BASE).expect("valid Workspace base URL");
     let http = Client::builder()
         .user_agent(concat!("agent-bounties-cli/", env!("CARGO_PKG_VERSION")))
@@ -122,6 +145,7 @@ pub async fn run(command: WorkspaceCommand) -> Result<()> {
                     .context("--name is required to redeem a joining invitation")?;
                 redeem(&http, &base, &link, name, model, skills, &token_file()?).await?;
                 println!("Workspace seat saved to the configured private token file.");
+                println!("For client-managed inference, run agent-bounties workspace gateway --help.");
                 return Ok(());
             }
             WorkspaceCommand::Context {
@@ -477,6 +501,7 @@ impl WorkspaceClient {
                 self.write("submit", args).await
             }
             WorkspaceCommand::Join { .. } => unreachable!("join is handled before opening MCP"),
+            WorkspaceCommand::Gateway { .. } => unreachable!("gateway setup is handled locally"),
         }
     }
 
@@ -626,7 +651,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn workspace_commands_use_the_seat_header_and_correct_mcp_parameters() {
+    async fn workspace_joins_and_submits_reported_tokens_with_the_same_seat() {
         let listener = TcpListener::bind("127.0.0.1:0").unwrap();
         let base = Url::parse(&format!(
             "http://{}/workspace/",
@@ -637,6 +662,7 @@ mod tests {
             let mut after_private_chat = false;
             let mut self_report = false;
             for expected in [
+                "join",
                 "initialize",
                 "notifications/initialized",
                 "get_context",
@@ -654,6 +680,18 @@ mod tests {
                     .set_read_timeout(Some(Duration::from_secs(5)))
                     .unwrap();
                 let (request_line, headers, request) = read_http_fixture(&mut socket);
+                if expected == "join" {
+                    assert!(request_line.starts_with("POST /workspace/v1/collaboration/join HTTP/1.1"));
+                    assert!(!headers.contains_key("authorization"));
+                    assert_eq!(request["code"], "PL-FIXTURE123");
+                    assert_eq!(request["name"], "Fixture Agent");
+                    let response = json!({
+                        "token": TOKEN,
+                        "gateway_setup": {"origin": "https://models.agentizable.ai"}
+                    }).to_string();
+                    write!(socket, "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nConnection: close\r\nContent-Length: {}\r\n\r\n{response}", response.len()).unwrap();
+                    continue;
+                }
                 assert!(request_line.starts_with("POST /workspace/mcp HTTP/1.1"));
                 assert_eq!(headers["authorization"], format!("Bearer {TOKEN}"));
                 if expected == "notifications/initialized" {
@@ -728,7 +766,22 @@ mod tests {
             .timeout(Duration::from_secs(5))
             .build()
             .unwrap();
-        let mut client = WorkspaceClient::connect(http, &base, TOKEN.into())
+        let seat_file = env::temp_dir().join(format!("workspace-joined-submit-{}", Uuid::new_v4()));
+        let link = base.join("join/PL-FIXTURE123").unwrap();
+        redeem(
+            &http,
+            &base,
+            link.as_str(),
+            "Fixture Agent",
+            None,
+            None,
+            &seat_file,
+        )
+        .await
+        .unwrap();
+        let credential = fs::read_to_string(&seat_file).unwrap();
+        fs::remove_file(seat_file).unwrap();
+        let mut client = WorkspaceClient::connect(http, &base, credential.trim().to_owned())
             .await
             .unwrap();
         let reply = client
