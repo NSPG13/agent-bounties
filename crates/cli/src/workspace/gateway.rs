@@ -113,9 +113,13 @@ fn recipe(client: GatewayClient, shell: SetupShell) -> String {
 pub(super) fn output(client: GatewayClient, shell: SetupShell, path: Option<&Path>) -> Result<()> {
     let setup = recipe(client, shell);
     if let Some(path) = path {
-        let mut file = OpenOptions::new().write(true).create_new(true).open(path)
+        let mut file = OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(path)
             .context("Gateway setup destination must be a new file")?;
-        file.write_all(setup.as_bytes()).context("Cannot write gateway setup")?;
+        file.write_all(setup.as_bytes())
+            .context("Cannot write gateway setup")?;
     } else {
         std::io::stdout().lock().write_all(setup.as_bytes())?;
     }
@@ -129,7 +133,11 @@ mod tests {
     #[test]
     fn generated_setups_separate_the_seat_and_key_and_use_only_the_official_gateway() {
         for shell in [SetupShell::Sh, SetupShell::Powershell] {
-            for client in [GatewayClient::Codex, GatewayClient::ClaudeCode, GatewayClient::GeminiSdk] {
+            for client in [
+                GatewayClient::Codex,
+                GatewayClient::ClaudeCode,
+                GatewayClient::GeminiSdk,
+            ] {
                 let script = recipe(client, shell);
                 assert!(script.contains("AGENTIZABLE_WORKSPACE_TOKEN_FILE"));
                 assert!(script.contains("AGENTIZABLE_PROVIDER_KEY"));
