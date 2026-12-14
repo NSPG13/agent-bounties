@@ -299,6 +299,13 @@
         const visible = await load(id);
         if (reading !== refreshId || currentId() !== id) return;
         items = visible || [];
+        // An upload response can be lost after the server saves the file under its UUID.
+        const savedIds = new Set(items.map((item) => item.id));
+        const previousPendingCount = pending.length;
+        pending = pending.filter((item) => item.state !== "failed" || !savedIds.has(item.key));
+        if (pending.length < previousPendingCount && !pending.some((item) => item.state === "failed")) {
+          say("Private materials saved.", false, fileStatus);
+        }
         panel.hidden = !visible;
         render();
         if (visible) void flush();

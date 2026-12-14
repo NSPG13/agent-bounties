@@ -16,7 +16,7 @@ const protocol=JSON.parse(fs.readFileSync(path.join(root,'site/protocol-v2.json'
 const hash=x=>evm.keccak256Hex(evm.textHex(publication.canonical(x)));
 const statement='Isolated browser fixture agreement. No payment or legal acceptance leaves this browser test.';
 const policy={schema_version:'agent-bounties/legal-policy-v1',terms_version:'fixture',privacy_version:'fixture',statement,statement_hash:'sha256:'+createHash('sha256').update(statement).digest('hex'),supported_actions:['post_bounty']};
-const scenarios=['success','private-materials','first-request-rejected','first-request-lost','changed-plan','second-request-lost','second-request-rejected','wrong-network','no-eth','account-during-estimate','chain-during-estimate','other-device-during-quote',
+const scenarios=['private-materials-lost-response','success','private-materials','first-request-rejected','first-request-lost','changed-plan','second-request-lost','second-request-rejected','wrong-network','no-eth','account-during-estimate','chain-during-estimate','other-device-during-quote',
  // Creation receipts: only an explicit status for the requested hash proves an outcome.
  'creation-reverted','receipt-empty','receipt-array','receipt-unknown-status','receipt-wrong-hash'];
 const uncertainReceipts=['receipt-empty','receipt-array','receipt-unknown-status','receipt-wrong-hash'];
@@ -25,11 +25,17 @@ const uncertainReceipts=['receipt-empty','receipt-array','receipt-unknown-status
  const browser=await playwright.chromium.launch({headless:true,executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE||undefined});
  try { for(const scenario of scenarios){
   const context=await browser.newContext({viewport:{width:scenario==='success'?390:1440,height:950}});
-  const privateMaterials = ['private-materials','first-request-rejected','first-request-lost'].includes(scenario);
+  const loseUploadResponse = scenario === 'private-materials-lost-response';
+  const bindsPrivateMaterials = loseUploadResponse || scenario === 'private-materials';
+  const privateMaterials = bindsPrivateMaterials || ['first-request-rejected','first-request-lost'].includes(scenario);
   const mock=await fixtures(context,origin,{wallets:[wallet],postingMaterials:privateMaterials});const requests=[],errors=[];let finalPlan;
   const staged = new Map();
   const note = 'Use the synthetic workspace account for this test.';
-  const filename = 'private-test.txt';
+  const filename = loseUploadResponse ? 'private-preview.png' : 'private-test.txt';
+  const attachment = loseUploadResponse
+   ? Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC','base64')
+   : Buffer.from('Synthetic attachment body');
+  let attachmentUploads = 0;
   await context.route('https://api.agentizable.ai/**',async route=>{
    const req=route.request(),u=new URL(req.url());
    const materialRoute = /^\/v1\/site-auth\/posting-drafts\/([\da-f-]+)\/materials(?:\/([\da-f-]+|bind)(\/delete)?)?$/i.exec(u.pathname);
@@ -56,11 +62,14 @@ const uncertainReceipts=['receipt-empty','receipt-array','receipt-unknown-status
     const metadata = JSON.parse(Buffer.from(req.headers()['x-agentizable-material'], 'base64url').toString());
     const body = req.postDataBuffer();
     if (metadata.kind === 'access') assert.equal(body.toString(), note);
-    if (metadata.kind === 'file') {
+    else {
+     attachmentUploads++;
+     assert.equal(metadata.kind, loseUploadResponse ? 'image' : 'file');
      assert.equal(metadata.filename, filename);
-     assert.equal(body.toString(), 'Synthetic attachment body');
+     assert.deepEqual(body, attachment);
     }
     staged.set(item, {id:item,kind:metadata.kind,filename:metadata.filename,size:body.length});
+    if (loseUploadResponse && metadata.kind === 'image') return route.abort('failed');
     return route.fulfill({status:204});
    }
    if(u.pathname==='/v1/legal/policy')return route.fulfill({json:policy});
@@ -133,9 +142,9 @@ const uncertainReceipts=['receipt-empty','receipt-array','receipt-unknown-status
    await page.locator('[data-private-file]').setInputFiles({name:'setup.exe',mimeType:'application/octet-stream',buffer:Buffer.from('MZ')});
    await page.waitForFunction(()=>/not accepted/.test(document.querySelector('[data-private-file-status]').textContent));
    assert.equal(await page.locator('[data-private-file-list] li').count(),0,'a refused type is never listed or sent');
-   await page.locator('[data-private-file]').setInputFiles({name:filename,mimeType:'text/plain',buffer:Buffer.from('Synthetic attachment body')});
-   await page.waitForFunction(()=>document.querySelector('[data-private-file-list] [data-file-state=waiting]')?.textContent.includes('private-test.txt'));
-   assert.match(await page.locator('[data-private-file-list]').textContent(),/Text · 25 B/);
+   await page.locator('[data-private-file]').setInputFiles({name:filename,mimeType:loseUploadResponse?'image/png':'text/plain',buffer:attachment});
+   await page.locator('[data-private-file-list] [data-file-state=waiting]').filter({hasText:filename}).waitFor({state:'attached'});
+   assert.match(await page.locator('[data-private-file-list]').textContent(),loseUploadResponse ? /PNG image · 69 B/ : /Text · 25 B/);
    assert.equal(staged.size,0,'nothing is uploaded before the draft is saved');
   }
   await page.evaluate(draft=>window.AgentBountiesComposer.stage(draft),fixture);
@@ -143,9 +152,15 @@ const uncertainReceipts=['receipt-empty','receipt-array','receipt-unknown-status
   if (privateMaterials) {
    await page.locator('[data-private-materials]').waitFor({state:'visible'});
    // The waiting file uploads by itself once the draft is saved, and Review counts it.
-   await page.waitForFunction(()=>document.querySelector('[data-private-file-list] [data-file-state=saved]')?.textContent.includes('private-test.txt'));
+   const savedFile = page.locator('[data-private-file-list] [data-file-state=saved]').filter({hasText:filename});
+   await savedFile.waitFor({state:'attached'});
    await page.locator('[data-private-file-summary]').getByText(/Files attached: 1/).waitFor();
-   assert.equal([...staged.values()].filter(item=>item.kind==='file').length,1);
+   assert.equal(staged.size,1);
+   assert.equal(await page.locator('[data-private-file-list] li').count(),1,'The server-confirmed file appears only once');
+   if (loseUploadResponse) {
+    assert.match(await savedFile.locator('img').getAttribute('src'),/^blob:/);
+    assert.equal(await page.locator('[data-private-file-status]').getAttribute('data-tone'),'');
+   }
    await page.locator('[data-private-access]').fill(note);
    await page.locator('[data-save-private-access]').click();
    await page.locator('[data-saved-private-access]').waitFor({state:'visible'});
@@ -195,7 +210,7 @@ const uncertainReceipts=['receipt-empty','receipt-array','receipt-unknown-status
    }
    else if(['account-during-estimate','chain-during-estimate','other-device-during-quote'].includes(scenario)){assert.equal(sends.length,0);assert.equal(journal,null,'a request the wallet never received leaves no recorded operation');}
    else {assert.equal(sends.length,2);assert.equal(sends[0].params[0].data,finalPlan.wallet_calls[0].data);assert.equal(sends[1].params[0].data,finalPlan.wallet_calls[1].data);assert.ok(journal);}
-   if (scenario==='private-materials') assert.equal(requests.filter(kind=>kind==='materials-bind').length,1);
+   if (bindsPrivateMaterials) assert.equal(attachmentUploads,1,'Funding does not need to retry the saved upload');
    if(scenario==='second-request-lost'){
     // The wallet may have the creation: never offer it again, only reconcile.
     assert.equal(journal.transactions.length,1);assert.equal(journal.phase,'sending');assert.equal(await page.locator('[data-fund-now]').isDisabled(),true);
@@ -241,7 +256,7 @@ const uncertainReceipts=['receipt-empty','receipt-array','receipt-unknown-status
     assert.equal((await page.evaluate(()=>JSON.parse(sessionStorage.getItem('agent-bounties.posting-operation.v1')))).bounty_contract,journal.bounty_contract);
     requests.splice(3);
    }
-   assert.deepEqual(requests,scenario==='private-materials' ? ['terms','quote','plan','materials-bind'] : ['terms','quote','plan']);
+   assert.deepEqual(requests,bindsPrivateMaterials ? ['terms','quote','plan','materials-bind'] : ['terms','quote','plan']);
   }
   assert.deepEqual(errors,[]);console.log('PASS',scenario);await context.close();
  }} finally{await browser.close();await new Promise(resolve=>server.close(resolve));}
