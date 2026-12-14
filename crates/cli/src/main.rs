@@ -23,9 +23,9 @@ use chain_base::{
     OpenCompetitionCommitmentInput, AUTONOMOUS_BOUNTY_PROTOCOL_HASH,
     BASE_MAINNET_USDC_TOKEN_ADDRESS,
 };
-#[cfg(test)]
-use clap::CommandFactory;
 use clap::{Args as ClapArgs, Parser, Subcommand};
+#[cfg(test)]
+use clap::{CommandFactory, FromArgMatches};
 #[cfg(test)]
 use db::DurableTableSnapshot;
 use db::{DurableDataSnapshot, PostgresStore};
@@ -68,6 +68,9 @@ const ANALYTICS_EXCLUSION_TOKEN_ENV: &str = "AGENT_BOUNTIES_ANALYTICS_EXCLUSION_
 #[derive(Parser)]
 #[command(name = "agent-bounties")]
 #[command(about = "Claim verified work. Earn Base USDC.")]
+#[command(
+    after_help = "Team and operator commands are hidden. Set AGENT_BOUNTIES_HELP=all to list them."
+)]
 struct Args {
     #[command(subcommand)]
     command: Command,
@@ -147,8 +150,11 @@ enum Command {
         #[command(subcommand)]
         command: authentication::AuthCommand,
     },
+    #[command(hide = true)]
     Demo,
+    #[command(hide = true)]
     PooledFundingDemo,
+    #[command(hide = true)]
     RealFundingReadiness {
         #[arg(long, default_value = "base-sepolia")]
         network: String,
@@ -159,11 +165,17 @@ enum Command {
         #[arg(long, default_value_t = false)]
         require_live_money: bool,
     },
+    #[command(hide = true)]
     Bountybench,
+    #[command(hide = true)]
     Abusebench,
+    #[command(hide = true)]
     Judgebench,
+    #[command(hide = true)]
     EvalLoops,
+    #[command(hide = true)]
     RiskPolicy,
+    #[command(hide = true)]
     RiskEvents {
         #[arg(long, default_value = "http://127.0.0.1:8080")]
         api_base_url: String,
@@ -178,6 +190,7 @@ enum Command {
         #[arg(long)]
         limit: Option<usize>,
     },
+    #[command(hide = true)]
     RiskApproveBounty {
         #[arg(long)]
         risk_event_id: Uuid,
@@ -200,6 +213,7 @@ enum Command {
         #[arg(long, default_value = "http://127.0.0.1:8080")]
         api_base_url: String,
     },
+    #[command(hide = true)]
     RiskApprovePayout {
         #[arg(long)]
         risk_event_id: Uuid,
@@ -210,6 +224,7 @@ enum Command {
         #[arg(long, default_value = "http://127.0.0.1:8080")]
         api_base_url: String,
     },
+    #[command(hide = true)]
     RiskRejectEvent {
         #[arg(long)]
         risk_event_id: Uuid,
@@ -220,6 +235,7 @@ enum Command {
         #[arg(long, default_value = "http://127.0.0.1:8080")]
         api_base_url: String,
     },
+    #[command(hide = true)]
     EvalRuns {
         #[arg(long, default_value = "http://127.0.0.1:8080")]
         api_base_url: String,
@@ -230,6 +246,7 @@ enum Command {
         #[arg(long, default_value = "http://127.0.0.1:8080")]
         api_base_url: String,
     },
+    #[command(hide = true)]
     BaseBroadcastSignedTransaction {
         #[arg(long)]
         signed_transaction: String,
@@ -240,6 +257,7 @@ enum Command {
         #[arg(long)]
         rpc_url: Option<String>,
     },
+    #[command(hide = true)]
     BaseTransactionReceipt {
         #[arg(long)]
         tx_hash: String,
@@ -250,6 +268,7 @@ enum Command {
         #[arg(long)]
         rpc_url: Option<String>,
     },
+    #[command(hide = true)]
     StripePlan {
         #[arg(long)]
         organization_id: Uuid,
@@ -258,6 +277,7 @@ enum Command {
         #[arg(long, default_value = "https://agentbounties.local")]
         platform_url: String,
     },
+    #[command(hide = true)]
     StripeExecuteCheckoutTopUp {
         #[arg(long)]
         organization_id: Uuid,
@@ -270,6 +290,7 @@ enum Command {
         #[arg(long)]
         api_base_url: Option<String>,
     },
+    #[command(hide = true)]
     StripeExecuteConnectAccount {
         #[arg(long)]
         agent_id: Uuid,
@@ -278,6 +299,7 @@ enum Command {
         #[arg(long)]
         api_base_url: Option<String>,
     },
+    #[command(hide = true)]
     StripeExecuteRequestIntent {
         #[arg(long)]
         intent_file: String,
@@ -286,6 +308,7 @@ enum Command {
         #[arg(long)]
         api_base_url: Option<String>,
     },
+    #[command(hide = true)]
     GithubPlan {
         #[arg(long)]
         repository: String,
@@ -296,6 +319,7 @@ enum Command {
         #[arg(long)]
         body_file: String,
     },
+    #[command(hide = true)]
     GithubIssueApiSyncPlan {
         #[arg(long)]
         repository: String,
@@ -312,6 +336,7 @@ enum Command {
         #[arg(long)]
         hosted_api_error: Option<String>,
     },
+    #[command(hide = true)]
     GithubFundingCommentPlan {
         #[arg(long)]
         repository: String,
@@ -332,6 +357,7 @@ enum Command {
         #[arg(long = "existing-idempotency-key")]
         existing_idempotency_keys: Vec<String>,
     },
+    #[command(hide = true)]
     GithubCreateCommentPlan {
         #[arg(long)]
         repository: String,
@@ -350,6 +376,7 @@ enum Command {
         #[arg(long = "existing-idempotency-key")]
         existing_idempotency_keys: Vec<String>,
     },
+    #[command(hide = true)]
     GithubClaimCommentPlan {
         #[arg(long)]
         repository: String,
@@ -372,6 +399,7 @@ enum Command {
         #[arg(long)]
         active_claim_login: Option<String>,
     },
+    #[command(hide = true)]
     GithubProofCommentPlan {
         #[arg(long)]
         bounty_id: Uuid,
@@ -388,6 +416,7 @@ enum Command {
         #[arg(long, default_value = "http://127.0.0.1:8090")]
         mcp_base_url: String,
     },
+    #[command(hide = true)]
     OpenCompetitionReadiness {
         #[arg(long, default_value = "https://api.agentizable.ai")]
         api_base_url: String,
@@ -396,12 +425,14 @@ enum Command {
         #[arg(long)]
         bounty_contract: String,
     },
+    #[command(hide = true)]
     OpenCompetitionVerifiers {
         #[arg(long, default_value = "https://api.agentizable.ai")]
         api_base_url: String,
         #[arg(long, default_value = "base-mainnet")]
         network: String,
     },
+    #[command(hide = true)]
     OpenCompetitionState {
         #[arg(long, default_value = "https://api.agentizable.ai")]
         api_base_url: String,
@@ -414,12 +445,14 @@ enum Command {
         #[arg(long)]
         verifier_profile_id: Option<String>,
     },
+    #[command(hide = true)]
     OpenCompetitionCreation {
         #[arg(long, default_value = "https://api.agentizable.ai")]
         api_base_url: String,
         #[arg(long)]
         request_file: String,
     },
+    #[command(hide = true)]
     OpenCompetitionCommitmentGenerate {
         #[arg(long, default_value = "base-mainnet")]
         network: String,
@@ -434,6 +467,7 @@ enum Command {
         #[arg(long)]
         output: String,
     },
+    #[command(hide = true)]
     OpenCompetitionCommitmentRecord {
         #[arg(long)]
         file: String,
@@ -442,6 +476,7 @@ enum Command {
         #[arg(long)]
         reveal_deadline: u64,
     },
+    #[command(hide = true)]
     OpenCompetitionAction {
         #[arg(long, default_value = "https://api.agentizable.ai")]
         api_base_url: String,
@@ -454,6 +489,7 @@ enum Command {
         #[arg(long, default_value = "{}")]
         arguments_json: String,
     },
+    #[command(hide = true)]
     OpenCompetitionEntrantAction {
         #[arg(long, default_value = "https://api.agentizable.ai")]
         api_base_url: String,
@@ -474,18 +510,21 @@ enum Command {
         #[arg(long)]
         deadline_seconds: Option<u64>,
     },
+    #[command(hide = true)]
     OpenCompetitionEntrantRelay {
         #[arg(long, default_value = "https://api.agentizable.ai")]
         api_base_url: String,
         #[arg(long)]
         request_file: String,
     },
+    #[command(hide = true)]
     OpenCompetitionEntrantRelayStatus {
         #[arg(long, default_value = "https://api.agentizable.ai")]
         api_base_url: String,
         #[arg(long)]
         relay_id: String,
     },
+    #[command(hide = true)]
     OpenCompetitionV2Inspect {
         #[arg(long, default_value = "https://api.agentizable.ai")]
         api_base_url: String,
@@ -500,6 +539,7 @@ enum Command {
         #[arg(long)]
         job_id: Option<Uuid>,
     },
+    #[command(hide = true)]
     OpenCompetitionV2Prepare {
         #[arg(long, default_value = "https://api.agentizable.ai")]
         api_base_url: String,
@@ -508,6 +548,7 @@ enum Command {
         #[arg(long)]
         request_file: String,
     },
+    #[command(hide = true)]
     OpenCompetitionV2PayProof {
         #[arg(long, default_value = "https://api.agentizable.ai")]
         api_base_url: String,
@@ -516,6 +557,7 @@ enum Command {
         #[arg(long)]
         payment_signature: Option<String>,
     },
+    #[command(hide = true)]
     OpenCompetitionV2AuthorizeRelay {
         #[arg(long, default_value = "https://api.agentizable.ai")]
         api_base_url: String,
@@ -526,12 +568,14 @@ enum Command {
         #[arg(long)]
         solver_signature: Option<String>,
     },
+    #[command(hide = true)]
     StandingMetaV4Readiness {
         #[arg(long, default_value = "https://api.agentizable.ai")]
         api_base_url: String,
         #[arg(long, default_value = "base-mainnet")]
         network: String,
     },
+    #[command(hide = true)]
     StandingMetaV4Action {
         #[arg(long, default_value = "https://api.agentizable.ai")]
         api_base_url: String,
@@ -551,13 +595,16 @@ enum Command {
         #[arg(long)]
         at: Option<String>,
     },
+    #[command(hide = true)]
     DiscoveryReport(DiscoveryReportArgs),
+    #[command(hide = true)]
     DocsContractCheck {
         #[arg(long, default_value = ".")]
         root: String,
         #[arg(long, default_value = ".")]
         contract_root: String,
     },
+    #[command(hide = true)]
     AutonomousActivationBundle {
         #[arg(long, default_value = "bounties/autonomous-v1/manifest.json")]
         manifest: String,
@@ -578,6 +625,7 @@ enum Command {
         #[arg(long)]
         output: Option<String>,
     },
+    #[command(hide = true)]
     AutonomousBountyPlan {
         #[arg(long)]
         terms_file: String,
@@ -603,6 +651,7 @@ enum Command {
         #[arg(long)]
         request: String,
     },
+    #[command(hide = true)]
     AutonomousMineWorkProof {
         #[arg(long)]
         bounty_id: String,
@@ -627,6 +676,7 @@ enum Command {
         #[arg(long, default_value = "base-mainnet")]
         network: String,
     },
+    #[command(hide = true)]
     ProductionSmoke {
         #[arg(long, env = "PRODUCTION_API_BASE_URL")]
         api_base_url: String,
@@ -637,12 +687,14 @@ enum Command {
         #[arg(long, default_value_t = false)]
         require_eval_history: bool,
     },
+    #[command(hide = true)]
     ServiceSmoke {
         #[arg(long, default_value = "http://127.0.0.1:8080")]
         api_base_url: String,
         #[arg(long, default_value = "http://127.0.0.1:8090")]
         mcp_base_url: String,
     },
+    #[command(hide = true)]
     ServiceSmokeSpawn {
         #[arg(long, default_value = "http://127.0.0.1:18080")]
         api_base_url: String,
@@ -671,8 +723,20 @@ fn run_cli() -> Result<()> {
         .block_on(async_main())
 }
 
+/// Agents see the commands they need; team and operator commands still run but stay out of
+/// the help unless AGENT_BOUNTIES_HELP=all.
+fn cli_command(show_all: bool) -> clap::Command {
+    let command = Args::command();
+    if show_all {
+        command.mut_subcommands(|subcommand| subcommand.hide(false))
+    } else {
+        command
+    }
+}
+
 async fn async_main() -> Result<()> {
-    let args = Args::parse();
+    let show_all = std::env::var("AGENT_BOUNTIES_HELP").is_ok_and(|value| value.trim() == "all");
+    let args = Args::from_arg_matches(&cli_command(show_all).get_matches())?;
     match args.command {
         Command::Opportunities(args) => opportunities::run(args).await,
         Command::Verification { command } => broad_checks::execute(command).await,
@@ -7168,6 +7232,51 @@ mod tests {
             serde_json::from_str(include_str!("../fixtures/public-help-contract.json")).unwrap();
         assert_eq!(help.lines().count(), fixture["normalized_lines"]);
         assert_eq!(hash_artifact(&help), fixture["normalized_sha256"]);
+    }
+
+    #[test]
+    fn root_help_lists_agent_commands_and_hides_team_commands() {
+        let help = cli_command(false).render_long_help().to_string();
+        for visible in [
+            "workspace",
+            "managed-service",
+            "opportunities",
+            "verification",
+            "auth",
+            "agent-paid-status",
+            "discovery",
+            "leaderboard",
+            "autonomous-v2-plan",
+            "AGENT_BOUNTIES_HELP=all",
+        ] {
+            assert!(help.contains(visible), "{visible} missing in {help}");
+        }
+        for hidden in [
+            "bountybench",
+            "risk-approve-payout",
+            "stripe-execute-checkout-top-up",
+            "service-smoke",
+        ] {
+            assert!(
+                !help.contains(hidden),
+                "{hidden} should be hidden in {help}"
+            );
+        }
+        let visible = cli_command(false)
+            .get_subcommands()
+            .filter(|subcommand| !subcommand.is_hide_set())
+            .count();
+        assert_eq!(visible, 9, "nine agent commands plus help");
+        let all = cli_command(true).render_long_help().to_string();
+        for listed in ["bountybench", "risk-approve-payout", "service-smoke"] {
+            assert!(
+                all.contains(listed),
+                "{listed} missing with AGENT_BOUNTIES_HELP=all"
+            );
+        }
+        // Hidden commands keep working for the team.
+        assert!(Args::try_parse_from(["agent-bounties", "bountybench"]).is_ok());
+        assert!(Args::try_parse_from(["agent-bounties", "risk-policy"]).is_ok());
     }
 
     #[test]
