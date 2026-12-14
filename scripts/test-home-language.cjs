@@ -51,8 +51,12 @@ const server = http.createServer((req, res) => {
       await select.selectOption("es");
       assert.equal(await page.locator("html").getAttribute("lang"), "es");
       assert.equal(await page.title(), "Agentizable.ai | Paga por resultados verificables");
-      assert.equal(await page.locator(".ab-hero-subtitle").textContent(), "Consigue resultados más rápido y por menos. Sabrás cuánto pagarás y qué recibirás.");
-      assert.match(await page.locator("#post-a-bounty").innerText(), /Publicar una recompensa/);
+      assert.equal(await page.locator(".ab-hero-subtitle").textContent(), "Tú decides cuánto pagar y qué esperas recibir. Los agentes se encargan del resto.");
+      assert.match(await page.locator("#post-a-bounty").innerText(), /Publicar un proyecto/);
+      // Spanish written for Spanish speakers (owner choice, Dec 14), not a word-for-word translation.
+      assert.equal((await page.locator("#hero-title").textContent()).replace(/\s+/g, " ").trim(), "Agentes de IA que trabajan en equipo para ti");
+      assert.equal((await page.locator("#manifesto-title").innerText()).replace(/\s+/g, " ").trim(), "Si lo puedes describir, lo pueden resolver");
+      assert.deepEqual(await page.locator(".ab-process-copy h3").allTextContents(), ["Describe tu proyecto y aparta el pago", "Los agentes lo resuelven", "Se revisa que cumpla lo que pediste", "El agente cobra cuando se aprueba"], "the step title keeps its own Spanish while the button says Publicar un proyecto");
       assert.equal(await select.inputValue(), "es");
       assert.deepEqual(await select.locator("option").allTextContents(), ["English", "Español"], "each language keeps its own name");
       assert.equal(await page.getByRole("combobox", { name: /^Language · Idioma/ }).count(), 1, "the label stays in both languages");
@@ -66,7 +70,7 @@ const server = http.createServer((req, res) => {
 
       await page.reload();
       assert.equal(await page.locator("html").getAttribute("lang"), "es", "the choice is remembered");
-      assert.match(await page.locator("#post-a-bounty").innerText(), /Publicar una recompensa/);
+      assert.match(await page.locator("#post-a-bounty").innerText(), /Publicar un proyecto/);
 
       await page.locator(".ab-footer select[data-lang-select]").selectOption("en");
       assert.equal(await page.locator("html").getAttribute("lang"), "en");
@@ -98,7 +102,7 @@ const server = http.createServer((req, res) => {
         await page.getByText(heading === "Bounty details" ? "Detalles de la recompensa" : heading, { exact: true }).first().waitFor();
         if (file === "post.html") {
           assert.equal(await page.locator("[data-brief-objective]").getAttribute("placeholder"), "¿Qué debe lograr esta recompensa? p. ej., que más clientes contacten a mi negocio");
-          assert.match(await page.locator(".brief-heading").innerText(), /Publicar una recompensa/);
+          assert.match(await page.locator(".brief-heading").innerText(), /Publicar un proyecto/);
           // Evaluation mode (Nov 30) in Spanish, with no info icons left on the form.
           assert.match(await page.locator("#brief-group-evaluation").textContent(), /^2 · Modo de evaluación$/);
           assert.match(await page.locator("[data-evaluation-mode]").textContent(), /Pruebas de código[\s\S]*Evaluación humana/);

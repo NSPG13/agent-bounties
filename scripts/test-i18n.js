@@ -40,7 +40,7 @@ test("addresses, hashes, amounts and code are literals; prose is not", () => {
 });
 
 test("exact phrases and templated text translate; unknown text is left alone", () => {
-  assert.equal(i18n.translate("  Post   a bounty "), "Publicar una recompensa");
+  assert.equal(i18n.translate("  Post   a bounty "), "Publicar un proyecto");
   assert.equal(i18n.translate("Example 2 of 3"), "Ejemplo 2 de 3");
   assert.equal(i18n.translate("Show all (12)"), "Mostrar todo (12)");
   assert.equal(i18n.translate("Saved drafts (4)"), "Borradores guardados (4)");
