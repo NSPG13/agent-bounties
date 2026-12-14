@@ -127,17 +127,28 @@ const uncertainReceipts=['receipt-empty','receipt-array','receipt-unknown-status
   },{scenario,address:wallet.address});
   const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));
   await page.goto(origin+'/post.html?from=webmcp&analytics=off');await awaitPosting(page);
+  if (privateMaterials) {
+   // Files (optional) sits in Details, where Images was; files chosen before the draft is saved wait in this page only.
+   await page.waitForFunction(()=>document.querySelector('[data-brief-files]').hidden===false);
+   await page.locator('[data-private-file]').setInputFiles({name:'setup.exe',mimeType:'application/octet-stream',buffer:Buffer.from('MZ')});
+   await page.waitForFunction(()=>/not accepted/.test(document.querySelector('[data-private-file-status]').textContent));
+   assert.equal(await page.locator('[data-private-file-list] li').count(),0,'a refused type is never listed or sent');
+   await page.locator('[data-private-file]').setInputFiles({name:filename,mimeType:'text/plain',buffer:Buffer.from('Synthetic attachment body')});
+   await page.waitForFunction(()=>document.querySelector('[data-private-file-list] [data-file-state=waiting]')?.textContent.includes('private-test.txt'));
+   assert.match(await page.locator('[data-private-file-list]').textContent(),/Text · 25 B/);
+   assert.equal(staged.size,0,'nothing is uploaded before the draft is saved');
+  }
   await page.evaluate(draft=>window.AgentBountiesComposer.stage(draft),fixture);
   await page.waitForFunction(()=>document.querySelector('[data-approve-card]').dataset.nextAction==='approve');
   if (privateMaterials) {
    await page.locator('[data-private-materials]').waitFor({state:'visible'});
+   // The waiting file uploads by itself once the draft is saved, and Review counts it.
+   await page.waitForFunction(()=>document.querySelector('[data-private-file-list] [data-file-state=saved]')?.textContent.includes('private-test.txt'));
+   await page.locator('[data-private-file-summary]').getByText(/Files attached: 1/).waitFor();
+   assert.equal([...staged.values()].filter(item=>item.kind==='file').length,1);
    await page.locator('[data-private-access]').fill(note);
    await page.locator('[data-save-private-access]').click();
    await page.locator('[data-saved-private-access]').waitFor({state:'visible'});
-   await page.locator('[data-private-file]').setInputFiles({
-    name:filename,mimeType:'text/plain',buffer:Buffer.from('Synthetic attachment body'),
-   });
-   await page.locator('[data-private-file-list]').getByText(/private-test\.txt/).waitFor();
    const browserDrafts = await page.evaluate(() => JSON.stringify([sessionStorage, localStorage]));
    assert.ok(!browserDrafts.includes(note));
    assert.ok(!browserDrafts.includes(filename));

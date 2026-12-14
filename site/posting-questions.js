@@ -6,11 +6,11 @@
   const find=(sel,closest=".brief-field")=>{const el=q(sel);return closest?el?.closest(closest):el;};
   const steps=[
     ["mode",find("#brief-mode")],["objective",find("#brief-objective")],["description",find("#bounty-composer-input")],["criteria",find("#brief-criteria")],
-    ["images",q("[data-bounty-images]")],["evaluation",q(".brief-choice")],["tests",find("#brief-benchmark")],["schema",find("#brief-evidence-schema")],
+    ["images",q("[data-bounty-images]")],["files",q("[data-brief-files]")],["evaluation",q(".brief-choice")],["tests",find("#brief-benchmark")],["schema",find("#brief-evidence-schema")],
     ["budget",find("#brief-budget")],["days",find("#brief-days")]
   ].filter(([,el])=>el);
   let active="mode";const isTests=()=>q("[value=code_tests]").checked;
-  function list(){const manual=mode.value==="manual";return steps.filter(([key,el])=> (key!=="mode"||!mode.disabled) && (!["objective","criteria","evaluation","tests","schema"].includes(key)||manual) && (!["tests","schema"].includes(key)||isTests()) && (key!=="images"||!el.hidden));}
+  function list(){const manual=mode.value==="manual";return steps.filter(([key,el])=> (key!=="mode"||!mode.disabled) && (!["objective","criteria","evaluation","tests","schema"].includes(key)||manual) && (!["tests","schema"].includes(key)||isTests()) && (!["images","files"].includes(key)||!el.hidden));}
   function fundingOptions(){
     q("[data-evaluation-funding-note]").hidden=!(mode.value==="manual" && isTests());
   }
