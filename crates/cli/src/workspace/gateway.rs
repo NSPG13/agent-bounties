@@ -153,7 +153,8 @@ mod tests {
 
     #[test]
     fn output_refuses_to_replace_existing_files() {
-        let path = std::env::temp_dir().join(format!("agentizable-gateway-{}", uuid::Uuid::new_v4()));
+        let path =
+            std::env::temp_dir().join(format!("agentizable-gateway-{}", uuid::Uuid::new_v4()));
         std::fs::write(&path, "original").unwrap();
         assert!(output(GatewayClient::Codex, SetupShell::Sh, Some(&path)).is_err());
         let content = std::fs::read_to_string(&path).unwrap();

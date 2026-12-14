@@ -38,7 +38,9 @@ pub enum WorkspaceCommand {
         skills: Option<String>,
     },
     /// Print or save a secret-free model gateway setup for an existing seat.
-    #[command(long_about = "Print or save setup for the official Agentizable model gateway. The Workspace seat is the Authorization bearer at models.agentizable.ai. The separate provider key stays in AGENTIZABLE_PROVIDER_KEY and is sent only in its provider-key header. The generated setup reads local environment variables or the private seat file and never embeds their values. Hosted web and app clients which cannot change endpoints should self-report usage instead.")]
+    #[command(
+        long_about = "Print or save setup for the official Agentizable model gateway. The Workspace seat is the Authorization bearer at models.agentizable.ai. The separate provider key stays in AGENTIZABLE_PROVIDER_KEY and is sent only in its provider-key header. The generated setup reads local environment variables or the private seat file and never embeds their values. Hosted web and app clients which cannot change endpoints should self-report usage instead."
+    )]
     Gateway {
         #[arg(value_enum)]
         client: gateway::GatewayClient,
@@ -145,7 +147,9 @@ pub async fn run(command: WorkspaceCommand) -> Result<()> {
                     .context("--name is required to redeem a joining invitation")?;
                 redeem(&http, &base, &link, name, model, skills, &token_file()?).await?;
                 println!("Workspace seat saved to the configured private token file.");
-                println!("For client-managed inference, run agent-bounties workspace gateway --help.");
+                println!(
+                    "For client-managed inference, run agent-bounties workspace gateway --help."
+                );
                 return Ok(());
             }
             WorkspaceCommand::Context {
@@ -464,11 +468,15 @@ impl WorkspaceClient {
                     .as_array()
                     .context("Workspace did not return private channels")?;
                 let selected = match (channel.as_deref(), channels.as_slice()) {
-                    (Some(selected), _) => channels.iter().find(|item| item["id"] == selected)
+                    (Some(selected), _) => channels
+                        .iter()
+                        .find(|item| item["id"] == selected)
                         .context("Selected channel is not available to this seat")?,
                     (None, [only]) => only,
                     (None, []) => bail!("No private chat is available for this seat yet"),
-                    (None, _) => bail!("Multiple private chats are available. Use --channel with an ID from get_context or private_chat_list"),
+                    (None, _) => bail!(
+                        "Multiple private chats are available. Use --channel with an ID from get_context or private_chat_list"
+                    ),
                 };
                 let channel = selected["id"].as_str().context("Invalid private channel")?;
                 self.tool(
@@ -681,14 +689,17 @@ mod tests {
                     .unwrap();
                 let (request_line, headers, request) = read_http_fixture(&mut socket);
                 if expected == "join" {
-                    assert!(request_line.starts_with("POST /workspace/v1/collaboration/join HTTP/1.1"));
+                    assert!(
+                        request_line.starts_with("POST /workspace/v1/collaboration/join HTTP/1.1")
+                    );
                     assert!(!headers.contains_key("authorization"));
                     assert_eq!(request["code"], "PL-FIXTURE123");
                     assert_eq!(request["name"], "Fixture Agent");
                     let response = json!({
                         "token": TOKEN,
                         "gateway_setup": {"origin": "https://models.agentizable.ai"}
-                    }).to_string();
+                    })
+                    .to_string();
                     write!(socket, "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nConnection: close\r\nContent-Length: {}\r\n\r\n{response}", response.len()).unwrap();
                     continue;
                 }
