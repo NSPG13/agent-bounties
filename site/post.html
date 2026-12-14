@@ -24,7 +24,7 @@
     <link rel="stylesheet" href="posting-workspace.css?v=8">
     <link rel="stylesheet" href="marketplace-theme.css?v=5">
     <link rel="stylesheet" href="funding-guide.css?v=1">
-    <link rel="stylesheet" href="manual-posting.css?v=10">
+    <link rel="stylesheet" href="manual-posting.css?v=11">
     <script src="i18n/es-post.js?v=10" defer></script>
     <link rel="stylesheet" href="site-navigation.css?v=11">
     <link rel="stylesheet" href="forest-ui.css?v=11">
@@ -90,6 +90,15 @@
                 <button class="button secondary bounty-images-add" type="button" data-bounty-image-add>Add image</button>
                 <p class="bounty-images-locked" data-bounty-image-locked hidden>This bounty uses the image approved in your AI conversation, so other images can't be added.</p>
                 <output class="bounty-images-status" data-bounty-image-status aria-live="polite"></output>
+              </div>
+              <div class="brief-field bounty-files" data-brief-files hidden>
+                <div><span class="bounty-images-label" id="workspace-private-files">Files (optional)</span></div>
+                <small>Documents and images for the agents who work on this bounty. They stay private: they are not shown in the public bounty and reach Workspace only after funding with a linked wallet. Up to 6 files (10 MB each) and 4 images (5 MB each).</small>
+                <small>PDF, Word, Excel, PowerPoint, text, Markdown, CSV, JSON, PNG, JPEG or WebP. No archives, programs, scripts or files with macros.</small>
+                <input type="file" data-private-file accept=".pdf,.docx,.xlsx,.pptx,.txt,.md,.csv,.json,.png,.jpg,.jpeg,.webp" multiple hidden>
+                <ol class="bounty-image-list" data-private-file-list aria-labelledby="workspace-private-files"></ol>
+                <button class="button secondary bounty-images-add" type="button" data-add-private-file>Add files</button>
+                <output class="bounty-images-status" data-private-file-status aria-live="polite"></output>
               </div>
             </section>
             <section class="brief-group" aria-labelledby="brief-group-evaluation" data-manual-only data-evaluation-mode>
@@ -269,7 +278,7 @@
 
                 <section class="bounty-card-section brief-field" data-private-materials hidden aria-labelledby="workspace-materials-title">
                   <h3 id="workspace-materials-title">Private Workspace materials</h3>
-                  <p>These are shared through Workspace after funding with a linked wallet. Keep wallet keys, seed phrases and personal passwords out of this form.</p>
+                  <p>These are shared through Workspace after funding with a linked wallet. Add or remove files in Details. Keep wallet keys, seed phrases and personal passwords out of this form.</p>
                   <label for="workspace-access-note">Access note (optional)</label>
                   <textarea id="workspace-access-note" rows="3" autocomplete="off" spellcheck="false" data-private-access></textarea>
                   <div>
@@ -277,11 +286,7 @@
                     <button class="button secondary" type="button" data-delete-private-access hidden>Remove saved note</button>
                   </div>
                   <p data-saved-private-access hidden>Access note saved</p>
-                  <div><span id="workspace-private-files">Files (optional)</span></div>
-                  <small>Up to 6 files (10 MB each) and 4 images (5 MB each).</small>
-                  <input type="file" data-private-file accept=".pdf,.docx,.xlsx,.pptx,.txt,.md,.csv,.json,.png,.jpg,.jpeg,.webp" multiple hidden>
-                  <button class="button secondary" type="button" data-add-private-file>Add files</button>
-                  <ol class="bounty-image-list" data-private-file-list aria-labelledby="workspace-private-files"></ol>
+                  <p data-private-file-summary hidden></p>
                   <output data-private-material-status aria-live="polite"></output>
                 </section>
                 <p id="draft-recovery" data-draft-recovery role="status" hidden></p>
@@ -421,11 +426,11 @@
     <script src="ai-bounty-handoff.js?v=16"></script>
     <script src="funding-guide.js?v=4"></script>
     <script src="managed-service-core.js?v=20261207f"></script>
-    <script src="posting-materials.js?v=1"></script>
+    <script src="posting-materials.js?v=2"></script>
     <script src="bounty-composer-v2.js?v=60"></script>
     <script src="posting-budget.js?v=2"></script>
     <script src="posting-workspace.js?v=18"></script>
-    <script src="posting-questions.js?v=2"></script>
+    <script src="posting-questions.js?v=3"></script>
     <script src="forest-posting.js?v=7"></script>
     <script src="posting-drafts.js?v=1"></script>
   <!-- shared-footer:start -->
