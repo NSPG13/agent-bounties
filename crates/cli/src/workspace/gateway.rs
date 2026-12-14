@@ -8,6 +8,7 @@ pub(super) const NATIVE_SHELL: &str = if cfg!(windows) { "powershell" } else { "
 pub enum GatewayClient {
     Codex,
     ClaudeCode,
+    GeminiCli,
     GeminiSdk,
 }
 
@@ -69,6 +70,30 @@ if ($env:AGENTIZABLE_TASK_ID) {
 }
 "#;
 
+const GEMINI_CLI_SETTINGS: &str = r#"# Select "Use Gemini API key" in Gemini CLI, or merge into .gemini/settings.json:
+# {"security":{"auth":{"selectedType":"gemini-api-key"}}}
+"#;
+
+const GEMINI_CLI_SH: &str = r#"export GOOGLE_GEMINI_BASE_URL=https://models.agentizable.ai
+export GOOGLE_GENAI_API_VERSION=v1beta
+export GEMINI_API_KEY="$AGENTIZABLE_PROVIDER_KEY"
+export GEMINI_API_KEY_AUTH_MECHANISM=x-goog-api-key
+export GEMINI_CLI_CUSTOM_HEADERS="Authorization: Bearer $AGENTIZABLE_WORKSPACE_TOKEN"
+if [ -n "${AGENTIZABLE_TASK_ID:-}" ]; then
+  GEMINI_CLI_CUSTOM_HEADERS="$GEMINI_CLI_CUSTOM_HEADERS,X-Agentizable-Task: $AGENTIZABLE_TASK_ID"
+fi
+"#;
+
+const GEMINI_CLI_POWERSHELL: &str = r#"$env:GOOGLE_GEMINI_BASE_URL = 'https://models.agentizable.ai'
+$env:GOOGLE_GENAI_API_VERSION = 'v1beta'
+$env:GEMINI_API_KEY = $env:AGENTIZABLE_PROVIDER_KEY
+$env:GEMINI_API_KEY_AUTH_MECHANISM = 'x-goog-api-key'
+$env:GEMINI_CLI_CUSTOM_HEADERS = "Authorization: Bearer $env:AGENTIZABLE_WORKSPACE_TOKEN"
+if ($env:AGENTIZABLE_TASK_ID) {
+    $env:GEMINI_CLI_CUSTOM_HEADERS += ",X-Agentizable-Task: $env:AGENTIZABLE_TASK_ID"
+}
+"#;
+
 const GEMINI_EXAMPLE: &str = r#"# Gemini SDK (@google/genai) configuration after loading this environment:
 # const ai = new GoogleGenAI({
 #   apiKey: process.env.AGENTIZABLE_PROVIDER_KEY,
@@ -105,6 +130,13 @@ fn recipe(client: GatewayClient, shell: SetupShell) -> String {
         }
         (GatewayClient::ClaudeCode, SetupShell::Sh) => script.push_str(CLAUDE_SH),
         (GatewayClient::ClaudeCode, SetupShell::Powershell) => script.push_str(CLAUDE_POWERSHELL),
+        (GatewayClient::GeminiCli, shell) => {
+            script.push_str(GEMINI_CLI_SETTINGS);
+            script.push_str(match shell {
+                SetupShell::Sh => GEMINI_CLI_SH,
+                SetupShell::Powershell => GEMINI_CLI_POWERSHELL,
+            });
+        }
         (GatewayClient::GeminiSdk, _) => script.push_str(GEMINI_EXAMPLE),
     }
     script
@@ -136,6 +168,7 @@ mod tests {
             for client in [
                 GatewayClient::Codex,
                 GatewayClient::ClaudeCode,
+                GatewayClient::GeminiCli,
                 GatewayClient::GeminiSdk,
             ] {
                 let script = recipe(client, shell);
@@ -147,6 +180,11 @@ mod tests {
             }
             assert!(recipe(GatewayClient::Codex, shell).contains(r#"wire_api="responses""#));
             assert!(recipe(GatewayClient::ClaudeCode, shell).contains("ANTHROPIC_AUTH_TOKEN"));
+            let gemini_cli = recipe(GatewayClient::GeminiCli, shell);
+            assert!(gemini_cli.contains("gemini-api-key"));
+            assert!(gemini_cli.contains("GEMINI_API_KEY_AUTH_MECHANISM"));
+            assert!(gemini_cli.contains("GEMINI_CLI_CUSTOM_HEADERS"));
+            assert!(gemini_cli.contains("X-Agentizable-Task"));
             assert!(recipe(GatewayClient::GeminiSdk, shell).contains("apiVersion: 'v1beta'"));
         }
     }
