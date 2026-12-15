@@ -36,8 +36,11 @@ for rel in json.load(sys.stdin):
 ')"
   elif command -v jq >/dev/null 2>&1; then
     VERSION="$(printf '%s' "$RELEASES_JSON" | jq -r '[.[] | select((.draft | not) and (.prerelease | not) and (.tag_name | test("^cli-v[0-9]+\\.[0-9]+\\.[0-9]+([-.][0-9A-Za-z]+)?$")))] | .[0].tag_name // empty')"
+  elif command -v node >/dev/null 2>&1; then
+    VERSION="$(printf '%s' "$RELEASES_JSON" | node -e 'const fs=require("fs"); const pat=/^cli-v[0-9]+\.[0-9]+\.[0-9]+([-.][0-9A-Za-z]+)?$/; const rel=JSON.parse(fs.readFileSync(0,"utf8")).find(r=>!r.draft&&!r.prerelease&&typeof r.tag_name==="string"&&pat.test(r.tag_name)); if(rel) process.stdout.write(rel.tag_name);')"
   else
-    VERSION="$(printf '%s' "$RELEASES_JSON" | grep -oE '"tag_name"[[:space:]]*:[[:space:]]*"cli-v[0-9]+\.[0-9]+\.[0-9]+([-.][0-9A-Za-z]+)?"' | head -n 1 | sed -E 's/.*"([^"]+)"$/\1/')"
+    echo "python3, jq, or node is required to safely select the latest non-prerelease cli-v* release. Set AGENT_BOUNTIES_VERSION=cli-vX.Y.Z explicitly and retry." >&2
+    exit 1
   fi
   if [ -z "$VERSION" ]; then
     echo "No published cli-v* release found in ${REPO}" >&2

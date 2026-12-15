@@ -23,6 +23,9 @@ class CliInstallerContractTest(unittest.TestCase):
         self.assertNotIn("--clobber", workflow)
         self.assertIn("already points to $existing_sha", workflow)
         self.assertIn("--latest=false", workflow)
+        self.assertIn('elif [[ "$tag_code" != "404" ]]', workflow)
+        self.assertIn('elif [[ "$rel_code" != "404" ]]', workflow)
+        self.assertNotIn("2>/dev/null", workflow)
 
     def test_windows_powershell_installer_verifies_sha256_and_pins_repo(self) -> None:
         ps1 = (ROOT / "site" / "install.ps1").read_text(encoding="utf-8")
@@ -44,6 +47,8 @@ class CliInstallerContractTest(unittest.TestCase):
         self.assertIn("SHA256SUMS.txt", sh)
         self.assertIn("api.github.com/repos/${REPO}/releases", sh)
         self.assertNotIn("/releases/latest/download", sh)
+        self.assertNotIn("grep -oE", sh)
+        self.assertIn("Set AGENT_BOUNTIES_VERSION=cli-vX.Y.Z explicitly", sh)
 
     def test_setup_rust_guards_empty_arrays_for_macos_bash_3_2(self) -> None:
         action = (ROOT / ".github" / "actions" / "setup-rust" / "action.yml").read_text(encoding="utf-8")
