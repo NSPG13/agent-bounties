@@ -59,13 +59,15 @@
     fields(b, ['reference', 'minor_units_per_usdc_numerator', 'minor_units_per_usdc_denominator', 'valid_until']);
     key(b.reference); integer(b.valid_until); requireValue(b.valid_until >= i.expires_at);
     const n = integer(b.minor_units_per_usdc_numerator), d = integer(b.minor_units_per_usdc_denominator) * 1000000n;
-    const reward = integer(i.solver_reward_micro_usdc), verifier = integer(i.verifier_reserve_micro_usdc);
-    const fee = (reward * 750n + 9999n) / 10000n, bounty = reward + verifier + fee;
+    const open = i.bounty.verification_setup === 'open-competition-v4';
+    const reward = integer(i.solver_reward_micro_usdc), verifier = integer(i.verifier_reserve_micro_usdc, !open);
+    requireValue(!open || verifier === 0n);
+    const fee = (reward * 750n + 9999n) / 10000n, bounty = open ? reward : reward + verifier + fee;
     requireValue(integer(q.platform_fee_micro_usdc) === fee && integer(q.bounty_target_micro_usdc) === bounty);
     const price = amount => { const value = Number((amount * n + d - 1n) / d); integer(value); return value; };
     const lines = [
       { code: 'solver_reward', label: 'Solver reward', amount_minor: price(reward), amount_micro_usdc: Number(reward) },
-      { code: 'verification', label: 'Verification reserve', amount_minor: price(verifier), amount_micro_usdc: Number(verifier) },
+      ...(open ? [] : [{ code: 'verification', label: 'Verification reserve', amount_minor: price(verifier), amount_micro_usdc: Number(verifier) }]),
       { code: 'platform_fee', label: 'Platform fee (7.5% of solver reward)', amount_minor: price(fee), amount_micro_usdc: Number(fee) }
     ];
     requireValue(Array.isArray(i.additional_costs) && i.additional_costs.length <= 8);
@@ -102,7 +104,9 @@
   }
   // Live payments may fund only Base mainnet; test-mode payments only Base Sepolia.
   function bountyCommitment(b, i, t) {
-    fields(b, ['network', 'factory', 'funding_wallet', 'creation_nonce', 'terms_hash', 'verification_setup', 'funding_deadline', 'predicted_bounty', 'create_call_keccak256']);
+    const open = b.verification_setup === 'open-competition-v4';
+    if (open) requireValue(typeof b.competition_calldata === 'string' && b.competition_calldata.length <= 60002 && /^0x231968de(?:[0-9a-f]{2})+$/.test(b.competition_calldata));
+    fields(b, [...(open ? ['competition_calldata'] : []), 'network', 'factory', 'funding_wallet', 'creation_nonce', 'terms_hash', 'verification_setup', 'funding_deadline', 'predicted_bounty', 'create_call_keccak256']);
     const address = v => requireValue(typeof v === 'string' && /^0x[0-9a-f]{40}$/.test(v) && !/^0x0+$/.test(v));
     const word = v => requireValue(typeof v === 'string' && /^0x[0-9a-f]{64}$/.test(v) && !/^0x0+$/.test(v));
     requireValue(b.network === (i.livemode ? 'base-mainnet' : 'base-sepolia'));
@@ -111,6 +115,7 @@
     word(b.creation_nonce); word(b.terms_hash); word(b.create_call_keccak256); key(b.verification_setup);
     integer(b.funding_deadline); requireValue(b.funding_deadline > i.expires_at && (Object.hasOwn(t,"delivery_window_days") || b.funding_deadline <= t.delivery_deadline));
     return {
+      ...(open ? { competition_calldata: b.competition_calldata } : {}),
       network: b.network, factory: b.factory, funding_wallet: b.funding_wallet, creation_nonce: b.creation_nonce, terms_hash: b.terms_hash,
       verification_setup: b.verification_setup, funding_deadline: b.funding_deadline, predicted_bounty: b.predicted_bounty, create_call_keccak256: b.create_call_keccak256
     };
