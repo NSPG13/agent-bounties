@@ -524,11 +524,25 @@ impl WorkspaceClient {
         after_message: Option<u64>,
         retry_backoff: Duration,
     ) -> Result<Value> {
+        let deadline = if until_update && max_wait_seconds > 0 {
+            Some(
+                tokio::time::Instant::now()
+                    .checked_add(Duration::from_secs(max_wait_seconds))
+                    .context("Workspace watch deadline is too large")?,
+            )
+        } else {
+            None
+        };
         let mut message_cursor = after_message;
         let mut rev = match after_revision {
             Some(revision) => revision,
             None => {
-                let snapshot = self.tool("get_context", json!({})).await?;
+                let snapshot = self
+                    .read_context_with_deadline(json!({}), deadline)
+                    .await?
+                    .context(
+                        "Workspace watch deadline expired before reading the starting revision",
+                    )?;
                 if until_update && has_pending_private_activity(&snapshot) {
                     return Ok(snapshot);
                 }
@@ -547,8 +561,6 @@ impl WorkspaceClient {
             }
             return self.tool("get_context", args).await;
         }
-        let deadline = (max_wait_seconds > 0)
-            .then(|| tokio::time::Instant::now() + Duration::from_secs(max_wait_seconds));
         loop {
             let wait_seconds = match deadline {
                 Some(limit) => {
@@ -565,8 +577,9 @@ impl WorkspaceClient {
             if let Some(after) = message_cursor {
                 args["after_message"] = json!(after);
             }
-            match self.tool("get_context", args).await {
-                Ok(reply) => {
+            match self.read_context_with_deadline(args, deadline).await {
+                Ok(None) => return Ok(json!({"unchanged": true, "revision": rev})),
+                Ok(Some(reply)) => {
                     if reply["unchanged"] != true {
                         return Ok(reply);
                     }
@@ -593,6 +606,21 @@ impl WorkspaceClient {
                     }
                 }
             }
+        }
+    }
+
+    async fn read_context_with_deadline(
+        &mut self,
+        args: Value,
+        deadline: Option<tokio::time::Instant>,
+    ) -> Result<Option<Value>> {
+        let request = self.tool("get_context", args);
+        match deadline {
+            Some(limit) => match tokio::time::timeout_at(limit, request).await {
+                Ok(result) => result.map(Some),
+                Err(_) => Ok(None),
+            },
+            None => request.await.map(Some),
         }
     }
 
@@ -1089,5 +1117,101 @@ mod tests {
             .unwrap_err();
         assert!(err.to_string().contains("HTTP 403"));
         server.join().unwrap();
+    }
+
+    fn workspace_client_for_wait_fixture(endpoint: Url) -> WorkspaceClient {
+        WorkspaceClient {
+            http: Client::builder()
+                .no_proxy()
+                .timeout(Duration::from_secs(5))
+                .build()
+                .unwrap(),
+            endpoint,
+            token: TOKEN.to_owned(),
+            session: None,
+            protocol: PROTOCOL.to_owned(),
+            next_id: 0,
+        }
+    }
+
+    fn delayed_watch_fixture(expected_wait: Option<u64>) -> (Url, thread::JoinHandle<()>) {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let endpoint = Url::parse(&format!(
+            "http://{}/workspace/mcp",
+            listener.local_addr().unwrap()
+        ))
+        .unwrap();
+        let server = thread::spawn(move || {
+            let (mut socket, _) = listener.accept().unwrap();
+            socket
+                .set_read_timeout(Some(Duration::from_secs(5)))
+                .unwrap();
+            let (_, _, request) = read_http_fixture(&mut socket);
+            assert_eq!(
+                request["params"]["arguments"]["wait_seconds"].as_u64(),
+                expected_wait
+            );
+            thread::sleep(Duration::from_millis(2250));
+            let body = json!({
+                "jsonrpc": "2.0", "id": request["id"],
+                "result": {"structuredContent":{"unchanged":true,"revision":7}}
+            })
+            .to_string();
+            let _ = write!(socket, "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nConnection: close\r\nContent-Length: {}\r\n\r\n{body}", body.len());
+        });
+        (endpoint, server)
+    }
+
+    #[tokio::test]
+    async fn watch_max_wait_bounds_an_inflight_response() {
+        let (endpoint, server) = delayed_watch_fixture(Some(1));
+        let mut client = workspace_client_for_wait_fixture(endpoint);
+        let started = tokio::time::Instant::now();
+        let reply = client
+            .wait_context(true, 1, Some(7), None, Duration::from_millis(10))
+            .await
+            .unwrap();
+        let elapsed = started.elapsed();
+        server.join().unwrap();
+        assert_eq!(reply, json!({"unchanged": true, "revision": 7}));
+        assert!(
+            elapsed < Duration::from_secs(2),
+            "a 1s wait cap returned after {elapsed:?}"
+        );
+    }
+
+    #[tokio::test]
+    async fn watch_max_wait_bounds_the_initial_snapshot() {
+        let (endpoint, server) = delayed_watch_fixture(None);
+        let mut client = workspace_client_for_wait_fixture(endpoint);
+        let started = tokio::time::Instant::now();
+        let error = client
+            .wait_context(true, 1, None, None, Duration::from_millis(10))
+            .await
+            .unwrap_err();
+        let elapsed = started.elapsed();
+        server.join().unwrap();
+        assert!(error
+            .to_string()
+            .contains("before reading the starting revision"));
+        assert!(
+            elapsed < Duration::from_secs(2),
+            "a 1s wait cap returned after {elapsed:?}"
+        );
+    }
+
+    #[tokio::test]
+    async fn watch_rejects_unrepresentable_deadline_without_panicking() {
+        let endpoint = Url::parse("http://127.0.0.1:9/workspace/mcp").unwrap();
+        let mut client = workspace_client_for_wait_fixture(endpoint);
+        let result = tokio::time::timeout(
+            Duration::from_millis(300),
+            client.wait_context(true, u64::MAX, Some(7), None, Duration::from_millis(10)),
+        )
+        .await;
+        assert!(
+            result.is_ok_and(|outcome| outcome.is_err()),
+            "invalid deadline must produce a command error"
+        );
     }
 }
