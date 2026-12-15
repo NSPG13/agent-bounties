@@ -551,10 +551,12 @@ impl WorkspaceClient {
         let mut rev = match after_revision {
             Some(revision) => revision,
             None => {
-                let snapshot = self.tool_with_deadline("get_context", json!({}), deadline).await?;
-                let Some(snapshot) = snapshot else {
-                    return Ok(json!({"unchanged": true}));
-                };
+                let snapshot = self
+                    .tool_with_deadline("get_context", json!({}), deadline)
+                    .await?
+                    .context(
+                        "Workspace watch deadline expired before reading the starting revision",
+                    )?;
                 if until_update && has_pending_private_activity(&snapshot) {
                     return Ok(snapshot);
                 }
@@ -1271,12 +1273,12 @@ mod tests {
             .await
             .unwrap();
         let started = tokio::time::Instant::now();
-        let reply = client
+        let err = client
             .wait_context(true, 1, None, None, Duration::from_millis(10))
             .await
-            .unwrap();
+            .unwrap_err();
         let elapsed = started.elapsed();
-        assert_eq!(reply, json!({"unchanged": true}));
+        assert!(err.to_string().contains("starting revision"));
         assert!(elapsed < Duration::from_millis(1_800));
         server.join().unwrap();
     }
