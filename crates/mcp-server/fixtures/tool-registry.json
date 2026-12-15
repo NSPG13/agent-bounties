@@ -1,5 +1,5 @@
 {
-  "normalized_descriptors_sha256": "b77f33778577a5b1da886bf6d2ab0d2907f595f93ad2bf5912eaa324117bce20",
+  "normalized_descriptors_sha256": "df93caa08e4fff37600ff915f7213bc9df790ea031719c71e50753ff655550f9",
   "schema_version": "agent-bounties/mcp-tool-registry-v1",
   "tools": [
     "route_blocked_goal",

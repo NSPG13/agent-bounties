@@ -3,7 +3,7 @@ use chrono::{DateTime, Utc};
 use serde::Serialize;
 use serde_json::Value;
 use sha2::{Digest, Sha256};
-use sqlx::{postgres::PgRow, Row};
+use sqlx::{postgres::PgRow, Postgres, Row, Transaction};
 use uuid::Uuid;
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -50,6 +50,8 @@ pub enum PostingDraftError {
     Deleted,
     #[error("draft_has_wallet_activity")]
     WalletActivity,
+    #[error("draft_grant_invalid")]
+    GrantInvalid,
 }
 
 /// A saved draft may be deleted only while its recovery state records no wallet step at all:
@@ -294,6 +296,105 @@ impl PostgresStore {
         approved_draft_hash: Option<&str>,
         recovery_state: &Value,
     ) -> Result<SitePostingDraft, PostingDraftError> {
+        Self::save_site_posting_draft_in(
+            self.pool.begin().await?,
+            account_id,
+            operation_id,
+            draft,
+            expected_revision,
+            approved_draft_hash,
+            recovery_state,
+        )
+        .await
+    }
+
+    pub async fn create_agent_posting_draft_grant(
+        &self,
+        account_id: &str,
+        operation_id: Uuid,
+        token: &str,
+    ) -> Result<DateTime<Utc>, PostingDraftError> {
+        let token_hash = agent_posting_token_hash(token)?;
+        let mut tx = self.pool.begin().await?;
+        // Use a separate lock from the draft edit lock. Issuance only touches grants.
+        sqlx::query("SELECT pg_advisory_xact_lock(hashtextextended($1, 3672))")
+            .bind(account_id)
+            .execute(&mut *tx)
+            .await?;
+        sqlx::query(
+            "DELETE FROM agent_posting_draft_grants WHERE account_id=$1 AND expires_at<=now()",
+        )
+        .bind(account_id)
+        .execute(&mut *tx)
+        .await?;
+        let expires_at = sqlx::query_scalar(
+            "INSERT INTO agent_posting_draft_grants (account_id, operation_id, token_hash, expires_at)
+             SELECT $1, $2, $3, now() + interval '15 minutes'
+             WHERE (SELECT count(*) FROM agent_posting_draft_grants WHERE account_id=$1) < 50
+             RETURNING expires_at",
+        )
+        .bind(account_id)
+        .bind(operation_id)
+        .bind(token_hash.as_slice())
+        .fetch_optional(&mut *tx)
+        .await?
+        .ok_or(PostingDraftError::Limit)?;
+        tx.commit().await?;
+        Ok(expires_at)
+    }
+
+    pub async fn revoke_agent_posting_draft_grant(
+        &self,
+        account_id: &str,
+        operation_id: Uuid,
+    ) -> Result<(), PostingDraftError> {
+        sqlx::query(
+            "DELETE FROM agent_posting_draft_grants WHERE account_id=$1 AND operation_id=$2",
+        )
+        .bind(account_id)
+        .bind(operation_id)
+        .execute(&self.pool)
+        .await?;
+        Ok(())
+    }
+
+    /// A grant can create only its own unapproved draft. A replay can return an
+    /// identical draft, and cannot change an existing or retired operation.
+    pub async fn save_agent_posting_draft(
+        &self,
+        operation_id: Uuid,
+        token: &str,
+        draft: &Value,
+        timezone: Option<&str>,
+    ) -> Result<SitePostingDraft, PostingDraftError> {
+        let token_hash = agent_posting_token_hash(token)?;
+        let mut tx = self.pool.begin().await?;
+        let owner: String = sqlx::query_scalar(
+            "SELECT account_id FROM agent_posting_draft_grants
+             WHERE token_hash=$1 AND operation_id=$2 AND expires_at>statement_timestamp() FOR UPDATE",
+        )
+        .bind(token_hash.as_slice())
+        .bind(operation_id)
+        .fetch_optional(&mut *tx)
+        .await?
+        .ok_or(PostingDraftError::GrantInvalid)?;
+        let recovery_state = match timezone {
+            Some(timezone) => serde_json::json!({"display_context":{"timezone": timezone}}),
+            None => serde_json::json!({}),
+        };
+        Self::save_site_posting_draft_in(tx, &owner, operation_id, draft, 0, None, &recovery_state)
+            .await
+    }
+
+    async fn save_site_posting_draft_in(
+        mut tx: Transaction<'_, Postgres>,
+        account_id: &str,
+        operation_id: Uuid,
+        draft: &Value,
+        expected_revision: i64,
+        approved_draft_hash: Option<&str>,
+        recovery_state: &Value,
+    ) -> Result<SitePostingDraft, PostingDraftError> {
         let hash = draft_hash(draft)?;
         if expected_revision < 0
             || approved_draft_hash.is_some_and(|approved| approved != hash)
@@ -305,7 +406,6 @@ impl PostgresStore {
         {
             return Err(PostingDraftError::Invalid);
         }
-        let mut tx = self.pool.begin().await?;
         // Serialize a single owner's edits and quota checks, including first insert.
         sqlx::query("SELECT pg_advisory_xact_lock(hashtextextended($1, 3671))")
             .bind(account_id)
@@ -460,10 +560,70 @@ impl PostgresStore {
     }
 }
 
+fn agent_posting_token_hash(token: &str) -> Result<[u8; 32], PostingDraftError> {
+    let Some(secret) = token.strip_prefix("abdg_") else {
+        return Err(PostingDraftError::GrantInvalid);
+    };
+    if secret.len() != 64 || !secret.bytes().all(|byte| byte.is_ascii_hexdigit()) {
+        return Err(PostingDraftError::GrantInvalid);
+    }
+    Ok(Sha256::digest(token.as_bytes()).into())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[tokio::test]
+    #[ignore = "requires local AGENT_BOUNTIES_TEST_DATABASE_URL"]
+    async fn expired_agent_posting_draft_grant_cannot_create_a_draft() {
+        let url = std::env::var("AGENT_BOUNTIES_TEST_DATABASE_URL").unwrap();
+        let parsed: sqlx::postgres::PgConnectOptions = url.parse().unwrap();
+        assert_eq!(parsed.get_host(), "127.0.0.1");
+        assert!(parsed
+            .get_database()
+            .is_some_and(|name| name.contains("test")));
+        let store = PostgresStore::connect(&url).await.unwrap();
+        store.migrate().await.unwrap();
+        let owner = hex::encode(Sha256::digest(Uuid::new_v4().as_bytes()));
+        store
+            .upsert_site_auth_account(
+                &owner,
+                "github",
+                &owner,
+                "Fixture",
+                "fixture@example.test",
+                "",
+            )
+            .await
+            .unwrap();
+        let operation = Uuid::new_v4();
+        let token = format!(
+            "abdg_{}{}",
+            Uuid::new_v4().simple(),
+            Uuid::new_v4().simple()
+        );
+        let expires = store
+            .create_agent_posting_draft_grant(&owner, operation, &token)
+            .await
+            .unwrap();
+        let remaining = (expires - Utc::now()).num_seconds();
+        assert!((890..=900).contains(&remaining));
+        sqlx::query("UPDATE agent_posting_draft_grants SET expires_at=now() WHERE account_id=$1 AND operation_id=$2")
+            .bind(&owner).bind(operation).execute(&store.pool).await.unwrap();
+        assert!(matches!(
+            store
+                .save_agent_posting_draft(operation, &token, &json!({"title":"Fixture"}), None)
+                .await,
+            Err(PostingDraftError::GrantInvalid)
+        ));
+        assert!(store
+            .get_site_posting_draft(&owner, operation)
+            .await
+            .unwrap()
+            .is_none());
+    }
 
     #[test]
     fn only_drafts_without_any_wallet_step_can_be_deleted() {

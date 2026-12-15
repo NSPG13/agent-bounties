@@ -15,7 +15,7 @@
         "prepare_moonpay_onramp",
         "render_bounty_feed"
       ],
-      "normalized_descriptors_sha256": "0ba47517f77f616a0df84ead14a2dfdcfbbd1b372d08f5a36bd6c323d0226cc9"
+      "normalized_descriptors_sha256": "f691c52f43048248e33107a6a32547233c6a7d82782fc56a1ca4255d5a1af392"
     },
     "core": {
       "tool_count": 41,
@@ -62,7 +62,7 @@
         "upload_verification_artifact",
         "validate_verification_plan"
       ],
-      "normalized_descriptors_sha256": "71d7c1a3f6bb46607b8af88e327b06e4cb141cce83229999600bd652c8d4bf1d"
+      "normalized_descriptors_sha256": "a00b6e210b375cd776df8c440b7fe7b34749bfb1e2adc1a5a73b30a2a72d0c93"
     }
   }
 }

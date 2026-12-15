@@ -385,6 +385,14 @@ pub fn router(service: SiteAuthService) -> Router {
         .route("/v1/site-auth/account", get(account))
         .route("/v1/site-auth/posting-drafts", get(list_posting_drafts))
         .route(
+            "/v1/site-auth/posting-draft-grants",
+            post(create_posting_draft_grant),
+        )
+        .route(
+            "/v1/site-auth/posting-draft-grants/:operation_id/revoke",
+            post(revoke_posting_draft_grant),
+        )
+        .route(
             "/v1/site-auth/review-notifications",
             get(review_notifications).post(update_review_notifications),
         )
@@ -585,6 +593,80 @@ async fn get_posting_draft(
         Ok(None) => error_json(StatusCode::NOT_FOUND, "draft_not_found"),
         Err(error) => posting_draft_error(error),
     }
+}
+
+async fn create_posting_draft_grant(
+    Extension(service): Extension<SiteAuthService>,
+    headers: HeaderMap,
+) -> Response {
+    let account = match posting_draft_grant_owner(&service, &headers) {
+        Ok(account) => account,
+        Err((status, code)) => return error_json(status, code),
+    };
+    if !service.posting_drafts_enabled_for(&account) {
+        return error_json(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "posting_drafts_not_enabled",
+        );
+    }
+    let Some(store) = service.inner.store.as_ref() else {
+        return error_json(StatusCode::SERVICE_UNAVAILABLE, "draft_storage_unavailable");
+    };
+    let operation_id = Uuid::new_v4();
+    let token = format!(
+        "abdg_{}{}",
+        Uuid::new_v4().simple(),
+        Uuid::new_v4().simple()
+    );
+    match store
+        .create_agent_posting_draft_grant(&account, operation_id, &token)
+        .await
+    {
+        Ok(expires_at) => no_store_json(
+            StatusCode::CREATED,
+            json!({
+                "operation_id": operation_id,
+                "expires_at": expires_at,
+                "draft_grant": token,
+                "scope": "create_posting_draft",
+            }),
+        ),
+        Err(error) => posting_draft_error(error),
+    }
+}
+
+async fn revoke_posting_draft_grant(
+    Extension(service): Extension<SiteAuthService>,
+    headers: HeaderMap,
+    Path(operation_id): Path<Uuid>,
+) -> Response {
+    let account = match posting_draft_grant_owner(&service, &headers) {
+        Ok(account) => account,
+        Err((status, code)) => return error_json(status, code),
+    };
+    let Some(store) = service.inner.store.as_ref() else {
+        return error_json(StatusCode::SERVICE_UNAVAILABLE, "draft_storage_unavailable");
+    };
+    match store
+        .revoke_agent_posting_draft_grant(&account, operation_id)
+        .await
+    {
+        Ok(()) => StatusCode::NO_CONTENT.into_response(),
+        Err(error) => posting_draft_error(error),
+    }
+}
+
+fn posting_draft_grant_owner(
+    service: &SiteAuthService,
+    headers: &HeaderMap,
+) -> Result<String, (StatusCode, &'static str)> {
+    if !service.origin_is_allowed(headers) {
+        return Err((StatusCode::FORBIDDEN, "origin_not_allowed"));
+    }
+    service
+        .current_user(headers)
+        .and_then(|user| service.account_id(&user))
+        .ok_or((StatusCode::UNAUTHORIZED, "authentication_required"))
 }
 
 async fn save_posting_draft(
@@ -863,6 +945,9 @@ fn posting_draft_error(error: PostingDraftError) -> Response {
         PostingDraftError::Deleted => error_json(StatusCode::GONE, "draft_deleted"),
         PostingDraftError::WalletActivity => {
             error_json(StatusCode::CONFLICT, "draft_has_wallet_activity")
+        }
+        PostingDraftError::GrantInvalid => {
+            error_json(StatusCode::UNAUTHORIZED, "draft_grant_invalid")
         }
         PostingDraftError::Database(_) => {
             error_json(StatusCode::SERVICE_UNAVAILABLE, "draft_storage_unavailable")
@@ -1200,8 +1285,9 @@ async fn list_posting_drafts(
     else {
         return error_json(StatusCode::UNAUTHORIZED, "authentication_required");
     };
-    let payload = account_drafts(&service, &account_id, query.offset).await;
+    let mut payload = account_drafts(&service, &account_id, query.offset).await;
     let status = if payload["status"] == "available" {
+        payload["agent_draft_grants_available"] = json!(true);
         StatusCode::OK
     } else {
         StatusCode::SERVICE_UNAVAILABLE
@@ -4324,6 +4410,119 @@ mod tests {
                 }
             }
         }
+    }
+
+    #[tokio::test]
+    #[ignore = "requires local AGENT_BOUNTIES_TEST_DATABASE_URL"]
+    async fn posting_draft_grant_issuance_and_revocation_require_the_owners_site_session() {
+        use axum::body::to_bytes;
+        let url = std::env::var("AGENT_BOUNTIES_TEST_DATABASE_URL").unwrap();
+        let parsed = Url::parse(&url).unwrap();
+        assert_eq!(parsed.host_str(), Some("127.0.0.1"));
+        assert!(parsed.path().contains("test"));
+        let store = PostgresStore::connect(&url).await.unwrap();
+        store.migrate().await.unwrap();
+        let mut service = review_email_service(Some(store.clone()));
+        Arc::get_mut(&mut service.inner)
+            .unwrap()
+            .posting_drafts_enabled = true;
+        let mut user = test_user();
+        user.sub = Uuid::new_v4().to_string();
+        let owner = service.account_id(&user).unwrap();
+        store
+            .upsert_site_auth_account(
+                &owner,
+                &user.provider,
+                &user.sub,
+                &user.name,
+                &user.email,
+                "",
+            )
+            .await
+            .unwrap();
+
+        let mut headers = HeaderMap::new();
+        headers.insert(
+            header::ORIGIN,
+            HeaderValue::from_static("https://agentizable.ai"),
+        );
+        assert_eq!(
+            create_posting_draft_grant(Extension(service.clone()), headers.clone())
+                .await
+                .status(),
+            StatusCode::UNAUTHORIZED
+        );
+        let session = sign_session(
+            user,
+            service.inner.session_secret.as_deref().unwrap(),
+            Utc::now(),
+        );
+        headers.insert(
+            header::COOKIE,
+            HeaderValue::from_str(&format!("{SESSION_COOKIE}={session}")).unwrap(),
+        );
+        let mut foreign = headers.clone();
+        foreign.insert(
+            header::ORIGIN,
+            HeaderValue::from_static("https://outside.example"),
+        );
+        assert_eq!(
+            create_posting_draft_grant(Extension(service.clone()), foreign)
+                .await
+                .status(),
+            StatusCode::FORBIDDEN
+        );
+
+        let list = list_posting_drafts(
+            Extension(service.clone()),
+            headers.clone(),
+            Query(DraftListQuery::default()),
+        )
+        .await;
+        assert_eq!(list.status(), StatusCode::OK);
+        let list: Value =
+            serde_json::from_slice(&to_bytes(list.into_body(), 4096).await.unwrap()).unwrap();
+        assert_eq!(list["agent_draft_grants_available"], true);
+
+        let response =
+            create_posting_draft_grant(Extension(service.clone()), headers.clone()).await;
+        assert_eq!(response.status(), StatusCode::CREATED);
+        assert_eq!(response.headers()[header::CACHE_CONTROL], "no-store");
+        let grant: Value =
+            serde_json::from_slice(&to_bytes(response.into_body(), 4096).await.unwrap()).unwrap();
+        let operation = Uuid::parse_str(grant["operation_id"].as_str().unwrap()).unwrap();
+        let token = grant["draft_grant"].as_str().unwrap();
+        let draft = json!({"schema":"agent-bounties/posting-draft-v1","id":operation,"role":"post","goal":"Fixture","preferences":"","draft_stale":false});
+        assert!(store
+            .get_site_posting_draft(&owner, operation)
+            .await
+            .unwrap()
+            .is_none());
+        assert_eq!(
+            store
+                .save_agent_posting_draft(operation, token, &draft, None)
+                .await
+                .unwrap()
+                .revision,
+            1
+        );
+        assert_eq!(
+            revoke_posting_draft_grant(Extension(service), headers, Path(operation))
+                .await
+                .status(),
+            StatusCode::NO_CONTENT
+        );
+        assert!(matches!(
+            store
+                .save_agent_posting_draft(operation, token, &draft, None)
+                .await,
+            Err(PostingDraftError::GrantInvalid)
+        ));
+        assert!(store
+            .get_site_posting_draft(&owner, operation)
+            .await
+            .unwrap()
+            .is_some());
     }
 
     #[tokio::test]
