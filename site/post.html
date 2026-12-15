@@ -25,7 +25,8 @@
     <link rel="stylesheet" href="marketplace-theme.css?v=5">
     <link rel="stylesheet" href="funding-guide.css?v=1">
     <link rel="stylesheet" href="manual-posting.css?v=11">
-    <script src="i18n/es-post.js?v=10" defer></script>
+    <script src="i18n/es-post.js?v=11" defer></script>
+    <link rel="stylesheet" href="open-entry-default.css?v=1">
     <link rel="stylesheet" href="site-navigation.css?v=11">
     <link rel="stylesheet" href="forest-ui.css?v=11">
     <script src="forest-theme.js?v=2"></script>
@@ -61,6 +62,9 @@
         <ol class="ab-post-steps" aria-label="Create a bounty"><li><button type="button" data-stage-target="details" aria-current="step"><span>1</span>Details</button></li><li><button type="button" data-stage-target="review"><span>2</span>Review</button></li><li><button type="button" data-stage-target="fund" disabled><span>3</span>Fund</button></li></ol>
         <form id="bounty-composer-form" class="chat-composer-form">
           <h2 class="brief-heading">Post a bounty</h2>
+          <div class="open-switch"><span>Single-solver posting reserves the bounty during review.</span>
+            <a data-open-post href="creator-open.html" hidden>Allow multiple submissions with a Base wallet</a>
+          </div>
           <div class="guided-progress" data-guided-progress hidden><span data-question-count role="status"></span><progress aria-label="Posting progress" value="1" max="7"></progress></div>
           <div class="brief-field brief-mode-field">
             <label for="brief-mode">How would you like to prepare it?</label>
@@ -402,6 +406,7 @@
       </section>
     </main>
 
+    <script src="open-entry-default.js?v=1"></script>
     <script src="posting-auth.js?v=3"></script>
     <script src="phone-wallet-config.js?v=1"></script>
     <script src="phone-wallet.js?v=9"></script>
