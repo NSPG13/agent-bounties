@@ -75,6 +75,7 @@
     for (const [label, value] of values) { const dt = doc.createElement("dt"), dd = doc.createElement("dd"); dt.textContent = label; dd.textContent = value; $("open-facts").append(dt, dd); }
   }
   function renderBounty() {
+    $("open-alternative").hidden = Boolean(contract);
     $("open-create").hidden = Boolean(contract); $("open-bounty").hidden = !item;
     if (!item) return;
     $("open-bounty-title").textContent = item.terms.title; $("open-goal").textContent = item.terms.goal;
@@ -278,6 +279,13 @@
   try {
     const draft = JSON.parse(win.sessionStorage.getItem(`agentbounties:creator-open-draft:${network}`) || "{}");
     for (const [key, value] of Object.entries(draft)) if (typeof value === "string" && $("open-create-form").elements.namedItem(key)) $("open-create-form").elements.namedItem(key).value = value;
+    const incoming = win.sessionStorage.getItem("agentbounties:open-incoming");
+    if (incoming && !contract && !query.has("github_origin") && network === "base-mainnet" && !Object.keys(draft).length) {
+      const goal = $("open-create-form").elements.namedItem("goal");
+      goal.value = incoming;
+      goal.dispatchEvent(new Event("input", { bubbles: true }));
+      if (win.sessionStorage.getItem("agentbounties:creator-open-draft:base-mainnet")) win.sessionStorage.removeItem("agentbounties:open-incoming");
+    }
     if (!$("open-create-form").elements.namedItem("deadline").value) { const date = new Date(Date.now() + 7 * 86400000); date.setMinutes(date.getMinutes() - date.getTimezoneOffset()); $("open-create-form").elements.namedItem("deadline").value = date.toISOString().slice(0, 16); }
   } catch (_) { message("The local draft could not be restored. Keep any signed recovery record before starting again."); }
   const linkedEntry = Number(query.get("entry"));

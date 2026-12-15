@@ -63,6 +63,12 @@ test('action blockers explain creator, queue, deadline and refund constraints', 
   assert.match(core.actionBlocker(item, 'refund_principal', creator, now), /Close/);
   const started = { ...item, entry_count: 1, entries: [{ id: 1, entry: { status: 'pending', solver, review_deadline: 1500 } }] };
   assert.match(core.actionBlocker(started, 'submit', solver, now), /existing submission/);
+  const other = '0x' + '12'.repeat(20);
+  const concurrent = { ...started, terms: { ...started.terms, max_pending_entries: 64 } };
+  assert.equal(core.actionBlocker(concurrent, 'submit', other, now), null);
+  assert.match(core.actionBlocker(concurrent, 'submit', solver, now), /existing submission/);
+  assert.match(core.actionBlocker({ ...concurrent, status: 'settled' }, 'submit', other, now), /closed/);
+  assert.match(core.actionBlocker(concurrent, 'submit', other, 2000), /closed/);
   assert.match(core.actionBlocker(started, 'cancel', creator, now), /first submission/);
   assert.match(core.actionBlocker(started, 'refund_bond', solver, now), /No pending bond/);
   assert.equal(core.actionBlocker(started, 'review', creator, now), null);
