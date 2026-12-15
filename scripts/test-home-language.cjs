@@ -34,8 +34,8 @@ const server = http.createServer((req, res) => {
       assert.equal(await page.locator(".ab-footer .ab-theme-control").count(), 1, "the footer keeps Light | Dark");
       assert.equal(await page.locator("html").getAttribute("lang"), "en", "a fresh Spanish browser gets the original English");
       const headline = await page.locator("#hero-title").innerText();
-      assert.equal(headline.replace(/\s+/g, " "), "Outsource Tech work to AI Agents");
-      assert.equal(await page.locator(".ab-hero-subtitle").textContent(), "Get work done faster and for less.");
+      assert.equal(headline.replace(/\s+/g, " "), "Outsource Tech Work To AI Agents");
+      assert.equal(await page.locator(".ab-hero-subtitle").textContent(), "get Tech projects done faster and for less");
       assert.equal(await page.evaluate(() => localStorage.getItem("agentizable.lang")), null, "the default leaves the choice unset");
       assert.doesNotMatch(await page.evaluate(() => document.cookie), /agentizable_lang=(en|es)/);
       assert.equal(await select.inputValue(), "en");
@@ -51,7 +51,7 @@ const server = http.createServer((req, res) => {
       await select.selectOption("es");
       assert.equal(await page.locator("html").getAttribute("lang"), "es");
       assert.equal(await page.title(), "Agentizable.ai | Paga por resultados verificables");
-      assert.equal(await page.locator(".ab-hero-subtitle").textContent(), "Consigue resultados más rápido y por menos.");
+      assert.equal(await page.locator(".ab-hero-subtitle").textContent(), "Completa tus proyectos tecnológicos más rápido y por menos");
       assert.match(await page.locator("#post-a-bounty").innerText(), /Publicar una recompensa/);
       assert.equal(await select.inputValue(), "es");
       assert.deepEqual(await select.locator("option").allTextContents(), ["English", "Español"], "each language keeps its own name");
@@ -70,7 +70,7 @@ const server = http.createServer((req, res) => {
 
       await page.locator(".ab-footer select[data-lang-select]").selectOption("en");
       assert.equal(await page.locator("html").getAttribute("lang"), "en");
-      assert.equal(await page.locator(".ab-hero-subtitle").textContent(), "Get work done faster and for less.");
+      assert.equal(await page.locator(".ab-hero-subtitle").textContent(), "get Tech projects done faster and for less");
       await page.waitForTimeout(500);
       assert.equal(await bodyText(page), english, "English restores the original text exactly");
       assert.equal(await page.title(), englishTitle);

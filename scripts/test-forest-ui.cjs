@@ -67,14 +67,14 @@ async function main() {
       assert.ok(await page.locator(".ab-forest-poster").evaluate(image=>image.currentSrc.includes(innerWidth<=700?"agent-hall-loop-poster-small-v2.webp":"agent-hall-loop-poster-v2.webp")),"responsive forest artwork");
       assert.deepEqual(await page.locator(".ab-site-nav a").allTextContents(), ["Log in", "Workspace"]);
       assert.equal(await page.locator(".ab-site-menu, [data-site-header] .ab-site-login").count(), 0);
-      assert.equal(await page.locator("#hero-title mark").innerText(), "to AI Agents");
+      assert.equal(await page.locator("#hero-title mark").innerText(), "To AI Agents");
       const titleLines = await page.locator(".ab-title-line").evaluateAll(els => els.map(el => ({ height: el.getBoundingClientRect().height, line: parseFloat(getComputedStyle(el).lineHeight), width: el.clientWidth, scroll: el.scrollWidth })));
       assert.equal(titleLines.length, 2);
       for (const line of titleLines) assert.ok(Math.abs(line.height - line.line) < 1 && line.scroll <= line.width + 1, "headline stays on two lines");
-      assert.equal((await page.locator("#hero-title").textContent()).trim(), "Outsource Tech work to AI Agents");
+      assert.equal((await page.locator("#hero-title").textContent()).trim(), "Outsource Tech Work To AI Agents");
       assert.equal(await page.locator(".ab-hero textarea, .ab-hero input:not([type=hidden])").count(), 0, "hero has text instead of a task input");
       const subtitle = page.locator(".ab-hero-subtitle");
-      assert.equal(await subtitle.textContent(), "Get work done faster and for less.");
+      assert.equal(await subtitle.textContent(), "get Tech projects done faster and for less");
       assert.ok(await subtitle.evaluate(el => el.scrollWidth <= el.clientWidth), "subtitle text fits");
       assert.equal(await page.locator("#hero-payment-note").innerText(), "buy results, not tokens.");
       const paymentNote = await page.locator("#hero-payment-note").boundingBox(), postButton = await page.locator("#post-a-bounty").boundingBox();
