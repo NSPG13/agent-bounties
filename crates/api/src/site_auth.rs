@@ -601,7 +601,7 @@ async fn create_posting_draft_grant(
 ) -> Response {
     let account = match posting_draft_grant_owner(&service, &headers) {
         Ok(account) => account,
-        Err(response) => return response,
+        Err((status, code)) => return error_json(status, code),
     };
     if !service.posting_drafts_enabled_for(&account) {
         return error_json(
@@ -642,7 +642,7 @@ async fn revoke_posting_draft_grant(
 ) -> Response {
     let account = match posting_draft_grant_owner(&service, &headers) {
         Ok(account) => account,
-        Err(response) => return response,
+        Err((status, code)) => return error_json(status, code),
     };
     let Some(store) = service.inner.store.as_ref() else {
         return error_json(StatusCode::SERVICE_UNAVAILABLE, "draft_storage_unavailable");
@@ -659,14 +659,14 @@ async fn revoke_posting_draft_grant(
 fn posting_draft_grant_owner(
     service: &SiteAuthService,
     headers: &HeaderMap,
-) -> Result<String, Response> {
+) -> Result<String, (StatusCode, &'static str)> {
     if !service.origin_is_allowed(headers) {
-        return Err(error_json(StatusCode::FORBIDDEN, "origin_not_allowed"));
+        return Err((StatusCode::FORBIDDEN, "origin_not_allowed"));
     }
     service
         .current_user(headers)
         .and_then(|user| service.account_id(&user))
-        .ok_or_else(|| error_json(StatusCode::UNAUTHORIZED, "authentication_required"))
+        .ok_or((StatusCode::UNAUTHORIZED, "authentication_required"))
 }
 
 async fn save_posting_draft(
