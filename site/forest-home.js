@@ -5,7 +5,7 @@ if (typeof document !== "undefined") {
     const input = document.querySelector("#home-task");
     if (!form || !input) return;
     const storageKey = "agent-bounties.home-task";
-    try { input.value = sessionStorage.getItem(storageKey) || ""; } catch (_) { /* Examples remain usable. */ }
+    try { input.value = sessionStorage.getItem(storageKey) || ""; } catch (_) { /* Posting still works without saved text. */ }
     input.addEventListener("input", () => {
       try { sessionStorage.setItem(storageKey, input.value); } catch (_) { /* Submission reports unavailable storage. */ }
     });
@@ -13,43 +13,116 @@ if (typeof document !== "undefined") {
       event.preventDefault();
       document.querySelector("#post-a-bounty")?.click();
     });
-    document.querySelectorAll("[data-task-example]").forEach(button => button.addEventListener("click", () => {
-      input.value = button.dataset.taskExample;
-      input.dispatchEvent(new Event("input", { bubbles: true }));
-      document.querySelector("#post-a-bounty")?.click();
-    }));
-    const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-    if (!reduced.matches && "IntersectionObserver" in window) {
-      const reveal = new IntersectionObserver(entries => entries.forEach(entry => {
-        if (!entry.isIntersecting) return;
-        entry.target.dataset.enter = "visible";
-        reveal.unobserve(entry.target);
-      }), { threshold: .12 });
-      document.querySelectorAll(".ab-process-step").forEach(step => { step.dataset.enter = "waiting"; reveal.observe(step); });
-      reduced.addEventListener("change", () => {
-        if (!reduced.matches) return;
-        reveal.disconnect();
-        document.querySelectorAll("[data-enter]").forEach(step => { step.dataset.enter = "visible"; });
+
+    const tabs = Array.from(document.querySelectorAll('.ab-project-tabs [role="tab"]'));
+    const panels = tabs.map(tab => document.getElementById(tab.getAttribute("aria-controls")));
+    function selectTab(index) {
+      tabs.forEach((tab, i) => {
+        const active = i === index;
+        tab.setAttribute("aria-selected", String(active));
+        tab.tabIndex = active ? 0 : -1;
+        panels[i].hidden = !active;
       });
     }
-    const deck = document.querySelector("[data-example-deck]");
-    const cards = Array.from(deck.querySelectorAll(".ab-example-card"));
-    let active = 0, pointerX = null;
-    function show(direction) {
-      active = (active + direction + cards.length) % cards.length;
-      cards.forEach((card, index) => { card.dataset.slot = String((index - active + cards.length) % cards.length); card.setAttribute("aria-hidden", String(index !== active)); });
-      document.querySelector("[data-deck-status]").textContent = `Example ${active + 1} of ${cards.length}`;
-    }
-    document.querySelector("[data-deck-prev]").addEventListener("click", () => show(-1));
-    document.querySelector("[data-deck-next]").addEventListener("click", () => show(1));
-    deck.addEventListener("keydown", event => {
-      if (!["ArrowLeft", "ArrowRight"].includes(event.key)) return;
-      event.preventDefault(); show(event.key === "ArrowRight" ? 1 : -1);
+    tabs.forEach((tab, index) => {
+      tab.addEventListener("click", () => selectTab(index));
+      tab.addEventListener("keydown", event => {
+        const next = {ArrowLeft:(index+tabs.length-1)%tabs.length, ArrowRight:(index+1)%tabs.length,
+          Home:0, End:tabs.length-1}[event.key];
+        if (typeof next !== "number") return;
+        event.preventDefault();
+        selectTab(next);
+        tabs[next].focus();
+      });
     });
-    deck.addEventListener("pointerdown", event => { pointerX = event.clientX; });
-    deck.addEventListener("pointerup", event => { if (pointerX !== null && Math.abs(event.clientX - pointerX) > 45) show(event.clientX < pointerX ? 1 : -1); pointerX = null; });
-    deck.addEventListener("pointercancel", () => { pointerX = null; });
-    show(0);
+
+    function download(name, value) {
+      const url = URL.createObjectURL(new Blob([value], {type:"application/octet-stream"}));
+      const link = document.createElement("a");
+      link.href = url; link.download = name;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 30000);
+    }
+    for (const panel of panels) {
+      const id = panel.dataset.project;
+      const get = selector => panel.querySelector(selector);
+      const sample = get("[data-sample]"), result = get("[data-result]");
+      const file = get("[data-local-file]"), local = get("[data-local-result]");
+      const goal = get("[data-goal]"), copyStatus = get("[data-copy-status]");
+      const api = window.AgentizableTests;
+      const es = () => document.documentElement.lang === "es";
+      const line = selector => get(selector).textContent.trim();
+      const brief = () => [line("h3"),line(".ab-project-brief p"),line("[data-requirement]"),line("[data-scope]")].join(" ");
+      function report(output, state, value) {
+        output.dataset.state = state;
+        output.textContent = value;
+      }
+      function unavailable(output) { report(output, "error", "This test could not run. No verdict."); }
+      function check(output, bytes, fault = false) {
+        if (!api || !bytes) return unavailable(output);
+        try {
+          api.test(id,bytes);
+          report(output,"pass","Pass. Every agreed check passed.");
+        } catch (error) {
+          if (error.name === "RangeError" || error.name === "ReferenceError") return unavailable(output);
+          report(output,"fail","Fail.");
+          const reason = document.createElement("span");
+          reason.textContent = fault ? line("[data-fault]") : "File does not meet the agreed rules.";
+          output.append(" ",reason);
+        }
+      }
+      sample.addEventListener("change", () => report(result,"","Try both samples to see what the test catches."));
+      get("[data-run-sample]").addEventListener("click", () => {
+        const fault = sample.value === "wrong";
+        try { check(result,window.AgentizableSample(id,fault),fault); }
+        catch { unavailable(result); }
+      });
+      file.addEventListener("change", async () => {
+        const selected=file.files[0];
+        report(local,"","");
+        if(!selected)return;
+        if(!api) return unavailable(local);
+        if(selected.name!==api.files[id]) return report(local,"fail","Use the exact file name shown.");
+        if(selected.size>16777216) return report(local,"error","No file was sent. Select a file up to 16 MB.");
+        try {
+          const bytes = new Uint8Array(await selected.arrayBuffer());
+          if(file.files[0]===selected) check(local,bytes);
+        } catch { unavailable(local); }
+      });
+      for(const button of panel.querySelectorAll("[data-get]")) button.addEventListener("click",async()=>{
+        try {
+          switch(button.dataset.get){
+            case "work": download(api.files[id],window.AgentizableSample(id,sample.value==="wrong"));break;
+            case "inputs": download(id+"-inputs.json",JSON.stringify(api.project(id).inputs()));break;
+            case "code": download(id+"-test.cjs",api.portable(id));break;
+            case "plan": download(id+"-plan.json",JSON.stringify(await api.plan(id)));break;
+          }
+        } catch { unavailable(local); }
+      });
+      get("[data-use-project]").addEventListener("click",()=>{
+        const draft = [goal.value.trim() || brief(), es()
+          ? "Antes de empezar, acordemos los datos, el formato de entrega y una prueba que cualquiera pueda repetir. Elige pruebas automáticas o revisión humana antes de depositar el premio."
+          : "Before work starts, agree on the inputs, file format and a test anyone can repeat. Choose automatic tests or human review before funding."].join(" ");
+        input.value=draft;
+        input.dispatchEvent(new Event("input",{bubbles:true}));
+        document.querySelector("#post-a-bounty").click();
+      });
+      const readout=get("[data-prompt]");
+      get("details").addEventListener("toggle",()=>{
+        if(get("details").open && !goal.value) goal.placeholder=line("h3");
+      });
+      goal.addEventListener("input",()=>{readout.hidden=true;report(copyStatus,"","");});
+      get("[data-copy-test]").addEventListener("click",async()=>{
+        const request=goal.value.trim() || brief();
+        const prompt=es()
+          ? `Mi proyecto es el siguiente. ${request}\nAyúdame a crear una prueba reproducible. Usa el archivo ${id}-test.cjs solo como ejemplo. Pregúntame por los datos autorizados, la entrega, los casos límite y los criterios exactos. No envíes datos privados. Usa https://agentizable.ai/check-work#create. Escribe el cuerpo de una función síncrona de JavaScript que devuelva true o false. Usa solo bytes, text() o json(), sin importar módulos ni acceder a la red. Crea una prueba que revise el archivo entregado y que cualquiera pueda ejecutar sin conexión. Prueba una entrega válida, otra con un error y otra incompleta. Comparte el código, los datos de prueba, el plan y los resultados. Explica qué queda para revisión humana. No publiques, firmes ni pagues.`
+          : `My project is the following. ${request}\nHelp me write a repeatable test. Use ${id}-test.cjs only as an example. Ask about authorized inputs, the deliverable, edge cases and exact pass conditions. Keep private data local. Use https://agentizable.ai/check-work#create. Write the body of a synchronous JavaScript function that returns true or false and can only use bytes, text() or json(). No imports or network calls. Write a test anyone can run offline against the actual work. Try a valid delivery, one with a subtle error and an incomplete one. Share the code, test inputs, Agentizable plan and results. Explain what still needs human review. Do not publish, sign or pay.`;
+        readout.value=prompt;
+        readout.hidden=false;
+        try { await navigator.clipboard.writeText(prompt); report(copyStatus,"","Instructions copied."); }
+        catch { readout.focus(); readout.select(); report(copyStatus,"","Copy the instructions below."); }
+      });
+    }
   })();
 }
 

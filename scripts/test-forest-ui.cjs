@@ -71,12 +71,13 @@ async function main() {
       const titleLines = await page.locator(".ab-title-line").evaluateAll(els => els.map(el => ({ height: el.getBoundingClientRect().height, line: parseFloat(getComputedStyle(el).lineHeight), width: el.clientWidth, scroll: el.scrollWidth })));
       assert.equal(titleLines.length, 2);
       for (const line of titleLines) assert.ok(Math.abs(line.height - line.line) < 1 && line.scroll <= line.width + 1, "headline stays on two lines");
-      assert.equal((await page.locator("#hero-title").textContent()).trim(), "Outsource Tech Work To AI Agents");
+      assert.equal((await page.locator("#hero-title").textContent()).trim(), "Outsource Tech Projects To AI Agents");
       assert.equal(await page.locator(".ab-hero textarea, .ab-hero input:not([type=hidden])").count(), 0, "hero has text instead of a task input");
       const subtitle = page.locator(".ab-hero-subtitle");
-      assert.equal(await subtitle.textContent(), "Get tech projects done faster and for less.");
+      assert.equal(await subtitle.textContent(), "Buy results, not tokens and payroll.");
       assert.ok(await subtitle.evaluate(el => el.scrollWidth <= el.clientWidth), "subtitle text fits");
-      assert.equal(await page.locator("#hero-payment-note").innerText(), "buy results, not tokens.");
+      assert.equal(await page.locator("#hero-payment-note").innerText(), "AI's compete to get it done as fast and as cheap as possible");
+      assert.equal(await page.locator("#post-a-bounty").innerText(), "Post a project");
       const paymentNote = await page.locator("#hero-payment-note").boundingBox(), postButton = await page.locator("#post-a-bounty").boundingBox();
       assert.ok(paymentNote.y >= postButton.y + postButton.height, "payment note sits beneath the posting button");
       assert.equal(await page.locator(".ab-funding-note").count(), 0);
@@ -119,7 +120,22 @@ async function main() {
       for(const selector of [".ab-site-signin", ".ab-site-workspace"]) await fits(page,selector);
       assert.equal(await page.locator(".ab-orbit-ring, .ab-orbit-sphere").count(),0);
       assert.match(await page.locator("#manifesto-title").innerText(),/If you can define.*done.*make it a bounty/s);
-      assert.equal(await page.locator(".ab-ticker").count(),1,"one row of use cases");
+      assert.equal(await page.locator(".ab-ticker").count(), 0, "no moving examples");
+      const examples = page.locator(".ab-manifesto + #projects");
+      assert.equal(await examples.getByRole("tab").count(),7);
+      assert.equal(await examples.getByRole("tabpanel").count(),1);
+      await examples.getByRole("tab").first().focus();
+      await page.keyboard.press("ArrowLeft");
+      assert.equal(await examples.getByRole("tabpanel").getAttribute("data-project"),"writing");
+      await page.keyboard.press("Home");
+      assert.equal(await examples.getByRole("tabpanel").getAttribute("data-project"),"web");
+      assert.match(await examples.locator(".ab-project-note").innerText(), /Payment approval is separate/);
+      const steps = page.locator("#how-it-works .ab-review-steps");
+      assert.deepEqual(await steps.locator("h3").allInnerTexts(), ["Describe the result","Choose how to check it","Get the finished work"]);
+      assert.match(await steps.innerText(), /Ask your AI to turn your requirements into a test/);
+      assert.equal(await page.locator("[data-task-example], [data-example-deck]").count(), 0);
+      assert.ok(await steps.evaluate(el => el.scrollWidth <= el.clientWidth + 1), "the review options fit");
+      await page.evaluate(()=>scrollTo(0,0));
       await capture(page,`home-${width}`);
       await page.emulateMedia({reducedMotion:"no-preference"});
       await page.waitForFunction(()=>document.querySelector("[data-forest-scene]").dataset.mediaState==="video");
@@ -129,8 +145,6 @@ async function main() {
       await capture(page,`home-video-${width}`);
       await page.locator("[data-forest-pause]").click();
       await page.emulateMedia({reducedMotion:"reduce"});
-      await page.locator("[data-deck-next]").click();assert.equal(await page.locator("[data-deck-status]").innerText(),"Example 2 of 3");
-      await page.locator("[data-example-deck]").focus();await page.keyboard.press("ArrowLeft");assert.equal(await page.locator("[data-deck-status]").innerText(),"Example 1 of 3");
       await page.locator('button[data-theme-choice="light"]').click();
       assert.equal(await page.locator("html").getAttribute("data-theme"),"light");
       await capture(page,`home-light-${width}`);
@@ -147,14 +161,16 @@ async function main() {
       await page.waitForURL("**/post.html?mode=manual#bounty-composer-form");
       assert.equal(await page.locator("[data-bounty-launcher][open]").count(), 0, "posting opens the form directly, without a chooser");
       await page.goto(origin);
-      const example = page.locator("[data-task-example]").first();
-      const task = await example.getAttribute("data-task-example");
-      await example.click();
+      const task = "Check the delivery schedule against our order list.";
+      await page.locator("#home-task").evaluate((el, text) => { el.value = text; el.dispatchEvent(new Event("input", {bubbles:true})); }, task);
+      await page.locator("#how-it-works [data-bounty-open]").click();
       await page.waitForURL("**/post.html?mode=manual#bounty-composer-form");
       assert.equal(await page.locator("#bounty-composer-input").inputValue(),task,"first task survives synchronous journey creation");
       await page.reload();assert.equal(await page.locator("#bounty-composer-input").inputValue(),task,"saved after reload");
       assert.equal(await page.locator('[data-stage-target="fund"]').isDisabled(),true);
-      await page.goto(origin);await page.locator("[data-task-example]").nth(1).click();
+      await page.goto(origin);
+      await page.locator("#home-task").evaluate(el => { el.value = "Compare two price lists."; el.dispatchEvent(new Event("input", {bubbles:true})); });
+      await page.locator("#how-it-works [data-bounty-open]").click();
       await page.waitForURL("**/post.html?mode=manual#bounty-composer-form");
       await page.getByRole("button",{name:"Keep saved brief",exact:true}).click();assert.equal(await page.locator("#bounty-composer-input").inputValue(),task);
       await page.goto(origin+"/post.html?task=New%20review%20request");await page.getByRole("button",{name:"Use this new idea",exact:true}).click();assert.equal(await page.locator("#bounty-composer-input").inputValue(),"New review request");
@@ -251,8 +267,7 @@ async function main() {
     assert.equal(await video.evaluate(el=>el.paused),false,"the actual media repeats across its loop boundary");
     // Pause is persistent, leaves the task intact, and never triggers wallet/account work.
     await animated.emulateMedia({reducedMotion:"reduce"});
-    // Examples now open the posting form; set the same task in place to check that pausing keeps it.
-    const selectedTask = await animated.locator("[data-task-example]").first().getAttribute("data-task-example");
+    const selectedTask = "Keep my project description while pausing the background.";
     await animated.evaluate(task=>{const input=document.querySelector("#home-task");input.value=task;input.dispatchEvent(new Event("input",{bubbles:true}));},selectedTask);
     await animated.evaluate(()=>scrollTo(0,0));
     await animated.emulateMedia({reducedMotion:"no-preference"});
@@ -267,22 +282,15 @@ async function main() {
     await animated.locator("[data-forest-pause]").click();
     assert.equal(await animated.locator("[data-forest-scene]").getAttribute("data-forest-motion"),"running");
     await animated.waitForFunction(()=>!document.querySelector("[data-forest-video]").paused);
-    await animated.locator(".ab-tickers").scrollIntoViewIfNeeded();
+    await animated.locator("#projects").scrollIntoViewIfNeeded();
     await animated.waitForFunction(()=>document.querySelector("[data-forest-video]").paused);
-    await animated.mouse.move(1, 1);
-    const row = animated.locator(".ab-ticker");
-    assert.equal(await row.evaluate(el=>getComputedStyle(el).animationDuration),"360s");
-    const initial = await row.evaluate(el => getComputedStyle(el).transform);
-    await animated.waitForFunction(before => getComputedStyle(document.querySelector(".ab-ticker")).transform !== before, initial);
-    const ticker = await row.boundingBox();
-    await animated.mouse.move(640, ticker.y + ticker.height / 2);
-    await animated.waitForFunction(() => getComputedStyle(document.querySelector(".ab-ticker")).animationPlayState === "paused");
+    const row = animated.locator(".ab-review-steps");
+    assert.equal(await row.evaluate(el => getComputedStyle(el).animationName), "none", "review guidance stays still");
     await animated.emulateMedia({ reducedMotion: "reduce" });
     assert.equal(await row.evaluate(el => getComputedStyle(el).animationName), "none");
     assert.equal(await animated.locator("[data-forest-pause]").isVisible(),false);
     assert.equal(await animated.locator("[data-forest-scene]").getAttribute("data-forest-motion"),"paused");
     assert.equal(await video.isVisible(),false,"live reduced-motion switch returns to poster");
-    await animated.waitForFunction(() => !document.querySelector('[data-enter="waiting"]'));
     await motion.close();
     const broken = await browser.newContext({ viewport: { width: 390, height: 900 }, reducedMotion: "no-preference" });
     await broken.route("**/*", route => {
@@ -294,8 +302,9 @@ async function main() {
     assert.equal(await fallback.locator("[data-forest-scene]").getAttribute("data-media-state"),"artwork");
     assert.equal(await fallback.locator("[data-forest-video]").isVisible(),false);
     await fallback.emulateMedia({reducedMotion:"reduce"});
-    const fallbackTask = await fallback.locator("[data-task-example]").first().getAttribute("data-task-example");
-    await fallback.locator("[data-task-example]").first().click();
+    const fallbackTask = "Keep this project when the video is unavailable.";
+    await fallback.locator("#home-task").evaluate((el,text) => { el.value = text; el.dispatchEvent(new Event("input", {bubbles:true})); },fallbackTask);
+    await fallback.locator("#how-it-works [data-bounty-open]").click();
     await fallback.waitForURL("**/post.html?mode=manual#bounty-composer-form");
     assert.equal(await fallback.locator("#bounty-composer-input").inputValue(),fallbackTask);
     await broken.close();
@@ -316,7 +325,7 @@ async function main() {
     await manual.waitForFunction(()=>document.querySelector("[data-forest-scene]").dataset.mediaState==="video");
     assert.equal(await manual.locator("[data-forest-video]").evaluate(el=>el.paused),false,"a manual gesture recovers from autoplay refusal");
     await blocked.close();
-    console.log("PASS six-second video playback, persistent pause, offscreen pause, media error fallback, manual autoplay recovery, pointer pause, and live reduced-motion changes");
+    console.log("PASS six-second video playback, persistent pause, offscreen pause, media error fallback, manual autoplay recovery, static review guidance, and live reduced-motion changes");
   } finally {await browser.close();}
 }
 main().catch(e=>{console.error(e);process.exitCode=1;}).finally(()=>server.close());
