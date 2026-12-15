@@ -6,7 +6,16 @@
   let target, origin, epoch = 0, controller, poll, expiry, polls = 0, account = null, record = null, digest = null, order = null, busy = false, pending = null;
   // The status card shows sign-in, progress and problems; it steps aside while a valid quote is reviewed.
   const status = message => { el('status').textContent = message; el('status-card').hidden = false; };
+  let entry, entryRequest = 0;
+  function resetEntry() {
+    entry = null; entryRequest++;
+    el('entries').hidden = el('entry').hidden = el('decision').hidden = true;
+    el('final').checked = false;
+    for (const id of ['content','filename','entry-status']) el(id).textContent = '';
+    el('feedback').value = '';
+  }
   function clear() {
+    resetEntry();
     epoch++; if (controller) controller.abort(); clearTimeout(poll); clearTimeout(expiry);
     account = record = digest = order = null; busy = false;
     el('private').hidden = true; el('acceptance').hidden = true; el('checkout').hidden = true;
@@ -34,7 +43,7 @@
     el('refund').disabled = busy || !order || order.status !== 'awaiting_bank_settlement' || !el('refund-consent').checked;
     el('refresh').disabled = busy;
   }
-  async function request(path, token, body) {
+  async function request(path, token, body, maxBytes = 131072) {
     current(token);
     const requestController = controller;
     const timeout = setTimeout(() => requestController.abort(), 15000);
@@ -53,7 +62,7 @@
       try {
         for (;;) {
           const { done, value } = await reader.read(); if (done) break;
-          count += value.byteLength; if (count > 131072) throw new Error('Response too large'); chunks.push(value);
+          count += value.byteLength; if (count > maxBytes) throw new Error('Response too large'); chunks.push(value);
         }
       } finally { await reader.cancel(); }
       current(token);
@@ -172,10 +181,16 @@
     el('refund-form').hidden = order.status !== 'awaiting_bank_settlement';
     if (order.status === 'funded') el('bounty-link').textContent = 'View your funded bounty on Basescan';
     // The public page to share appears only once Base confirmed funding, and only on mainnet.
+    const competition = record.input.bounty.verification_setup === 'open-competition-v4';
+    if (competition && order.status === 'funded') {
+      el('next').textContent = 'Check the published rules, submission deadline and confirmed winner.';
+      el('bounty-link').href = '/open-contest.html?bounty=' + record.input.bounty.creation_nonce;
+      el('bounty-link').textContent = 'View competition';
+    }
     const shared = order.status === 'funded' && record.input.bounty.network === 'base-mainnet' && /^0x[0-9a-fA-F]{40}$/.test(record.input.bounty.predicted_bounty || '');
     el('share').hidden = !shared;
     if (shared) {
-      const url = location.origin + '/participate.html?bountyContract=' + record.input.bounty.predicted_bounty.toLowerCase() + '&network=base-mainnet';
+      const url = competition ? el('bounty-link').href : location.origin + '/participate.html?bountyContract=' + record.input.bounty.predicted_bounty.toLowerCase() + '&network=base-mainnet';
       el('share-link').href = url; el('share-link').textContent = url;
     }
     el('refund-consent').checked = false;
@@ -300,6 +315,64 @@
       await loadReview(token);
     } catch (error) { failure(error, token, true); }
   }
+  const reviewPath = index => '/v1/managed-service/orders/' + order.order_id + '/competition-reviews/' + index;
+  async function readEntry(index, token) {
+    if (busy || !Number.isSafeInteger(index) || index<0) return;
+    resetEntry();
+    const sequence = entryRequest;
+    el('entries').hidden = false; el('entry-status').textContent = 'Loading submission…';
+    try {
+      const data = await request(reviewPath(index), token, undefined, 16*1024*1024);
+      current(token);
+      if (sequence !== entryRequest) return;
+      if (data.count === 0) { el('entry-status').textContent = 'No submissions yet.'; return; }
+      if (data.index !== index || !Number.isSafeInteger(data.count) || data.count<=index ||
+          typeof data.file?.content !== 'string' || data.file.manifest !== data.manifest) throw Error('Invalid entry');
+      const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(data.file.content));
+      current(token);
+      if (sequence !== entryRequest) return;
+      if ('0x'+Array.from(new Uint8Array(bytes), x=>x.toString(16).padStart(2,'0')).join('') !== data.manifest) throw Error('Invalid file');
+      entry = data; el('entry').hidden = false;
+      el('filename').textContent = data.file.name;
+      el('content').textContent = data.file.content;
+      el('prev').disabled = index===0;
+      el('next-entry').disabled = index+1>=data.count;
+      const state = data.confirmed ? 'Decision confirmed' : data.decision ? 'Decision saved' : data.can_review ? 'Review by '+date(data.closes) : 'Review closed';
+      el('entry-status').textContent = 'Entry '+(index+1)+' of '+data.count+' · '+state;
+      el('decision').hidden = !data.can_review || data.confirmed || !!data.decision || data.best_score;
+    } catch(error) {
+      if (token !== epoch || sequence !== entryRequest) return;
+      if (error.status === 404) el('entries').hidden = true;
+      else el('entry-status').textContent = 'Unable to verify the submission. Refresh to try again.';
+    }
+  }
+  async function decideEntry(passed) {
+    const reason = el('feedback').value.trim(), selected = entry, token = epoch;
+    if (busy || !selected?.can_review || selected.decision || selected.confirmed) return;
+    if (!el('final').checked || !reason || new TextEncoder().encode(reason).length>2000) {
+      el('entry-status').textContent = 'Add a short reason and confirm you reviewed this entry.'; return;
+    }
+    busy = true; controls(); el('decision').hidden = true;
+    try {
+      await sameAccount(token,account);
+      await request(reviewPath(selected.index), token, {manifest:selected.manifest,passed,score:0,reason});
+      current(token);
+      el('entry-status').textContent = 'Decision submitted. Refresh to check confirmation.';
+    } catch (error) {
+      if (token===epoch) el('entry-status').textContent = 'Refresh to check whether your decision was saved before trying again.';
+    } finally { if (token===epoch) { busy=false; controls(); } }
+  }
+  el('next-entry').onclick=()=>entry && readEntry(entry.index+1,epoch);
+  el('prev').onclick=()=>entry && readEntry(entry.index-1,epoch);
+  el('win').onclick=()=>decideEntry(true);
+  el('decline').onclick=()=>decideEntry(false);
+  el('download').onclick=()=>{
+    if (!entry) return;
+    const link=document.createElement('a');
+    link.href=URL.createObjectURL(new Blob([entry.file.content], {type:'text/plain;charset=utf-8'}));
+    link.download='submission-'+(entry.index+1)+'.txt'; link.click();
+    setTimeout(()=>URL.revokeObjectURL(link.href),10000);
+  };
   async function load(automatic = false) {
     if (!target || document.hidden) return;
     if (!automatic) polls = 0;
@@ -319,6 +392,7 @@
         if (days && value.status==='funded' && Number.isSafeInteger(reply.published_at) && reply.published_at>0 && reply.delivery_deadline===reply.published_at+days*86400) el('deadline').textContent=date(reply.delivery_deadline);
         const recovered = drawRecoveredRefund(reply.recovered_bounty_refund);
         if (order.status === 'funded' && !recovered && value.quote.input.bounty.verification_setup==='customer_review_v1') await loadReview(token);
+        if (value.status==='funded' && !recovered && reply.competition_customer_review === true && value.quote.input.bounty.verification_setup==='open-competition-v4') await readEntry(0,token);
         if (polls++ < 8 && ['awaiting_payment', 'payment_pending', 'refund_requested', 'refund_pending', 'funding_reserved', 'funding_broadcast'].includes(order.status)) poll = setTimeout(() => load(true), 15000);
       }
     } catch (error) { failure(error, token); }

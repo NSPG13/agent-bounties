@@ -24,6 +24,7 @@ CANONICAL_PAGES = {
     "leaderboard.html": "https://agentizable.ai/leaderboard",
     "competition.html": "https://agentizable.ai/competition",
     "participate.html": "https://agentizable.ai/participate",
+    "open-contest.html": "https://agentizable.ai/open-contest",
     "creator-open.html": "https://agentizable.ai/creator-open",
     "setup.html": "https://agentizable.ai/setup",
     "funded.html": "https://agentizable.ai/funded",
@@ -160,12 +161,14 @@ REQUIRED_FILES = {
     "sponsored-setup-core.js",
     "sponsored-setup.js",
     "creator-open-workspace.js",
+    "open-contest.js",
     "open-entry-default.js",
     "github-origin.js",
     "creator-push.js",
     "creator-push-sw.js",
     "earn.html",
     "participate.html",
+    "open-contest.html",
     "creator-open.html",
     "creator-open.css",
     "open-entry-default.css",
@@ -344,6 +347,7 @@ ALLOWED_UI_CODE = {
     "sponsored-setup-core.js",
     "sponsored-setup.js",
     "creator-open-workspace.js",
+    "open-contest.js",
     "open-entry-default.js",
     "github-origin.js",
     "creator-push.js",
@@ -1777,8 +1781,8 @@ def main() -> int:
             # The language scripts (owner request, Dec 3) only read the language choice and
             # translate interface text; the agreed terms are marked data-i18n-skip.
             if scripts != ['<script src="managed-service-theme.js?v=20261123"></script>', '<script src="i18n/es-account.js?v=6" defer></script>',
-                           '<script src="i18n.js?v=16" defer></script>', '<script src="managed-service-core.js?v=20261207f" defer></script>',
-                           '<script src="managed-service-page.js?v=20261214a" defer></script>']:
+                           '<script src="i18n.js?v=16" defer></script>', '<script src="managed-service-core.js?v=20261215c" defer></script>',
+                           '<script src="managed-service-page.js?v=20261215c" defer></script>']:
                 fail(f"{relative}: only the private managed-service scripts may load")
             if re.search(r"\bon\w+\s*=|shared-navigation:|<(?:iframe|form)\b", text, re.IGNORECASE):
                 fail(f"{relative}: inline handlers, shared journey handlers, forms and frames are forbidden")

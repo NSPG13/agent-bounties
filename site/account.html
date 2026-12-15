@@ -14,8 +14,8 @@
   <title>Your service order — Agentizable</title>
   <script src="i18n/es-account.js?v=6" defer></script>
   <script src="i18n.js?v=16" defer></script>
-  <script src="managed-service-core.js?v=20261207f" defer></script>
-  <script src="managed-service-page.js?v=20261214a" defer></script>
+  <script src="managed-service-core.js?v=20261215c" defer></script>
+  <script src="managed-service-page.js?v=20261215c" defer></script>
 </head>
 <body>
   <header><a class="brand" href="./"><img src="favicon.svg" alt="" width="26" height="26"><span>Agentizable<span class="brand-tld">.ai</span></span></a><span class="header-tools"><span class="header-note">Private service order</span><button id="managed-logout" class="secondary header-button" type="button" hidden>Sign out</button></span></header>
@@ -66,6 +66,24 @@
             <button id="managed-refund" type="button" disabled>Cancel order and request refund</button>
           </div>
           <p id="managed-next" class="small"></p>
+          <section id="managed-entries" hidden>
+            <h3>Competition submissions</h3>
+            <p id="managed-entry-status" role="status"></p>
+            <div id="managed-entry" hidden>
+              <button id="managed-prev" type="button">Previous</button>
+              <button id="managed-next-entry" type="button">Next</button>
+              <h4 id="managed-filename" data-i18n-skip></h4>
+              <details open><summary>Submitted file</summary><pre class="terms" data-i18n-skip id="managed-content"></pre></details>
+              <button id="managed-download" type="button">Download as text</button>
+              <div id="managed-decision" hidden>
+                <label for="managed-feedback">Explain your decision</label>
+                <textarea id="managed-feedback" maxlength="2000" rows="4"></textarea>
+                <label class="consent"><input id="managed-final" type="checkbox"><span>I reviewed this entry. My decision is final. Approval awards the prize.</span></label>
+                <button id="managed-win" type="button">Approve and award prize</button>
+                <button id="managed-decline" type="button">Reject this entry</button>
+              </div>
+            </div>
+          </section>
           <div id="managed-review" hidden>
             <h3>Review the delivery</h3>
             <p id="managed-review-info" class="small"></p>

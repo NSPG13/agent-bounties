@@ -63,6 +63,14 @@ async function setup(options = {}) {
       if (state.dropRefund) { state.dropRefund = false; return route.abort('failed'); }
       return reply({ order: order(), refund_execution: 'deferred' });
     }
+    if (url.pathname.includes('/competition-reviews/')) {
+      const index=Number(url.pathname.split('/').pop());
+      if (req.method()==='POST') {state.verdicts.push(call.body);return reply({status:'queued'});}
+      const content = '<script>window.compromised=true</script> '+index;
+      const manifest = '0x'+createHash('sha256').update(content).digest('hex');
+      return reply({index,count:300,file:{name:'Entry '+(index+1),content,manifest},manifest,
+        can_review:true,confirmed:false,decision:null,closes:now+600,best_score:false});
+    }
     if (url.pathname === '/v1/managed-service/orders/' + orderId + '/review') {
       if (req.method() === 'POST') {
         state.verdicts.push(call.body);
@@ -81,7 +89,7 @@ async function setup(options = {}) {
       if (state.quoteWait) await state.quoteWait;
       return reply(state.quote, state.readCode || 200);
     }
-    if (req.method() === 'GET' && url.pathname === '/v1/managed-service/orders/' + orderId) return reply({ order: order(), recovered_bounty_refund: state.recovered }, state.readCode || 200);
+    if (req.method() === 'GET' && url.pathname === '/v1/managed-service/orders/' + orderId) return reply({ order: order(), competition_customer_review: state.quote.quote.input.bounty.verification_setup==='open-competition-v4', recovered_bounty_refund: state.recovered }, state.readCode || 200);
     errors.push('Unexpected API call: ' + call.path); return reply({}, 404);
   });
   const go = (kind = 'managed_quote', suffix = '') => page.goto(base + '/account.html?' + kind + '=' + (kind === 'managed_quote' ? quoteId : orderId) + suffix);
@@ -564,6 +572,31 @@ test('unpublished or non-HTTPS evidence is never offered as a reviewable link, a
   f = await setup({ status: 'funded' }); f.state.review.bounty_contract = '0x' + 'e'.repeat(40);
   await f.go('managed_order'); await visible(f.page, 'could not safely load');
   assert.equal(await f.page.locator('#managed-review').isVisible(), false); assert.equal(f.state.verdicts.length, 0); await f.close();
+});
+
+test('funded competition exposes verified files, independent review and a shareable competition link', async () => {
+  const f = await setup({network:'base-mainnet',status:'funded'});
+  const q = f.state.quote.quote;
+  q.input.bounty = {competition_calldata:'0x231968de0102', ...q.input.bounty, verification_setup:'open-competition-v4'};
+  q.input.verifier_reserve_micro_usdc = 0;
+  q.bounty_target_micro_usdc = q.input.solver_reward_micro_usdc;
+  q.total_minor -= q.lines.splice(1,1)[0].amount_minor;
+  f.state.quote = sign(q);
+  await f.go('managed_order');
+  await f.page.waitForSelector('#managed-decision', {timeout:5000});
+  assert.match(await f.page.locator('#managed-share-link').getAttribute('href'),/open-contest.html\?bounty=0x/);
+  assert.match(await f.page.locator('#managed-entry-status').textContent(), /1 of 300/);
+  await f.page.click('#managed-next-entry');
+  await f.page.waitForFunction(()=>document.querySelector('#managed-filename').textContent==='Entry 2');
+  assert.equal(await f.page.evaluate(()=>window.compromised),undefined);
+  await f.page.fill('#managed-feedback','Please include the requested test data in the report.');
+  await f.page.check('#managed-final');
+  await f.page.click('#managed-decline');
+  await f.page.waitForFunction(()=>document.querySelector('#managed-entry-status').textContent.includes('Decision submitted'));
+  assert.equal(f.state.verdicts.length,1);
+  assert.equal(f.state.verdicts[0].passed,false);
+  assert.equal(f.state.verdicts[0].manifest,'0x'+createHash('sha256').update('<script>window.compromised=true</script> 1').digest('hex'));
+  await f.close();
 });
 
 (async () => {

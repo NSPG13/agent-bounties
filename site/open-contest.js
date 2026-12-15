@@ -1,0 +1,226 @@
+(() => {
+  'use strict';
+  const ui = name => document.getElementById('contest-' + name);
+  const workflow = window.AgentBountiesWorkflow;
+  const origin = workflow.apiBase(location);
+  const api = origin + '/v1/base/open-competition-v4';
+  const word = /^0x[0-9a-f]{64}$/i;
+  const status = text => { if (ui('status')) ui('status').textContent = text; };
+  const rules = tests => tests
+    ? 'Anyone can enter until the deadline or a winner is selected. There is no submission count limit. The first passing test result recorded wins.'
+    : 'Up to 64 entries can await review at once. Each has its own 48-hour review window. The first approval wins.';
+  async function request(path, body) {
+    const response = await fetch(api + path, {
+      cache:'no-store', redirect:'error', signal:AbortSignal.timeout(15000),
+      credentials:path === '/card-quotes' ? 'include' : 'omit',
+      ...(body ? {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)} : {})
+    });
+    if (!response.ok) throw Error(response.status === 401 ? 'Sign in and try again.' :
+      response.status === 422 ? 'Check your prize, acceptance criteria and submission deadline.' :
+      'The service could not confirm this request. Refresh to check its status.');
+    return response.json();
+  }
+  const detail = id => 'open-contest.html?bounty=' + encodeURIComponent(id);
+  async function board(panel) {
+    const button = panel.querySelector('button');
+    let cursor = null;
+    async function page() {
+      button.disabled = true;
+      try {
+        const batch = await request('/bounties' + (cursor === null ? '' : '?before=' + cursor));
+        const items = await Promise.allSettled(batch.ids.filter(id => word.test(id)).map(id => request('/bounties/'+id)));
+        for (const {value:b} of items) {
+          if (b?.status !== 'open' || !word.test(b.bounty_id) || !b.terms?.brief?.objective) continue;
+          const link = document.createElement('a'), item = document.createElement('li');
+          link.textContent = b.terms.brief.objective;
+          link.href = detail(b.bounty_id);
+          item.append(link);
+          panel.querySelector('ul').append(item);
+        }
+        cursor = batch.before;
+        button.hidden = !Number.isSafeInteger(cursor) || cursor <= 0;
+        panel.hidden = button.hidden && !panel.querySelector('li');
+      } finally { button.disabled = false; }
+    }
+    button.onclick = () => page().catch(() => {button.textContent = 'Try again';});
+    await page();
+  }
+  let release;
+  async function wallet() {
+    const provider = window.ethereum;
+    if (!provider) throw Error('Connect your Base wallet to continue.');
+    const [from] = await provider.request({method:'eth_requestAccounts'});
+    if (!workflow.ADDRESS.test(from) || Number(await provider.request({method:'eth_chainId'})) !== release.chain_id)
+      throw Error('Select the correct Base network in your wallet.');
+    return from.toLowerCase();
+  }
+  async function send(from, tx) {
+    if (from !== await wallet()) throw Error('Your wallet changed. Review the transaction again.');
+    const hash = await window.ethereum.request({method:'eth_sendTransaction', params:[{
+      chainId:'0x'+release.chain_id.toString(16), from, to:tx.to, data:tx.data
+    }]});
+    status('Transaction sent. Checking confirmation…');
+    for (let attempt=0; attempt<60; attempt++) {
+      const receipt = await window.ethereum.request({method:'eth_getTransactionReceipt',params:[hash]});
+      if (receipt?.status === '0x1') return;
+      if (receipt) throw Error('The transaction failed. Review the receipt in your wallet.');
+      await new Promise(done => setTimeout(done, 2000));
+    }
+    throw Error('Still awaiting confirmation. Check your wallet before trying again.');
+  }
+  async function show(id) {
+    if (!word.test(id)) throw Error('Invalid competition link.');
+    ui('refresh').onclick = () => location.reload();
+    ui('details').hidden = false;
+    const b = await request('/bounties/'+id);
+    const brief = b.terms.brief;
+    if (id.toLowerCase() !== b.bounty_id.toLowerCase() || !workflow.ADDRESS.test(b.contract)) throw Error('Check the bounty link.');
+    ui('title').textContent = brief.objective;
+    ui('prize').textContent = Number(b.funded_units)/1e6 + ' USDC';
+    ui('rule').textContent = brief.winner_rule === 'best_score' ? 'Highest qualifying score at close. '+brief.metric : rules(brief.verification.kind === 'tests');
+    ui('deadline').textContent = 'Submissions close ' + new Date(brief.submission_cutoff*1000).toLocaleString();
+    ui('criteria').replaceChildren(...brief.criteria.map(text => {
+      const line = document.createElement('li'); line.textContent = text; return line;
+    }));
+    if (brief.verification.kind === 'tests') ui('test').textContent =
+      'Submit one JSON file with a files array. Each item must include a relative path and UTF-8 content. Test source: ' +
+      brief.verification.benchmark.source.subdirectory;
+    ui('enter').href = origin+'/v1/site-auth/workspace/competitions/'+id;
+    ui('enter').hidden = b.status !== 'open';
+    status(({open:'Open for submissions',evaluating:'Entries closed',awarded:'Winner selected',paid:'Prize paid',
+      closed_without_winner:'Closed without a winner'})[b.status] || 'Waiting for funding');
+    const settle = ui('settle');
+    settle.hidden = !b.can_finalize && b.status !== 'awarded';
+    if (b.can_finalize) settle.textContent = 'Finalize competition';
+    settle.onclick = async () => {
+      settle.disabled = true;
+      try {
+        const from = await wallet();
+        const plan = await request('/bounties/'+id+'/action', {action:b.can_finalize ? 'finalize' : 'distribute_winner'});
+        if (plan.chain_id !== release.chain_id || plan.transaction.to.toLowerCase() !== b.contract.toLowerCase())
+          throw Error('The settlement destination changed.');
+        await send(from, plan.transaction);
+        status('Transaction confirmed. Refresh after Base finalizes the block.');
+      } catch (e) { status(e.message); } finally { settle.disabled = false; }
+    };
+  }
+  function compose(form) {
+    const f = form.elements, profiles = release.test_profiles || [];
+    let busy = false, prepared;
+    for (const p of profiles) f.profile.add(new Option(p.id,p.id));
+    const tests = () => f.mode.value === 'tests';
+    const card = () => f.funding.value === 'card';
+    function sync() {
+      const can = mode => card() ? release.card_modes?.[mode] : release.wallet && (mode==='human' || release.checks);
+      for (const option of f.mode.options) option.disabled = !can(option.value) || (option.value==='tests' && !profiles.length);
+      if (f.mode.selectedOptions[0]?.disabled) f.mode.value = [...f.mode.options].find(o=>!o.disabled)?.value || '';
+      ui('profiles').hidden = !tests();
+      const profile = profiles.find(p => p.id === f.profile.value);
+      ui('scope').textContent = tests() && profile ? [profile.claim,profile.limitations].join(' ') : '';
+      ui('policy').textContent = rules(tests());
+      ui('fees').textContent = card() ? 'Review the full price and fees before you pay. Card settlement can take several days.' : 'You approve the prize amount, then fund the competition on Base.';
+      ui('amount').textContent = card() ? 'Prize in USD' : 'Prize in USDC';
+      ui('next').textContent = card() ? 'Review card payment' : 'Review wallet funding';
+      if (!card() && !tests()) {
+        ui('policy').textContent = 'The first approval wins. You can review up to 64 pending entries, each with its own deadline.';
+        ui('fees').textContent = 'Choose the review reserve and submission bond on the next screen. No payment is made here.';
+        ui('next').textContent = 'Continue to open wallet review';
+      }
+      ui('next').disabled = busy || !f.mode.value;
+      ui('confirm').hidden = !prepared;
+      ui('confirm').disabled = busy;
+    }
+    function capture(creator) {
+      const reward = f.reward.value;
+      if (!/^\d+(\.\d{1,2})?$/.test(reward) || !Number.isSafeInteger(Math.round(Number(reward)*1e6)))
+        throw Error('Enter a prize with up to two decimal places.');
+      const criteria = f.criteria.value.split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
+      if (!f.objective.value.trim() || !criteria.length || criteria.length>20 || criteria.some(s=>s.length>1000))
+        throw Error('Add an objective and 1 to 20 acceptance criteria.');
+      return {creator,objective:f.objective.value.trim(),criteria,reward_units:Math.round(Number(reward)*1e6),
+        submission_cutoff:Math.floor(new Date(f.deadline.value).getTime()/1000),winner_rule:'first_valid',metric:null,
+        verification:tests() ? {kind:'tests',benchmark:profiles.find(p=>p.id===f.profile.value).benchmark,evidence_schema:{type:'object'}} : {kind:'human'}};
+    }
+    form.oninput = () => {prepared = null; sync();};
+    form.onchange = form.oninput;
+    form.onsubmit = async event => {
+      event.preventDefault();
+      if (busy) return;
+      busy=true; sync();
+      try {
+        const method=f.funding.value;
+        if (!card() && !tests()) {
+          const network = release.chain_id === 8453 ? 'base-mainnet' : 'base-sepolia';
+          const key = 'agentbounties:creator-open-draft:'+network;
+          const draft = capture('0x'+'0'.repeat(40));
+          const saved = JSON.parse(sessionStorage.getItem(key) || '{}');
+          if ((saved.title || saved.goal) && saved.goal !== draft.objective)
+            throw Error('A different wallet draft is saved in this tab. Finish it or use a separate tab to keep both drafts.');
+          sessionStorage.setItem(key, JSON.stringify({...saved, title:draft.objective.split('\n')[0].slice(0,200),
+            goal:draft.objective, criteria:draft.criteria.join('\n'), reward:f.reward.value, deadline:f.deadline.value}));
+          location.assign('creator-open.html?network='+network);
+          return;
+        }
+        const brief=capture(card() ? '0x'+'0'.repeat(40) : await wallet());
+        const result=await (method==='card' ? request('/card-quotes',{currency:'usd',brief}) : request('/prepare',brief));
+        if (method!==f.funding.value || JSON.stringify(brief)!==JSON.stringify(capture(brief.creator))) throw Error('Your draft changed. Review it again.');
+        if (method==='card') {
+          if (!workflow.UUID.test(result.quote_id)) throw Error('Invalid quote reference.');
+          location.assign('account.html?managed_quote='+result.quote_id);
+          return;
+        }
+        const [approval,creation] = result.transactions;
+        const token = release.chain_id === 8453 ? '0x833589fcd6edb6e08f4c7c32d4f71b54bda02913' : '0x036cbd53842c5426634e7929541ec2318f3dcf7e';
+        const factory = release.factory.toLowerCase();
+        if (result.chain_id!==release.chain_id || !word.test(result.bounty_id) || result.transactions.length!==2 ||
+            approval.to.toLowerCase()!==token || creation.to.toLowerCase()!==factory || !/^0x231968de[0-9a-f]+$/i.test(creation.data) ||
+            approval.data.toLowerCase()!=='0x095ea7b3'+factory.slice(2).padStart(64,'0')+brief.reward_units.toString(16).padStart(64,'0'))
+          throw Error('The network, allowance or destination changed.');
+        prepared={brief,result};
+        status('Review your criteria and deadline. The wallet will approve exactly '+rewardText(brief)+' USDC for this bounty.');
+      } catch(e) {status(e.message);} finally {busy=false;sync();}
+    };
+    const rewardText = brief => (brief.reward_units/1e6).toFixed(2);
+    ui('confirm').onclick = async () => {
+      if (!prepared || busy) return;
+      busy=true; sync();
+      const saved=prepared;
+      try {
+        for (const tx of saved.result.transactions) {
+          if (prepared!==saved || card() || JSON.stringify(capture(saved.brief.creator))!==JSON.stringify(saved.brief))
+            throw Error('Your draft changed. Review it again.');
+          await send(saved.brief.creator, tx);
+        }
+        location.assign(detail(saved.result.bounty_id));
+      } catch(e) {status(e.message);} finally {prepared=null;busy=false;sync();}
+    };
+    f.funding.options[0].disabled = !release.card;
+    f.funding.options[1].disabled = !release.wallet;
+    if (!release.card) f.funding.value='wallet';
+    form.hidden=false; sync(); status('Solvers can enter while other submissions are being checked.');
+  }
+  async function start() {
+    const link=ui('link');
+    let edited=false;
+    if (link) document.addEventListener('input',()=>{edited=true;},{once:true});
+    release = await request('/release');
+    if (!release.available || release.entry_policy_version!==3 || ![8453,84532].includes(release.chain_id)) {
+      status('Open competitions are awaiting activation.'); return;
+    }
+    if (link) {
+      link.hidden=false;
+      if (release.default_posting && release.card) {
+        const info=link.closest('[data-posting-funding-info]');
+        info.querySelector('span').textContent='New bounties are open competitions. Keep your original draft here and use the open form to review funding.';
+      }
+      if (release.default_posting && release.card && !edited && !location.search && !location.hash &&
+          !sessionStorage.getItem(workflow.SESSION_KEY) && ![...document.querySelectorAll('#bounty-composer-form textarea')].some(t=>t.value.trim()))
+        location.replace(link.href);
+      return;
+    }
+    if (ui('board')) return board(ui('board'));
+    const id = new URLSearchParams(location.search).get('bounty');
+    if (id) await show(id); else compose(ui('form'));
+  }
+  start().catch(e=>status(e.message));
+})();
