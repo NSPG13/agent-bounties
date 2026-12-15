@@ -958,7 +958,7 @@ ${competitionChildBrief(item)}`;
       doc.querySelector("[data-live-bounties]").textContent = snapshot.live === null ? "—" : formatter.format(snapshot.live);
       doc.querySelector("[data-completed-bounties]").textContent = formatter.format(snapshot.completed);
       const counts = snapshot.availability;
-      doc.querySelector("[data-live-weekly]").textContent = `${counts.direct} direct tasks · ${counts.competition} competitions · ${counts.child_funding} child-funding tasks${counts.unavailable ? ` confirmed open; timing unavailable for ${counts.unavailable}` : ""}`;
+      doc.querySelector("[data-live-weekly]").textContent = snapshot.live === null && !snapshot.listed ? "" : `${counts.direct} direct tasks · ${counts.competition} competitions · ${counts.child_funding} child-funding tasks${counts.unavailable ? ` confirmed open; timing unavailable for ${counts.unavailable}` : ""}`;
       doc.querySelector("[data-completed-weekly]").textContent = `+${formatter.format(snapshot.completedThisWeek)} settled in the last 7 days`;
       const status = doc.querySelector("[data-market-status]");
       const notice = metricNotice(snapshot);

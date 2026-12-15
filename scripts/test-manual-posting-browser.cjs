@@ -30,16 +30,21 @@ const server = http.createServer((req, res) => {
       await page.locator("#post-a-bounty").click();
       await page.locator("[data-bounty-launcher][open]").waitFor();
       assert.equal(new URL(page.url()).pathname, "/", "the competition flow keeps its dialog");
+      assert.equal(await page.locator(".bounty-launcher-heading p").textContent(), "Post a project");
       assert.equal(await page.locator("[data-bounty-manual]").isVisible(), false, "the competition dialog offers no unbound manual form");
       await page.waitForFunction(() => /parent competition|could not be verified/.test(document.querySelector("[data-bounty-launch-status]").textContent));
       // Older links to #post-a-bounty go straight to the form.
       await page.goto(origin + "/#post-a-bounty");
       await page.waitForURL("**/post.html?mode=manual#bounty-composer-form");
-      // "Post a bounty" opens the posting form directly, with no chooser dialog.
-      await page.goto(origin);
-      assert.equal(await page.locator("#post-a-bounty").getAttribute("aria-haspopup"), null, "the button no longer announces a dialog");
-      await page.locator("#post-a-bounty").click();
-      await page.waitForURL("**/post.html?mode=manual#bounty-composer-form");
+      // All homepage entry points use the same label and open the same form.
+      for (const selector of ["#post-a-bounty", "#how-it-works [data-bounty-open]", ".ab-closing [data-bounty-open]", "[data-footer-post]"]) {
+        await page.goto(origin);
+        const entry = page.locator(selector);
+        assert.equal(await entry.innerText(), "Post a project");
+        assert.equal(await entry.getAttribute("aria-haspopup"), null, "the entry no longer announces a dialog");
+        await entry.click();
+        await page.waitForURL("**/post.html?mode=manual#bounty-composer-form");
+      }
       // AI browser extensions are recommended beside the form (below it on narrow screens), linking to official pages.
       const help = page.locator(".posting-ai-help");
       assert.deepEqual(await help.locator("a").evaluateAll(links => links.map(link => [link.textContent.trim(), link.href, link.rel, link.target])), [
