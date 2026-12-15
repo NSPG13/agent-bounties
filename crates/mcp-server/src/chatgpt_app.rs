@@ -38,6 +38,8 @@ use std::{env, net::IpAddr};
 use url::Url;
 use uuid::Uuid;
 
+mod delegated_posting;
+
 const MCP_PROTOCOL_VERSION: &str = "2026-07-28";
 const MCP_LEGACY_PROTOCOL_VERSION: &str = "2025-06-18";
 const MCP_CATALOG_TTL_MS: u64 = 300_000;
@@ -964,7 +966,11 @@ fn build_prepared_form_handoff(
         })
         .transpose()?;
     let mut post_url = Url::parse(POST_PAGE_URL).expect("static post URL is valid");
-    {
+    if args.save_draft {
+        post_url
+            .query_pairs_mut()
+            .append_pair("operation_id", &posting_operation_id.to_string());
+    } else {
         let mut query = post_url.query_pairs_mut();
         query.append_pair("from", "ai-app");
         query.append_pair("operation_id", &posting_operation_id.to_string());
@@ -3153,6 +3159,13 @@ async fn call_tool(
                     ));
                 }
             };
+            if args.save_draft {
+                if public_review {
+                    return Err("[draft_save_unavailable] The public review profile cannot save account drafts.".to_owned());
+                }
+                let receipt = delegated_posting::save(&state, &caller_headers, &args).await?;
+                return Ok(tool_result(receipt, "Saved an unapproved private draft. The owner can open it to review the terms and choose whether to fund it.", false));
+            }
             let value = match prepare_bounty_post_handoff(&state, &args, attribution).await {
                 Ok(value) => value,
                 Err(error) => {
@@ -3775,6 +3788,9 @@ async fn sandbox_tool_result(name: &str, arguments: &Value) -> Result<Value, Str
                 serde_json::from_value(arguments.clone()).map_err(|error| {
                     format!("[invalid_request] invalid prepare_bounty_post arguments: {error}")
                 })?;
+            if args.save_draft {
+                return Err("[draft_save_unavailable] The sandbox cannot save account drafts.".to_owned());
+            }
             let image =
                 sandbox_bounty_image_reference(&args).map_err(with_error_code("invalid_request"))?;
             let mut value = build_bounty_post_handoff(&args, image.as_ref())?;
@@ -4960,7 +4976,7 @@ pub(crate) fn bounty_card_preview_html() -> String {
 }
 
 fn post_handoff_output_schema() -> Value {
-    json!({
+    let mut schema = json!({
         "type": "object",
         "properties": {
             "schema": {"type": "string"},
@@ -5014,7 +5030,10 @@ fn post_handoff_output_schema() -> Value {
         },
         "required": ["schema", "state", "title", "objective", "goal", "acceptance_criteria", "total_budget_usdc", "solver_reward_usdc", "verifier_reward_usdc", "target_usdc", "task_window_days", "initial_funding_usdc", "crowdfund", "image", "post_url", "bounty_created", "wallet_signature_requested", "warnings", "next_action", "evidence_boundary"],
         "additionalProperties": false
-    })
+    });
+    schema["properties"]["draft_saved"] = json!({"type": "boolean"});
+    schema["properties"]["revision"] = json!({"type": "integer"});
+    schema
 }
 
 fn feed_output_schema(public_review: bool) -> Value {
@@ -5770,6 +5789,7 @@ mod tests {
             review_mode: None,
             delivery_deadline: None,
             posting_operation_id: None,
+            save_draft: false,
             meta_child: None,
             retired_reference_attachment: None,
             discovery_source: Some("ChatGPT user feedback".to_string()),
@@ -7303,6 +7323,160 @@ mod tests {
             store: None,
             recovery_reservations: AutonomousBountyRecoveryReservations::default(),
         })
+    }
+
+    #[tokio::test]
+    #[ignore = "requires local AGENT_BOUNTIES_TEST_DATABASE_URL"]
+    async fn creator_draft_grant_saves_one_unapproved_operation_and_does_not_transfer_authority() {
+        let url = env::var("AGENT_BOUNTIES_TEST_DATABASE_URL").expect("disposable database URL");
+        let parsed = Url::parse(&url).unwrap();
+        assert_eq!(parsed.host_str(), Some("127.0.0.1"));
+        assert!(parsed.path().contains("test"));
+        let store = db::PostgresStore::connect(&url).await.unwrap();
+        store.migrate().await.unwrap();
+        let owner = hex::encode(Sha256::digest(Uuid::new_v4().as_bytes()));
+        let other = hex::encode(Sha256::digest(Uuid::new_v4().as_bytes()));
+        for account in [&owner, &other] {
+            store
+                .upsert_site_auth_account(
+                    account,
+                    "google",
+                    account,
+                    "Fixture owner",
+                    "fixture@example.test",
+                    "",
+                )
+                .await
+                .unwrap();
+        }
+        let mut state = public_tool_test_state();
+        Arc::get_mut(&mut state).unwrap().store = Some(store.clone());
+        let operation = Uuid::new_v4();
+        let grant = format!(
+            "abdg_{}{}",
+            Uuid::new_v4().simple(),
+            Uuid::new_v4().simple()
+        );
+        store
+            .create_agent_posting_draft_grant(&owner, operation, &grant)
+            .await
+            .unwrap();
+        let mut headers = HeaderMap::new();
+        headers.insert(
+            "x-agentizable-draft-grant",
+            HeaderValue::from_str(&grant).unwrap(),
+        );
+        headers.insert(
+            MCP_PROTOCOL_VERSION_HEADER,
+            HeaderValue::from_static(MCP_LEGACY_PROTOCOL_VERSION),
+        );
+        headers.insert(
+            axum::http::header::ACCEPT,
+            HeaderValue::from_static("application/json, text/event-stream"),
+        );
+        let deadline = (chrono::Utc::now() + chrono::Duration::days(5)).to_rfc3339();
+        let params = |operation, title: &str| {
+            json!({"name":"prepare_bounty_post","arguments":{
+                "save_draft":true, "title": title, "objective":"Write a reproducible report", "description":"Synthetic brief",
+                "acceptance_criteria":["Include the data provenance"], "total_budget_usdc":"3.05", "review_mode":"creator",
+                "delivery_deadline":deadline, "timezone":"America/Mexico_City", "posting_operation_id":operation,
+            }})
+        };
+        assert!(call_tool(
+            state.clone(),
+            HeaderMap::new(),
+            &params(operation, "Draft"),
+            None
+        )
+        .await
+        .unwrap_err()
+        .contains("draft_grant_required"));
+        assert!(call_tool(
+            state.clone(),
+            headers.clone(),
+            &params(Uuid::new_v4(), "Draft"),
+            None
+        )
+        .await
+        .unwrap_err()
+        .contains("draft_grant_invalid"));
+        let first = mcp_post(
+            State(state.clone()),
+            headers.clone(),
+            Json(json!({
+                "jsonrpc":"2.0", "id":1, "method":"tools/call", "params":params(operation, "Draft"),
+            })),
+        )
+        .await;
+        assert_eq!(first.status(), StatusCode::OK);
+        let first: Value = serde_json::from_slice(
+            &axum::body::to_bytes(first.into_body(), 65_536)
+                .await
+                .unwrap(),
+        )
+        .unwrap();
+        let replay = call_tool(
+            state.clone(),
+            headers.clone(),
+            &params(operation, "Draft"),
+            None,
+        )
+        .await
+        .unwrap();
+        let receipt = &first["result"]["structuredContent"];
+        assert_eq!(receipt, &replay["structuredContent"]);
+        assert_eq!(receipt["draft_saved"], true);
+        assert_eq!(receipt["revision"], 1);
+        assert_eq!(
+            receipt["post_url"],
+            format!("https://agentizable.ai/post.html?operation_id={operation}")
+        );
+        assert!(!first.to_string().contains(&grant));
+        let saved = store
+            .get_site_posting_draft(&owner, operation)
+            .await
+            .unwrap()
+            .unwrap();
+        assert!(saved.approved_draft_hash.is_none());
+        assert!(!db::site_posting_draft_has_wallet_activity(
+            &saved.recovery_state
+        ));
+        assert_eq!(saved.draft["brief"]["review_consent"], false);
+        assert_eq!(saved.draft["brief"]["budget_usdc"], "3.05");
+        assert!(store
+            .get_site_posting_draft(&other, operation)
+            .await
+            .unwrap()
+            .is_none());
+        assert!(call_tool(
+            state.clone(),
+            headers.clone(),
+            &params(operation, "Changed"),
+            None
+        )
+        .await
+        .unwrap_err()
+        .contains("revision_conflict"));
+        store
+            .revoke_agent_posting_draft_grant(&other, operation)
+            .await
+            .unwrap();
+        assert!(call_tool(
+            state.clone(),
+            headers.clone(),
+            &params(operation, "Draft"),
+            None
+        )
+        .await
+        .is_ok());
+        store
+            .revoke_agent_posting_draft_grant(&owner, operation)
+            .await
+            .unwrap();
+        assert!(call_tool(state, headers, &params(operation, "Draft"), None)
+            .await
+            .unwrap_err()
+            .contains("draft_grant_invalid"));
     }
 
     #[tokio::test]

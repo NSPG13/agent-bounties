@@ -540,6 +540,8 @@ tool_args! {
         review_mode: Option<String>,
         delivery_deadline: Option<String>,
         posting_operation_id: Option<uuid::Uuid>,
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        save_draft: bool,
         meta_child: Option<Value>,
         // Retired frozen reference image: accepted, ignored and reported as a warning.
         #[serde(default, rename = "reference_attachment", skip_serializing)]
@@ -573,6 +575,7 @@ tool_args! {
             "review_mode": {"type": ["string", "null"], "enum": ["creator", "automated", null], "description": "Creator review commits the creator as the sole human reviewer. The creator confirms the verdict; AI approval has no settlement authority."},
             "delivery_deadline": {"type": ["string", "null"], "format": "date-time", "description": "For creator review, the exact agreed calendar deadline as an ISO timestamp with timezone offset, in the future and within 30 days. Never replace it with days after claim. Omit automated benchmark and evidence_schema fields in creator mode."},
             "posting_operation_id": {"type": ["string", "null"], "format": "uuid", "description": "Stable posting journey identifier. Reuse it when resuming or retrying the same operation. If omitted, a deterministic identifier is derived from the unchanged preparation arguments."},
+            "save_draft": {"type": "boolean", "default": false, "description": "Save a private creator-review draft for the exact posting_operation_id. Requires the owner's draft grant in the X-Agentizable-Draft-Grant transport header. Never supply a grant as a tool argument."},
             "meta_child": {"type": ["object", "null"], "description": "Preserve the routed parent binding. The review page verifies the canonical parent before applying any child economics.", "properties": {"parent_bounty_contract": {"type": "string", "pattern": "^0x[0-9a-fA-F]{40}$"}, "intended_child_solver": {"type": ["string", "null"], "pattern": "^0x[0-9a-fA-F]{40}$"}}, "required": ["parent_bounty_contract"], "additionalProperties": false},
             "source_url": nullable_string_property("Optional public HTTPS source issue or task URL."),
             "crowdfund": {"type": "boolean", "default": false, "description": "Keep false to fund on creation. Set true only to deposit 0 USDC now."},
@@ -5040,6 +5043,9 @@ async fn prepare_bounty_post(
     State(state): State<SharedState>,
     Json(args): Json<PrepareBountyPostArgs>,
 ) -> Json<serde_json::Value> {
+    if args.save_draft {
+        return mcp_error("[draft_grant_required] Save drafts through MCP tools/call with the grant in its transport header.".to_owned());
+    }
     match chatgpt_app::prepare_bounty_post_handoff(&state, &args, None).await {
         Ok(handoff) => mcp_json(handoff),
         Err(error) => mcp_error(error),

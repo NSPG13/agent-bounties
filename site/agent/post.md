@@ -39,6 +39,25 @@ Deprecated names still work and are converted: `title` → `objective` (only whe
 2. **From a chat (MCP).** Call `prepare_bounty_post` on https://mcp.agentizable.ai/mcp with the same fields plus `review_mode` (`creator` for an ordinary bounty). It returns `state: "review_required_not_published"` and a link in its post_url field. Give the person that link; it opens post.html with the review card.
 3. **A link you build.** Open `https://agentizable.ai/post.html?from=ai-app&reviewMode=creator` with the same names as query parameters: `objective`, `description`, `acceptance_criteria` (repeat once per criterion), `total_budget_usdc`, `delivery_deadline`. For automated verification use `reviewMode=automated` with `benchmark` / `evidence_schema` as JSON and `task_window_days` instead of `delivery_deadline`.
 
+## Save a private creator-review draft
+
+On the [single-solver posting page](https://agentizable.ai/post.html?entry=single),
+the signed-in owner opens **Your saved drafts** and selects
+**Download agent grant**. The file contains the operation ID and a 15-minute
+grant. The owner can revoke that grant by operation ID in the same panel.
+
+Keep the file private to the CLI user. On Unix, set its permissions with
+`chmod 600`. Run `agent-bounties post draft --spec brief.json --operation-id
+<uuid> --grant-file draft-grant.json` with the issued UUID. The JSON brief uses
+`title` and the fields above for creator review.
+
+For an MCP client that supports custom request headers, set the grant as
+`X-Agentizable-Draft-Grant` in its transport configuration. Call
+`prepare_bounty_post` with `save_draft: true`, `review_mode: "creator"`, and the
+issued `posting_operation_id`. Retry with the same UUID and terms. Share only
+the returned posting URL with the owner. It opens their saved draft after sign-in
+and leaves approval and funding with them.
+
 ## Field errors
 
 Every route returns the same stable codes, so you can correct the exact field with the person:

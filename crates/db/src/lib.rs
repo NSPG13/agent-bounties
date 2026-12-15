@@ -1650,6 +1650,7 @@ impl PostgresStore {
                 include_str!("../../../migrations/0083_site_posting_draft_tombstones.sql"),
                 include_str!("../../../migrations/0084_bounty_image_uploads.sql"),
                 include_str!("../../../migrations/0085_site_posting_materials.sql"),
+                include_str!("../../../migrations/0087_agent_posting_draft_grants.sql"),
                 SECURITY_PRINCIPALS_MIGRATION,
                 OWNED_MUTATIONS_MIGRATION,
                 VERIFIER_REVIEW_NOTIFICATIONS_MIGRATION,

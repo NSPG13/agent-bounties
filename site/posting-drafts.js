@@ -42,6 +42,8 @@
     const panel = doc.querySelector("[data-saved-drafts]"), flow = win.AgentBountiesWorkflow;
     if (!panel || !flow?.apiBase) return;
     const list = panel.querySelector("[data-saved-drafts-list]"), count = panel.querySelector("[data-saved-drafts-count]"), note = panel.querySelector("[data-saved-drafts-status]");
+    const grantPanel = panel.querySelector("[data-agent-draft-grant]");
+    if (grantPanel) bindDraftGrants(win, doc, grantPanel, `${flow.apiBase(win.location)}/v1/site-auth/posting-draft-grants`);
     const base = `${flow.apiBase(win.location)}/v1/site-auth/posting-drafts`;
     const currentId = () => {
       const requested = new URL(win.location.href).searchParams.get("operation_id");
@@ -88,7 +90,7 @@
       list.replaceChildren();
       count.textContent = String(items.length);
       note.textContent = message;
-      panel.hidden = !items.length && !message;
+      panel.hidden = !items.length && !message && (!grantPanel || grantPanel.hidden);
       for (const item of items) {
         const row = doc.createElement("li"), head = doc.createElement("div"), link = doc.createElement("a"), chip = doc.createElement("span"), when = doc.createElement("small");
         row.className = "saved-draft"; row.dataset.operationId = item.operationId; head.className = "saved-draft-head";
@@ -124,9 +126,10 @@
         const response = await request(offset ? `?offset=${offset}` : "");
         if (token !== loading) return;
         // Signed out: nothing to list. The posting form says how to sign in.
-        if (response.status === 401) { items = []; nextOffset = null; render(); return; }
+        if (response.status === 401) { if (grantPanel) grantPanel.hidden = true; items = []; nextOffset = null; render(); return; }
         const view = parse(await response.json().catch(() => null), win.location.origin, currentId());
         if (token !== loading) return;
+        if (grantPanel) grantPanel.hidden = !view.available;
         if (!view.available) { if (!offset) items = []; nextOffset = null; render("Saved drafts are temporarily unavailable. Your saved work has not been removed."); return; }
         const known = new Set(items.map((item) => item.operationId));
         items = offset ? [...items, ...view.items.filter((item) => !known.has(item.operationId))] : view.items;
@@ -138,6 +141,50 @@
       }
     }
     void load();
+  }
+
+  function bindDraftGrants(win, doc, panel, endpoint) {
+    const download = panel.querySelector("[data-download-draft-grant]");
+    const operation = panel.querySelector("[data-revoke-draft-operation]");
+    const revoke = panel.querySelector("[data-revoke-draft-grant]");
+    const feedback = panel.querySelector("[data-draft-grant-status]");
+    const post = (suffix = "") => win.fetch(`${endpoint}${suffix}`, {
+      method: "POST", credentials: "include", cache: "no-store", redirect: "error", referrerPolicy: "no-referrer",
+      headers: { Accept: "application/json" },
+    });
+    download.addEventListener("click", async () => {
+      download.disabled = true;
+      try {
+        const response = await post();
+        if (!response.ok) throw new Error("Could not issue the grant");
+        const grant = await response.json();
+        if (!UUID.test(grant?.operation_id) || !/^abdg_[a-f0-9]{64}$/.test(grant?.draft_grant) || grant?.scope !== "create_posting_draft") {
+          throw new Error("Invalid grant response");
+        }
+        operation.value = grant.operation_id;
+        const url = win.URL.createObjectURL(new win.Blob([JSON.stringify(grant)], { type: "application/json" }));
+        const link = doc.createElement("a");
+        link.href = url;
+        link.download = `draft-grant-${grant.operation_id}.json`;
+        link.click();
+        win.setTimeout(() => win.URL.revokeObjectURL(url), 1000);
+        feedback.textContent = "Grant downloaded. Share the file privately with your agent.";
+      } catch (_) {
+        feedback.textContent = "Couldn’t download a grant. Check that you’re signed in and try again.";
+      } finally { download.disabled = false; }
+    });
+    revoke.addEventListener("click", async () => {
+      const id = operation.value.trim();
+      if (!UUID.test(id)) { feedback.textContent = "Enter the operation ID from the grant file."; return; }
+      revoke.disabled = true;
+      try {
+        const response = await post(`/${id}/revoke`);
+        if (!response.ok) throw new Error("Could not revoke the grant");
+        feedback.textContent = "The grant can no longer be used.";
+      } catch (_) {
+        feedback.textContent = "Couldn’t revoke the grant. Check that you’re signed in and try again.";
+      } finally { revoke.disabled = false; }
+    });
   }
 
   return { parse, postingHref, start };

@@ -2,6 +2,7 @@ mod authentication;
 mod broad_checks;
 mod managed_services;
 mod opportunities;
+mod post_draft;
 mod workspace;
 
 use anyhow::{anyhow, bail, Context, Result};
@@ -124,6 +125,11 @@ struct DiscoveryReportArgs {
 
 #[derive(Subcommand)]
 enum Command {
+    /// Save a private draft with the owner's permission. Approval and funding stay on the site.
+    Post {
+        #[command(subcommand)]
+        command: post_draft::PostCommand,
+    },
     /// Work with a bounty in Agentizable Workspace.
     #[command(
         long_about = "Work with a bounty in Agentizable Workspace. Use the AGENTIZABLE_WORKSPACE_TOKEN environment variable or a private file named by AGENTIZABLE_WORKSPACE_TOKEN_FILE. Never put a seat credential in command arguments."
@@ -679,6 +685,7 @@ async fn async_main() -> Result<()> {
         Command::ManagedService { command } => managed_services::execute(command).await,
         Command::Auth { command } => authentication::run(command).await,
         Command::Workspace { command } => workspace::run(command).await,
+        Command::Post { command } => post_draft::run(command).await,
         Command::Demo => demo().await,
         Command::PooledFundingDemo => pooled_funding_demo(),
         Command::RealFundingReadiness {
