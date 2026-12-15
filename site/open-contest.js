@@ -54,15 +54,32 @@
       throw Error('Select the correct Base network in your wallet.');
     return from.toLowerCase();
   }
-  async function send(from, tx) {
+  // distribute((bytes32,address,uint64)[]) catches individual transfer failures.
+  // An RPC estimate can therefore cover allocation alone and still "succeed".
+  async function distributionGas(from, {to, data}) {
+    const invalid = 'Could not verify the prize distribution. Refresh before trying again.';
+    if (typeof data !== 'string' || !/^0xb8cb31df[0-9a-f]+$/i.test(data) ||
+        data.slice(10,74) !== '20'.padStart(64,'0') || data.length < 138) throw Error(invalid);
+    const count = Number('0x'+data.slice(74,138));
+    if (!Number.isSafeInteger(count) || count < 1 || count > 128 || data.length !== 138+192*count)
+      throw Error(invalid);
+    const estimate = await window.ethereum.request({method:'eth_estimateGas',params:[{from,to,data}]});
+    if (!/^0x[0-9a-f]+$/i.test(estimate) || BigInt(estimate) < 21000n || BigInt(estimate) > 16000000n)
+      throw Error('Could not estimate payout gas. No transaction was sent.');
+    // Reserve extra gas for the first USDC transfer and each additional share.
+    // Large rosters may need a second call after the initial allocation.
+    return '0x'+Math.min(16000000,Number(estimate)+150000+(count-1)*90000).toString(16);
+  }
+  const accountPaid = '0xcb6b7953785a2a727cfe1a462df7e8d42a09cce8c6064331fd098573dd3aded1';
+  async function send(from, tx, gas) {
     if (from !== await wallet()) throw Error('Your wallet changed. Review the transaction again.');
     const hash = await window.ethereum.request({method:'eth_sendTransaction', params:[{
-      chainId:'0x'+release.chain_id.toString(16), from, to:tx.to, data:tx.data
+      chainId:'0x'+release.chain_id.toString(16), from, to:tx.to, data:tx.data, ...(gas ? {gas} : {})
     }]});
     status('Transaction sent. Checking confirmation…');
     for (let attempt=0; attempt<60; attempt++) {
       const receipt = await window.ethereum.request({method:'eth_getTransactionReceipt',params:[hash]});
-      if (receipt?.status === '0x1') return;
+      if (receipt?.status === '0x1') return receipt;
       if (receipt) throw Error('The transaction failed. Review the receipt in your wallet.');
       await new Promise(done => setTimeout(done, 2000));
     }
@@ -87,7 +104,10 @@
       brief.verification.benchmark.source.subdirectory;
     ui('enter').href = origin+'/v1/site-auth/workspace/competitions/'+id;
     ui('enter').hidden = b.status !== 'open';
-    status(({open:'Open for submissions',evaluating:'Entries closed',awarded:'Winner selected',paid:'Prize paid',
+    const award = /^\d+$/.test(b.paid_units)
+      ? 'Winner selected. Base has confirmed '+Number(b.paid_units)/1e6+' USDC in payouts.'
+      : 'Winner selected. Payment is pending.';
+    status(({open:'Open for submissions',evaluating:'Entries closed',awarded:award,paid:'Prize paid',
       closed_without_winner:'Closed without a winner'})[b.status] || 'Waiting for funding');
     const settle = ui('settle');
     settle.hidden = !b.can_finalize && b.status !== 'awarded';
@@ -99,9 +119,15 @@
         const plan = await request('/bounties/'+id+'/action', {action:b.can_finalize ? 'finalize' : 'distribute_winner'});
         if (plan.chain_id !== release.chain_id || plan.transaction.to.toLowerCase() !== b.contract.toLowerCase())
           throw Error('The settlement destination changed.');
-        await send(from, plan.transaction);
-        status('Transaction confirmed. Refresh after Base finalizes the block.');
-      } catch (e) { status(e.message); } finally { settle.disabled = false; }
+        if (b.can_finalize && plan.transaction.data !== '0x4bb278f3') throw Error('Unexpected finalization request.');
+        const gas = b.can_finalize ? undefined : await distributionGas(from,plan.transaction);
+        const receipt = await send(from,plan.transaction,gas);
+        const transferred = receipt.logs?.some(log => log.address?.toLowerCase() === b.contract.toLowerCase()
+          && log.topics?.[0]?.toLowerCase() === accountPaid);
+        status(b.can_finalize ? 'Transaction confirmed. Refresh after Base finalizes the block.' :
+          transferred ? 'Transfer recorded. Refresh after Base finalizes the block to check the remaining prize.' :
+          'No prize transfer was recorded. Refresh to check pending shares and linked wallets before retrying.');
+      } catch (e) { status(e.message); settle.disabled = false; }
     };
   }
   function compose(form) {

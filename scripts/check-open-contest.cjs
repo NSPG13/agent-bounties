@@ -22,7 +22,11 @@ const server = http.createServer((req,res)=>{
     page.on('pageerror',e=>errors.push(e.message));
     const id='0x'+'a'.repeat(64);
     const quote='11111111-1111-4111-8111-111111111111';
-    let policy=2;
+    let policy=2, state='open';
+    const contract='0x'+'3'.repeat(40);
+    const slot=n=>n.toString(16).padStart(64,'0');
+    const distribution=n=>'0xb8cb31df'+slot(32)+slot(n)+Array.from({length:n},(_,i)=>slot(i+1)+slot(i+2)+slot(1)).join('');
+    let data = distribution(1);
     await page.route('**/*', async route=>{
       const req=route.request(), url=new URL(req.url());
       if (url.origin===base) {
@@ -38,8 +42,12 @@ const server = http.createServer((req,res)=>{
       if(url.pathname.endsWith('/card-quotes')){
         quotes.push(req.postDataJSON());return route.fulfill({headers,json:{quote_id:quote}});
       }
-      if(url.pathname.endsWith('/bounties/'+id))return route.fulfill({headers,json:{bounty_id:id,contract:'0x'+'3'.repeat(40),
-        status:'open',funded_units:'25000000',terms:{brief:quotes[0].brief}}});
+      if(url.pathname.endsWith('/bounties/'+id+'/action')) {
+        assert.equal(req.postDataJSON().action,'distribute_winner');
+        return route.fulfill({headers,json:{chain_id:8453,transaction:{to:contract,data}}});
+      }
+      if(url.pathname.endsWith('/bounties/'+id))return route.fulfill({headers,json:{bounty_id:id,contract,
+        status:state,paid_units:state==='paid'?'25000000':'0',funded_units:'25000000',terms:{brief:quotes[0].brief}}});
       return route.fulfill({status:404,headers,json:{}});
     });
     await page.goto(base+'/open-contest.html');
@@ -74,6 +82,44 @@ const server = http.createServer((req,res)=>{
     await page.goto(base+'/open-contest.html?bounty='+id);
     await page.locator('#contest-enter').waitFor();
     assert.ok((await page.locator('#contest-enter').getAttribute('href')).endsWith('/competitions/'+id));
+    // A successful batch may only allocate shares or pay some recipients.
+    state='awarded';
+    await page.addInitScript(() => {
+      window.sends=[];
+      window.ethereum={request:async ({method,params})=>{
+        if(method==='eth_chainId')return '0x2105';
+        if(method==='eth_requestAccounts')return ['0x'+'4'.repeat(40)];
+        if(method==='eth_estimateGas')return '0x'+(111602).toString(16);
+        if(method==='eth_sendTransaction'){window.sends.push(params[0]);return '0x'+'1'.repeat(64);}
+        if(method==='eth_getTransactionReceipt')return {status:'0x1',logs:window.logs||[]};
+        throw Error(method);
+      }};
+    });
+    const settle=page.locator('#contest-settle');
+    const event='0xcb6b7953785a2a727cfe1a462df7e8d42a09cce8c6064331fd098573dd3aded1';
+    const payout=async (address,expected)=>{
+      await page.reload();
+      await settle.waitFor();
+      await page.evaluate(log=>{window.logs=[log];},{address,topics:[event]});
+      await settle.click();
+      await page.getByText(expected).waitFor();
+      return page.evaluate(()=>window.sends);
+    };
+    let sends=await payout('0x'+'7'.repeat(40),/No prize transfer/);
+    assert.equal(sends.length,1);
+    assert.equal(Number(sends[0].gas),261602);
+    assert.ok(await settle.isDisabled());
+    data=distribution(2);
+    sends=await payout(contract,/Transfer recorded/);
+    assert.equal(Number(sends[0].gas),351602);
+    data=distribution(1).slice(0,-2);
+    assert.deepEqual(await payout(contract,/Could not verify the prize distribution/),[]);
+    data=distribution(129);
+    assert.deepEqual(await payout(contract,/Could not verify the prize distribution/),[]);
+    state='paid';
+    await page.reload();
+    await page.getByText('Prize paid',{exact:true}).waitFor();
+    assert.ok(await settle.isHidden());
     assert.deepEqual(errors,[]);
     console.log('PASS: release gate, existing draft, default fiat, wallet option, human limit, uncapped tests, quote and Workspace link');
   } finally {await browser.close();}
