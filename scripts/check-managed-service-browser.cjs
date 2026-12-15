@@ -505,11 +505,15 @@ test('a funded mainnet order returns the public bounty link to share', async () 
   const url = base + '/participate.html?bountyContract=' + bounty.predicted_bounty.toLowerCase() + '&network=base-mainnet';
   assert.equal(await f.page.locator('#managed-share-link').getAttribute('href'), url);
   assert.equal(await f.page.locator('#managed-share-link').innerText(), url);
-  assert.ok(await f.page.locator('#managed-share').isVisible()); await f.close();
+  assert.ok(await f.page.locator('#managed-share').isVisible());
+  await f.page.waitForSelector('#managed-view', { state: 'visible' });
+  assert.equal(await f.page.locator('#managed-view').getAttribute('href'), 'submissions.html?opportunity=canonical%3Abase-mainnet%3A' + bounty.predicted_bounty.toLowerCase() + '#submission-1');
+  await f.close();
 });
 test('a funded order reviews only its committed submission and sends an exact, reasoned verdict', async () => {
   const f = await setup({ status: 'funded' }); await f.go('managed_order'); await visible(f.page, 'funded on Base');
   await f.page.waitForSelector('#managed-review-form', { state: 'visible' });
+  assert.equal(await f.page.locator('#managed-view').getAttribute('href'), null);
   assert.equal(await f.page.locator('#managed-review-artifact').getAttribute('href'), 'https://example.com/delivery.txt');
   await f.page.check('#managed-verdict-reject'); await f.page.check('#managed-review-consent');
   await f.page.fill('#managed-review-reason', 'Too short');

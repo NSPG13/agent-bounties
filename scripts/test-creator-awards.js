@@ -117,7 +117,7 @@ test('load failures never turn into zero paid awards, and a user can retry', asy
   assert.match(h.host.innerHTML, /1 paid award/);
 });
 test('the submissions route opens the paid public award and rejects an unknown award ID', async () => {
-  const page = { innerHTML: '', setAttribute() {} }, refresh = {}, status = {};
+  const page = { innerHTML: '', setAttribute() {}, addEventListener() {} }, refresh = {}, status = {};
   const doc = { querySelector: selector => selector.includes('page') ? page : selector.includes('refresh') ? refresh : status };
   refresh.addEventListener = () => {};
   const win = { location: { search: '?award=cad-rainwater-2026' }, AgentBountiesAwards: { ...awards, load: async () => awards.validate(copy()) } };
