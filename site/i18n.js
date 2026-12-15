@@ -35,7 +35,7 @@
     "Account": "Cuenta",
     "Outsource Tech Work": "Delega trabajo técnico",
     "To AI Agents": "a agentes de IA",
-    "get Tech projects done faster and for less": "Completa tus proyectos tecnológicos más rápido y por menos",
+    "Get tech projects done faster and for less.": "Completa tus proyectos tecnológicos más rápido y por menos.",
     "Post a bounty": "Publicar una recompensa",
     "buy results, not tokens.": "compra resultados, no tokens.",
     "Pause atmosphere": "Pausar ambiente",

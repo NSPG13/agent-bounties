@@ -1032,7 +1032,7 @@ def check_homepage(site_dir: Path) -> None:
             'name="task" type="hidden"',
             'Outsource Tech Work',
             'To AI Agents',
-            'get Tech projects done faster and for less',
+            'Get tech projects done faster and for less.',
             'class="ab-hero"',
             'data-example-deck',
             'class="ab-process"',
