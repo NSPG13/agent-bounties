@@ -7187,6 +7187,20 @@ mod tests {
             assert!(help.contains(expected), "{expected} missing in {help}");
         }
         assert!(Args::try_parse_from(["agent-bounties", "workspace", "context", "--wait"]).is_ok());
+        assert!(Args::try_parse_from([
+            "agent-bounties",
+            "workspace",
+            "context",
+            "--wait",
+            "--until-update",
+            "--max-wait-seconds",
+            "300",
+        ])
+        .is_ok());
+        assert!(
+            Args::try_parse_from(["agent-bounties", "workspace", "context", "--until-update"])
+                .is_err()
+        );
     }
 
     #[test]
