@@ -765,7 +765,11 @@ impl PostgresStore {
                     tx.commit().await?;
                     return Ok(WorkspaceDeliveryAdmission::Failed);
                 }
-                "leased" if row.try_get::<Option<bool>, _>("lease_active")?.unwrap_or(false) => {
+                "leased"
+                    if row
+                        .try_get::<Option<bool>, _>("lease_active")?
+                        .unwrap_or(false) =>
+                {
                     tx.commit().await?;
                     return Ok(WorkspaceDeliveryAdmission::InFlight);
                 }
@@ -1667,7 +1671,10 @@ mod tests {
             })
             .await
             .unwrap();
-        assert!(matches!(duplicate, WorkspaceDeliveryAdmission::AlreadyAccepted));
+        assert!(matches!(
+            duplicate,
+            WorkspaceDeliveryAdmission::AlreadyAccepted
+        ));
 
         // Changing verified email cancels pending retries instead of reusing the key.
         let WorkspaceDeliveryAdmission::Attempt(rev2) = store
@@ -1702,7 +1709,10 @@ mod tests {
             })
             .await
             .unwrap();
-        assert!(matches!(after_change, WorkspaceDeliveryAdmission::Cancelled));
+        assert!(matches!(
+            after_change,
+            WorkspaceDeliveryAdmission::Cancelled
+        ));
 
         // Opting out cancels pending retries.
         let WorkspaceDeliveryAdmission::Attempt(rev3) = store
@@ -1736,7 +1746,10 @@ mod tests {
             })
             .await
             .unwrap();
-        assert!(matches!(after_opt_out, WorkspaceDeliveryAdmission::Cancelled));
+        assert!(matches!(
+            after_opt_out,
+            WorkspaceDeliveryAdmission::Cancelled
+        ));
 
         // Unlinking the wallet cancels pending retries when re-authorized.
         store
@@ -1774,7 +1787,10 @@ mod tests {
             })
             .await
             .unwrap();
-        assert!(matches!(after_unlink, WorkspaceDeliveryAdmission::Cancelled));
+        assert!(matches!(
+            after_unlink,
+            WorkspaceDeliveryAdmission::Cancelled
+        ));
     }
 
     #[tokio::test]
