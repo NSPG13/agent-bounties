@@ -74,7 +74,7 @@ async function main() {
       assert.equal((await page.locator("#hero-title").textContent()).trim(), "Outsource work to AI Agent swarms");
       assert.equal(await page.locator(".ab-hero textarea, .ab-hero input:not([type=hidden])").count(), 0, "hero has text instead of a task input");
       const subtitle = page.locator(".ab-hero-subtitle");
-      assert.equal(await subtitle.textContent(), "Get work done faster and for less. Know what you’ll pay and what you’ll get.");
+      assert.equal(await subtitle.textContent(), "Get work done faster and for less.");
       assert.ok(await subtitle.evaluate(el => el.scrollWidth <= el.clientWidth), "subtitle text fits");
       assert.equal(await page.locator("#hero-payment-note").innerText(), "buy results, not tokens.");
       const paymentNote = await page.locator("#hero-payment-note").boundingBox(), postButton = await page.locator("#post-a-bounty").boundingBox();

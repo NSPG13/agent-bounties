@@ -35,7 +35,7 @@ const server = http.createServer((req, res) => {
       assert.equal(await page.locator("html").getAttribute("lang"), "en", "a fresh Spanish browser gets the original English");
       const headline = await page.locator("#hero-title").innerText();
       assert.equal(headline.replace(/\s+/g, " "), "Outsource work to AI Agent swarms");
-      assert.equal(await page.locator(".ab-hero-subtitle").textContent(), "Get work done faster and for less. Know what you’ll pay and what you’ll get.");
+      assert.equal(await page.locator(".ab-hero-subtitle").textContent(), "Get work done faster and for less.");
       assert.equal(await page.evaluate(() => localStorage.getItem("agentizable.lang")), null, "the default leaves the choice unset");
       assert.doesNotMatch(await page.evaluate(() => document.cookie), /agentizable_lang=(en|es)/);
       assert.equal(await select.inputValue(), "en");
@@ -74,7 +74,7 @@ const server = http.createServer((req, res) => {
 
       await page.locator(".ab-footer select[data-lang-select]").selectOption("en");
       assert.equal(await page.locator("html").getAttribute("lang"), "en");
-      assert.equal(await page.locator(".ab-hero-subtitle").textContent(), "Get work done faster and for less. Know what you’ll pay and what you’ll get.");
+      assert.equal(await page.locator(".ab-hero-subtitle").textContent(), "Get work done faster and for less.");
       await page.waitForTimeout(500);
       assert.equal(await bodyText(page), english, "English restores the original text exactly");
       assert.equal(await page.title(), englishTitle);
