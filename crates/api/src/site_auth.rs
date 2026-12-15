@@ -1285,8 +1285,9 @@ async fn list_posting_drafts(
     else {
         return error_json(StatusCode::UNAUTHORIZED, "authentication_required");
     };
-    let payload = account_drafts(&service, &account_id, query.offset).await;
+    let mut payload = account_drafts(&service, &account_id, query.offset).await;
     let status = if payload["status"] == "available" {
+        payload["agent_draft_grants_available"] = json!(true);
         StatusCode::OK
     } else {
         StatusCode::SERVICE_UNAVAILABLE
@@ -4471,6 +4472,17 @@ mod tests {
                 .status(),
             StatusCode::FORBIDDEN
         );
+
+        let list = list_posting_drafts(
+            Extension(service.clone()),
+            headers.clone(),
+            Query(DraftListQuery::default()),
+        )
+        .await;
+        assert_eq!(list.status(), StatusCode::OK);
+        let list: Value =
+            serde_json::from_slice(&to_bytes(list.into_body(), 4096).await.unwrap()).unwrap();
+        assert_eq!(list["agent_draft_grants_available"], true);
 
         let response =
             create_posting_draft_grant(Extension(service.clone()), headers.clone()).await;

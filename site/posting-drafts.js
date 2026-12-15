@@ -127,9 +127,10 @@
         if (token !== loading) return;
         // Signed out: nothing to list. The posting form says how to sign in.
         if (response.status === 401) { if (grantPanel) grantPanel.hidden = true; items = []; nextOffset = null; render(); return; }
-        const view = parse(await response.json().catch(() => null), win.location.origin, currentId());
+        const payload = await response.json().catch(() => null);
+        const view = parse(payload, win.location.origin, currentId());
         if (token !== loading) return;
-        if (grantPanel) grantPanel.hidden = !view.available;
+        if (grantPanel) grantPanel.hidden = !view.available || payload?.agent_draft_grants_available !== true;
         if (!view.available) { if (!offset) items = []; nextOffset = null; render("Saved drafts are temporarily unavailable. Your saved work has not been removed."); return; }
         const known = new Set(items.map((item) => item.operationId));
         items = offset ? [...items, ...view.items.filter((item) => !known.has(item.operationId))] : view.items;

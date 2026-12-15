@@ -31,7 +31,7 @@ const drafts = (origin) => ({ schema_version: "agent-bounties/account-drafts-v1"
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   const origin = `http://127.0.0.1:${server.address().port}`;
   const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || undefined });
-  async function open({ width, theme = "light", signedIn = true, list = "ok" }) {
+  async function open({ width, theme = "light", signedIn = true, list = "ok", grantsAvailable = true }) {
     const context = await browser.newContext({ viewport: { width, height: 900 }, deviceScaleFactor: shots ? 2 : 1, reducedMotion: "reduce" });
     await context.addInitScript((value) => { try { localStorage.setItem("agent-bounties.theme", value); } catch (_) {} }, theme);
     const calls = [];
@@ -56,11 +56,14 @@ const drafts = (origin) => ({ schema_version: "agent-bounties/account-drafts-v1"
             revision: 1, updated_at: new Date().toISOString(), recovery_state: { display_context: { timezone: "America/Mexico_City" } } } });
         }
         if (request.method() === "POST" && url.pathname === `/v1/site-auth/posting-drafts/${A}/delete`) return route.fulfill({ json: { deleted: true } });
-        if (url.pathname === "/v1/site-auth/posting-drafts" && list === "paged") {
+        if (url.pathname === "/v1/site-auth/posting-drafts") {
           const all = drafts(origin);
-          return route.fulfill({ json: url.search === "?offset=49" ? { ...all, items: [{ ...all.items[1], id: "draft:older", title: "An older draft" }], next_offset: null } : { ...all, items: [all.items[0]], next_offset: 50 } });
+          if (grantsAvailable) all.agent_draft_grants_available = true;
+          if (list === "paged") {
+            return route.fulfill({ json: url.search === "?offset=49" ? { ...all, items: [{ ...all.items[1], id: "draft:older", title: "An older draft" }], next_offset: null } : { ...all, items: [all.items[0]], next_offset: 50 } });
+          }
+          return list === "ok" ? route.fulfill({ json: all }) : route.fulfill({ status: 503, json: { status: "unavailable", items: [] } });
         }
-        if (url.pathname === "/v1/site-auth/posting-drafts") return list === "ok" ? route.fulfill({ json: drafts(origin) }) : route.fulfill({ status: 503, json: { status: "unavailable", items: [] } });
         return route.fulfill({ status: 404, json: { error: "draft_not_found" } });
       }
       return route.fulfill({ status: 503, body: "Isolated browser test" });
@@ -122,6 +125,14 @@ const drafts = (origin) => ({ schema_version: "agent-bounties/account-drafts-v1"
       assert.equal(await page.locator("#brief-criteria").inputValue(), "Pin the environment\nInclude the results");
       assert.equal(await page.evaluate(() => sessionStorage.getItem("agent-bounties.posting-approval.v1")), null);
       assert.deepEqual(errors, []);
+      await context.close();
+    }
+    {
+      const { context, page, calls } = await open({ width: 390, grantsAvailable: false });
+      const panel = page.locator("[data-saved-drafts]");
+      await panel.getByRole("link", { name: "Research three competitors" }).waitFor();
+      assert.equal(await panel.locator("[data-agent-draft-grant]").isVisible(), false);
+      assert.equal(calls.some((call) => call.path.startsWith("/v1/site-auth/posting-draft-grants")), false);
       await context.close();
     }
     {
