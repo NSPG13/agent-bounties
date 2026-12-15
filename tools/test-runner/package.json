@@ -1,0 +1,1 @@
+{"private":true,"name":"agentizable-test-runtime","dependencies":{"@jitl/quickjs-singlefile-browser-release-sync":"0.32.0","esbuild":"0.25.12","quickjs-emscripten-core":"0.32.0"}}
