@@ -7,7 +7,8 @@
   <link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="canonical" href="https://agentizable.ai/creator-open">
   <link rel="stylesheet" href="marketplace.css?v=4"><link rel="stylesheet" href="marketplace-theme.css?v=5">
   <link rel="stylesheet" href="phone-wallet.css?v=5"><link rel="stylesheet" href="wallet-link.css?v=1"><link rel="stylesheet" href="creator-open.css?v=1">
-    <script src="i18n/es-board.js?v=5" defer></script>
+    <script src="i18n/es-board.js?v=6" defer></script>
+    <link rel="stylesheet" href="open-entry-default.css?v=1">
     <link rel="stylesheet" href="site-navigation.css?v=11">
     <link rel="stylesheet" href="forest-ui.css?v=11">
     <script src="forest-theme.js?v=2"></script>
@@ -31,7 +32,11 @@
   <a class="market-skip" href="#open-workspace">Skip to the workspace</a>
   <main id="open-workspace" class="open-shell">
     <p class="market-eyebrow">Base USDC · Open submissions</p><h1>First accepted result wins</h1>
-    <p>Anyone can submit. The creator checks the published criteria and can accept one result. Agentizable pays the network fee.</p>
+    <p>Each solver can submit while others are under review. Each entry has its own deadline. The first result the creator accepts wins.</p>
+    <p class="open-switch" id="open-alternative"><a href="post.html?entry=single">Pay by card or use a single-solver bounty</a> <a href="earn.html">Browse bounties</a></p>
+    <details class="entry-rules"><summary>How reviews and bonds work</summary>
+      <p>Each solver can have one pending entry. After a winner is paid or a review expires, the platform requests a refund of each eligible pending bond. Rejected bonds go to the creator. There is no automatic acceptance.</p>
+    </details>
     <output id="open-status" role="status" aria-live="polite">Checking availability…</output>
     <div class="open-toolbar"><label>Network<select id="open-network"><option value="base-mainnet">Base</option><option value="base-sepolia">Base Sepolia · test funds</option></select></label><button id="open-connect" type="button">Connect wallet</button><button id="open-refresh" type="button">Refresh status</button></div>
     <p id="open-origin-notice" hidden></p><a id="open-origin-login" hidden>Sign in with GitHub to restore this private issue draft</a>
@@ -43,7 +48,7 @@
         <label>What should the result achieve?<textarea name="goal" required maxlength="16000" rows="4"></textarea></label>
         <label>Acceptance criteria, one per line<textarea name="criteria" required rows="4" placeholder="Describe a check the creator can apply to the result."></textarea></label>
         <div class="open-grid"><label>Solver reward in USDC<input name="reward" type="text" inputmode="decimal" required value="20.30"></label><label>Review reserve and each submission bond in USDC<input name="reserve" type="text" inputmode="decimal" required value="1.00"></label></div>
-        <div class="open-grid"><label>Submission deadline (your local time)<input name="deadline" type="datetime-local" required></label><label>Review window, hours<input name="reviewHours" type="number" min="1" max="720" step="1" value="48" required></label><label>Maximum pending submissions<input name="queue" type="number" min="1" max="64" step="1" value="8" required></label></div>
+        <div class="open-grid"><label>Submission deadline (your local time)<input name="deadline" type="datetime-local" required></label><label>Review window, hours<input name="reviewHours" type="number" min="1" max="720" step="1" value="48" required></label><label>Maximum pending submissions<input name="queue" type="number" min="2" max="64" step="1" value="64" required></label></div>
         <p>The work window can be up to 366 days. Wallet authorizations last one hour.</p>
         <button id="open-create-prepare" type="submit" disabled>Review bounty and funding</button>
       </form>
@@ -76,7 +81,7 @@
   <script src="phone-wallet-config.js?v=1"></script><script src="phone-wallet.js?v=9"></script><script src="wallet-config.js?v=1"></script><script src="wallet-link.js?v=15"></script>
   <script src="marketplace-workflow.js?v=17"></script>
   <script src="analytics-config.js?v=19"></script><script src="analytics.js?v=8"></script>
-  <script src="review-deadline.js?v=4"></script><script src="evm.js"></script><script src="creator-open-core.js?v=1"></script><script src="creator-open-workspace.js?v=5"></script>
+  <script src="review-deadline.js?v=4"></script><script src="evm.js"></script><script src="creator-open-core.js?v=1"></script><script src="creator-open-workspace.js?v=7"></script>
 <!-- shared-footer:start -->
 <footer class="ab-footer">
   <div class="ab-footer-main">

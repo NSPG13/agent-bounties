@@ -75,6 +75,7 @@
     for (const [label, value] of values) { const dt = doc.createElement("dt"), dd = doc.createElement("dd"); dt.textContent = label; dd.textContent = value; $("open-facts").append(dt, dd); }
   }
   function renderBounty() {
+    $("open-alternative").hidden = Boolean(contract);
     $("open-create").hidden = Boolean(contract); $("open-bounty").hidden = !item;
     if (!item) return;
     $("open-bounty-title").textContent = item.terms.title; $("open-goal").textContent = item.terms.goal;

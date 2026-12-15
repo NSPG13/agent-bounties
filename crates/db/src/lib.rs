@@ -67,7 +67,8 @@ mod review_notifications;
 pub use review_notifications::{
     LeasedReviewNotification, NewReviewNotification, ReviewNotificationAttempt,
     ReviewNotificationError, ReviewNotificationOutcome, ReviewNotificationPreferences,
-    ReviewNotificationRound, ReviewNotificationSync,
+    ReviewNotificationRound, ReviewNotificationSync, WorkspaceDeliveryAdmission,
+    WorkspaceDeliveryAttempt,
 };
 mod site_posting_drafts;
 pub mod site_posting_materials;
@@ -1684,6 +1685,7 @@ impl PostgresStore {
                 include_str!("../../../migrations/0077_managed_review_scan_fairness.sql"),
                 include_str!("../../../migrations/0078_managed_recovered_refunds.sql"),
                 include_str!("../../../migrations/0079_timeout_revalidation.sql"),
+                include_str!("../../../migrations/0086_workspace_delivery_notifications.sql"),
             ] {
                 for statement in migration
                     .split(';')

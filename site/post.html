@@ -7,7 +7,7 @@
     <meta name="theme-color" content="#07110c">
     <link rel="icon" href="favicon.svg" type="image/svg+xml">
     <title>Post a funded bounty | Agentizable.ai</title>
-    <meta name="description" content="Review exact bounty terms, connect a Base wallet, and publish only after canonical creation and funding events are confirmed.">
+    <meta name="description" content="Set a budget in your currency and review the terms before paying by card. You can also fund with a Base wallet.">
     <meta name="robots" content="noindex, nofollow">
     <link rel="canonical" href="https://agentizable.ai/post">
     <meta property="og:title" content="New bounty | Agentizable.ai">
@@ -25,7 +25,8 @@
     <link rel="stylesheet" href="marketplace-theme.css?v=5">
     <link rel="stylesheet" href="funding-guide.css?v=1">
     <link rel="stylesheet" href="manual-posting.css?v=11">
-    <script src="i18n/es-post.js?v=11" defer></script>
+    <script src="i18n/es-post.js?v=13" defer></script>
+    <link rel="stylesheet" href="open-entry-default.css?v=2">
     <link rel="stylesheet" href="site-navigation.css?v=11">
     <link rel="stylesheet" href="forest-ui.css?v=11">
     <script src="forest-theme.js?v=2"></script>
@@ -61,6 +62,11 @@
         <ol class="ab-post-steps" aria-label="Create a bounty"><li><button type="button" data-stage-target="details" aria-current="step"><span>1</span>Details</button></li><li><button type="button" data-stage-target="review"><span>2</span>Review</button></li><li><button type="button" data-stage-target="fund" disabled><span>3</span>Fund</button></li></ol>
         <form id="bounty-composer-form" class="chat-composer-form">
           <h2 class="brief-heading">Post a bounty</h2>
+          <div class="open-switch" data-posting-funding-info>
+            <strong>Pay by card</strong>
+            <span>Card-funded bounties currently allow one solver at a time. Other solvers cannot submit while a claim or review is active.</span>
+            <a data-open-post href="creator-open.html" hidden>Use a Base wallet for open human review</a>
+          </div>
           <div class="guided-progress" data-guided-progress hidden><span data-question-count role="status"></span><progress aria-label="Posting progress" value="1" max="7"></progress></div>
           <div class="brief-field brief-mode-field">
             <label for="brief-mode">How would you like to prepare it?</label>
@@ -123,7 +129,7 @@
               <h3 id="brief-group-money">3 · Budget</h3>
               <div class="brief-field">
                 <label for="brief-local-amount">Total budget</label>
-                <div class="guided-money"><select id="brief-currency" aria-label="Budget currency" data-budget-unit><optgroup label="Card"><option value="usd">USD · US dollar</option><option value="mxn">MXN · Mexican peso</option><option value="eur">EUR · Euro</option><option value="gbp">GBP · British pound</option><option value="cad">CAD · Canadian dollar</option><option value="jpy">JPY · Japanese yen</option></optgroup><optgroup label="Wallet"><option value="usdc">USDC on Base</option></optgroup></select><input id="brief-local-amount" data-guided-amount type="number" step=".01" min="2.22" inputmode="decimal" placeholder="20.00" required aria-describedby="brief-currency-help"></div>
+                <div class="guided-money"><select id="brief-currency" aria-label="Budget currency" data-budget-unit><optgroup label="Card"><option value="usd" selected>USD · US dollar</option><option value="mxn">MXN · Mexican peso</option><option value="eur">EUR · Euro</option><option value="gbp">GBP · British pound</option><option value="cad">CAD · Canadian dollar</option><option value="jpy">JPY · Japanese yen</option></optgroup><optgroup label="Wallet"><option value="usdc">USDC on Base</option></optgroup></select><input id="brief-local-amount" data-guided-amount type="number" step=".01" min="2.22" inputmode="decimal" placeholder="20.00" required aria-describedby="brief-currency-help"></div>
                 <input id="brief-budget" name="total_budget_usdc" data-brief-budget type="hidden">
                 <small data-evaluation-funding-note hidden>You can draft a code-test bounty in fiat or USDC. Card checkout opens only when the approved test verifiers are available.</small>
                 <small id="brief-currency-help" data-budget-help aria-live="polite"></small><button type="button" class="button secondary" data-retry-budget hidden>Retry exchange rate</button>
@@ -290,7 +296,7 @@
                   <output data-private-material-status aria-live="polite"></output>
                 </section>
                 <p id="draft-recovery" data-draft-recovery role="status" hidden></p>
-                <p class="card-payment-note" data-card-payment-note hidden><strong>Card funding</strong> Fund bounty opens Stripe, where you see the itemized total and choose whether to pay. Your bounty opens after the funds clear and funding is confirmed on Base. This can take several business days.</p>
+                <p class="card-payment-note" data-card-payment-note hidden><strong>Card funding</strong> <span data-card-entry-warning>Only one solver can submit at a time. A pending review blocks other submissions.</span> Fund bounty opens Stripe, where you see the itemized total and choose whether to pay. Your bounty opens after the funds clear and funding is confirmed on Base. This can take several business days.</p>
                 <details data-card-payment-terms hidden><summary>Card funding and refund terms</summary><p>Funding this draft uses the deliverable, criteria, and delivery window shown above. Before funding is reserved, you can request a full refund of a settled payment. After funding, only the reward and verification charges are refundable if the bounty is cancelled or expires, all claims and appeals are closed, and the funds are recovered. Posting and platform fees are retained.</p><p>For human review, the 10% review deposit returns to your card when the bounty pays out. If you reject a delivery and an appeal overturns your decision, the deposit goes to the solver. A timely delivery may be accepted after three days without a decision. Solvers have 48 hours to appeal a rejection.</p></details>
                 <p class="card-payment-status" data-card-payment-status role="status" aria-live="polite" hidden></p>
                 <p class="funding-route" data-reviewed-funding></p>
@@ -402,6 +408,7 @@
       </section>
     </main>
 
+    <script src="open-entry-default.js?v=2"></script>
     <script src="posting-auth.js?v=3"></script>
     <script src="phone-wallet-config.js?v=1"></script>
     <script src="phone-wallet.js?v=9"></script>

@@ -4,6 +4,13 @@
 (function (root) {
   "use strict";
   const entries = {
+    "Open submissions": "Entregas abiertas",
+    "Submit while others are under review. Each listing shows the reward and submission deadline.": "Puedes entregar mientras se revisan otros trabajos. Cada proyecto muestra el pago y la fecha límite de entrega.",
+    "Each solver can submit while others are under review. Each entry has its own deadline. The first result the creator accepts wins.": "Puedes entregar mientras se revisan otros trabajos. Cada entrega tiene su propio plazo de revisión. Gana el primer resultado que acepte el cliente.",
+    "Pay by card or use a single-solver bounty": "Pagar con tarjeta o reservar el proyecto para un solo participante",
+    "How reviews and bonds work": "Cómo funcionan las revisiones y las garantías",
+    "Each solver can have one pending entry. After a winner is paid or a review expires, the platform requests a refund of each eligible pending bond. Rejected bonds go to the creator. There is no automatic acceptance.": "Cada participante puede tener una entrega pendiente. Al pagar al ganador o vencer una revisión, la plataforma solicita la devolución de las garantías que correspondan. Si se rechaza una entrega, la garantía pasa al cliente. No hay aceptación automática.",
+
     // Board (earn.html)
     "Board navigation": "Navegación del tablero",
     "Opportunity controls": "Controles de oportunidades",

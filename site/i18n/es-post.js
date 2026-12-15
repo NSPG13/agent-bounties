@@ -3,6 +3,10 @@
 (function (root) {
   "use strict";
   const entries = {
+    "Pay by card": "Pagar con tarjeta",
+    "Card-funded bounties currently allow one solver at a time. Other solvers cannot submit while a claim or review is active.": "Por ahora, los proyectos pagados con tarjeta admiten a un participante a la vez. Mientras alguien tenga el proyecto reservado o su entrega esté en revisión, nadie más podrá entregar.",
+    "Only one solver can submit at a time. A pending review blocks other submissions.": "Solo puede entregar una persona a la vez. Mientras se revisa una entrega, no se admiten otras.",
+    "Use a Base wallet for open human review": "Usar una billetera de Base para recibir varias entregas con revisión humana",
     "You can draft a code-test bounty in fiat or USDC. Card checkout opens only when the approved test verifiers are available.": "Puedes preparar un proyecto con pruebas de código en moneda local o USDC. El pago con tarjeta se habilita cuando están disponibles los verificadores autorizados.",
     "Card funding for code tests is waiting for an authorized verifier. Your draft is saved. Nothing was charged.": "El pago con tarjeta para pruebas de código espera a los verificadores autorizados. Tu borrador está guardado y no se hizo ningún cargo.",
     "Two approved verifiers run the committed tests. Card funding has no human-review deposit.": "Dos verificadores aprobados ejecutan las pruebas acordadas. El pago con tarjeta no requiere depósito de revisión humana.",

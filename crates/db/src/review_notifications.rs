@@ -89,6 +89,23 @@ pub struct ReviewNotificationAttempt {
     pub retry_until: DateTime<Utc>,
 }
 
+pub struct WorkspaceDeliveryAttempt {
+    pub project_id: Uuid,
+    pub revision: i64,
+    pub lease_token: Uuid,
+    pub idempotency_key: String,
+    pub provider_payload: Value,
+}
+
+pub enum WorkspaceDeliveryAdmission {
+    Attempt(WorkspaceDeliveryAttempt),
+    AlreadyAccepted,
+    NoEligibleRecipient,
+    Cancelled,
+    InFlight,
+    Failed,
+}
+
 pub enum ReviewNotificationOutcome {
     /// Provider acceptance is not evidence of mailbox delivery.
     Accepted {
@@ -142,6 +159,23 @@ fn valid_code(value: &str) -> bool {
             .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_')
 }
 
+fn valid_provider_payload(proposed_payload: &Value, recipient_email: &str) -> bool {
+    let Some(payload) = proposed_payload.as_object() else {
+        return false;
+    };
+    payload.len() == 5
+        && ["from", "subject", "text", "html"]
+            .iter()
+            .all(|key| payload.get(*key).is_some_and(Value::is_string))
+        && payload
+            .get("to")
+            .and_then(Value::as_array)
+            .is_some_and(|recipients| {
+                recipients.len() == 1 && recipients[0].as_str() == Some(recipient_email)
+            })
+        && serde_json::to_vec(proposed_payload).is_ok_and(|bytes| bytes.len() <= 65_536)
+}
+
 fn notification_from_row(row: &PgRow) -> std::result::Result<NewReviewNotification, sqlx::Error> {
     Ok(NewReviewNotification {
         kind: row.try_get("notification_kind")?,
@@ -157,6 +191,34 @@ fn notification_from_row(row: &PgRow) -> std::result::Result<NewReviewNotificati
 }
 
 impl PostgresStore {
+    /// Resolve a Workspace author inside the platform. Never infer an address
+    /// from a wallet or return a recipient to the calling Workspace service.
+    pub async fn workspace_delivery_contact(
+        &self,
+        creator: &str,
+        wallet: bool,
+    ) -> Result<Option<String>> {
+        let contacts: Vec<String> = sqlx::query_scalar(
+            r#"SELECT c.verified_email FROM verifier_review_contacts c
+               WHERE c.enabled AND c.verified_email IS NOT NULL
+                 AND c.verified_at IS NOT NULL AND c.provider IN ('google', 'github')
+                 AND CASE WHEN $2 THEN EXISTS (
+                     SELECT 1 FROM site_auth_wallets w WHERE w.account_key=c.account_id
+                     AND w.chain_id=8453 AND w.proof_method='eip191_personal_sign'
+                     AND w.wallet_address=$1
+                 ) ELSE encode(sha256(convert_to(c.account_id, 'UTF8')), 'hex')=$1 END
+               LIMIT 2"#,
+        )
+        .bind(creator)
+        .bind(wallet)
+        .fetch_all(&self.pool)
+        .await?;
+        Ok(match contacts.as_slice() {
+            [email] if valid_email(email) => Some(email.clone()),
+            _ => None,
+        })
+    }
+
     /// Call only after fresh provider authentication. An old cookie's email is
     /// not verified contact evidence. Clearing a contact preserves its opt-out.
     pub async fn set_verified_review_email(
@@ -186,6 +248,17 @@ impl PostgresStore {
         sqlx::query(
             r#"UPDATE verifier_review_notifications SET status = 'cancelled', source_active = FALSE,
                  lease_token = NULL, lease_expires_at = NULL, attempt_started = FALSE,
+                 last_code = 'verified_contact_changed', updated_at = now()
+               WHERE recipient_account_id = $1 AND recipient_email IS DISTINCT FROM $2::TEXT
+                 AND status IN ('pending', 'leased')"#,
+        )
+        .bind(account_id)
+        .bind(email)
+        .execute(&mut *tx)
+        .await?;
+        sqlx::query(
+            r#"UPDATE workspace_delivery_notifications SET status = 'cancelled',
+                 lease_token = NULL, lease_expires_at = NULL,
                  last_code = 'verified_contact_changed', updated_at = now()
                WHERE recipient_account_id = $1 AND recipient_email IS DISTINCT FROM $2::TEXT
                  AND status IN ('pending', 'leased')"#,
@@ -242,6 +315,15 @@ impl PostgresStore {
                        WHERE w.account_key = $1 AND w.wallet_address = j.verifier_wallet
                          AND w.chain_id = 8453 AND w.proof_method = 'eip191_personal_sign'))"#,
             ).bind(account_id).execute(&mut *tx).await?;
+            sqlx::query(
+                r#"UPDATE workspace_delivery_notifications SET status = 'cancelled',
+                     lease_token = NULL, lease_expires_at = NULL,
+                     last_code = 'recipient_opted_out', updated_at = now()
+                   WHERE recipient_account_id = $1 AND status IN ('pending', 'leased')"#,
+            )
+            .bind(account_id)
+            .execute(&mut *tx)
+            .await?;
         }
         tx.commit().await?;
         self.review_notification_preferences(account_id).await
@@ -592,6 +674,265 @@ impl PostgresStore {
                  AND lease_expires_at > statement_timestamp()"#,
         ).bind(job_id).bind(lease_token).bind(status).bind(code).bind(f64::from(delay))
             .bind(provider_id).execute(&mut *tx).await?;
+        tx.commit().await?;
+        Ok(result.rows_affected() == 1)
+    }
+
+    /// Admit at most one in-flight Workspace delivery attempt per `(project_id, revision)`.
+    /// Freezes the first provider payload so retries reuse the exact body and Resend
+    /// idempotency key across sender changes, while cancelling pending retries if the
+    /// recipient contact changes, unlinks, or opts out.
+    pub async fn begin_workspace_delivery_attempt(
+        &self,
+        project_id: Uuid,
+        revision: i64,
+        creator: &str,
+        wallet: bool,
+        lease_seconds: u32,
+        build_payload: impl FnOnce(&str) -> std::result::Result<Value, ()>,
+    ) -> Result<WorkspaceDeliveryAdmission> {
+        if revision <= 0 {
+            return Err(ReviewNotificationError::Invalid);
+        }
+        let idempotency_key = format!("workspace-delivery:{project_id}:{revision}");
+        let lease_secs = f64::from(lease_seconds.clamp(30, 300));
+        let mut tx = self.pool.begin().await?;
+        sqlx::query("SELECT pg_advisory_xact_lock(hashtextextended($1, 4041))")
+            .bind(&idempotency_key)
+            .execute(&mut *tx)
+            .await?;
+        let contact_rows: Vec<(String, String)> = if wallet {
+            sqlx::query_as(
+                r#"SELECT c.account_id, c.verified_email
+                   FROM verifier_review_contacts c
+                   JOIN site_auth_wallets w
+                     ON w.account_key = c.account_id
+                    AND w.chain_id = 8453
+                    AND w.proof_method = 'eip191_personal_sign'
+                    AND w.wallet_address = $1
+                   WHERE c.enabled AND c.verified_email IS NOT NULL
+                     AND c.verified_at IS NOT NULL AND c.provider IN ('google', 'github')
+                   LIMIT 2
+                   FOR SHARE OF c, w"#,
+            )
+            .bind(creator)
+            .fetch_all(&mut *tx)
+            .await?
+        } else {
+            sqlx::query_as(
+                r#"SELECT c.account_id, c.verified_email
+                   FROM verifier_review_contacts c
+                   WHERE c.enabled AND c.verified_email IS NOT NULL
+                     AND c.verified_at IS NOT NULL AND c.provider IN ('google', 'github')
+                     AND encode(sha256(convert_to(c.account_id, 'UTF8')), 'hex') = $1
+                   LIMIT 2
+                   FOR SHARE OF c"#,
+            )
+            .bind(creator)
+            .fetch_all(&mut *tx)
+            .await?
+        };
+        let current_contact = match contact_rows.as_slice() {
+            [(account_id, email)] if valid_email(email) => {
+                Some((account_id.as_str(), email.as_str()))
+            }
+            _ => None,
+        };
+        let existing = sqlx::query(
+            r#"SELECT recipient_account_id, recipient_email, provider_payload, status,
+                      attempt_count, retry_until <= statement_timestamp() AS retry_expired,
+                      lease_expires_at > statement_timestamp() AS lease_active
+               FROM workspace_delivery_notifications
+               WHERE project_id = $1 AND revision = $2
+               FOR UPDATE"#,
+        )
+        .bind(project_id)
+        .bind(revision)
+        .fetch_optional(&mut *tx)
+        .await?;
+        if let Some(row) = existing {
+            let status: String = row.try_get("status")?;
+            match status.as_str() {
+                "accepted" => {
+                    tx.commit().await?;
+                    return Ok(WorkspaceDeliveryAdmission::AlreadyAccepted);
+                }
+                "cancelled" => {
+                    tx.commit().await?;
+                    return Ok(WorkspaceDeliveryAdmission::Cancelled);
+                }
+                "failed" => {
+                    tx.commit().await?;
+                    return Ok(WorkspaceDeliveryAdmission::Failed);
+                }
+                "leased"
+                    if row
+                        .try_get::<Option<bool>, _>("lease_active")?
+                        .unwrap_or(false) =>
+                {
+                    tx.commit().await?;
+                    return Ok(WorkspaceDeliveryAdmission::InFlight);
+                }
+                "pending" | "leased" => {
+                    let recipient_account_id: String = row.try_get("recipient_account_id")?;
+                    let recipient_email: String = row.try_get("recipient_email")?;
+                    let attempt_count: i32 = row.try_get("attempt_count")?;
+                    let retry_expired: bool = row.try_get("retry_expired")?;
+                    let still_authorized = current_contact
+                        == Some((recipient_account_id.as_str(), recipient_email.as_str()));
+                    if !still_authorized || retry_expired || attempt_count >= 100 {
+                        sqlx::query(
+                            r#"UPDATE workspace_delivery_notifications
+                               SET status = 'cancelled', lease_token = NULL, lease_expires_at = NULL,
+                                   last_code = 'delivery_no_longer_authorized',
+                                   updated_at = statement_timestamp()
+                               WHERE project_id = $1 AND revision = $2"#,
+                        )
+                        .bind(project_id)
+                        .bind(revision)
+                        .execute(&mut *tx)
+                        .await?;
+                        tx.commit().await?;
+                        return Ok(WorkspaceDeliveryAdmission::Cancelled);
+                    }
+                    let lease_token = Uuid::new_v4();
+                    let provider_payload: Value = row.try_get("provider_payload")?;
+                    sqlx::query(
+                        r#"UPDATE workspace_delivery_notifications
+                           SET status = 'leased', lease_token = $3,
+                               lease_expires_at = statement_timestamp() + make_interval(secs => $4),
+                               attempt_count = attempt_count + 1,
+                               updated_at = statement_timestamp()
+                           WHERE project_id = $1 AND revision = $2"#,
+                    )
+                    .bind(project_id)
+                    .bind(revision)
+                    .bind(lease_token)
+                    .bind(lease_secs)
+                    .execute(&mut *tx)
+                    .await?;
+                    tx.commit().await?;
+                    return Ok(WorkspaceDeliveryAdmission::Attempt(
+                        WorkspaceDeliveryAttempt {
+                            project_id,
+                            revision,
+                            lease_token,
+                            idempotency_key,
+                            provider_payload,
+                        },
+                    ));
+                }
+                _ => return Err(ReviewNotificationError::Database),
+            }
+        }
+        let Some((account_id, email)) = current_contact else {
+            tx.commit().await?;
+            return Ok(WorkspaceDeliveryAdmission::NoEligibleRecipient);
+        };
+        let Ok(proposed_payload) = build_payload(email) else {
+            return Err(ReviewNotificationError::Invalid);
+        };
+        if !valid_provider_payload(&proposed_payload, email) {
+            return Err(ReviewNotificationError::Invalid);
+        }
+        let lease_token = Uuid::new_v4();
+        sqlx::query(
+            r#"INSERT INTO workspace_delivery_notifications
+                 (project_id, revision, idempotency_key, recipient_account_id, recipient_email,
+                  provider_payload, status, first_attempt_at, retry_until, attempt_count,
+                  lease_token, lease_expires_at)
+               VALUES ($1, $2, $3, $4, $5, $6, 'leased', statement_timestamp(),
+                       statement_timestamp() + interval '23 hours', 1, $7,
+                       statement_timestamp() + make_interval(secs => $8))"#,
+        )
+        .bind(project_id)
+        .bind(revision)
+        .bind(&idempotency_key)
+        .bind(account_id)
+        .bind(email)
+        .bind(&proposed_payload)
+        .bind(lease_token)
+        .bind(lease_secs)
+        .execute(&mut *tx)
+        .await?;
+        tx.commit().await?;
+        Ok(WorkspaceDeliveryAdmission::Attempt(
+            WorkspaceDeliveryAttempt {
+                project_id,
+                revision,
+                lease_token,
+                idempotency_key,
+                provider_payload: proposed_payload,
+            },
+        ))
+    }
+
+    pub async fn finish_workspace_delivery_attempt(
+        &self,
+        project_id: Uuid,
+        revision: i64,
+        lease_token: Uuid,
+        outcome: ReviewNotificationOutcome,
+    ) -> Result<bool> {
+        let (status, code, provider_id) = match outcome {
+            ReviewNotificationOutcome::Accepted { provider_id } => {
+                if provider_id.is_empty()
+                    || provider_id.len() > 256
+                    || provider_id.chars().any(char::is_control)
+                {
+                    return Err(ReviewNotificationError::Invalid);
+                }
+                (
+                    "accepted",
+                    "provider_accepted".to_string(),
+                    Some(provider_id),
+                )
+            }
+            ReviewNotificationOutcome::Retry { code, .. } => ("pending", code, None),
+            ReviewNotificationOutcome::Failed { code } => ("failed", code, None),
+        };
+        if !valid_code(&code) {
+            return Err(ReviewNotificationError::Invalid);
+        }
+        let mut tx = self.pool.begin().await?;
+        let locked = sqlx::query(
+            r#"SELECT project_id FROM workspace_delivery_notifications
+               WHERE project_id = $1 AND revision = $2 AND lease_token = $3
+               FOR UPDATE"#,
+        )
+        .bind(project_id)
+        .bind(revision)
+        .bind(lease_token)
+        .fetch_optional(&mut *tx)
+        .await?;
+        if locked.is_none() {
+            tx.commit().await?;
+            return Ok(false);
+        }
+        let result = sqlx::query(
+            r#"UPDATE workspace_delivery_notifications SET
+                 status = CASE
+                   WHEN $4 = 'pending' AND (statement_timestamp() >= retry_until OR attempt_count >= 100)
+                   THEN 'failed'
+                   ELSE $4
+                 END,
+                 last_code = $5,
+                 provider_id = $6,
+                 accepted_at = CASE WHEN $4 = 'accepted' THEN statement_timestamp() ELSE NULL END,
+                 lease_token = NULL,
+                 lease_expires_at = NULL,
+                 updated_at = statement_timestamp()
+               WHERE project_id = $1 AND revision = $2 AND lease_token = $3
+                 AND status = 'leased' AND lease_expires_at > statement_timestamp()"#,
+        )
+        .bind(project_id)
+        .bind(revision)
+        .bind(lease_token)
+        .bind(status)
+        .bind(code)
+        .bind(provider_id)
+        .execute(&mut *tx)
+        .await?;
         tx.commit().await?;
         Ok(result.rows_affected() == 1)
     }
@@ -1237,6 +1578,219 @@ mod tests {
             .await
             .unwrap()
             .is_none());
+    }
+
+    #[tokio::test]
+    #[ignore = "requires an explicit loopback AGENT_BOUNTIES_TEST_DATABASE_URL named *test*"]
+    async fn workspace_delivery_uses_a_verified_wallet_and_respects_opt_out() {
+        let store = fixture().await;
+        let (owner, wallet, email) = linked_contact(&store).await;
+        assert_eq!(
+            store
+                .workspace_delivery_contact(&wallet, true)
+                .await
+                .unwrap(),
+            Some(email)
+        );
+        store
+            .set_review_notifications_enabled(&owner, false)
+            .await
+            .unwrap();
+        assert!(store
+            .workspace_delivery_contact(&wallet, true)
+            .await
+            .unwrap()
+            .is_none());
+    }
+
+    #[tokio::test]
+    #[ignore = "requires an explicit loopback AGENT_BOUNTIES_TEST_DATABASE_URL named *test*"]
+    async fn workspace_delivery_freezes_payload_across_sender_change_and_cancels_on_contact_change()
+    {
+        let store = fixture().await;
+        let (owner, wallet, email) = linked_contact(&store).await;
+        let project = Uuid::new_v4();
+        let first = store
+            .begin_workspace_delivery_attempt(project, 1, &wallet, true, 30, |recipient| {
+                Ok(payload(recipient, "old@example.test"))
+            })
+            .await
+            .unwrap();
+        let WorkspaceDeliveryAdmission::Attempt(attempt) = first else {
+            panic!("expected initial delivery attempt");
+        };
+        assert_eq!(
+            attempt.idempotency_key,
+            format!("workspace-delivery:{project}:1")
+        );
+        assert_eq!(attempt.provider_payload["from"], "old@example.test");
+        let concurrent = store
+            .begin_workspace_delivery_attempt(project, 1, &wallet, true, 30, |_| {
+                panic!("concurrent attempt must not rebuild payload");
+            })
+            .await
+            .unwrap();
+        assert!(matches!(concurrent, WorkspaceDeliveryAdmission::InFlight));
+        assert!(store
+            .finish_workspace_delivery_attempt(
+                project,
+                1,
+                attempt.lease_token,
+                ReviewNotificationOutcome::Retry {
+                    code: "invalid_provider_response".to_owned(),
+                    retry_after_seconds: 0,
+                },
+            )
+            .await
+            .unwrap());
+        let retry = store
+            .begin_workspace_delivery_attempt(project, 1, &wallet, true, 30, |recipient| {
+                Ok(payload(recipient, "new@example.test"))
+            })
+            .await
+            .unwrap();
+        let WorkspaceDeliveryAdmission::Attempt(retried) = retry else {
+            panic!("expected frozen retry attempt");
+        };
+        assert_eq!(retried.provider_payload, attempt.provider_payload);
+        assert_eq!(retried.provider_payload["from"], "old@example.test");
+        assert!(store
+            .finish_workspace_delivery_attempt(
+                project,
+                1,
+                retried.lease_token,
+                ReviewNotificationOutcome::Accepted {
+                    provider_id: Uuid::new_v4().to_string(),
+                },
+            )
+            .await
+            .unwrap());
+        let duplicate = store
+            .begin_workspace_delivery_attempt(project, 1, &wallet, true, 30, |_| {
+                panic!("accepted event must not rebuild payload");
+            })
+            .await
+            .unwrap();
+        assert!(matches!(
+            duplicate,
+            WorkspaceDeliveryAdmission::AlreadyAccepted
+        ));
+
+        // Changing verified email cancels pending retries instead of reusing the key.
+        let WorkspaceDeliveryAdmission::Attempt(rev2) = store
+            .begin_workspace_delivery_attempt(project, 2, &wallet, true, 30, |recipient| {
+                Ok(payload(recipient, "old@example.test"))
+            })
+            .await
+            .unwrap()
+        else {
+            panic!("expected revision 2 attempt");
+        };
+        assert!(store
+            .finish_workspace_delivery_attempt(
+                project,
+                2,
+                rev2.lease_token,
+                ReviewNotificationOutcome::Retry {
+                    code: "provider_timeout".to_owned(),
+                    retry_after_seconds: 0,
+                },
+            )
+            .await
+            .unwrap());
+        let changed_email = format!("changed-{email}");
+        store
+            .set_verified_review_email(&owner, "google", Some(&changed_email))
+            .await
+            .unwrap();
+        let after_change = store
+            .begin_workspace_delivery_attempt(project, 2, &wallet, true, 30, |_| {
+                panic!("cancelled delivery must not rebuild payload");
+            })
+            .await
+            .unwrap();
+        assert!(matches!(
+            after_change,
+            WorkspaceDeliveryAdmission::Cancelled
+        ));
+
+        // Opting out cancels pending retries.
+        let WorkspaceDeliveryAdmission::Attempt(rev3) = store
+            .begin_workspace_delivery_attempt(project, 3, &wallet, true, 30, |recipient| {
+                Ok(payload(recipient, "old@example.test"))
+            })
+            .await
+            .unwrap()
+        else {
+            panic!("expected revision 3 attempt");
+        };
+        assert!(store
+            .finish_workspace_delivery_attempt(
+                project,
+                3,
+                rev3.lease_token,
+                ReviewNotificationOutcome::Retry {
+                    code: "provider_timeout".to_owned(),
+                    retry_after_seconds: 0,
+                },
+            )
+            .await
+            .unwrap());
+        store
+            .set_review_notifications_enabled(&owner, false)
+            .await
+            .unwrap();
+        let after_opt_out = store
+            .begin_workspace_delivery_attempt(project, 3, &wallet, true, 30, |_| {
+                panic!("opted-out delivery must not rebuild payload");
+            })
+            .await
+            .unwrap();
+        assert!(matches!(
+            after_opt_out,
+            WorkspaceDeliveryAdmission::Cancelled
+        ));
+
+        // Unlinking the wallet cancels pending retries when re-authorized.
+        store
+            .set_review_notifications_enabled(&owner, true)
+            .await
+            .unwrap();
+        let WorkspaceDeliveryAdmission::Attempt(rev4) = store
+            .begin_workspace_delivery_attempt(project, 4, &wallet, true, 30, |recipient| {
+                Ok(payload(recipient, "old@example.test"))
+            })
+            .await
+            .unwrap()
+        else {
+            panic!("expected revision 4 attempt");
+        };
+        assert!(store
+            .finish_workspace_delivery_attempt(
+                project,
+                4,
+                rev4.lease_token,
+                ReviewNotificationOutcome::Retry {
+                    code: "provider_timeout".to_owned(),
+                    retry_after_seconds: 0,
+                },
+            )
+            .await
+            .unwrap());
+        store
+            .unlink_site_auth_wallet(&owner, &wallet)
+            .await
+            .unwrap();
+        let after_unlink = store
+            .begin_workspace_delivery_attempt(project, 4, &wallet, true, 30, |_| {
+                panic!("unlinked delivery must not rebuild payload");
+            })
+            .await
+            .unwrap();
+        assert!(matches!(
+            after_unlink,
+            WorkspaceDeliveryAdmission::Cancelled
+        ));
     }
 
     #[tokio::test]
