@@ -2,29 +2,11 @@
 -- (≤5 MiB base64) can be stored for idempotent retries. Verifier review
 -- notices keep the smaller application-level limit.
 --
--- Applied via sqlx::raw_sql (not ';' splitting) so the DO block stays intact.
-DO $$
-DECLARE
-  constraint_name text;
-BEGIN
-  FOR constraint_name IN
-    SELECT con.conname
-    FROM pg_constraint con
-    JOIN pg_class rel ON rel.oid = con.conrelid
-    JOIN pg_namespace nsp ON nsp.oid = rel.relnamespace
-    WHERE nsp.nspname = 'public'
-      AND rel.relname = 'workspace_delivery_notifications'
-      AND con.contype = 'c'
-      AND pg_get_constraintdef(con.oid) LIKE '%provider_payload%'
-      AND pg_get_constraintdef(con.oid) LIKE '%65536%'
-  LOOP
-    EXECUTE format(
-      'ALTER TABLE workspace_delivery_notifications DROP CONSTRAINT %I',
-      constraint_name
-    );
-  END LOOP;
-END $$;
-
+-- PostgreSQL auto-names the 0086 table CHECK on provider_payload as
+-- workspace_delivery_notifications_provider_payload_check, so a plain
+-- DROP/ADD is enough. Avoid DO $$ + pg_get_constraintdef scans: they race
+-- under concurrent remigrate in postgres-sync ("could not open relation
+-- with OID").
 ALTER TABLE workspace_delivery_notifications
   DROP CONSTRAINT IF EXISTS workspace_delivery_notifications_provider_payload_check;
 
