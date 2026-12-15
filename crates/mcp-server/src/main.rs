@@ -1789,6 +1789,10 @@ async fn main() -> anyhow::Result<()> {
             post(verifier_checkpoint).layer(axum::extract::DefaultBodyLimit::max(8192)),
         )
         .route(
+            "/internal/tool-call-counters",
+            get(tool_call_counters_snapshot),
+        )
+        .route(
             "/chatgpt/bounty-card-preview",
             get(chatgpt_bounty_card_preview),
         )
@@ -10573,6 +10577,28 @@ fn _register_agent(network: &mut BountyNetwork, handle: &str) -> domain::Agent {
         handle: handle.to_string(),
         payout_wallet: None,
     })
+}
+
+/// Operator-only aggregate MCP tool-call counters (name → count). No payloads or identity.
+async fn tool_call_counters_snapshot(
+    State(state): State<SharedState>,
+    headers: HeaderMap,
+) -> Result<impl IntoResponse, Json<serde_json::Value>> {
+    require_operator(&state, &headers)?;
+    let revision = deployment_revision();
+    tool_call_counters::emit_snapshot_log(&revision);
+    let body = serde_json::json!({
+        "schema_version": "agent-bounties/mcp-tool-call-counters-v1",
+        "revision": revision,
+        "counts": tool_call_counters::snapshot(),
+    });
+    Ok((
+        [(
+            header::CACHE_CONTROL,
+            HeaderValue::from_static("no-store, private"),
+        )],
+        Json(body),
+    ))
 }
 
 // Per-service scoped checkpoint authentication does not inherit operator/wallet authority.

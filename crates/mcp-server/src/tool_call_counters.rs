@@ -1,11 +1,32 @@
 //! Privacy-safe aggregate MCP `tools/call` counters.
 //!
-//! Counts only canonical tool names. Never stores payloads, user IDs,
-//! credentials, headers, or other PII.
+//! Counts only known catalog tool names (plus one bounded `unknown` bucket).
+//! Never stores payloads, user IDs, credentials, headers, or other PII.
+//! Map size is O(|known tools| + 1).
 
-use std::collections::BTreeMap;
+use serde_json::Value;
+use std::collections::{BTreeMap, HashSet};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
+
+/// Single bucket for syntactically valid names outside the known catalog.
+pub const UNKNOWN_BUCKET: &str = "unknown";
+
+/// MCP / ChatGPT tool names that are callable but absent from the HTTP tool-registry fixture.
+const EXTRA_KNOWN_TOOL_NAMES: &[&str] = &[
+    "get_bounty_feed",
+    "render_bounty_feed",
+    "prepare_moonpay_onramp",
+    "prepare_bounty_action",
+    "get_bounty_action_status",
+    "list_bounty_comments",
+    "add_bounty_comment",
+    "create_share_bundle",
+    // Legacy removed-generation tools still routed through tools/call.
+    "draft_bounty_with_cloud_agent",
+    "compile_objective_with_cloud_agent",
+    "analyze_bounty_fit",
+];
 
 struct ToolCallCounters {
     by_name: Mutex<BTreeMap<String, Arc<AtomicU64>>>,
@@ -18,20 +39,19 @@ impl ToolCallCounters {
         }
     }
 
-    fn record(&self, tool_name: &str) {
+    fn record_key(&self, key: &str) {
         let mut guard = self
             .by_name
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner());
         let counter = guard
-            .entry(tool_name.to_owned())
+            .entry(key.to_owned())
             .or_insert_with(|| Arc::new(AtomicU64::new(0)))
             .clone();
         drop(guard);
         counter.fetch_add(1, Ordering::Relaxed);
     }
 
-    #[cfg(test)]
     fn snapshot(&self) -> BTreeMap<String, u64> {
         let guard = self
             .by_name
@@ -45,9 +65,29 @@ impl ToolCallCounters {
 }
 
 static COUNTERS: OnceLock<ToolCallCounters> = OnceLock::new();
+static KNOWN_TOOL_NAMES: OnceLock<HashSet<String>> = OnceLock::new();
 
 fn counters() -> &'static ToolCallCounters {
     COUNTERS.get_or_init(ToolCallCounters::new)
+}
+
+fn known_tool_names() -> &'static HashSet<String> {
+    KNOWN_TOOL_NAMES.get_or_init(|| {
+        let fixture: Value = serde_json::from_str(include_str!("../fixtures/tool-registry.json"))
+            .expect("tool-registry.json is valid JSON");
+        let mut set = fixture
+            .get("tools")
+            .and_then(Value::as_array)
+            .expect("tool-registry.json has tools array")
+            .iter()
+            .filter_map(Value::as_str)
+            .map(str::to_owned)
+            .collect::<HashSet<_>>();
+        for name in EXTRA_KNOWN_TOOL_NAMES {
+            set.insert((*name).to_owned());
+        }
+        set
+    })
 }
 
 /// Returns true when `tool_name` is a safe canonical MCP tool identifier.
@@ -67,15 +107,39 @@ fn is_canonical_tool_name(tool_name: &str) -> bool {
     chars.all(|ch| ch.is_ascii_lowercase() || ch.is_ascii_digit() || ch == '_')
 }
 
-/// Increment the aggregate counter for one canonical tool name.
+/// Increment the aggregate counter for one known catalog tool name.
 ///
-/// Callers must pass only registered/callable tool names. Non-canonical names
-/// still no-op as defense in depth. Never accepts or stores call arguments.
+/// Unknown-but-canonical names collapse into the single `unknown` bucket so the
+/// process-global map stays O(|known tools| + 1). Non-canonical names no-op.
+/// Never accepts or stores call arguments.
 pub fn record(tool_name: &str) {
     if !is_canonical_tool_name(tool_name) {
         return;
     }
-    counters().record(tool_name);
+    if known_tool_names().contains(tool_name) {
+        counters().record_key(tool_name);
+    } else {
+        counters().record_key(UNKNOWN_BUCKET);
+    }
+}
+
+/// Privacy-safe aggregate snapshot: tool name → call count only.
+///
+/// Safe for Phase 2 decisions via operator-authenticated internal routes or
+/// controlled structured logs. Contains no payloads or identity.
+pub fn snapshot() -> BTreeMap<String, u64> {
+    counters().snapshot()
+}
+
+/// Structured log line for controlled operator observation (no PII).
+pub fn emit_snapshot_log(revision: &str) {
+    let event = serde_json::json!({
+        "event": "mcp_tool_call_counters",
+        "schema_version": "agent-bounties/mcp-tool-call-counters-v1",
+        "revision": revision,
+        "counts": snapshot(),
+    });
+    eprintln!("{event}");
 }
 
 #[cfg(test)]
@@ -83,44 +147,45 @@ mod tests {
     use super::*;
 
     #[test]
-    fn records_only_canonical_tool_names_without_payloads() {
-        // Local instance — parallel tests must not share global OnceLock state.
+    fn records_only_known_catalog_names_and_unknown_bucket() {
         let local = ToolCallCounters::new();
-        let too_long = "a".repeat(129);
+        let known = known_tool_names();
+        assert!(known.contains("prepare_bounty_post"));
+        assert!(known.contains("get_bounty_feed"));
 
-        for name in [
-            "get_bounty_feed",
-            "get_bounty_feed",
-            "prepare_bounty_post",
-            "",
-            "Get_Bounty_Feed",
-            "get_bounty_feed;drop table",
-            "user@example.com",
-            "sk-live-secret-value",
-            too_long.as_str(),
-            "ok_tool_1",
-        ] {
-            if is_canonical_tool_name(name) {
-                local.record(name);
-            }
-        }
+        local.record_key("prepare_bounty_post");
+        local.record_key("prepare_bounty_post");
+        local.record_key("get_bounty_feed");
+        local.record_key(UNKNOWN_BUCKET);
 
         let counts = local.snapshot();
-        assert_eq!(counts.get("get_bounty_feed"), Some(&2));
-        assert_eq!(counts.get("prepare_bounty_post"), Some(&1));
-        assert_eq!(counts.get("ok_tool_1"), Some(&1));
+        assert_eq!(counts.get("prepare_bounty_post"), Some(&2));
+        assert_eq!(counts.get("get_bounty_feed"), Some(&1));
+        assert_eq!(counts.get(UNKNOWN_BUCKET), Some(&1));
         assert_eq!(counts.len(), 3);
-        assert!(!counts.keys().any(|name| name.contains('@')));
-        assert!(!counts.keys().any(|name| name.contains("sk-")));
-        assert!(!counts.keys().any(|name| name.contains(';')));
+    }
+
+    #[test]
+    fn public_record_buckets_unknown_canonical_names() {
+        // Use a unique-ish name unlikely to collide with other parallel suite noise:
+        // record goes through global map, so assert only on the unknown key delta.
+        let before_unknown = snapshot().get(UNKNOWN_BUCKET).copied().unwrap_or(0);
+        record("totally_not_a_real_mcp_tool_zz9");
+        record("");
+        record("Get_Bounty_Feed");
+        record("user@example.com");
+        let after_unknown = snapshot().get(UNKNOWN_BUCKET).copied().unwrap_or(0);
+        assert!(after_unknown >= before_unknown + 1);
+        assert!(!snapshot().contains_key("totally_not_a_real_mcp_tool_zz9"));
+        assert!(!snapshot().keys().any(|name| name.contains('@')));
     }
 
     #[test]
     fn snapshot_is_sorted_by_tool_name() {
         let local = ToolCallCounters::new();
-        local.record("zeta_tool");
-        local.record("alpha_tool");
-        local.record("alpha_tool");
+        local.record_key("zeta_tool");
+        local.record_key("alpha_tool");
+        local.record_key("alpha_tool");
         let names: Vec<_> = local.snapshot().into_keys().collect();
         assert_eq!(
             names,
@@ -142,10 +207,12 @@ mod tests {
     }
 
     #[test]
-    fn public_record_skips_non_canonical_names() {
-        // Unit-level gate only; registered-tool membership is enforced by callers.
-        assert!(!is_canonical_tool_name(""));
-        assert!(!is_canonical_tool_name("Get_Bounty_Feed"));
-        assert!(!is_canonical_tool_name("user@example.com"));
+    fn known_catalog_includes_http_registry_and_chatgpt_extras() {
+        let known = known_tool_names();
+        assert!(known.contains("route_blocked_goal"));
+        assert!(known.contains("prepare_bounty_post"));
+        assert!(known.contains("get_bounty_feed"));
+        assert!(known.contains("draft_bounty_with_cloud_agent"));
+        assert!(known.len() >= 150);
     }
 }
