@@ -64,10 +64,13 @@ test("the board group translates the live board summary, with and without option
   for (const group of [].concat(globalThis.AgentBountiesI18nQueue)) i18n.extend(group.entries, group.patterns);
   assert.equal(
     i18n.translate("1 open now (1 direct tasks · 0 competitions · 0 child-funding tasks) · 0 scoring closed · 0 upcoming · 1 funded · refreshed 2:00:00 AM"),
-    "1 abiertas ahora (1 tareas directas · 0 competencias · 0 tareas de financiamiento derivado) · 0 con puntuación cerrada · 0 próximas · 1 financiadas · actualizado 2:00:00 AM");
+    "1 abiertos ahora (1 tareas directas · 0 competencias · 0 tareas de financiamiento derivado) · 0 con puntuación cerrada · 0 próximos · 1 financiados · actualizado 2:00:00 AM");
   assert.equal(
     i18n.translate("3 confirmed open now (2 direct tasks · 1 competitions · 0 child-funding tasks) · 1 scoring closed · 0 upcoming · 6 funded · Timing unavailable for 2; open-now total unconfirmed · 1 past deadline"),
-    "3 confirmadas abiertas ahora (2 tareas directas · 1 competencias · 0 tareas de financiamiento derivado) · 1 con puntuación cerrada · 0 próximas · 6 financiadas · Horario no disponible para 2; total abierto ahora sin confirmar · 1 con plazo vencido");
+    "3 confirmados abiertos ahora (2 tareas directas · 1 competencias · 0 tareas de financiamiento derivado) · 1 con puntuación cerrada · 0 próximos · 6 financiados · Plazos no disponibles para 2; total abierto ahora sin confirmar · 1 con plazo vencido");
+  assert.equal(
+    `${i18n.translate("Rewards are funded in Base USDC. Only a confirmed canonical")} BountySettled ${i18n.translate("or")} CompetitionSettledV2 ${i18n.translate("event proves solver payment.")}`,
+    "El pago del proyecto se aparta en USDC en la red Base. Puedes comprobar que se pagó cuando la red confirme la transacción: solo el evento BountySettled o CompetitionSettledV2 confirma que el agente cobró.");
 });
 
 test("the posting group translates the review card's templated lines", () => {
@@ -79,7 +82,7 @@ test("the posting group translates the review card's templated lines", () => {
   assert.equal(i18n.translate("3 checks"), "3 verificaciones");
   assert.equal(i18n.translate("1 check"), "1 verificación");
   assert.equal(i18n.translate("Saturday, November 28 at 7:26 PM · 5d 0h remaining"), "Saturday, November 28 at 7:26 PM · quedan 5 d 0 h");
-  assert.match(i18n.translate("Bounty budget — rewards: 10.00 USDC + platform fee: 0.00 USDC. Gas sponsorship is checked before signing. Posting pauses if it is unavailable; you will not be asked to pay gas."), /^Presupuesto de la recompensa — recompensas: 10\.00 USDC \+ comisión de la plataforma: 0\.00 USDC\./);
+  assert.match(i18n.translate("Bounty budget — rewards: 10.00 USDC + platform fee: 0.00 USDC. Gas sponsorship is checked before signing. Posting pauses if it is unavailable; you will not be asked to pay gas."), /^Presupuesto del proyecto — recompensas: 10\.00 USDC \+ comisión de la plataforma: 0\.00 USDC\./);
 });
 
 test("the account group translates the service order page and its statuses, never the amounts", () => {
@@ -90,17 +93,17 @@ test("the account group translates the service order page and its statuses, neve
   for (const [en, es] of Object.entries({
     "Your service order": "Tu pedido de servicio",
     "Accept quote": "Aceptar cotización",
-    "Payment received. Bounty funding has not started.": "Pago recibido. El fondeo del bounty aún no empieza.",
-    "Stripe has confirmed your payment. It can take several days for the funds to become available. Your bounty opens when Base confirms funding. You can request a full refund under your order terms until funding is reserved.": "Stripe confirmó tu pago. Los fondos pueden tardar varios días en estar disponibles. Tu bounty se abre cuando Base confirma el fondeo. Puedes solicitar un reembolso completo conforme a las condiciones de tu pedido hasta que se reserven los fondos.",
-    "Funding is not yet confirmed. You can request a full refund under your order terms until funding is reserved.": "El fondeo aún no está confirmado. Puedes solicitar un reembolso completo conforme a las condiciones de tu pedido hasta que se reserven los fondos.",
-    "Funds have been reserved for this bounty. The window to cancel for a full refund has closed. Your bounty opens when Base confirms funding.": "Ya se reservaron los fondos para este bounty. El plazo para cancelar y solicitar un reembolso completo terminó. Tu bounty se abre cuando Base confirma el fondeo.",
+    "Payment received. Bounty funding has not started.": "Pago recibido. El financiamiento del proyecto aún no empieza.",
+    "Stripe has confirmed your payment. It can take several days for the funds to become available. Your bounty opens when Base confirms funding. You can request a full refund under your order terms until funding is reserved.": "Stripe confirmó tu pago. Los fondos pueden tardar varios días en estar disponibles. Tu proyecto se abre cuando la red Base confirma el financiamiento. Puedes pedir un reembolso completo según las condiciones de tu pedido hasta que se aparten los fondos.",
+    "Funding is not yet confirmed. You can request a full refund under your order terms until funding is reserved.": "El financiamiento aún no está confirmado. Puedes pedir un reembolso completo según las condiciones de tu pedido hasta que se aparten los fondos.",
+    "Funds have been reserved for this bounty. The window to cancel for a full refund has closed. Your bounty opens when Base confirms funding.": "Ya se apartaron los fondos para este proyecto. El plazo para cancelar y pedir reembolso completo terminó. Tu proyecto se abre cuando la red Base confirma la operación.",
     "Quote q_123": "Cotización q_123",
     "Order ord_9": "Pedido ord_9",
     "Offer valid until Dec 3, 2026, 8:00 PM (your local time).": "Oferta válida hasta Dec 3, 2026, 8:00 PM (tu hora local).",
     "Refundable review deposit: $5.00. It returns to your card when the bounty is paid, unless an appeal reverses a rejection you made. The card processing on it is not refunded.":
-      "Depósito de revisión reembolsable: $5.00. Vuelve a tu tarjeta cuando se paga el bounty, salvo que una apelación revierta un rechazo tuyo. El costo de procesamiento de la tarjeta sobre él no se reembolsa.",
+      "Depósito de revisión reembolsable: $5.00. Vuelve a tu tarjeta cuando se paga el proyecto, salvo que una apelación revierta un rechazo tuyo. El costo de procesamiento de la tarjeta sobre ese monto no se reembolsa.",
     "On appeal, attempt 2 was found to meet your published criteria. The solver is paid when the bounty settles on Base, and your $5.00 review deposit is owed to them.":
-      "En la apelación se determinó que el intento 2 cumple tus criterios publicados. A quien lo resolvió se le paga cuando el bounty se liquide en Base, y tu depósito de revisión de $5.00 pasa a esa persona.",
+      "En la apelación se confirmó que el intento 2 cumple tus criterios publicados. A quien lo resolvió se le paga cuando la red Base confirme la operación, y tu depósito de revisión de $5.00 pasa a esa persona.",
     "A solver submitted attempt 1. Inspect it against every published criterion and accept or reject it by Dec 5, 2026, 9:00 AM. Decide before then.":
       "Alguien entregó el intento 1. Revísalo contra cada criterio publicado y acéptalo o recházalo antes del Dec 5, 2026, 9:00 AM. Decide antes de esa fecha.",
     "Refund amount: $42.10. This returns the original solver reward and verification charges. Fees and the review deposit are excluded; the deposit follows its separate rules. We are also checking a reconciliation issue.":

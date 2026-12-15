@@ -9,6 +9,7 @@ use std::{fmt, time::Duration};
 
 const RESEND_ENDPOINT: &str = "https://api.resend.com/emails";
 const REVIEW_ORIGIN: &str = "https://agentizable.ai";
+const WORKSPACE_SUBJECT: &str = "Your Workspace delivery is ready";
 const SUBJECT: &str = "A solution is ready for your review";
 const CLAIM_SUBJECT: &str = "Work has started on your bounty";
 const REMINDER_SUBJECT: &str = "Your review deadline is approaching";
@@ -74,6 +75,27 @@ impl ReviewEmailConfig {
             "true" => {}
             _ => return Err(ReviewEmailConfigError::InvalidEnabledFlag),
         }
+        Self::from_credentials_lookup(lookup).map(Some)
+    }
+
+    /// Enabled only when `WORKSPACE_DELIVERY_EMAIL=1`, reusing the shared Resend
+    /// credentials and sender independently of `VERIFIER_EMAIL_ENABLED`.
+    pub fn from_workspace_delivery_env() -> Result<Option<Self>, ReviewEmailConfigError> {
+        Self::from_workspace_delivery_lookup(|key| std::env::var(key).ok())
+    }
+
+    pub fn from_workspace_delivery_lookup(
+        lookup: impl Fn(&str) -> Option<String>,
+    ) -> Result<Option<Self>, ReviewEmailConfigError> {
+        if lookup("WORKSPACE_DELIVERY_EMAIL").as_deref() != Some("1") {
+            return Ok(None);
+        }
+        Self::from_credentials_lookup(lookup).map(Some)
+    }
+
+    fn from_credentials_lookup(
+        lookup: impl Fn(&str) -> Option<String>,
+    ) -> Result<Self, ReviewEmailConfigError> {
         let key = lookup("RESEND_API_KEY")
             .filter(|value| !value.trim().is_empty())
             .ok_or(ReviewEmailConfigError::MissingApiKey)?;
@@ -93,10 +115,10 @@ impl ReviewEmailConfig {
         if !valid_sender(&sender) {
             return Err(ReviewEmailConfigError::InvalidSender);
         }
-        Ok(Some(Self {
+        Ok(Self {
             authorization,
             sender,
-        }))
+        })
     }
 }
 
@@ -358,6 +380,42 @@ impl ReviewEmailSender {
         }))
     }
 
+    pub fn workspace_delivery_idempotency_key(project: &str, revision: u64) -> String {
+        format!("workspace-delivery:{project}:{revision}")
+    }
+
+    /// Only fixed copy and a Workspace project identifier enter this notice.
+    /// Persist this complete payload before sending, then reuse it unchanged.
+    pub fn prepare_workspace_delivery_payload(
+        &self,
+        recipient: &str,
+        project: &str,
+        revision: u64,
+    ) -> Result<Value, ReviewEmailInputError> {
+        if !valid_mailbox(recipient) {
+            return Err(ReviewEmailInputError::InvalidRecipient);
+        }
+        let Ok(id) = uuid::Uuid::parse_str(project) else {
+            return Err(ReviewEmailInputError::InvalidContract);
+        };
+        if revision == 0 || id.to_string() != project {
+            return Err(ReviewEmailInputError::InvalidContract);
+        }
+        let link = format!("{REVIEW_ORIGIN}/workspace/?project={project}&tab=delivery");
+        let text = format!("Tu entrega está lista. Inicia sesión para revisarla.\nYour delivery is ready. Sign in to review it.\n{link}");
+        let html = format!(
+            r#"<p>Tu entrega está lista. Your delivery is ready.</p><a href="{}">Abrir Workspace / Open Workspace</a>"#,
+            link.replace('&', "&amp;")
+        );
+        Ok(json!({
+            "from": self.config.sender,
+            "to": [recipient],
+            "subject": WORKSPACE_SUBJECT,
+            "text": text,
+            "html": html,
+        }))
+    }
+
     /// Perform exactly one bounded request. Only pass a payload returned by
     /// prepare_payload and frozen by the durable outbox. In particular, never
     /// regenerate a retry with today's sender configuration or a new key.
@@ -381,7 +439,7 @@ impl ReviewEmailSender {
             || !valid_mailbox(&payload.to[0])
             || !matches!(
                 payload.subject.as_str(),
-                SUBJECT | CLAIM_SUBJECT | REMINDER_SUBJECT | OVERDUE_SUBJECT
+                SUBJECT | CLAIM_SUBJECT | REMINDER_SUBJECT | OVERDUE_SUBJECT | WORKSPACE_SUBJECT
             )
             || payload.text.is_empty()
             || payload.html.is_empty()
@@ -472,8 +530,8 @@ impl ReviewEmailSender {
         }
     }
 
-    #[cfg(test)]
-    fn for_test(
+    #[cfg(any(test, feature = "rehearsal-support"))]
+    pub fn for_test(
         config: ReviewEmailConfig,
         endpoint: &str,
         timeout: Duration,
@@ -954,6 +1012,83 @@ mod tests {
             sender.prepare_payload("x@example.test\r\nBcc:y@example.test", CONTRACT, None),
             Err(ReviewEmailInputError::InvalidRecipient)
         );
+    }
+
+    #[test]
+    fn workspace_delivery_config_is_independent_of_verifier_email_flag() {
+        let lookup = |key: &str| match key {
+            "WORKSPACE_DELIVERY_EMAIL" => Some("1".to_owned()),
+            "VERIFIER_EMAIL_ENABLED" => Some("false".to_owned()),
+            "RESEND_API_KEY" => Some(KEY.to_owned()),
+            "AUTH_EMAIL_FROM" => Some("fallback@example.test".to_owned()),
+            _ => None,
+        };
+        assert!(ReviewEmailConfig::from_lookup(lookup).unwrap().is_none());
+        let config = ReviewEmailConfig::from_workspace_delivery_lookup(lookup).unwrap();
+        let config = config.expect("workspace delivery config should load");
+        assert_eq!(config.sender, "fallback@example.test");
+        assert_redacted(&config);
+        let disabled = ReviewEmailConfig::from_workspace_delivery_lookup(|key| match key {
+            "VERIFIER_EMAIL_ENABLED" => Some("true".to_owned()),
+            "RESEND_API_KEY" => Some(KEY.to_owned()),
+            "VERIFIER_EMAIL_FROM" => Some("review@example.test".to_owned()),
+            _ => None,
+        })
+        .unwrap();
+        assert!(disabled.is_none());
+        let missing_key = ReviewEmailConfig::from_workspace_delivery_lookup(|key| match key {
+            "WORKSPACE_DELIVERY_EMAIL" => Some("1".to_owned()),
+            "VERIFIER_EMAIL_FROM" => Some("review@example.test".to_owned()),
+            _ => None,
+        })
+        .unwrap_err();
+        assert_eq!(missing_key, ReviewEmailConfigError::MissingApiKey);
+        assert_redacted(&missing_key);
+    }
+
+    #[tokio::test]
+    async fn workspace_delivery_retries_freeze_payload_across_ambiguous_response_and_sender_change()
+    {
+        let (endpoint, task) = mock(vec![
+            (response(200, "", "truncated"), Duration::ZERO),
+            (response(200, "", ACCEPTED), Duration::ZERO),
+        ])
+        .await;
+        let original = sender(&endpoint);
+        let id = "268d0bbc-af9a-4d12-a1b7-11e64573fc29";
+        let email = "owner@example.test";
+        let key = ReviewEmailSender::workspace_delivery_idempotency_key(id, 12);
+        let frozen = original
+            .prepare_workspace_delivery_payload(email, id, 12)
+            .unwrap();
+        assert_eq!(
+            original.send(&key, &frozen).await,
+            retryable(ReviewEmailFailureCode::InvalidProviderResponse, None)
+        );
+        let changed = ReviewEmailSender::for_test(
+            config_with_sender("New sender <new@example.test>"),
+            &endpoint,
+            Duration::from_secs(1),
+        )
+        .unwrap();
+        let outcome = changed.send(&key, &frozen).await;
+        assert!(matches!(outcome, ReviewEmailOutcome::Accepted { .. }));
+        let requests = task.await.unwrap();
+        assert_eq!(requests.len(), 2);
+        let mut bodies = Vec::new();
+        for request in requests {
+            let (headers, body) = request.split_once("\r\n\r\n").unwrap();
+            let expected_header = format!("idempotency-key: workspace-delivery:{id}:12");
+            assert!(headers.to_ascii_lowercase().contains(&expected_header));
+            let value: Value = serde_json::from_str(body).unwrap();
+            assert_eq!(value, frozen);
+            assert_eq!(value["to"], json!([email]));
+            assert!(!body.contains("new@example.test"));
+            assert!(body.contains(&format!("/workspace/?project={id}&tab=delivery")));
+            assert!(!body.contains("/mcp/key/"));
+            bodies.push(body.to_owned());
+        }
+        assert_eq!(bodies[0], bodies[1]);
     }
 
     #[tokio::test]

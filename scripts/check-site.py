@@ -160,6 +160,7 @@ REQUIRED_FILES = {
     "sponsored-setup-core.js",
     "sponsored-setup.js",
     "creator-open-workspace.js",
+    "open-entry-default.js",
     "github-origin.js",
     "creator-push.js",
     "creator-push-sw.js",
@@ -167,6 +168,7 @@ REQUIRED_FILES = {
     "participate.html",
     "creator-open.html",
     "creator-open.css",
+    "open-entry-default.css",
     "about.css",
     "about.html",
     "blog/agentic-economy-needs-a-market-for-work.html",
@@ -268,6 +270,7 @@ ALLOWED_UI_CODE = {
     "managed-service-page.js",
     "managed-service.css",
     "creator-open.css",
+    "open-entry-default.css",
     "creator-awards.js",
     "creator-awards.css",
     "bounty-recovery.js",
@@ -341,6 +344,7 @@ ALLOWED_UI_CODE = {
     "sponsored-setup-core.js",
     "sponsored-setup.js",
     "creator-open-workspace.js",
+    "open-entry-default.js",
     "github-origin.js",
     "creator-push.js",
     "creator-push-sw.js",
@@ -1772,9 +1776,9 @@ def main() -> int:
             # The theme script runs blocking, before first paint, and only reads the theme key.
             # The language scripts (owner request, Dec 3) only read the language choice and
             # translate interface text; the agreed terms are marked data-i18n-skip.
-            if scripts != ['<script src="managed-service-theme.js?v=20261123"></script>', '<script src="i18n/es-account.js?v=4" defer></script>',
+            if scripts != ['<script src="managed-service-theme.js?v=20261123"></script>', '<script src="i18n/es-account.js?v=6" defer></script>',
                            '<script src="i18n.js?v=12" defer></script>', '<script src="managed-service-core.js?v=20261207f" defer></script>',
-                           '<script src="managed-service-page.js?v=20261207f" defer></script>']:
+                           '<script src="managed-service-page.js?v=20261214a" defer></script>']:
                 fail(f"{relative}: only the private managed-service scripts may load")
             if re.search(r"\bon\w+\s*=|shared-navigation:|<(?:iframe|form)\b", text, re.IGNORECASE):
                 fail(f"{relative}: inline handlers, shared journey handlers, forms and frames are forbidden")

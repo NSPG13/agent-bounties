@@ -76,9 +76,17 @@
 .posting-page .bounty-images-locked { margin: 0; font-size: 0.9em; }
 .posting-page .bounty-images-status:empty { display: none; }
 .posting-page .bounty-images-status[data-tone="error"] { color: var(--danger, #b42318); }
+/* Files (optional): private documents and images for the bounty's agents. */
+.posting-page .bounty-file-badge { display: grid; place-items: center; width: 96px; height: 54px; border-radius: 6px; font-size: 12px; font-weight: 650; letter-spacing: .04em; background: var(--surface-muted, rgba(127, 127, 127, 0.15)); }
+.posting-page .bounty-file-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.posting-page .bounty-file-name { overflow-wrap: anywhere; font-weight: 600; }
+.posting-page .bounty-file-state { opacity: .8; }
+.posting-page .bounty-file-item[data-file-state="failed"] .bounty-file-state { color: var(--danger, #b42318); opacity: 1; }
+.posting-page .bounty-file-actions { display: flex; flex-wrap: wrap; gap: 6px; }
 @media (max-width: 520px) {
   .posting-page .bounty-image-item { grid-template-columns: 72px minmax(0, 1fr); }
-  .posting-page .bounty-image-item img { width: 72px; height: 41px; }
+  .posting-page .bounty-image-item img, .posting-page .bounty-file-badge { width: 72px; height: 41px; }
+  .posting-page .bounty-file-actions { grid-column: 1 / -1; }
   .posting-page .bounty-image-item > button { grid-column: 1 / -1; justify-self: start; }
 }
 

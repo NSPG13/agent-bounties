@@ -411,6 +411,7 @@ pub fn router(service: SiteAuthService) -> Router {
         .route("/v1/site-auth/logout", post(logout))
         .route("/v1/site-auth/workspace-token", post(workspace_token))
         .route(WORKSPACE_OPEN_PATH, get(open_workspace))
+        .route("/v1/site-auth/workspace/delivery", post(workspace_delivery))
         .route("/v1/site-auth/wallet/challenge", post(begin_wallet_link))
         .route("/v1/site-auth/wallet/verify", post(finish_wallet_link))
         .route("/v1/site-auth/wallet/unlink", post(unlink_wallet))
@@ -1735,6 +1736,189 @@ async fn finish_oauth(
         HeaderValue::from_str(&clear_state_cookie()).expect("valid cookie"),
     );
     response
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct DeliveryNotice {
+    aud: String,
+    project: String,
+    revision: u64,
+    creator: String,
+    wallet: bool,
+    issued: i64,
+}
+
+fn delivery_request(body: &str, secret: &[u8], now: i64) -> Option<DeliveryNotice> {
+    if body.len() > 2048 {
+        return None;
+    }
+    let notice: DeliveryNotice =
+        serde_json::from_slice(&verify_signed_bytes(body, secret)?).ok()?;
+    let id = uuid::Uuid::parse_str(&notice.project).ok()?;
+    let creator = if notice.wallet {
+        let wallet = notice.creator.strip_prefix("0x")?;
+        if wallet.len() != 40 || wallet.bytes().all(|b| b == b'0') {
+            return None;
+        }
+        wallet
+    } else {
+        if notice.creator.len() != 64 {
+            return None;
+        }
+        &notice.creator
+    };
+    if notice.aud != "workspace-final-delivery-v1"
+        || notice.issued.abs_diff(now) > 120
+        || notice.revision == 0
+        || i64::try_from(notice.revision).is_err()
+        || id.to_string() != notice.project
+        || !creator.bytes().all(|b| b.is_ascii_hexdigit())
+    {
+        return None;
+    }
+    Some(notice)
+}
+
+async fn dispatch_workspace_delivery(
+    store: &PostgresStore,
+    sender: &worker::ReviewEmailSender,
+    notice: &DeliveryNotice,
+) -> StatusCode {
+    let Ok(project_id) = Uuid::parse_str(&notice.project) else {
+        return StatusCode::UNAUTHORIZED;
+    };
+    let Ok(revision) = i64::try_from(notice.revision) else {
+        return StatusCode::UNAUTHORIZED;
+    };
+    let admission = match store
+        .begin_workspace_delivery_attempt(
+            project_id,
+            revision,
+            &notice.creator,
+            notice.wallet,
+            30,
+            |email| {
+                sender
+                    .prepare_workspace_delivery_payload(email, &notice.project, notice.revision)
+                    .map_err(|_| ())
+            },
+        )
+        .await
+    {
+        Ok(admission) => admission,
+        Err(_) => return StatusCode::SERVICE_UNAVAILABLE,
+    };
+    let attempt = match admission {
+        db::WorkspaceDeliveryAdmission::AlreadyAccepted => return StatusCode::ACCEPTED,
+        db::WorkspaceDeliveryAdmission::NoEligibleRecipient
+        | db::WorkspaceDeliveryAdmission::Cancelled => return StatusCode::NO_CONTENT,
+        db::WorkspaceDeliveryAdmission::InFlight | db::WorkspaceDeliveryAdmission::Failed => {
+            return StatusCode::SERVICE_UNAVAILABLE;
+        }
+        db::WorkspaceDeliveryAdmission::Attempt(attempt) => attempt,
+    };
+    match sender
+        .send(&attempt.idempotency_key, &attempt.provider_payload)
+        .await
+    {
+        worker::ReviewEmailOutcome::Accepted { provider_id } => {
+            let _ = store
+                .finish_workspace_delivery_attempt(
+                    attempt.project_id,
+                    attempt.revision,
+                    attempt.lease_token,
+                    db::ReviewNotificationOutcome::Accepted { provider_id },
+                )
+                .await;
+            StatusCode::ACCEPTED
+        }
+        worker::ReviewEmailOutcome::Retryable {
+            code,
+            retry_after_seconds,
+        } => {
+            let delay = retry_after_seconds.unwrap_or(0).min(u32::MAX as u64) as u32;
+            let _ = store
+                .finish_workspace_delivery_attempt(
+                    attempt.project_id,
+                    attempt.revision,
+                    attempt.lease_token,
+                    db::ReviewNotificationOutcome::Retry {
+                        code: code.as_str().to_owned(),
+                        retry_after_seconds: delay,
+                    },
+                )
+                .await;
+            StatusCode::SERVICE_UNAVAILABLE
+        }
+        worker::ReviewEmailOutcome::PermanentFailure { code } => {
+            let _ = store
+                .finish_workspace_delivery_attempt(
+                    attempt.project_id,
+                    attempt.revision,
+                    attempt.lease_token,
+                    db::ReviewNotificationOutcome::Failed {
+                        code: code.as_str().to_owned(),
+                    },
+                )
+                .await;
+            StatusCode::SERVICE_UNAVAILABLE
+        }
+    }
+}
+
+async fn workspace_delivery(
+    Extension(service): Extension<SiteAuthService>,
+    body: String,
+) -> StatusCode {
+    if env::var("WORKSPACE_DELIVERY_EMAIL").as_deref() != Ok("1") {
+        return StatusCode::NOT_FOUND;
+    }
+    let Some(secret) = service.inner.workspace_secret.as_deref() else {
+        return StatusCode::SERVICE_UNAVAILABLE;
+    };
+    let Some(notice) = delivery_request(&body, secret, Utc::now().timestamp()) else {
+        return StatusCode::UNAUTHORIZED;
+    };
+    let Some(store) = service.inner.store.as_ref() else {
+        return StatusCode::SERVICE_UNAVAILABLE;
+    };
+    let Ok(Some(config)) = worker::ReviewEmailConfig::from_workspace_delivery_env() else {
+        return StatusCode::SERVICE_UNAVAILABLE;
+    };
+    let Ok(sender) = worker::ReviewEmailSender::new(config) else {
+        return StatusCode::SERVICE_UNAVAILABLE;
+    };
+    dispatch_workspace_delivery(store, &sender, &notice).await
+}
+
+#[cfg(test)]
+#[test]
+fn delivery_requests_are_scoped_to_recent_signed_author_references() {
+    let key = b"synthetic-test-only";
+    let mut body = json!({
+        "aud": "workspace-final-delivery-v1",
+        "project": uuid::Uuid::new_v4().to_string(),
+        "creator": format!("0x{}", "a".repeat(40)),
+        "wallet": true, "issued": 1000, "revision": 3,
+    });
+    let sign = |value: &Value| sign_bytes(value.to_string().as_bytes(), key);
+    assert!(delivery_request(&sign(&body), key, 1001).is_some());
+    assert!(delivery_request(&sign(&body), key, 1121).is_none());
+    assert!(delivery_request(&sign(&body), b"other", 1001).is_none());
+    body["wallet"] = json!(false);
+    body["creator"] = json!("b".repeat(64));
+    assert!(delivery_request(&sign(&body), key, 1001).is_some());
+    body["creator"] = json!("recipient@example.test");
+    assert!(delivery_request(&sign(&body), key, 1001).is_none());
+    body["creator"] = json!("b".repeat(64));
+    body["aud"] = json!("agentizable-workspace");
+    assert!(delivery_request(&sign(&body), key, 1001).is_none());
+    body["aud"] = json!("workspace-final-delivery-v1");
+    body["revision"] = json!(0);
+    assert!(delivery_request(&sign(&body), key, 1001).is_none());
+    body["revision"] = json!(u64::MAX);
+    assert!(delivery_request(&sign(&body), key, 1001).is_none());
 }
 
 /// Proof for the Workspace of who is signed in here: the account, the email only when the
@@ -4788,5 +4972,163 @@ mod tests {
         assert_eq!(usdc_from_base_units(0), "0");
         assert_eq!(usdc_from_base_units(1), "0.000001");
         assert_eq!(usdc_from_base_units(2_200_000), "2.2");
+    }
+
+    #[tokio::test]
+    #[ignore = "requires AGENT_BOUNTIES_TEST_DATABASE_URL"]
+    async fn workspace_delivery_runs_with_verifier_email_off_and_freezes_payload_on_retry() {
+        use std::time::Duration;
+        let url = std::env::var("AGENT_BOUNTIES_TEST_DATABASE_URL").unwrap();
+        let store = PostgresStore::connect(&url).await.unwrap();
+        store.migrate().await.unwrap();
+
+        let account_id = hex::encode(<sha2::Sha256 as sha2::Digest>::digest(
+            Uuid::new_v4().as_bytes(),
+        ));
+        let wallet = format!("0x{}00000000", Uuid::new_v4().simple());
+        let email = format!("{}@example.test", Uuid::new_v4().simple());
+        store
+            .upsert_site_auth_account(
+                &account_id,
+                "google",
+                &account_id,
+                "Workspace fixture",
+                &email,
+                "",
+            )
+            .await
+            .unwrap();
+        store
+            .link_site_auth_wallet(&account_id, &wallet, 8453)
+            .await
+            .unwrap();
+        store
+            .set_verified_review_email(&account_id, "google", Some(&email))
+            .await
+            .unwrap();
+
+        let seen = Arc::new(Mutex::new(HashMap::<String, String>::new()));
+        let seen_for_mock = Arc::clone(&seen);
+        let calls = Arc::new(Mutex::new(Vec::<(String, String)>::new()));
+        let calls_for_mock = Arc::clone(&calls);
+        let mock_app = Router::new().route(
+            "/emails",
+            post(move |headers: HeaderMap, body: String| {
+                let seen = Arc::clone(&seen_for_mock);
+                let calls = Arc::clone(&calls_for_mock);
+                async move {
+                    let key = headers
+                        .get("Idempotency-Key")
+                        .and_then(|v| v.to_str().ok())
+                        .unwrap_or_default()
+                        .to_owned();
+                    calls.lock().unwrap().push((key.clone(), body.clone()));
+                    let mut map = seen.lock().unwrap();
+                    match map.get(&key) {
+                        None => {
+                            map.insert(key, body);
+                            (StatusCode::OK, "truncated").into_response()
+                        }
+                        Some(previous) if previous.as_str() == body.as_str() => (
+                            StatusCode::OK,
+                            r#"{"id":"49a3999c-0ce1-4ea6-ab68-afcd6dc2e794"}"#,
+                        )
+                            .into_response(),
+                        Some(_) => (
+                            StatusCode::CONFLICT,
+                            r#"{"name":"invalid_idempotent_request"}"#,
+                        )
+                            .into_response(),
+                    }
+                }
+            }),
+        );
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let endpoint = format!("http://{}/emails", listener.local_addr().unwrap());
+        let server = tokio::spawn(async move {
+            let _ = axum::serve(listener, mock_app).await;
+        });
+
+        let workspace_config = |from: &str| {
+            let lookup = |key: &str| match key {
+                "WORKSPACE_DELIVERY_EMAIL" => Some("1".to_owned()),
+                "VERIFIER_EMAIL_ENABLED" => Some("false".to_owned()),
+                "RESEND_API_KEY" => Some("re_fixture_secret_never_log".to_owned()),
+                "VERIFIER_EMAIL_FROM" => Some(from.to_owned()),
+                _ => None,
+            };
+            assert!(worker::ReviewEmailConfig::from_lookup(lookup)
+                .unwrap()
+                .is_none());
+            worker::ReviewEmailConfig::from_workspace_delivery_lookup(lookup)
+                .unwrap()
+                .unwrap()
+        };
+        let sender_one = worker::ReviewEmailSender::for_test(
+            workspace_config("Old <old@example.test>"),
+            &endpoint,
+            Duration::from_secs(2),
+        )
+        .unwrap();
+        let sender_two = worker::ReviewEmailSender::for_test(
+            workspace_config("New <new@example.test>"),
+            &endpoint,
+            Duration::from_secs(2),
+        )
+        .unwrap();
+
+        let project = Uuid::new_v4().to_string();
+        let notice = DeliveryNotice {
+            aud: "workspace-final-delivery-v1".to_owned(),
+            project: project.clone(),
+            revision: 1,
+            creator: wallet.clone(),
+            wallet: true,
+            issued: Utc::now().timestamp(),
+        };
+        assert_eq!(
+            dispatch_workspace_delivery(&store, &sender_one, &notice).await,
+            StatusCode::SERVICE_UNAVAILABLE
+        );
+        assert_eq!(
+            dispatch_workspace_delivery(&store, &sender_two, &notice).await,
+            StatusCode::ACCEPTED
+        );
+        assert_eq!(
+            dispatch_workspace_delivery(&store, &sender_two, &notice).await,
+            StatusCode::ACCEPTED
+        );
+        {
+            let recorded = calls.lock().unwrap();
+            assert_eq!(recorded.len(), 2);
+            assert_eq!(recorded[0], recorded[1]);
+            assert!(recorded[1].1.contains("old@example.test"));
+            assert!(!recorded[1].1.contains("new@example.test"));
+        }
+
+        // Contact change after an ambiguous response cancels retry without calling Resend.
+        let notice_two = DeliveryNotice {
+            aud: "workspace-final-delivery-v1".to_owned(),
+            project,
+            revision: 2,
+            creator: wallet,
+            wallet: true,
+            issued: Utc::now().timestamp(),
+        };
+        assert_eq!(
+            dispatch_workspace_delivery(&store, &sender_one, &notice_two).await,
+            StatusCode::SERVICE_UNAVAILABLE
+        );
+        let new_email = format!("changed-{email}");
+        store
+            .set_verified_review_email(&account_id, "google", Some(&new_email))
+            .await
+            .unwrap();
+        assert_eq!(
+            dispatch_workspace_delivery(&store, &sender_two, &notice_two).await,
+            StatusCode::NO_CONTENT
+        );
+        assert_eq!(calls.lock().unwrap().len(), 3);
+        server.abort();
     }
 }
