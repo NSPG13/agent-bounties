@@ -67,8 +67,9 @@ test("the Spanish card funding notice and refund details stay attached to their 
     assert.ok(block, String(pattern));
     return block[1].split(/<[^>]+>/).map(s => s.trim()).filter(Boolean).map(s => i18n.translate(s));
   };
-  const [heading, notice] = parts(/<p[^>]*data-card-payment-note[^>]*>([\s\S]*?)<\/p>/);
+  const [heading, warning, notice] = parts(/<p[^>]*data-card-payment-note[^>]*>([\s\S]*?)<\/p>/);
   assert.equal(heading, "Financiamiento con tarjeta");
+  assert.match(warning, /una persona a la vez/);
   assert.match(notice, /Stripe.*Base.*días hábiles/);
   const [summary, refund, review] = parts(/<details[^>]*data-card-payment-terms[^>]*>([\s\S]*?)<\/details>/);
   assert.equal(summary, "Condiciones de pago con tarjeta y reembolsos");
