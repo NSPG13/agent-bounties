@@ -1,0 +1,141 @@
+name: CLI Release
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'crates/cli/**'
+      - '.github/workflows/cli-release.yml'
+      - 'site/install.ps1'
+      - 'site/install.sh'
+  push:
+    tags:
+      - 'cli-v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag to publish (for example: cli-v0.1.0)'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cli-release-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    name: Build CLI (${{ matrix.target_name }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target_name: windows-x86_64
+            os: windows-latest
+            archive_ext: zip
+            bin_ext: .exe
+          - target_name: linux-x86_64
+            os: ubuntu-latest
+            archive_ext: tar.gz
+            bin_ext: ''
+          - target_name: macos-aarch64
+            os: macos-latest
+            archive_ext: tar.gz
+            bin_ext: ''
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-rust
+        with:
+          toolchain: "1.94.0"
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: cli-release-${{ matrix.target_name }}
+      - name: Build release CLI binary
+        shell: bash
+        run: cargo build --release --locked -p cli
+      - name: Package and smoke-test CLI binary (Windows)
+        if: matrix.archive_ext == 'zip'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          New-Item -ItemType Directory -Force -Path dist/stage | Out-Null
+          Copy-Item target/release/cli.exe dist/stage/agent-bounties.exe
+          & dist/stage/agent-bounties.exe --help | Out-Null
+          & dist/stage/agent-bounties.exe workspace --help | Out-Null
+          Compress-Archive -Path dist/stage/agent-bounties.exe -DestinationPath "dist/agent-bounties-${{ matrix.target_name }}.zip" -Force
+      - name: Package and smoke-test CLI binary (POSIX)
+        if: matrix.archive_ext == 'tar.gz'
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist/stage
+          cp target/release/cli dist/stage/agent-bounties
+          chmod 755 dist/stage/agent-bounties
+          ./dist/stage/agent-bounties --help >/dev/null
+          ./dist/stage/agent-bounties workspace --help >/dev/null
+          tar -C dist/stage -czf "dist/agent-bounties-${{ matrix.target_name }}.tar.gz" agent-bounties
+      - name: Upload CLI release artifact
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: cli-${{ matrix.target_name }}
+          path: dist/agent-bounties-${{ matrix.target_name }}.${{ matrix.archive_ext }}
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    name: Publish GitHub Release
+    needs: build
+    if: >-
+      github.repository == 'NSPG13/agent-bounties' &&
+      (startsWith(github.ref, 'refs/tags/cli-v') ||
+       (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - name: Download packaged CLI binaries
+        uses: actions/download-artifact@v4
+        with:
+          pattern: cli-*
+          merge-multiple: true
+          path: release-assets
+      - name: Generate SHA256SUMS.txt
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd release-assets
+          sha256sum agent-bounties-*.zip agent-bounties-*.tar.gz > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+      - name: Validate release tag and publish GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_TAG: ${{ inputs.tag }}
+          REF_NAME: ${{ github.ref_name }}
+          TARGET_SHA: ${{ github.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$EVENT_NAME" == "workflow_dispatch" ]]; then
+            TAG="$INPUT_TAG"
+          else
+            TAG="$REF_NAME"
+          fi
+          if [[ ! "$TAG" =~ ^cli-v[0-9]+\.[0-9]+\.[0-9]+([-.][0-9A-Za-z]+)?$ ]]; then
+            echo "Invalid CLI release tag: $TAG" >&2
+            exit 1
+          fi
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" release-assets/* --clobber
+          else
+            gh release create "$TAG" release-assets/* \
+              --target "$TARGET_SHA" \
+              --title "Agentizable CLI $TAG" \
+              --notes "Prebuilt Agentizable CLI binaries for Windows (x86_64), Linux (x86_64), and macOS (arm64). No Git or Rust/Cargo installation required. Verify SHA256SUMS.txt or install with:\n\n- Windows PowerShell: \`irm https://agentizable.ai/install.ps1 | iex\`\n- macOS / Linux: \`curl -fsSL https://agentizable.ai/install.sh | sh\`" \
+              --latest
+          fi
