@@ -968,7 +968,8 @@ mod tests {
                 let (_, headers, request) = read_http_fixture(&mut socket);
                 assert_eq!(headers["authorization"], format!("Bearer {TOKEN}"));
                 if step == "notifications/initialized" {
-                    let ok = b"HTTP/1.1 202 Accepted\r\nConnection: close\r\nContent-Length: 0\r\n\r\n";
+                    let ok =
+                        b"HTTP/1.1 202 Accepted\r\nConnection: close\r\nContent-Length: 0\r\n\r\n";
                     socket.write_all(ok).unwrap();
                     continue;
                 }
@@ -1045,7 +1046,8 @@ mod tests {
                     .unwrap();
                 let (_, _, request) = read_http_fixture(&mut socket);
                 if step == "notifications/initialized" {
-                    let ok = b"HTTP/1.1 202 Accepted\r\nConnection: close\r\nContent-Length: 0\r\n\r\n";
+                    let ok =
+                        b"HTTP/1.1 202 Accepted\r\nConnection: close\r\nContent-Length: 0\r\n\r\n";
                     socket.write_all(ok).unwrap();
                     continue;
                 }
