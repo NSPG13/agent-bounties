@@ -1,5 +1,5 @@
-// Choose a route only for a fresh manual post. Never rewrite signed terms or a
-// continuation, and never send draft contents in the URL.
+// The posting form owns the currency and draft. A capability response may
+// expose another option, but it must never switch the buyer to a wallet.
 (() => {
   "use strict";
   const api = ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname)
@@ -54,27 +54,10 @@
 
   const link = document.querySelector("[data-open-post]");
   if (!link) return;
-  const params = new URLSearchParams(location.search);
-  const fresh = (!location.hash || location.hash === "#bounty-composer-form")
-    && (!location.search || (params.size === 1 && params.get("mode") === "manual"));
-  let untouched = fresh, task = "";
-  try {
-    const keys = ["guided-journey", "posting-operation", "posting-approval", "posting-continuation"];
-    if (keys.some(k => sessionStorage.getItem("agent-bounties." + k + ".v1"))) untouched = false;
-    task = sessionStorage.getItem("agent-bounties.home-task") || "";
-    if (task && (sessionStorage.getItem("agentbounties:creator-open-draft:base-mainnet")
-      || sessionStorage.getItem("agentbounties:creator-open:v1:base-mainnet"))) untouched = false;
-  } catch { untouched = false; }
-  for (const event of ["pointerdown","input","keydown","submit"]) {
-    document.addEventListener(event, e => { if (e.isTrusted) untouched = false; }, true);
-  }
   read("/capabilities").then(data => {
     const live = data.networks?.find(n => n.network === "base-mainnet");
     if (data.customer_gas_wei !== "0" || !live?.available || live.release?.protocol !== protocol
       || live.release.network !== live.network || !address.test(live.release.factory)) return;
     link.hidden = false;
-    if (!untouched || live.default_posting !== true) return;
-    if (task) sessionStorage.setItem("agentbounties:open-incoming", task);
-    location.replace(link.href);
-  }).catch(() => { /* Preserve manual posting and saved drafts. */ });
+  }).catch(() => { /* Card drafts and order recovery remain independent. */ });
 })();
