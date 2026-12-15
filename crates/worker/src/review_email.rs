@@ -9,6 +9,7 @@ use std::{fmt, time::Duration};
 
 const RESEND_ENDPOINT: &str = "https://api.resend.com/emails";
 const REVIEW_ORIGIN: &str = "https://agentizable.ai";
+const WORKSPACE_SUBJECT: &str = "Your Workspace delivery is ready";
 const SUBJECT: &str = "A solution is ready for your review";
 const CLAIM_SUBJECT: &str = "Work has started on your bounty";
 const REMINDER_SUBJECT: &str = "Your review deadline is approaching";
@@ -358,6 +359,32 @@ impl ReviewEmailSender {
         }))
     }
 
+    /// Only fixed copy and a Workspace project identifier enter this notice.
+    pub async fn workspace_delivery(
+        &self,
+        recipient: &str,
+        project: &str,
+        revision: u64,
+    ) -> ReviewEmailOutcome {
+        if !valid_mailbox(recipient)
+            || project.len() != 36
+            || !project.bytes().all(|b| b.is_ascii_hexdigit() || b == b'-')
+        {
+            return permanent(ReviewEmailFailureCode::InvalidStoredPayload);
+        }
+        let link = format!("{REVIEW_ORIGIN}/workspace/?project={project}&tab=delivery");
+        let text = format!("Tu entrega está lista. Inicia sesión para revisarla.\nYour delivery is ready. Sign in to review it.\n{link}");
+        let html = format!(r#"<p>Tu entrega está lista. Your delivery is ready.</p><a href="{}">Abrir Workspace / Open Workspace</a>"#, link.replace('&', "&amp;"));
+        let payload = json!({
+            "from": self.config.sender,
+            "to": [recipient],
+            "subject": WORKSPACE_SUBJECT,
+            "text": text,
+            "html": html,
+        });
+        self.send(&format!("workspace-delivery:{project}:{revision}"), &payload).await
+    }
+
     /// Perform exactly one bounded request. Only pass a payload returned by
     /// prepare_payload and frozen by the durable outbox. In particular, never
     /// regenerate a retry with today's sender configuration or a new key.
@@ -381,7 +408,7 @@ impl ReviewEmailSender {
             || !valid_mailbox(&payload.to[0])
             || !matches!(
                 payload.subject.as_str(),
-                SUBJECT | CLAIM_SUBJECT | REMINDER_SUBJECT | OVERDUE_SUBJECT
+                SUBJECT | CLAIM_SUBJECT | REMINDER_SUBJECT | OVERDUE_SUBJECT | WORKSPACE_SUBJECT
             )
             || payload.text.is_empty()
             || payload.html.is_empty()
@@ -954,6 +981,41 @@ mod tests {
             sender.prepare_payload("x@example.test\r\nBcc:y@example.test", CONTRACT, None),
             Err(ReviewEmailInputError::InvalidRecipient)
         );
+    }
+
+    #[tokio::test]
+    async fn workspace_delivery_retries_with_one_key_and_fixed_private_link() {
+        let (endpoint, task) = mock(vec![
+            (response(503, "", "temporary"), Duration::ZERO),
+            (response(200, "", ACCEPTED), Duration::ZERO),
+        ])
+        .await;
+        let sender = sender(&endpoint);
+        let id = "268d0bbc-af9a-4d12-a1b7-11e64573fc29";
+        let email = "owner@example.test";
+        assert!(matches!(
+            sender.workspace_delivery(email, id, 12).await,
+            ReviewEmailOutcome::Retryable { .. }
+        ));
+        assert!(matches!(
+            sender.workspace_delivery(email, id, 12).await,
+            ReviewEmailOutcome::Accepted { .. }
+        ));
+        let requests = task.await.unwrap();
+        assert_eq!(requests.len(), 2);
+        let mut bodies = Vec::new();
+        for request in requests {
+            let (headers, body) = request.split_once("\r\n\r\n").unwrap();
+            assert!(headers
+                .to_ascii_lowercase()
+                .contains(&format!("idempotency-key: workspace-delivery:{id}:12")));
+            let value: Value = serde_json::from_str(body).unwrap();
+            assert_eq!(value["to"], json!([email]));
+            assert!(body.contains(&format!("/workspace/?project={id}&tab=delivery")));
+            assert!(!body.contains("/mcp/key/"));
+            bodies.push(body.to_owned());
+        }
+        assert_eq!(bodies[0], bodies[1]);
     }
 
     #[tokio::test]

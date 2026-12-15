@@ -157,6 +157,34 @@ fn notification_from_row(row: &PgRow) -> std::result::Result<NewReviewNotificati
 }
 
 impl PostgresStore {
+    /// Resolve a Workspace author inside the platform. Never infer an address
+    /// from a wallet or return a recipient to the calling Workspace service.
+    pub async fn workspace_delivery_contact(
+        &self,
+        creator: &str,
+        wallet: bool,
+    ) -> Result<Option<String>> {
+        let contacts: Vec<String> = sqlx::query_scalar(
+            r#"SELECT c.verified_email FROM verifier_review_contacts c
+               WHERE c.enabled AND c.verified_email IS NOT NULL
+                 AND c.verified_at IS NOT NULL AND c.provider IN ('google', 'github')
+                 AND CASE WHEN $2 THEN EXISTS (
+                     SELECT 1 FROM site_auth_wallets w WHERE w.account_key=c.account_id
+                     AND w.chain_id=8453 AND w.proof_method='eip191_personal_sign'
+                     AND w.wallet_address=$1
+                 ) ELSE encode(sha256(convert_to(c.account_id, 'UTF8')), 'hex')=$1 END
+               LIMIT 2"#,
+        )
+        .bind(creator)
+        .bind(wallet)
+        .fetch_all(&self.pool)
+        .await?;
+        Ok(match contacts.as_slice() {
+            [email] if valid_email(email) => Some(email.clone()),
+            _ => None,
+        })
+    }
+
     /// Call only after fresh provider authentication. An old cookie's email is
     /// not verified contact evidence. Clearing a contact preserves its opt-out.
     pub async fn set_verified_review_email(
@@ -1234,6 +1262,26 @@ mod tests {
             .remove(0);
         assert!(store
             .begin_review_notification_attempt(&unproven, &notice)
+            .await
+            .unwrap()
+            .is_none());
+    }
+
+    #[tokio::test]
+    #[ignore = "requires an explicit loopback AGENT_BOUNTIES_TEST_DATABASE_URL named *test*"]
+    async fn workspace_delivery_uses_a_verified_wallet_and_respects_opt_out() {
+        let store = fixture().await;
+        let (owner, wallet, email) = linked_contact(&store).await;
+        assert_eq!(
+            store.workspace_delivery_contact(&wallet, true).await.unwrap(),
+            Some(email)
+        );
+        store
+            .set_review_notifications_enabled(&owner, false)
+            .await
+            .unwrap();
+        assert!(store
+            .workspace_delivery_contact(&wallet, true)
             .await
             .unwrap()
             .is_none());

@@ -411,6 +411,7 @@ pub fn router(service: SiteAuthService) -> Router {
         .route("/v1/site-auth/logout", post(logout))
         .route("/v1/site-auth/workspace-token", post(workspace_token))
         .route(WORKSPACE_OPEN_PATH, get(open_workspace))
+        .route("/v1/site-auth/workspace/delivery", post(workspace_delivery))
         .route("/v1/site-auth/wallet/challenge", post(begin_wallet_link))
         .route("/v1/site-auth/wallet/verify", post(finish_wallet_link))
         .route("/v1/site-auth/wallet/unlink", post(unlink_wallet))
@@ -1735,6 +1736,103 @@ async fn finish_oauth(
         HeaderValue::from_str(&clear_state_cookie()).expect("valid cookie"),
     );
     response
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct DeliveryNotice {
+    aud: String,
+    project: String,
+    revision: u64,
+    creator: String,
+    wallet: bool,
+    issued: i64,
+}
+
+fn delivery_request(body: &str, secret: &[u8], now: i64) -> Option<DeliveryNotice> {
+    if body.len() > 2048 {
+        return None;
+    }
+    let notice: DeliveryNotice = serde_json::from_slice(&verify_signed_bytes(body, secret)?).ok()?;
+    let id = uuid::Uuid::parse_str(&notice.project).ok()?;
+    let creator = if notice.wallet {
+        let wallet = notice.creator.strip_prefix("0x")?;
+        if wallet.len() != 40 || wallet.bytes().all(|b| b == b'0') {
+            return None;
+        }
+        wallet
+    } else {
+        if notice.creator.len() != 64 {
+            return None;
+        }
+        &notice.creator
+    };
+    if notice.aud != "workspace-final-delivery-v1"
+        || notice.issued.abs_diff(now) > 120
+        || notice.revision == 0
+        || id.to_string() != notice.project
+        || !creator.bytes().all(|b| b.is_ascii_hexdigit())
+    {
+        return None;
+    }
+    Some(notice)
+}
+
+async fn workspace_delivery(
+    Extension(service): Extension<SiteAuthService>,
+    body: String,
+) -> StatusCode {
+    if env::var("WORKSPACE_DELIVERY_EMAIL").as_deref() != Ok("1") {
+        return StatusCode::NOT_FOUND;
+    }
+    let Some(secret) = service.inner.workspace_secret.as_deref() else {
+        return StatusCode::SERVICE_UNAVAILABLE;
+    };
+    let Some(notice) = delivery_request(&body, secret, Utc::now().timestamp()) else {
+        return StatusCode::UNAUTHORIZED;
+    };
+    let Some(store) = service.inner.store.as_ref() else {
+        return StatusCode::SERVICE_UNAVAILABLE;
+    };
+    let email = match store.workspace_delivery_contact(&notice.creator, notice.wallet).await {
+        Ok(Some(email)) => email,
+        Ok(None) => return StatusCode::NO_CONTENT,
+        Err(_) => return StatusCode::SERVICE_UNAVAILABLE,
+    };
+    let Ok(Some(config)) = worker::ReviewEmailConfig::from_env() else {
+        return StatusCode::SERVICE_UNAVAILABLE;
+    };
+    let Ok(sender) = worker::ReviewEmailSender::new(config) else {
+        return StatusCode::SERVICE_UNAVAILABLE;
+    };
+    match sender.workspace_delivery(&email, &notice.project, notice.revision).await {
+        worker::ReviewEmailOutcome::Accepted { .. } => StatusCode::ACCEPTED,
+        _ => StatusCode::SERVICE_UNAVAILABLE,
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn delivery_requests_are_scoped_to_recent_signed_author_references() {
+    let key = b"synthetic-test-only";
+    let mut body = json!({
+        "aud": "workspace-final-delivery-v1",
+        "project": uuid::Uuid::new_v4().to_string(),
+        "creator": format!("0x{}", "a".repeat(40)),
+        "wallet": true, "issued": 1000, "revision": 3,
+    });
+    let sign = |value: &Value| sign_bytes(value.to_string().as_bytes(), key);
+    assert!(delivery_request(&sign(&body), key, 1001).is_some());
+    assert!(delivery_request(&sign(&body), key, 1121).is_none());
+    assert!(delivery_request(&sign(&body), b"other", 1001).is_none());
+    body["wallet"] = json!(false);
+    body["creator"] = json!("b".repeat(64));
+    assert!(delivery_request(&sign(&body), key, 1001).is_some());
+    body["creator"] = json!("recipient@example.test");
+    assert!(delivery_request(&sign(&body), key, 1001).is_none());
+    body["creator"] = json!("b".repeat(64));
+    body["aud"] = json!("agentizable-workspace");
+    assert!(delivery_request(&sign(&body), key, 1001).is_none());
 }
 
 /// Proof for the Workspace of who is signed in here: the account, the email only when the
