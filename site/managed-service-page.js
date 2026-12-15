@@ -13,6 +13,7 @@
     el('refund-form').hidden = true; el('refund-consent').checked = false; el('refund-info').textContent = ''; el('refund').disabled = true;
     el('bounty-link').hidden = true; el('bounty-link').removeAttribute('href');
     pending = null; el('review').hidden = true; el('review-form').hidden = true; el('review-artifact-row').hidden = true;
+    el('view-row').hidden = true; el('view').removeAttribute('href');
     el('review-artifact').removeAttribute('href'); el('review-reason').value = ''; el('review-consent').checked = false;
     el('verdict-pass').checked = el('verdict-reject').checked = false;
     for (const id of ['review-info', 'review-reference', 'review-deposit', 'deposit-note']) el(id).textContent = '';
@@ -251,9 +252,16 @@
   }
   function drawReview(v) {
     el('review').hidden = false; pending = null; el('review-form').hidden = true; el('review-artifact-row').hidden = true;
+    el('view-row').hidden = true; el('view').removeAttribute('href');
     el('review-deposit').textContent = depositText(v.deposit);
     const recorded = v.pending && v.reviews.find(r => r.round === v.pending.round);
     const latest = v.reviews[0];
+    const bounty = record.input.bounty;
+    const round = v.pending?.round || latest?.round;
+    if (bounty.network === 'base-mainnet' && /^0x[0-9a-f]{40}$/i.test(bounty.predicted_bounty) && Number.isSafeInteger(round) && round > 0) {
+      el('view').href = 'submissions.html?opportunity=canonical%3Abase-mainnet%3A' + bounty.predicted_bounty.toLowerCase() + '#submission-' + round;
+      el('view-row').hidden = false;
+    }
     if (!v.pending) {
       el('review-info').textContent = v.status === 'paid'
         ? 'Base confirms the solver was paid after your acceptance.'

@@ -17,3 +17,19 @@
 [data-submissions-page] summary { cursor: pointer; padding: .5rem 0; font-weight: 600; }
 [data-submissions-page] pre { white-space: pre-wrap; overflow-wrap: anywhere; padding: 1rem; border-radius: .6rem; background: color-mix(in srgb, currentColor 6%, transparent); font-size: .85rem; }
 [data-submissions-page] dd { margin: .3rem 0 1rem; font-family: monospace; font-size: .85rem; }
+.submission-work { padding: 1.15rem; border-radius: 1rem; background: color-mix(in srgb, currentColor 5%, transparent); }
+.submission-work h3 { margin: 0; }
+.submission-work p { margin: .4rem 0; }
+.submission-work :is(img,video,audio) { display: block; max-width: 100%; max-height: 65vh; margin: .8rem auto; }
+.submission-card .market-button { white-space: normal; height: auto; text-align: center; margin: .75rem .5rem .5rem 0; max-width: 100%; }
+[data-find] { padding: .75rem; margin: .5rem 0; width: 100%; background: transparent; color: inherit; border: 1px solid; border-radius: .7rem; }
+[data-durable-evidence] { overflow-wrap: anywhere; }
+.submission-list-item h2 { font-size: 1.2rem; line-height: 1.35; }
+.submission-card:target { scroll-margin-top: 10rem; }
+@media (max-width: 540px) {
+  .submissions-shell { padding-top: 1rem; }
+  .submissions-toolbar { margin-bottom: 1rem; gap: .65rem; font-size: .9rem; }
+  .submissions-toolbar a:nth-child(3), .submissions-toolbar a:nth-child(4) { display: none; }
+  .submissions-toolbar button { font-size: .85rem; padding: .55rem .9rem; }
+  .submission-overview h1 { font-size: 1.55rem; }
+}

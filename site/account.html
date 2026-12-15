@@ -12,10 +12,10 @@
   <script src="managed-service-theme.js?v=20261123"></script>
   <link rel="stylesheet" href="managed-service.css?v=20261203">
   <title>Your service order — Agentizable</title>
-  <script src="i18n/es-account.js?v=5" defer></script>
+  <script src="i18n/es-account.js?v=6" defer></script>
   <script src="i18n.js?v=11" defer></script>
   <script src="managed-service-core.js?v=20261207f" defer></script>
-  <script src="managed-service-page.js?v=20261207f" defer></script>
+  <script src="managed-service-page.js?v=20261214a" defer></script>
 </head>
 <body>
   <header><a class="brand" href="./"><img src="favicon.svg" alt="" width="26" height="26"><span>Agentizable<span class="brand-tld">.ai</span></span></a><span class="header-tools"><span class="header-note">Private service order</span><button id="managed-logout" class="secondary header-button" type="button" hidden>Sign out</button></span></header>
@@ -70,6 +70,7 @@
             <h3>Review the delivery</h3>
             <p id="managed-review-info" class="small"></p>
             <p id="managed-review-deposit" class="small"></p>
+            <p id="managed-view-row" hidden><a id="managed-view" class="login-link" target="_blank" rel="noopener noreferrer">View submission</a></p>
             <p id="managed-review-artifact-row" hidden><a id="managed-review-artifact" rel="noopener noreferrer nofollow" target="_blank">Open the submitted artifact</a></p>
             <p data-i18n-skip id="managed-review-reference" class="terms small"></p>
             <div id="managed-review-form" hidden>
