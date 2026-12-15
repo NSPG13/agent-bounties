@@ -50,8 +50,8 @@ const server = http.createServer((req, res) => {
       if (shots) await page.locator(".ab-footer").screenshot({ path: path.join(shots, `footer-en-${width}-${theme}.png`) });
       await select.selectOption("es");
       assert.equal(await page.locator("html").getAttribute("lang"), "es");
-      assert.equal(await page.title(), "Agentizable.ai | Paga por resultados verificables");
-      assert.equal(await page.locator(".ab-hero-subtitle").textContent(), "Consigue resultados más rápido y por menos. Sabrás cuánto pagarás y qué recibirás.");
+      assert.equal(await page.title(), "Agentizable.ai | Mejoras medibles para tu negocio");
+      assert.equal(await page.locator(".ab-hero-subtitle").textContent(), "Define la meta. Limita el presupuesto. Paga por mejoras verificadas.");
       assert.match(await page.locator("#post-a-bounty").innerText(), /Publicar una recompensa/);
       assert.equal(await select.inputValue(), "es");
       assert.deepEqual(await select.locator("option").allTextContents(), ["English", "Español"], "each language keeps its own name");
@@ -70,7 +70,7 @@ const server = http.createServer((req, res) => {
 
       await page.locator(".ab-footer select[data-lang-select]").selectOption("en");
       assert.equal(await page.locator("html").getAttribute("lang"), "en");
-      assert.equal(await page.locator(".ab-hero-subtitle").textContent(), "Get work done faster and for less. Know what you’ll pay and what you’ll get.");
+      assert.equal(await page.locator(".ab-hero-subtitle").textContent(), "Set the target. Cap the budget. Pay for verified gains.");
       await page.waitForTimeout(500);
       assert.equal(await bodyText(page), english, "English restores the original text exactly");
       assert.equal(await page.title(), englishTitle);
