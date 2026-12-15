@@ -29,18 +29,37 @@ const entry = { protocol, network, bounty_contract:"0x"+"33".repeat(20), funded:
       if (location.pathname === "/post.html" && !location.search.includes("single")) sessionStorage.setItem("agent-bounties.home-task","My original task");
     });
     await page.goto(base+"/post.html?mode=manual#bounty-composer-form",{waitUntil:"commit"});
-    await page.waitForURL("**/creator-open.html");
-    assert.equal(await page.inputValue("[name=goal]"),"My original task");
-    assert.ok(Number(await page.inputValue("[name=queue]")) >= 2);
+    await page.waitForSelector("[data-open-post]:visible");
+    assert.equal(new URL(page.url()).pathname,"/post.html");
+    assert.equal(await page.inputValue("[data-budget-unit]"), "usd");
+    assert.equal(await page.inputValue("#bounty-composer-input"),"My original task");
+    assert.match(await page.innerText("[data-posting-funding-info]"), /one solver at a time/);
+    assert.match(await page.textContent("[data-card-entry-warning]"), /pending review blocks/);
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     if (process.env.OPEN_SCREENSHOT) await page.screenshot({path:process.env.OPEN_SCREENSHOT});
+    await page.click("[data-open-post]");
+    await page.waitForURL("**/creator-open.html");
+    assert.equal(await page.inputValue("[name=queue]"),"64");
     await page.click("#open-alternative a:first-child");
     await page.waitForSelector("[data-open-post]:visible");
     assert.equal(new URL(page.url()).search,"?entry=single");
     const fresh = await context.newPage();
     fresh.setDefaultTimeout(7000);
-    await fresh.goto(base+"/post.html",{waitUntil:"commit"});
-    await fresh.waitForURL("**/creator-open.html");
+    await fresh.goto(base+"/post.html");
+    await fresh.waitForSelector("[data-open-post]:visible");
+    assert.equal(await fresh.inputValue("[data-budget-unit]"),"usd");
+    for (let i=0; i<10 && !await fresh.isVisible("[data-budget-unit]"); ++i) {
+      if (await fresh.isVisible("#brief-objective")) await fresh.fill("#brief-objective","Ship the working prototype");
+      if (await fresh.isVisible("#bounty-composer-input")) await fresh.fill("#bounty-composer-input","Use a self-contained public demo");
+      if (await fresh.isVisible("#brief-criteria")) await fresh.fill("#brief-criteria","The demo opens and displays the result");
+      if (await fresh.isVisible("[value=human_review]")) await fresh.check("[value=human_review]");
+      await fresh.click("[data-guided-next]");
+    }
+    assert.equal(await fresh.inputValue("[data-budget-unit]"), "usd");
+    await fresh.selectOption("[data-budget-unit]", "usdc");
+    await fresh.reload();
+    await fresh.waitForSelector("[data-open-post]:visible");
+    assert.equal(await fresh.inputValue("[data-budget-unit]"),"usdc");
     const saved = await context.newPage();
     await saved.addInitScript(() => sessionStorage.setItem("agent-bounties.posting-operation.v1",'{"id":"saved"}'));
     await saved.goto(base+"/post.html");
@@ -70,6 +89,6 @@ const entry = { protocol, network, bounty_contract:"0x"+"33".repeat(20), funded:
     assert.equal(await cards.count(),1);
     await page.fill("[data-market-search]","unrelated");
     assert.equal(await cards.count(),0);
-    console.log("Open-entry default, mobile layout, home task, saved draft, card path, paused mode and filtered listings passed.");
+    console.log("Fiat default, explicit wallet choice, mobile layout, home task, saved draft, card path, paused mode and filtered listings passed.");
   } finally { await browser.close(); }
 })().catch(error => {console.error(error); process.exitCode=1;});
