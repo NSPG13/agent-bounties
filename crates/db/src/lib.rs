@@ -1687,6 +1687,7 @@ impl PostgresStore {
                 include_str!("../../../migrations/0078_managed_recovered_refunds.sql"),
                 include_str!("../../../migrations/0079_timeout_revalidation.sql"),
                 include_str!("../../../migrations/0086_workspace_delivery_notifications.sql"),
+                include_str!("../../../migrations/0088_workspace_delivery_rich_email.sql"),
             ] {
                 for statement in migration
                     .split(';')

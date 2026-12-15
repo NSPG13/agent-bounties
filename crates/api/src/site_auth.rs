@@ -1824,6 +1824,11 @@ async fn finish_oauth(
     response
 }
 
+const DELIVERY_AUD_V1: &str = "workspace-final-delivery-v1";
+const DELIVERY_AUD_V2: &str = "workspace-final-delivery-v2";
+const DELIVERY_BODY_LIMIT_V1: usize = 2048;
+const DELIVERY_BODY_LIMIT_V2: usize = 6 * 1024 * 1024 + 512 * 1024;
+
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct DeliveryNotice {
@@ -1833,10 +1838,73 @@ struct DeliveryNotice {
     creator: String,
     wallet: bool,
     issued: i64,
+    #[serde(default)]
+    title: Option<String>,
+    #[serde(default)]
+    verdict_summary: Option<String>,
+    #[serde(default)]
+    verified_tasks: Option<Vec<DeliveryVerifiedTask>>,
+    #[serde(default)]
+    attachment: Option<DeliveryAttachmentNotice>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct DeliveryVerifiedTask {
+    title: String,
+    #[serde(default)]
+    evidence_summary: Option<String>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct DeliveryAttachmentNotice {
+    filename: String,
+    content_type: String,
+    content: String,
+}
+
+impl DeliveryNotice {
+    fn has_enrichment(&self) -> bool {
+        self.title.is_some()
+            || self.verdict_summary.is_some()
+            || self
+                .verified_tasks
+                .as_ref()
+                .is_some_and(|tasks| !tasks.is_empty())
+            || self.attachment.is_some()
+    }
+
+    fn enrichment(&self) -> worker::WorkspaceDeliveryEnrichment {
+        worker::WorkspaceDeliveryEnrichment {
+            title: self.title.clone(),
+            verdict_summary: self.verdict_summary.clone(),
+            verified_tasks: self
+                .verified_tasks
+                .as_ref()
+                .map(|tasks| {
+                    tasks
+                        .iter()
+                        .map(|task| worker::WorkspaceVerifiedTask {
+                            title: task.title.clone(),
+                            evidence_summary: task.evidence_summary.clone(),
+                        })
+                        .collect()
+                })
+                .unwrap_or_default(),
+            attachment: self.attachment.as_ref().map(|attachment| {
+                worker::WorkspaceDeliveryAttachment {
+                    filename: attachment.filename.clone(),
+                    content_type: attachment.content_type.clone(),
+                    content: attachment.content.clone(),
+                }
+            }),
+        }
+    }
 }
 
 fn delivery_request(body: &str, secret: &[u8], now: i64) -> Option<DeliveryNotice> {
-    if body.len() > 2048 {
+    if body.len() > DELIVERY_BODY_LIMIT_V2 {
         return None;
     }
     let notice: DeliveryNotice =
@@ -1854,7 +1922,13 @@ fn delivery_request(body: &str, secret: &[u8], now: i64) -> Option<DeliveryNotic
         }
         &notice.creator
     };
-    if notice.aud != "workspace-final-delivery-v1"
+    let enriched = notice.has_enrichment();
+    let aud_ok = match notice.aud.as_str() {
+        DELIVERY_AUD_V1 if !enriched && body.len() <= DELIVERY_BODY_LIMIT_V1 => true,
+        DELIVERY_AUD_V2 => true,
+        _ => false,
+    };
+    if !aud_ok
         || notice.issued.abs_diff(now) > 120
         || notice.revision == 0
         || i64::try_from(notice.revision).is_err()
@@ -1886,7 +1960,12 @@ async fn dispatch_workspace_delivery(
             30,
             |email| {
                 sender
-                    .prepare_workspace_delivery_payload(email, &notice.project, notice.revision)
+                    .prepare_workspace_delivery_payload_with(
+                        email,
+                        &notice.project,
+                        notice.revision,
+                        &notice.enrichment(),
+                    )
                     .map_err(|_| ())
             },
         )
@@ -2005,6 +2084,50 @@ fn delivery_requests_are_scoped_to_recent_signed_author_references() {
     assert!(delivery_request(&sign(&body), key, 1001).is_none());
     body["revision"] = json!(u64::MAX);
     assert!(delivery_request(&sign(&body), key, 1001).is_none());
+}
+
+#[cfg(test)]
+#[test]
+fn delivery_requests_accept_v2_enrichment_and_keep_v1_compat() {
+    let key = b"synthetic-test-only";
+    let project = uuid::Uuid::new_v4().to_string();
+    let sign = |value: &Value| sign_bytes(value.to_string().as_bytes(), key);
+    let v1 = json!({
+        "aud": "workspace-final-delivery-v1",
+        "project": project,
+        "creator": format!("0x{}", "a".repeat(40)),
+        "wallet": true, "issued": 1000, "revision": 3,
+    });
+    assert!(delivery_request(&sign(&v1), key, 1001).is_some());
+    // Enrichment on the v1 audience is rejected so old callers stay identity-only.
+    let mut polluted = v1.clone();
+    polluted["title"] = json!("Secret <script>");
+    assert!(delivery_request(&sign(&polluted), key, 1001).is_none());
+
+    let content = base64::Engine::encode(
+        &base64::engine::general_purpose::STANDARD,
+        b"<!doctype html><html><body>ok</body></html>",
+    );
+    let v2 = json!({
+        "aud": "workspace-final-delivery-v2",
+        "project": project,
+        "creator": format!("0x{}", "a".repeat(40)),
+        "wallet": true, "issued": 1000, "revision": 3,
+        "title": "Ship the page",
+        "verdict_summary": "Complete: criteria met.",
+        "verified_tasks": [{
+            "title": "Write HTML",
+            "evidence_summary": "Saved page.html"
+        }],
+        "attachment": {
+            "filename": "delivery.html",
+            "content_type": "text/html; charset=utf-8",
+            "content": content,
+        }
+    });
+    let notice = delivery_request(&sign(&v2), key, 1001).expect("v2 notice");
+    assert!(notice.has_enrichment());
+    assert_eq!(notice.title.as_deref(), Some("Ship the page"));
 }
 
 /// Proof for the Workspace of who is signed in here: the account, the email only when the
@@ -5284,6 +5407,10 @@ mod tests {
             creator: wallet.clone(),
             wallet: true,
             issued: Utc::now().timestamp(),
+            title: None,
+            verdict_summary: None,
+            verified_tasks: None,
+            attachment: None,
         };
         assert_eq!(
             dispatch_workspace_delivery(&store, &sender_one, &notice).await,
@@ -5313,6 +5440,10 @@ mod tests {
             creator: wallet,
             wallet: true,
             issued: Utc::now().timestamp(),
+            title: None,
+            verdict_summary: None,
+            verified_tasks: None,
+            attachment: None,
         };
         assert_eq!(
             dispatch_workspace_delivery(&store, &sender_one, &notice_two).await,
