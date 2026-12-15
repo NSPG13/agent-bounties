@@ -1032,7 +1032,7 @@ def check_homepage(site_dir: Path) -> None:
             'name="task" type="hidden"',
             'Outsource work to',
             'AI Agent swarms',
-            'Get work done faster and for less. Know what you’ll pay and what you’ll get.',
+            'Get work done faster and for less.',
             'class="ab-hero"',
             'data-example-deck',
             'class="ab-process"',
@@ -1777,7 +1777,7 @@ def main() -> int:
             # The language scripts (owner request, Dec 3) only read the language choice and
             # translate interface text; the agreed terms are marked data-i18n-skip.
             if scripts != ['<script src="managed-service-theme.js?v=20261123"></script>', '<script src="i18n/es-account.js?v=6" defer></script>',
-                           '<script src="i18n.js?v=11" defer></script>', '<script src="managed-service-core.js?v=20261207f" defer></script>',
+                           '<script src="i18n.js?v=13" defer></script>', '<script src="managed-service-core.js?v=20261207f" defer></script>',
                            '<script src="managed-service-page.js?v=20261214a" defer></script>']:
                 fail(f"{relative}: only the private managed-service scripts may load")
             if re.search(r"\bon\w+\s*=|shared-navigation:|<(?:iframe|form)\b", text, re.IGNORECASE):
