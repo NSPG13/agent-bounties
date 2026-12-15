@@ -765,8 +765,7 @@ fn valid_content_type(value: &str) -> bool {
         && value.len() <= WORKSPACE_CONTENT_TYPE_LIMIT
         && value.is_ascii()
         && value.bytes().all(|b| {
-            b.is_ascii_alphanumeric()
-                || matches!(b, b'/' | b'-' | b'.' | b'+' | b';' | b'=' | b' ')
+            b.is_ascii_alphanumeric() || matches!(b, b'/' | b'-' | b'.' | b'+' | b';' | b'=' | b' ')
         })
 }
 
@@ -849,9 +848,7 @@ fn render_workspace_delivery(prepared: &PreparedWorkspaceDelivery, link: &str) -
     let mut text = String::from(
         "Tu entrega está lista. Inicia sesión para revisarla.\nYour delivery is ready. Sign in to review it.\n",
     );
-    let mut html = String::from(
-        "<p>Tu entrega está lista. Your delivery is ready.</p>",
-    );
+    let mut html = String::from("<p>Tu entrega está lista. Your delivery is ready.</p>");
     if let Some(title) = prepared.title.as_deref() {
         text.push_str(&format!("Bounty / Bounty: {title}\n"));
         html.push_str(&format!(

@@ -1,6 +1,8 @@
 -- Raise the frozen Workspace delivery payload cap so a Resend attachment
 -- (≤5 MiB base64) can be stored for idempotent retries. Verifier review
 -- notices keep the smaller application-level limit.
+--
+-- Applied via sqlx::raw_sql (not ';' splitting) so the DO block stays intact.
 DO $$
 DECLARE
   constraint_name text;
@@ -22,6 +24,9 @@ BEGIN
     );
   END LOOP;
 END $$;
+
+ALTER TABLE workspace_delivery_notifications
+  DROP CONSTRAINT IF EXISTS workspace_delivery_notifications_provider_payload_check;
 
 ALTER TABLE workspace_delivery_notifications
   ADD CONSTRAINT workspace_delivery_notifications_provider_payload_check

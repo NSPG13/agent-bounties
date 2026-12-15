@@ -1687,7 +1687,6 @@ impl PostgresStore {
                 include_str!("../../../migrations/0078_managed_recovered_refunds.sql"),
                 include_str!("../../../migrations/0079_timeout_revalidation.sql"),
                 include_str!("../../../migrations/0086_workspace_delivery_notifications.sql"),
-                include_str!("../../../migrations/0088_workspace_delivery_rich_email.sql"),
             ] {
                 for statement in migration
                     .split(';')
@@ -1697,13 +1696,13 @@ impl PostgresStore {
                     sqlx::query(statement).execute(&mut *connection).await?;
                 }
             }
-            // Execute the trigger migration as SQL, not semicolon fragments: its
-            // dollar-quoted function bodies contain internal statement delimiters.
+            // Execute dollar-quoted migrations as SQL, not semicolon fragments.
             use sqlx::Acquire;
             let mut migration_tx = connection.begin().await?;
             for migration in [
                 include_str!("../../../migrations/0080_nonce_retirement.sql"),
                 include_str!("../../../migrations/0081_retained_nonce_dispatch.sql"),
+                include_str!("../../../migrations/0088_workspace_delivery_rich_email.sql"),
             ] {
                 if let Err(error) = sqlx::raw_sql(migration).execute(&mut *migration_tx).await {
                     migration_tx.rollback().await?;
