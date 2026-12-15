@@ -22,7 +22,7 @@ const server = http.createServer((req,res)=>{
     page.on('pageerror',e=>errors.push(e.message));
     const id='0x'+'a'.repeat(64);
     const quote='11111111-1111-4111-8111-111111111111';
-    let policy=2, state='open';
+    let policy=2, state='open', cardTests=true;
     const contract='0x'+'3'.repeat(40);
     const slot=n=>n.toString(16).padStart(64,'0');
     const distribution=n=>'0xb8cb31df'+slot(32)+slot(n)+Array.from({length:n},(_,i)=>slot(i+1)+slot(i+2)+slot(1)).join('');
@@ -37,7 +37,7 @@ const server = http.createServer((req,res)=>{
       if (req.method()==='OPTIONS') return route.fulfill({status:204,headers});
       if (url.pathname.endsWith('/open-competition-v4/release')) return route.fulfill({headers,json:{
         available:true,chain_id:8453,entry_policy_version:policy,wallet:true,card:true,checks:true,default_posting:true,
-        card_modes:{human:true,tests:true},test_profiles:[{id:'approved',benchmark:{engine:'fixture'},claim:'Approved checks',limitations:'Test scope'}]
+        card_modes:{human:true,tests:cardTests},test_profiles:[{id:'approved',benchmark:{engine:'fixture'},claim:'Approved checks',limitations:'Test scope'}]
       }});
       if(url.pathname.endsWith('/card-quotes')){
         quotes.push(req.postDataJSON());return route.fulfill({headers,json:{quote_id:quote}});
@@ -54,9 +54,34 @@ const server = http.createServer((req,res)=>{
     await page.getByText('Open competitions are awaiting activation.').waitFor();
     assert.equal(await page.locator('#contest-form').isVisible(),false);
     policy=3;
+    cardTests=false;
+    await page.goto(base+'/open-contest.html');
+    await page.locator('#contest-form').waitFor();
+    await page.selectOption('[name=funding]','wallet');
+    await page.selectOption('[name=mode]','tests');
+    await page.selectOption('[name=funding]','card');
+    assert.equal(await page.locator('[name=mode]').inputValue(),'');
+    assert.equal(await page.locator('#contest-next').isDisabled(),true);
+    assert.match(await page.locator('#contest-policy').textContent(), /Choose how/);
+    await page.selectOption('[name=mode]','human');
+    assert.equal(await page.locator('#contest-next').isEnabled(),true);
+    cardTests=true;
     await page.goto(base+'/post.html?draft=fixture');
     await page.locator('#contest-link').waitFor();
     assert.match(page.url(),/draft=fixture/);
+    await page.evaluate(()=>{
+      document.getElementById('brief-objective').value='Review delivery';
+      document.getElementById('brief-criteria').value='Include a test report';
+    });
+    await page.locator('#contest-link').click();
+    await page.waitForURL('**/open-contest.html#review-brief');
+    await page.locator('#contest-form').waitFor();
+    assert.equal(await page.locator('[name=objective]').inputValue(),'Review delivery');
+    assert.equal(await page.locator('[name=criteria]').inputValue(),'Include a test report');
+    assert.equal(await page.locator('[name=reward]').inputValue(),'');
+    assert.equal(await page.locator('[name=funding]').inputValue(),'card');
+    assert.equal(quotes.length,0);
+    await page.evaluate(()=>sessionStorage.clear());
     await page.goto(base+'/post.html');
     await page.waitForURL('**/open-contest.html');
     await page.locator('#contest-form').waitFor();
