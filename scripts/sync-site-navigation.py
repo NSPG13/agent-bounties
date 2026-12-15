@@ -54,7 +54,7 @@ def sync(check=False):
         result = re.sub(r'\s*<link rel="alternate" type="text/markdown" href="[^"]*agent/post\.md"[^>]*>', '', result)
         is_home = relative.as_posix() == "index.html"
         home_atmosphere = '    <link rel="stylesheet" href="forest-hall.css?v=19">\n' if is_home else ""
-        i18n_version = 15 if is_home else 14
+        i18n_version = 15
         assets = f'''    <link rel="stylesheet" href="{prefix}site-navigation.css?v=11">
     <link rel="stylesheet" href="{prefix}forest-ui.css?v=11">
 {home_atmosphere}    <script src="{prefix}forest-theme.js?v=2"></script>
