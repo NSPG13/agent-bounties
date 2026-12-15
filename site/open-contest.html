@@ -8,7 +8,7 @@
   <link rel="stylesheet" href="marketplace.css?v=4"><link rel="stylesheet" href="marketplace-theme.css?v=5">
   <link rel="stylesheet" href="phone-wallet.css?v=5"><link rel="stylesheet" href="wallet-link.css?v=1"><link rel="stylesheet" href="creator-open.css?v=1">
     <script src="i18n/es-board.js?v=6" defer></script>
-    <link rel="stylesheet" href="open-entry-default.css?v=1">
+    <link rel="stylesheet" href="open-entry-default.css?v=2">
     <link rel="stylesheet" href="site-navigation.css?v=11">
     <link rel="stylesheet" href="forest-ui.css?v=11">
     <script src="forest-theme.js?v=2"></script>
@@ -36,6 +36,21 @@
       <h2 id="contest-prize"></h2>
       <p id="contest-rule"></p><ol id="contest-criteria"></ol>
       <p id="contest-deadline"></p><p id="contest-test"></p>
+      <section class="file-test" id="ft-solver" hidden>
+        <h2>Check your work</h2>
+        <p id="ft-description"></p>
+        <details><summary>Inspect the funded test</summary><pre id="ft-source"></pre><p id="ft-digest"></p></details>
+        <button type="button" id="ft-download">Download test</button>
+        <label>Choose your work file<input id="ft-delivery" type="file"></label>
+        <div class="ft-actions"><button type="button" id="ft-try">Check my file</button><button type="button" id="ft-package">Save submission.json</button></div>
+        <output id="ft-verdict" role="status"></output>
+        <details><summary>Does your file need compression?</summary>
+          <p>Workspace accepts a submission up to 300,000 bytes including the test. For larger files, download the test and the <a href="pack-project-entry.cjs.txt" download="pack-project-entry.cjs">offline packer</a>. With Node.js installed, run this in their folder, replacing <code>work-file</code> with your file name.</p>
+          <pre>node pack-project-entry.cjs test.json "work-file" submission.json</pre>
+          <p>The packer checks that your file can be restored exactly. The original must fit in 16 MiB and the compressed submission must still fit the Workspace limit.</p>
+        </details>
+        <p>Submit the saved JSON file in Workspace. A local check never submits work or awards payment.</p>
+      </section>
       <a id="contest-enter" class="button" hidden>Start my submission in Workspace</a>
       <button type="button" id="contest-settle" hidden>Pay winning accounts</button>
       <button type="button" id="contest-refresh">Refresh status</button>
@@ -51,7 +66,25 @@
         <label>How does an entry pass?<select name="mode"><option value="human">I approve it</option><option value="tests">It passes the code tests</option></select></label>
         <label>Submission deadline in your time zone<input type="datetime-local" name="deadline" required></label>
       </div>
-      <label id="contest-profiles" hidden>Approved test<select name="profile"></select></label>
+      <label id="contest-profiles" hidden>Which test decides the winner?<select name="profile"></select></label>
+      <section class="file-test" id="ft-edit" hidden aria-labelledby="ft-heading">
+        <h2 id="ft-heading">Create your own test</h2>
+        <p>Check one file with JavaScript. Everyone can read the test once funded. It cannot be changed. Leave out passwords and private data.</p>
+        <div class="open-grid">
+          <label>Expected file name<input id="ft-name" placeholder="results.json" spellcheck="false"></label>
+          <label>Import a saved test<input id="ft-import" type="file" accept=".json,application/json"></label>
+        </div>
+        <label>What should pass?<input id="ft-title" placeholder="Three scores from 0 to 100"></label>
+        <label>Test code<textarea id="ft-code" rows="7" spellcheck="false" autocapitalize="off" placeholder="return text().trim() === 'ready';"></textarea></label>
+        <p>Read the file with <code>text()</code>, <code>json()</code> or <code>bytes</code>. Return <code>true</code> to pass or <code>false</code> to fail. The test has 30 seconds, without network access or Node.js packages.</p>
+        <div class="ft-actions"><button type="button" id="ft-example">Load example</button><button type="button" id="ft-save">Save test</button><a href="./check-work.html#create" target="_blank" rel="noopener">Get help writing a test</a></div>
+        <h3>Try it before funding</h3>
+        <label>Paste sample content<textarea rows="2" id="ft-sample" spellcheck="false" placeholder="[80, 95, 100]"></textarea></label>
+        <label>Or select a sample file<input type="file" id="ft-upload"></label>
+        <button type="button" id="ft-run">Run test</button>
+        <output id="ft-result" role="status"></output>
+        <p id="ft-availability"></p>
+      </section>
       <p id="contest-scope"></p><p id="contest-policy"></p><p id="contest-fees"></p>
       <button id="contest-next" type="submit">Review card payment</button>
       <button id="contest-confirm" type="button" hidden>Approve exact USDC and fund</button>
@@ -60,7 +93,8 @@
   </main>
   <script src="marketplace-workflow.js?v=17"></script>
   <script src="analytics-config.js?v=19"></script><script src="analytics.js?v=8"></script>
-  <script src="open-contest.js?v=3"></script>
+  <script src="contest-file-tests.js?v=1"></script>
+  <script src="open-contest.js?v=4"></script>
   <!-- shared-footer:start -->
 <footer class="ab-footer">
   <div class="ab-footer-main">

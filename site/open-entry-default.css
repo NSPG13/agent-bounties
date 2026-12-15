@@ -21,3 +21,14 @@
 [data-posting-funding-info] [hidden] { display:none }
 [data-card-entry-warning] { display:block; padding:.5rem 0; font-weight:650 }
 #bounty-composer-form { scroll-margin-top: 8rem }
+.file-test { margin-block:1rem; padding:clamp(.8rem,3vw,1.45rem); border:1px solid #7daa9180; background:#7daa910d; border-radius:16px; overflow-wrap:anywhere }
+.file-test[hidden] { display:none }
+.file-test h2 { margin-top:0 }
+.file-test p { line-height:1.55; font-size:.95rem }
+.file-test pre, .file-test #ft-code { font: .93rem/1.6 ui-monospace, monospace; white-space:pre-wrap; overflow-wrap:anywhere; max-height:25rem; overflow:auto; tab-size:2 }
+.file-test label, .file-test .open-grid > * { min-width:0 }
+.file-test input { box-sizing:border-box; max-width:100% }
+.file-test .ft-actions { display:flex; gap:.65rem 1rem; align-items:center; flex-wrap:wrap }
+.file-test output { display:block; margin-top:.75rem; font-weight:600 }
+.file-test summary { cursor:pointer; font-weight:600; margin-block:1rem }
+.file-test #ft-availability { border-left:3px solid #7daa91; padding-left:.75rem }
