@@ -1822,7 +1822,14 @@
     if (message) ui.cardStatus.scrollIntoView?.({ behavior: "smooth", block: "center" });
   }
 
+  function continueOpenCompetition() {
+    const link = document.getElementById('contest-link');
+    if (link?.dataset.openDefault !== 'true' || postingJournal.load()) return false;
+    link.click();
+    return true;
+  }
   async function payByCard() {
+    if (continueOpenCompetition()) return;
     if (ui.card?.dataset.cardPaymentEnabled !== "true" || !cardEligible()) { setCardStatus("Card payment isn't available for this bounty. Nothing was charged.", "error"); return; }
     if (postingJournal.load()) { setCardStatus("Finish or reconcile the existing wallet operation before starting card checkout.", "error"); return; }
     if (state.reviewStale) { setCardStatus("Your brief changed. Choose Review draft to update the card, then pay.", "pending"); return; }
@@ -1900,6 +1907,7 @@
   }
 
   async function openFunding() {
+    if (continueOpenCompetition()) return;
     if (!state.approved || postingBusy || expiredDeliveryDeadline()) return;
     const attribution = state.distributionAttribution;
     if (attribution) {
@@ -2488,6 +2496,7 @@
   async function fundApprovedBounty() {
     if (postingBusy) return;
     const resuming = v2CreationResumable();
+    if (!resuming && continueOpenCompetition()) return;
     if (postingJournal.load() && !resuming) {
       if (postingSession.canContinue()) return continueSignedBounty();
       setPaymentStatus("A posting wallet step is already recorded. Your AI can check its canonical status; do not create or fund it again.", "pending");

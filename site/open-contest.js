@@ -130,16 +130,41 @@
       } catch (e) { status(e.message); settle.disabled = false; }
     };
   }
+  const draftKey = 'agentizable:open-contest:brief:v1';
+  function copyBrief() {
+    const read = id => document.getElementById(id)?.value?.trim() || '';
+    const objective = read('brief-objective'), criteria = read('brief-criteria');
+    if (!objective && !criteria) return;
+    // The old total budget included charges. Never silently turn it into a prize.
+    sessionStorage.setItem(draftKey, JSON.stringify({objective, criteria, time:Date.now()}));
+  }
+  function takeBrief(form) {
+    if (location.hash !== '#review-brief') return false;
+    try {
+      const draft = JSON.parse(sessionStorage.getItem(draftKey));
+      sessionStorage.removeItem(draftKey);
+      if (!draft || !Number.isFinite(draft.time) || Math.abs(Date.now()-draft.time)>300000 ||
+          typeof draft.objective!=='string' || typeof draft.criteria!=='string' ||
+          draft.objective.length>4000 || draft.criteria.length>20000) return false;
+      form.elements.objective.value = draft.objective;
+      form.elements.criteria.value = draft.criteria;
+      return true;
+    } catch { return false; }
+  }
   function compose(form) {
     const f = form.elements, profiles = release.test_profiles || [];
     let busy = false, prepared;
+    const prompt = new Option('Choose how to verify entries', '');
+    prompt.disabled = true;
+    f.mode.add(prompt, 0);
+    f.mode.required = true;
     for (const p of profiles) f.profile.add(new Option(p.id,p.id));
     const tests = () => f.mode.value === 'tests';
     const card = () => f.funding.value === 'card';
     function sync() {
       const can = mode => card() ? release.card_modes?.[mode] : release.wallet && (mode==='human' || release.checks);
-      for (const option of f.mode.options) option.disabled = !can(option.value) || (option.value==='tests' && !profiles.length);
-      if (f.mode.selectedOptions[0]?.disabled) f.mode.value = [...f.mode.options].find(o=>!o.disabled)?.value || '';
+      for (const option of f.mode.options) option.disabled = !option.value || !can(option.value) || (option.value==='tests' && !profiles.length);
+      if (f.mode.selectedOptions[0]?.disabled) f.mode.value = '';
       ui('profiles').hidden = !tests();
       const profile = profiles.find(p => p.id === f.profile.value);
       ui('scope').textContent = tests() && profile ? [profile.claim,profile.limitations].join(' ') : '';
@@ -151,6 +176,13 @@
         ui('policy').textContent = 'The first approval wins. You can review up to 64 pending entries, each with its own deadline.';
         ui('fees').textContent = 'Choose the review reserve and submission bond on the next screen. No payment is made here.';
         ui('next').textContent = 'Continue to open wallet review';
+      }
+      if (!f.mode.value) {
+        ui('policy').textContent = [...f.mode.options].some(o => !o.disabled)
+          ? 'Choose how entries will be checked for this payment method.'
+          : 'No review method is available for this payment method.';
+        ui('next').textContent = 'Choose a review method';
+        ui('fees').textContent = '';
       }
       ui('next').disabled = busy || !f.mode.value;
       ui('confirm').hidden = !prepared;
@@ -171,7 +203,7 @@
     form.onchange = form.oninput;
     form.onsubmit = async event => {
       event.preventDefault();
-      if (busy) return;
+      if (busy || !f.mode.value || f.mode.selectedOptions[0]?.disabled) return;
       busy=true; sync();
       try {
         const method=f.funding.value;
@@ -223,7 +255,10 @@
     f.funding.options[0].disabled = !release.card;
     f.funding.options[1].disabled = !release.wallet;
     if (!release.card) f.funding.value='wallet';
-    form.hidden=false; sync(); status('Solvers can enter while other submissions are being checked.');
+    const copied = takeBrief(form);
+    form.hidden=false; sync();
+    status(copied ? 'Only the objective and criteria were copied. Check them, then choose the prize, deadline and review method. Your original draft is unchanged.' :
+      'Solvers can enter while other submissions are being checked.');
   }
   async function start() {
     const link=ui('link');
@@ -237,7 +272,23 @@
       link.hidden=false;
       if (release.default_posting && release.card) {
         const info=link.closest('[data-posting-funding-info]');
-        info.querySelector('span').textContent='New bounties are open competitions. Keep your original draft here and use the open form to review funding.';
+        info.querySelector('span').textContent='New bounties are open competitions. Copy your objective and criteria, then review the prize and deadline before funding.';
+        const warning=document.querySelector('[data-card-entry-warning]');
+        if (warning) warning.textContent='Anyone can submit while another entry is under review. The first passing entry wins.';
+        link.textContent='Continue to open competition';
+        link.dataset.openDefault='true';
+        link.addEventListener('click',event=>{
+          if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+          try {
+            sessionStorage.removeItem(draftKey);
+            copyBrief();
+            if (sessionStorage.getItem(draftKey)) link.hash='review-brief';
+            else link.hash='';
+          } catch {
+            event.preventDefault();
+            info.querySelector('span').textContent='Your browser could not copy this draft. Keep this tab open and open the competition form in another tab.';
+          }
+        });
       }
       if (release.default_posting && release.card && !edited && !location.search && !location.hash &&
           !sessionStorage.getItem(workflow.SESSION_KEY) && ![...document.querySelectorAll('#bounty-composer-form textarea')].some(t=>t.value.trim()))
