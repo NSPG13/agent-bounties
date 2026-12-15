@@ -36,6 +36,11 @@ class CliInstallerContractTest(unittest.TestCase):
         self.assertIn("--proto '=https' --tlsv1.2", sh)
         self.assertIn("SHA256SUMS.txt", sh)
 
+    def test_setup_rust_guards_empty_arrays_for_macos_bash_3_2(self) -> None:
+        action = (ROOT / ".github" / "actions" / "setup-rust" / "action.yml").read_text(encoding="utf-8")
+        self.assertIn('${components[@]+"${components[@]}"}', action)
+        self.assertIn('${component_args[@]+"${component_args[@]}"}', action)
+
     def test_docs_reference_prebuilt_installers_without_git_or_cargo(self) -> None:
         skill = (ROOT / "skills" / "agent-bounties" / "SKILL.md").read_text(encoding="utf-8")
         guide = (ROOT / "docs" / "interaction-guide.md").read_text(encoding="utf-8")
