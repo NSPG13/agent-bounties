@@ -56,6 +56,14 @@
           <p class="saved-drafts-note">Saved to your account. Open one to continue it here, on any device.</p>
           <ul class="saved-drafts-list" data-saved-drafts-list></ul>
           <p class="saved-drafts-status" data-saved-drafts-status role="status"></p>
+          <fieldset data-agent-draft-grant hidden>
+            <legend>Let an agent save a draft</legend>
+            <p class="saved-drafts-note">The grant lasts 15 minutes and works for one private draft. Share the file only with the agent preparing that draft.</p>
+            <button type="button" class="ab-button ab-button--compact" data-download-draft-grant>Download agent grant</button>
+            <label>Operation ID <input data-revoke-draft-operation type="text" autocomplete="off" maxlength="36"></label>
+            <button type="button" class="ab-button ab-button--compact" data-revoke-draft-grant>Revoke grant</button>
+            <p class="saved-drafts-status" data-draft-grant-status role="status"></p>
+          </fieldset>
         </details>
 
         <ol class="ab-post-steps" aria-label="Create a bounty"><li><button type="button" data-stage-target="details" aria-current="step"><span>1</span>Details</button></li><li><button type="button" data-stage-target="review"><span>2</span>Review</button></li><li><button type="button" data-stage-target="fund" disabled><span>3</span>Fund</button></li></ol>
@@ -438,7 +446,7 @@
     <script src="posting-workspace.js?v=18"></script>
     <script src="posting-questions.js?v=3"></script>
     <script src="forest-posting.js?v=7"></script>
-    <script src="posting-drafts.js?v=1"></script>
+    <script src="posting-drafts.js?v=2"></script>
   <!-- shared-footer:start -->
 <footer class="ab-footer">
   <div class="ab-footer-main">

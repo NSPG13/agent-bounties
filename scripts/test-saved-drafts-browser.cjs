@@ -2,9 +2,17 @@
 // Saved drafts on post.html: a signed-in person sees their account drafts, opens one by
 // its first-party link, and deletes only drafts the server marks deletable.
 const assert = require("node:assert/strict"), fs = require("node:fs"), path = require("node:path"), http = require("node:http");
+const { createHash } = require("node:crypto"), { stable } = require("../site/posting-session.js");
 const { chromium } = require("../tools/browser-layout/node_modules/playwright");
 const site = path.resolve(__dirname, "../site"), shots = process.env.SAVED_DRAFTS_SHOTS || "";
 const A = "12345678-1234-4234-8234-123456789abc", B = "22345678-1234-4234-8234-123456789abc";
+const GRANT_OPERATION = "32345678-1234-4234-8234-123456789abc";
+const GRANT = { operation_id: GRANT_OPERATION, expires_at: "2028-01-01T00:00:00Z",
+  draft_grant: `abdg_${"2".repeat(64)}`, scope: "create_posting_draft" };
+const AGENT_DRAFT = { schema: "agent-bounties/posting-draft-v1", id: GRANT_OPERATION, role: "post", goal: "Publish reproducible benchmarks", preferences: "",
+  brief: { preparation_mode: "manual", title: "Benchmark report", objective: "Publish reproducible benchmarks", description: "Include local test setup", goal: "Publish reproducible benchmarks",
+    criteria: "Pin the environment\nInclude the results", budget_usdc: "3.05", review_reward_usdc: "0.30", deadline_at: new Date(Date.now() + 2 * 86400e3).toISOString(),
+    evaluation_mode: "human_review", review_consent: false }, draft: null, draft_stale: false, reference_attachment: null };
 const server = http.createServer((req, res) => {
   const pathname = new URL(req.url, "http://localhost").pathname;
   const file = path.resolve(site, "." + (pathname === "/" ? "/index.html" : pathname));
@@ -22,8 +30,8 @@ const drafts = (origin) => ({ schema_version: "agent-bounties/account-drafts-v1"
 (async () => {
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   const origin = `http://127.0.0.1:${server.address().port}`;
-  const browser = await chromium.launch();
-  async function open({ width, theme = "light", signedIn = true, list = "ok" }) {
+  const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || undefined });
+  async function open({ width, theme = "light", signedIn = true, list = "ok", grantsAvailable = true }) {
     const context = await browser.newContext({ viewport: { width, height: 900 }, deviceScaleFactor: shots ? 2 : 1, reducedMotion: "reduce" });
     await context.addInitScript((value) => { try { localStorage.setItem("agent-bounties.theme", value); } catch (_) {} }, theme);
     const calls = [];
@@ -33,15 +41,29 @@ const drafts = (origin) => ({ schema_version: "agent-bounties/account-drafts-v1"
         ? { authenticated: true, user: { id: "owner-a" }, account_status: "ready", account_complete: true, posting_drafts_enabled: true }
         : { authenticated: false, providers: { google: true } } });
       if (url.origin === origin) return route.continue();
+      if (url.origin === "http://127.0.0.1:3000" && url.pathname.startsWith("/v1/site-auth/posting-draft-grants")) {
+        calls.push({ method: request.method(), path: url.pathname, search: url.search, body: request.postData() });
+        if (request.method() !== "POST" || !signedIn) return route.fulfill({ status: 401 });
+        if (url.pathname === "/v1/site-auth/posting-draft-grants") return route.fulfill({ status: 201, json: GRANT });
+        if (url.pathname === `/v1/site-auth/posting-draft-grants/${GRANT_OPERATION}/revoke`) return route.fulfill({ status: 204 });
+      }
       if (url.origin === "http://127.0.0.1:3000" && url.pathname.startsWith("/v1/site-auth/posting-drafts")) {
         calls.push({ method: request.method(), path: url.pathname, search: url.search, body: request.postData() });
         if (!signedIn) return route.fulfill({ status: 401, json: { error: "authentication_required" } });
-        if (request.method() === "POST" && url.pathname === `/v1/site-auth/posting-drafts/${A}/delete`) return route.fulfill({ json: { deleted: true } });
-        if (url.pathname === "/v1/site-auth/posting-drafts" && list === "paged") {
-          const all = drafts(origin);
-          return route.fulfill({ json: url.search === "?offset=49" ? { ...all, items: [{ ...all.items[1], id: "draft:older", title: "An older draft" }], next_offset: null } : { ...all, items: [all.items[0]], next_offset: 50 } });
+        if (request.method() === "GET" && url.pathname === `/v1/site-auth/posting-drafts/${GRANT_OPERATION}`) {
+          return route.fulfill({ json: { operation_id: GRANT_OPERATION, draft: AGENT_DRAFT,
+            draft_hash: createHash("sha256").update(stable(AGENT_DRAFT)).digest("hex"), approved_draft_hash: null,
+            revision: 1, updated_at: new Date().toISOString(), recovery_state: { display_context: { timezone: "America/Mexico_City" } } } });
         }
-        if (url.pathname === "/v1/site-auth/posting-drafts") return list === "ok" ? route.fulfill({ json: drafts(origin) }) : route.fulfill({ status: 503, json: { status: "unavailable", items: [] } });
+        if (request.method() === "POST" && url.pathname === `/v1/site-auth/posting-drafts/${A}/delete`) return route.fulfill({ json: { deleted: true } });
+        if (url.pathname === "/v1/site-auth/posting-drafts") {
+          const all = drafts(origin);
+          if (grantsAvailable) all.agent_draft_grants_available = true;
+          if (list === "paged") {
+            return route.fulfill({ json: url.search === "?offset=49" ? { ...all, items: [{ ...all.items[1], id: "draft:older", title: "An older draft" }], next_offset: null } : { ...all, items: [all.items[0]], next_offset: 50 } });
+          }
+          return list === "ok" ? route.fulfill({ json: all }) : route.fulfill({ status: 503, json: { status: "unavailable", items: [] } });
+        }
         return route.fulfill({ status: 404, json: { error: "draft_not_found" } });
       }
       return route.fulfill({ status: 503, body: "Isolated browser test" });
@@ -82,6 +104,35 @@ const drafts = (origin) => ({ schema_version: "agent-bounties/account-drafts-v1"
         assert.equal(await panel.locator(`[data-operation-id="${B}"] [data-saved-draft-delete]`).count(), 0, "the open draft is never deleted from the list");
       }
       assert.deepEqual(errors, []);
+      await context.close();
+    }
+    {
+      const { context, page, calls, errors } = await open({ width: 390 });
+      const grant = page.locator("[data-agent-draft-grant]");
+      const [download] = await Promise.all([page.waitForEvent("download"), grant.getByRole("button", { name: "Download agent grant" }).click()]);
+      assert.equal(download.suggestedFilename(), `draft-grant-${GRANT_OPERATION}.json`);
+      assert.deepEqual(JSON.parse(fs.readFileSync(await download.path(), "utf8")), GRANT);
+      assert.equal(await grant.getByLabel("Operation ID").inputValue(), GRANT_OPERATION);
+      assert.equal((await page.locator("body").innerText()).includes(GRANT.draft_grant), false, "the grant stays out of page text");
+      await grant.getByRole("button", { name: "Revoke grant" }).click();
+      await grant.getByText("The grant can no longer be used.").waitFor();
+      assert.deepEqual(calls.filter((call) => call.method === "POST").map((call) => [call.path, call.search, call.body]), [
+        ["/v1/site-auth/posting-draft-grants", "", null],
+        [`/v1/site-auth/posting-draft-grants/${GRANT_OPERATION}/revoke`, "", null],
+      ]);
+      await page.goto(`${origin}/post.html?operation_id=${GRANT_OPERATION}`);
+      await page.waitForFunction(() => document.querySelector("#brief-objective")?.value === "Publish reproducible benchmarks");
+      assert.equal(await page.locator("#brief-criteria").inputValue(), "Pin the environment\nInclude the results");
+      assert.equal(await page.evaluate(() => sessionStorage.getItem("agent-bounties.posting-approval.v1")), null);
+      assert.deepEqual(errors, []);
+      await context.close();
+    }
+    {
+      const { context, page, calls } = await open({ width: 390, grantsAvailable: false });
+      const panel = page.locator("[data-saved-drafts]");
+      await panel.getByRole("link", { name: "Research three competitors" }).waitFor();
+      assert.equal(await panel.locator("[data-agent-draft-grant]").isVisible(), false);
+      assert.equal(calls.some((call) => call.path.startsWith("/v1/site-auth/posting-draft-grants")), false);
       await context.close();
     }
     {
