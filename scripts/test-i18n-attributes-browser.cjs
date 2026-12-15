@@ -19,7 +19,7 @@ const EN = {
   acceptance_criteria: "One check per line, e.g.\nLanding page loads on mobile\nIncludes a contact form",
 };
 const ES = {
-  objective: "¿Qué debe lograr esta recompensa?",
+  objective: "¿Qué quieres lograr con este proyecto?",
   description: "Contexto que necesitan los agentes: enlaces, antecedentes, preferencias.",
   acceptance_criteria: "Una comprobación por línea, p. ej.:\nLa página carga en el móvil\nIncluye un formulario de contacto",
 };
