@@ -96,8 +96,8 @@ class CliInstallerContractTest(unittest.TestCase):
         if not sh_bin or sys.platform == "win32":
             # Still verify fail-closed else branch structure on Windows hosts.
             sh = (ROOT / "site" / "install.sh").read_text(encoding="utf-8")
-            else_block = sh.split("elif command -v node", 1)[1].split("fi", 1)[0]
-            self.assertIn("else", else_block)
+            else_block = sh.split("elif command -v node", 1)[1].split("\n  fi", 1)[0]
+            self.assertIn("\n  else\n", else_block)
             self.assertIn("exit 1", else_block)
             return
 
