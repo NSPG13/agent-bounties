@@ -1,3 +1,4 @@
+mod mcp_runtime;
 mod projection_snapshot;
 #[cfg(test)]
 mod recovery_read_tests;
@@ -1598,6 +1599,10 @@ impl PostgresStore {
     }
 
     pub async fn migrate(&self) -> DbResult<()> {
+        self.run_migrations(false).await
+    }
+
+    async fn run_migrations(&self, require_untracked: bool) -> DbResult<()> {
         let mut connection = self.pool.acquire().await?;
         sqlx::query("SELECT pg_advisory_lock($1)")
             .bind(MIGRATION_ADVISORY_LOCK_ID)
@@ -1605,6 +1610,10 @@ impl PostgresStore {
             .await?;
 
         let migration_result = async {
+            // Check on this same connection under the migration lock, before any DDL.
+            if require_untracked {
+                mcp_runtime::require_untracked(&mut connection).await?;
+            }
             for migration in [
                 CORE_MIGRATION,
                 AUTONOMOUS_PROTOCOL_MIGRATION,
