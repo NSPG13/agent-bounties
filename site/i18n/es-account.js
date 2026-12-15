@@ -35,6 +35,7 @@
     "Cancel this service and request the full refund.": "Cancela este servicio y solicita el reembolso completo.",
     "Cancel order and request refund": "Cancelar el pedido y solicitar el reembolso",
     "Review the delivery": "Revisa la entrega",
+    "View submission": "Ver entrega",
     "Open the submitted artifact": "Abrir el artefacto entregado",
     "It meets every published criterion. Pay the solver.": "Cumple todos los criterios publicados. Pagar a quien lo resolvió.",
     "It misses a published criterion. Reject this attempt. The solver can appeal within 48 hours; if the appeal finds it met every criterion, the solver is paid and your review deposit goes to them.": "No cumple un criterio publicado. Rechazar este intento. Quien lo resolvió puede apelar dentro de 48 horas; si la apelación determina que cumplía todos los criterios, se le paga y tu depósito de revisión pasa a esa persona.",

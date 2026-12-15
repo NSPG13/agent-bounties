@@ -18,12 +18,24 @@ const server = http.createServer((req, res) => {
 });
 async function journey(browser, origin, width) {
   const context = await browser.newContext({ viewport: { width, height: 900 }, reducedMotion: 'reduce' });
+  let previewReads = 0;
   let mode = 'ready', heldRoute, feedReads = 0, savedHistoryReads = 0;
   const unexpected = [], mutations = [], errors = [];
   await context.addInitScript(() => { window.ethereum = { request: () => { throw new Error('Submissions must not request a wallet'); } }; });
   await context.route('**/*', route => {
     const request = route.request(), url = new URL(request.url());
     if (request.method() !== 'GET') mutations.push(request.url());
+    if (url.href === 'https://files.example.test/work.png') {
+      previewReads++;
+      return route.fulfill({ status: 404 });
+    }
+    if (url.pathname === '/v1/opportunities' && url.searchParams.get('work_state') === 'submitted') {
+      return route.fulfill({ json: projection('recent', [{ ...paid, title: 'Block by Block', work_state: 'submitted' }]) });
+    }
+    if (url.pathname.startsWith('/v1/base/autonomous-bounties/submission-evidence/') && ['apk','missing','image'].includes(mode)) {
+      const artifact_reference = mode === 'image' ? 'https://files.example.test/work.png' : 'https://files.example.test/app.apk';
+      return route.fulfill({ status: mode === 'missing' ? 404 : 200, json: { ...evidence, artifact_reference } });
+    }
     if (url.pathname === '/v1/opportunities') {
       const completed = url.searchParams.get('work_state') === 'completed';
       const identity = url.searchParams.get('opportunity_id');
@@ -41,7 +53,8 @@ async function journey(browser, origin, width) {
     if (url.pathname === `/v1/verification/bounties/base-mainnet/${paid.source_id}/submissions`) {
       savedHistoryReads++;
       return route.fulfill({ status: mode === 'evidenceOffline' ? 503 : 200, json: {
-        submissions: [{ round: 1, confirmed_payment: true,
+        network: paid.network, bounty_contract: paid.source_id,
+        submissions: mode === 'missing' ? [] : [{ round: 1, solver: wallet, confirmed_payment: true,
           files: [{id:'00000000-0000-0000-0000-000000000001',manifest:{files:[{path:'design.step',size:42}]}}],
           reviews: [{reviewer:wallet,assessment:{checks:[{passed:true,criterion:'Editable files',reason:'Exact source and exports were retained.'}]}}] }],
         selection_notice:'Qualification and confirmed payment are shown separately.'
@@ -52,6 +65,30 @@ async function journey(browser, origin, width) {
   });
   const page = await context.newPage();
   page.on('pageerror', error => errors.push(error.message));
+  await page.goto(origin + '/earn.html');
+  await page.getByRole('link', { name: 'Recent submissions' }).click();
+  const search = page.locator('[data-find]');
+  await search.fill('xyz');
+  await page.getByText('No matching submissions.').waitFor();
+  await search.fill('block');
+  mode = 'apk';
+  await page.getByRole('link', { name: 'View submission', exact: true }).click();
+  const download = page.getByRole('link', { name: 'Download Android app' });
+  assert.equal(await download.getAttribute('href'), 'https://files.example.test/app.apk');
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  mode = 'missing';
+  await page.reload();
+  await page.getByText('No public work link available').waitFor();
+  assert.equal(await download.count(), 0);
+  mode = 'image';
+  await page.reload();
+  await page.getByRole('button', { name: 'Preview here' }).waitFor();
+  assert.equal(previewReads, 0);
+  await page.getByRole('button', { name: 'Preview here' }).click();
+  await page.getByText(/Preview unavailable/).waitFor();
+  assert.equal(previewReads, 1);
+  await page.getByRole('link', { name: 'Open submitted work' }).waitFor();
+  mode = 'ready';
   await page.goto(origin + '/earn.html');
   await page.locator('.opportunity-row').waitFor();
   await page.getByRole('link', { name: 'View Submissions', exact: true }).waitFor();
