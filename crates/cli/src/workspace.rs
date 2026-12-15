@@ -516,6 +516,21 @@ impl WorkspaceClient {
         }
     }
 
+    async fn tool_with_deadline(
+        &mut self,
+        name: &str,
+        args: Value,
+        deadline: Option<tokio::time::Instant>,
+    ) -> Result<Option<Value>> {
+        match deadline {
+            Some(limit) => match tokio::time::timeout_at(limit, self.tool(name, args)).await {
+                Ok(result) => result.map(Some),
+                Err(_) => Ok(None),
+            },
+            None => self.tool(name, args).await.map(Some),
+        }
+    }
+
     async fn wait_context(
         &mut self,
         until_update: bool,
@@ -524,11 +539,22 @@ impl WorkspaceClient {
         after_message: Option<u64>,
         retry_backoff: Duration,
     ) -> Result<Value> {
+        let deadline = if max_wait_seconds > 0 {
+            let limit = tokio::time::Instant::now()
+                .checked_add(Duration::from_secs(max_wait_seconds))
+                .context("--max-wait-seconds exceeds the supported clock limit")?;
+            until_update.then_some(limit)
+        } else {
+            None
+        };
         let mut message_cursor = after_message;
         let mut rev = match after_revision {
             Some(revision) => revision,
             None => {
-                let snapshot = self.tool("get_context", json!({})).await?;
+                let snapshot = self.tool_with_deadline("get_context", json!({}), deadline).await?;
+                let Some(snapshot) = snapshot else {
+                    return Ok(json!({"unchanged": true}));
+                };
                 if until_update && has_pending_private_activity(&snapshot) {
                     return Ok(snapshot);
                 }
@@ -547,8 +573,6 @@ impl WorkspaceClient {
             }
             return self.tool("get_context", args).await;
         }
-        let deadline = (max_wait_seconds > 0)
-            .then(|| tokio::time::Instant::now() + Duration::from_secs(max_wait_seconds));
         loop {
             let wait_seconds = match deadline {
                 Some(limit) => {
@@ -565,8 +589,8 @@ impl WorkspaceClient {
             if let Some(after) = message_cursor {
                 args["after_message"] = json!(after);
             }
-            match self.tool("get_context", args).await {
-                Ok(reply) => {
+            match self.tool_with_deadline("get_context", args, deadline).await {
+                Ok(Some(reply)) => {
                     if reply["unchanged"] != true {
                         return Ok(reply);
                     }
@@ -576,6 +600,9 @@ impl WorkspaceClient {
                     if deadline.is_some_and(|limit| tokio::time::Instant::now() >= limit) {
                         return Ok(reply);
                     }
+                }
+                Ok(None) => {
+                    return Ok(json!({"unchanged": true, "revision": rev}));
                 }
                 Err(error) => {
                     if !is_retryable_watch_error(&error) {
@@ -1088,6 +1115,169 @@ mod tests {
             .await
             .unwrap_err();
         assert!(err.to_string().contains("HTTP 403"));
+        server.join().unwrap();
+    }
+
+    #[tokio::test]
+    async fn context_wait_until_update_rejects_unrepresentable_max_wait_seconds() {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let base = Url::parse(&format!(
+            "http://{}/workspace/",
+            listener.local_addr().unwrap()
+        ))
+        .unwrap();
+        let server = thread::spawn(move || {
+            for step in ["initialize", "notifications/initialized"] {
+                let (mut socket, _) = listener.accept().unwrap();
+                socket
+                    .set_read_timeout(Some(Duration::from_secs(5)))
+                    .unwrap();
+                let (_, _, request) = read_http_fixture(&mut socket);
+                if step == "notifications/initialized" {
+                    let ok =
+                        b"HTTP/1.1 202 Accepted\r\nConnection: close\r\nContent-Length: 0\r\n\r\n";
+                    socket.write_all(ok).unwrap();
+                    continue;
+                }
+                let result = json!({"protocolVersion": PROTOCOL});
+                let reply = json!({"jsonrpc":"2.0","id":request["id"],"result":result}).to_string();
+                write!(socket, "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nConnection: close\r\nContent-Length: {}\r\n\r\n{reply}", reply.len()).unwrap();
+            }
+        });
+
+        let http = Client::builder()
+            .no_proxy()
+            .timeout(Duration::from_secs(5))
+            .build()
+            .unwrap();
+        let mut client = WorkspaceClient::connect(http, &base, TOKEN.to_owned())
+            .await
+            .unwrap();
+        let err = client
+            .wait_context(true, u64::MAX, Some(5), None, Duration::from_millis(10))
+            .await
+            .unwrap_err();
+        assert!(err.to_string().contains("--max-wait-seconds"));
+        server.join().unwrap();
+    }
+
+    #[tokio::test]
+    async fn context_wait_until_update_caps_delayed_poll_at_deadline() {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let base = Url::parse(&format!(
+            "http://{}/workspace/",
+            listener.local_addr().unwrap()
+        ))
+        .unwrap();
+        let server = thread::spawn(move || {
+            for step in [
+                "initialize",
+                "notifications/initialized",
+                "snapshot",
+                "slow_poll",
+            ] {
+                let (mut socket, _) = listener.accept().unwrap();
+                socket
+                    .set_read_timeout(Some(Duration::from_secs(5)))
+                    .unwrap();
+                let (_, _, request) = read_http_fixture(&mut socket);
+                if step == "notifications/initialized" {
+                    let ok =
+                        b"HTTP/1.1 202 Accepted\r\nConnection: close\r\nContent-Length: 0\r\n\r\n";
+                    socket.write_all(ok).unwrap();
+                    continue;
+                }
+                if step == "slow_poll" {
+                    thread::sleep(Duration::from_millis(2_250));
+                    let text = json!({"unchanged": true, "revision": 5}).to_string();
+                    let result = json!({"content":[{"type":"text","text":text}],"isError":false});
+                    let reply =
+                        json!({"jsonrpc":"2.0","id":request["id"],"result":result}).to_string();
+                    let _ = write!(socket, "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nConnection: close\r\nContent-Length: {}\r\n\r\n{reply}", reply.len());
+                    continue;
+                }
+                let result = if step == "initialize" {
+                    json!({"protocolVersion": PROTOCOL})
+                } else {
+                    let data = json!({"revision": 5, "message_history": {"after_message": 9}});
+                    json!({"content":[{"type":"text","text":data.to_string()}],"isError":false})
+                };
+                let reply = json!({"jsonrpc":"2.0","id":request["id"],"result":result}).to_string();
+                write!(socket, "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nConnection: close\r\nContent-Length: {}\r\n\r\n{reply}", reply.len()).unwrap();
+            }
+        });
+
+        let http = Client::builder()
+            .no_proxy()
+            .timeout(Duration::from_secs(5))
+            .build()
+            .unwrap();
+        let mut client = WorkspaceClient::connect(http, &base, TOKEN.to_owned())
+            .await
+            .unwrap();
+        let started = tokio::time::Instant::now();
+        let reply = client
+            .wait_context(true, 1, None, None, Duration::from_millis(10))
+            .await
+            .unwrap();
+        let elapsed = started.elapsed();
+        assert_eq!(reply, json!({"unchanged": true, "revision": 5}));
+        assert!(elapsed < Duration::from_millis(1_800));
+        server.join().unwrap();
+    }
+
+    #[tokio::test]
+    async fn context_wait_until_update_caps_delayed_starting_snapshot_at_deadline() {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let base = Url::parse(&format!(
+            "http://{}/workspace/",
+            listener.local_addr().unwrap()
+        ))
+        .unwrap();
+        let server = thread::spawn(move || {
+            for step in ["initialize", "notifications/initialized", "slow_snapshot"] {
+                let (mut socket, _) = listener.accept().unwrap();
+                socket
+                    .set_read_timeout(Some(Duration::from_secs(5)))
+                    .unwrap();
+                let (_, _, request) = read_http_fixture(&mut socket);
+                if step == "notifications/initialized" {
+                    let ok =
+                        b"HTTP/1.1 202 Accepted\r\nConnection: close\r\nContent-Length: 0\r\n\r\n";
+                    socket.write_all(ok).unwrap();
+                    continue;
+                }
+                if step == "slow_snapshot" {
+                    thread::sleep(Duration::from_millis(2_250));
+                    let text = json!({"revision": 5}).to_string();
+                    let result = json!({"content":[{"type":"text","text":text}],"isError":false});
+                    let reply =
+                        json!({"jsonrpc":"2.0","id":request["id"],"result":result}).to_string();
+                    let _ = write!(socket, "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nConnection: close\r\nContent-Length: {}\r\n\r\n{reply}", reply.len());
+                    continue;
+                }
+                let result = json!({"protocolVersion": PROTOCOL});
+                let reply = json!({"jsonrpc":"2.0","id":request["id"],"result":result}).to_string();
+                write!(socket, "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nConnection: close\r\nContent-Length: {}\r\n\r\n{reply}", reply.len()).unwrap();
+            }
+        });
+
+        let http = Client::builder()
+            .no_proxy()
+            .timeout(Duration::from_secs(5))
+            .build()
+            .unwrap();
+        let mut client = WorkspaceClient::connect(http, &base, TOKEN.to_owned())
+            .await
+            .unwrap();
+        let started = tokio::time::Instant::now();
+        let reply = client
+            .wait_context(true, 1, None, None, Duration::from_millis(10))
+            .await
+            .unwrap();
+        let elapsed = started.elapsed();
+        assert_eq!(reply, json!({"unchanged": true}));
+        assert!(elapsed < Duration::from_millis(1_800));
         server.join().unwrap();
     }
 }
