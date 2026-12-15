@@ -1273,7 +1273,10 @@ mod tests {
         let store = fixture().await;
         let (owner, wallet, email) = linked_contact(&store).await;
         assert_eq!(
-            store.workspace_delivery_contact(&wallet, true).await.unwrap(),
+            store
+                .workspace_delivery_contact(&wallet, true)
+                .await
+                .unwrap(),
             Some(email)
         );
         store

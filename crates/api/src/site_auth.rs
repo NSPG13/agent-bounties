@@ -1753,7 +1753,8 @@ fn delivery_request(body: &str, secret: &[u8], now: i64) -> Option<DeliveryNotic
     if body.len() > 2048 {
         return None;
     }
-    let notice: DeliveryNotice = serde_json::from_slice(&verify_signed_bytes(body, secret)?).ok()?;
+    let notice: DeliveryNotice =
+        serde_json::from_slice(&verify_signed_bytes(body, secret)?).ok()?;
     let id = uuid::Uuid::parse_str(&notice.project).ok()?;
     let creator = if notice.wallet {
         let wallet = notice.creator.strip_prefix("0x")?;
@@ -1794,7 +1795,10 @@ async fn workspace_delivery(
     let Some(store) = service.inner.store.as_ref() else {
         return StatusCode::SERVICE_UNAVAILABLE;
     };
-    let email = match store.workspace_delivery_contact(&notice.creator, notice.wallet).await {
+    let email = match store
+        .workspace_delivery_contact(&notice.creator, notice.wallet)
+        .await
+    {
         Ok(Some(email)) => email,
         Ok(None) => return StatusCode::NO_CONTENT,
         Err(_) => return StatusCode::SERVICE_UNAVAILABLE,
@@ -1805,7 +1809,10 @@ async fn workspace_delivery(
     let Ok(sender) = worker::ReviewEmailSender::new(config) else {
         return StatusCode::SERVICE_UNAVAILABLE;
     };
-    match sender.workspace_delivery(&email, &notice.project, notice.revision).await {
+    match sender
+        .workspace_delivery(&email, &notice.project, notice.revision)
+        .await
+    {
         worker::ReviewEmailOutcome::Accepted { .. } => StatusCode::ACCEPTED,
         _ => StatusCode::SERVICE_UNAVAILABLE,
     }

@@ -374,7 +374,10 @@ impl ReviewEmailSender {
         }
         let link = format!("{REVIEW_ORIGIN}/workspace/?project={project}&tab=delivery");
         let text = format!("Tu entrega está lista. Inicia sesión para revisarla.\nYour delivery is ready. Sign in to review it.\n{link}");
-        let html = format!(r#"<p>Tu entrega está lista. Your delivery is ready.</p><a href="{}">Abrir Workspace / Open Workspace</a>"#, link.replace('&', "&amp;"));
+        let html = format!(
+            r#"<p>Tu entrega está lista. Your delivery is ready.</p><a href="{}">Abrir Workspace / Open Workspace</a>"#,
+            link.replace('&', "&amp;")
+        );
         let payload = json!({
             "from": self.config.sender,
             "to": [recipient],
@@ -382,7 +385,11 @@ impl ReviewEmailSender {
             "text": text,
             "html": html,
         });
-        self.send(&format!("workspace-delivery:{project}:{revision}"), &payload).await
+        self.send(
+            &format!("workspace-delivery:{project}:{revision}"),
+            &payload,
+        )
+        .await
     }
 
     /// Perform exactly one bounded request. Only pass a payload returned by
