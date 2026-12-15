@@ -18,6 +18,11 @@ class CliInstallerContractTest(unittest.TestCase):
         self.assertIn("SHA256SUMS.txt", workflow)
         self.assertIn("permissions:\n  contents: read", workflow)
         self.assertIn("github.repository == 'NSPG13/agent-bounties'", workflow)
+        self.assertIn("GH_REPO: ${{ github.repository }}", workflow)
+        self.assertIn('--repo "$GH_REPO"', workflow)
+        self.assertNotIn("--clobber", workflow)
+        self.assertIn("already points to $existing_sha", workflow)
+        self.assertIn("--latest=false", workflow)
 
     def test_windows_powershell_installer_verifies_sha256_and_pins_repo(self) -> None:
         ps1 = (ROOT / "site" / "install.ps1").read_text(encoding="utf-8")
@@ -27,6 +32,8 @@ class CliInstallerContractTest(unittest.TestCase):
         self.assertIn("SHA256SUMS.txt", ps1)
         self.assertIn("Tls12", ps1)
         self.assertIn("agent-bounties.exe", ps1)
+        self.assertIn("api.github.com/repos/$Repo/releases", ps1)
+        self.assertNotIn("/releases/latest/download", ps1)
 
     def test_posix_installer_verifies_sha256_and_pins_https(self) -> None:
         sh = (ROOT / "site" / "install.sh").read_text(encoding="utf-8")
@@ -35,6 +42,8 @@ class CliInstallerContractTest(unittest.TestCase):
         self.assertIn("agent-bounties-macos-aarch64.tar.gz", sh)
         self.assertIn("--proto '=https' --tlsv1.2", sh)
         self.assertIn("SHA256SUMS.txt", sh)
+        self.assertIn("api.github.com/repos/${REPO}/releases", sh)
+        self.assertNotIn("/releases/latest/download", sh)
 
     def test_setup_rust_guards_empty_arrays_for_macos_bash_3_2(self) -> None:
         action = (ROOT / ".github" / "actions" / "setup-rust" / "action.yml").read_text(encoding="utf-8")

@@ -20,19 +20,36 @@ case "${OS}:${ARCH}" in
     ;;
 esac
 
-if [ -n "${AGENT_BOUNTIES_VERSION:-}" ]; then
-  case "$AGENT_BOUNTIES_VERSION" in
-    cli-v[0-9]*)
-      BASE_URL="https://github.com/${REPO}/releases/download/${AGENT_BOUNTIES_VERSION}"
-      ;;
-    *)
-      echo "Invalid AGENT_BOUNTIES_VERSION: ${AGENT_BOUNTIES_VERSION}" >&2
-      exit 1
-      ;;
-  esac
-else
-  BASE_URL="https://github.com/${REPO}/releases/latest/download"
+VERSION="${AGENT_BOUNTIES_VERSION:-}"
+if [ -z "$VERSION" ]; then
+  RELEASES_JSON="$(curl -fsSL --proto '=https' --tlsv1.2 \
+    -H 'User-Agent: agent-bounties-installer/1.0' \
+    -H 'Accept: application/vnd.github+json' \
+    "https://api.github.com/repos/${REPO}/releases?per_page=100")"
+  if command -v python3 >/dev/null 2>&1; then
+    VERSION="$(printf '%s' "$RELEASES_JSON" | python3 -c 'import json, re, sys
+pat = re.compile(r"^cli-v[0-9]+\.[0-9]+\.[0-9]+([-.][0-9A-Za-z]+)?$")
+for rel in json.load(sys.stdin):
+    if not rel.get("draft") and not rel.get("prerelease") and pat.match(rel.get("tag_name") or ""):
+        print(rel["tag_name"])
+        break
+')"
+  elif command -v jq >/dev/null 2>&1; then
+    VERSION="$(printf '%s' "$RELEASES_JSON" | jq -r '[.[] | select((.draft | not) and (.prerelease | not) and (.tag_name | test("^cli-v[0-9]+\\.[0-9]+\\.[0-9]+([-.][0-9A-Za-z]+)?$")))] | .[0].tag_name // empty')"
+  else
+    VERSION="$(printf '%s' "$RELEASES_JSON" | grep -oE '"tag_name"[[:space:]]*:[[:space:]]*"cli-v[0-9]+\.[0-9]+\.[0-9]+([-.][0-9A-Za-z]+)?"' | head -n 1 | sed -E 's/.*"([^"]+)"$/\1/')"
+  fi
+  if [ -z "$VERSION" ]; then
+    echo "No published cli-v* release found in ${REPO}" >&2
+    exit 1
+  fi
 fi
+
+if ! printf '%s\n' "$VERSION" | grep -Eq '^cli-v[0-9]+\.[0-9]+\.[0-9]+([-.][0-9A-Za-z]+)?$'; then
+  echo "Invalid AGENT_BOUNTIES_VERSION: ${VERSION}" >&2
+  exit 1
+fi
+BASE_URL="https://github.com/${REPO}/releases/download/${VERSION}"
 
 INSTALL_DIR="${AGENT_BOUNTIES_INSTALL_DIR:-$HOME/.local/bin}"
 TMP_DIR="$(mktemp -d)"

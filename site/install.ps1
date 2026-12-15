@@ -5,15 +5,20 @@ $ErrorActionPreference = 'Stop'
 
 $Repo = 'NSPG13/agent-bounties'
 $Asset = 'agent-bounties-windows-x86_64.zip'
+$TagPattern = '^cli-v[0-9]+\.[0-9]+\.[0-9]+([-.][0-9A-Za-z]+)?$'
 $Version = $env:AGENT_BOUNTIES_VERSION
 if ([string]::IsNullOrWhiteSpace($Version)) {
-    $BaseUrl = "https://github.com/$Repo/releases/latest/download"
-} else {
-    if ($Version -notmatch '^cli-v[0-9]+\.[0-9]+\.[0-9]+([-.][0-9A-Za-z]+)?$') {
-        throw "Invalid AGENT_BOUNTIES_VERSION: $Version"
+    $Releases = Invoke-RestMethod -Headers @{ 'User-Agent' = 'agent-bounties-installer/1.0'; 'Accept' = 'application/vnd.github+json' } -Uri "https://api.github.com/repos/$Repo/releases?per_page=100"
+    $Match = $Releases | Where-Object { (-not $_.draft) -and (-not $_.prerelease) -and ($_.tag_name -match $TagPattern) } | Select-Object -First 1
+    if (-not $Match) {
+        throw "No published cli-v* release found in $Repo"
     }
-    $BaseUrl = "https://github.com/$Repo/releases/download/$Version"
+    $Version = [string]$Match.tag_name
 }
+if ($Version -notmatch $TagPattern) {
+    throw "Invalid AGENT_BOUNTIES_VERSION: $Version"
+}
+$BaseUrl = "https://github.com/$Repo/releases/download/$Version"
 
 $InstallDir = if (-not [string]::IsNullOrWhiteSpace($env:AGENT_BOUNTIES_INSTALL_DIR)) {
     $env:AGENT_BOUNTIES_INSTALL_DIR
