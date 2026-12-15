@@ -1,6 +1,7 @@
 mod discovery_guidance;
 mod managed_payments;
 mod terms_publication;
+mod tool_call_counters;
 mod verification;
 use app::{
     build_live_money_readiness_report, build_objective_canonical_evidence,

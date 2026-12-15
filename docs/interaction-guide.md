@@ -68,7 +68,10 @@ OpenAPI request shape.
 ## CLI
 
 Use the CLI for local development, contract validation, and read-only release
-checks:
+checks. Top-level `--help` keeps the user-facing surface short (workspace, post,
+auth, opportunities, verification, managed-service client commands, discovery,
+leaderboard, Open Competition V2, and autonomous plan commands). Hidden operator
+and bench commands remain callable by exact name for backward compatibility.
 
 ```bash
 cargo run -p cli -- demo
@@ -88,6 +91,10 @@ cargo run -p cli -- production-smoke \
   --mcp-base-url https://mcp.agentizable.ai \
   --expected-revision <full-deployed-git-sha>
 ```
+
+Shared HTTP/MCP operation names are listed once in
+[MCP protocol compatibility](mcp-protocol-compatibility.md#shared-httpmcp-operations).
+Workspace MCP versus CLI joins stay in the portable skill table linked below.
 
 ## Portable skill
 

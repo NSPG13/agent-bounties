@@ -2731,6 +2731,8 @@ async fn call_tool(
         .get("name")
         .and_then(Value::as_str)
         .ok_or_else(|| "tools/call requires a tool name".to_string())?;
+    // Privacy-safe aggregate: canonical tool name only. Never record payloads or identity.
+    crate::tool_call_counters::record(name);
     let arguments = params
         .get("arguments")
         .cloned()

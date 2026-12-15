@@ -21,6 +21,7 @@ pub enum ManagedServiceCommand {
         options: Options,
     },
     /// Merchant operator: issue exact immutable quote JSON. Does not charge anyone.
+    #[command(hide = true)]
     IssueQuote {
         file: PathBuf,
         #[command(flatten)]
@@ -110,12 +111,14 @@ pub enum ManagedServiceCommand {
         options: Options,
     },
     /// Operator: appealed rejections awaiting a ruling, earliest deadline first.
+    #[command(hide = true)]
     Appeals {
         #[command(flatten)]
         options: Options,
     },
     /// Operator: rule on an appeal. --reverse pays the solver and the customer's review
     /// deposit; without it the rejection is upheld. The review key signs the ruling.
+    #[command(hide = true)]
     RuleAppeal {
         network: String,
         contract: String,
@@ -130,11 +133,13 @@ pub enum ManagedServiceCommand {
         options: Options,
     },
     /// Operator: review deposits owed to solvers after reversed rejections.
+    #[command(hide = true)]
     DepositPayouts {
         #[command(flatten)]
         options: Options,
     },
     /// Operator: record the USDC transfer that paid a forfeited deposit; it is verified on chain.
+    #[command(hide = true)]
     RecordPayout {
         network: String,
         contract: String,

@@ -427,6 +427,12 @@ verification, or payout.
 
 ### Choose a tool for the job
 
+This is the MCP-versus-CLI join guide for Workspace seats. Prefer the MCP column
+when a private Workspace connector is available; use the CLI column when the
+host has no native MCP seat transport. Public earning tools are separate—see the
+shared HTTP/MCP operation note in
+[MCP protocol compatibility](../../docs/mcp-protocol-compatibility.md#shared-httpmcp-operations).
+
 | Goal | Workspace MCP | CLI from the repository root |
 | --- | --- | --- |
 | Check the current seat and tasks | `get_context` | `cargo run -p cli -- workspace context` |
