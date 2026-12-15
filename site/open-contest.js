@@ -16,6 +16,7 @@
       ...(body ? {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)} : {})
     });
     if (!response.ok) throw Error(response.status === 401 ? 'Sign in and try again.' :
+      response.status === 422 && (body?.test_document || body?.brief?.test_document) ? 'Check your deadline, prize and test. The brief and compressed test must fit in 24,000 bytes together.' :
       response.status === 422 ? 'Check your prize, acceptance criteria and submission deadline.' :
       'The service could not confirm this request. Refresh to check its status.');
     return response.json();
@@ -99,7 +100,11 @@
     ui('criteria').replaceChildren(...brief.criteria.map(text => {
       const line = document.createElement('li'); line.textContent = text; return line;
     }));
-    if (brief.verification.kind === 'tests') ui('test').textContent =
+    const custom=brief.verification.benchmark?.engine==='portable_file_v1';
+    if (custom) {
+      try {await window.ContestFileTests.solver(b.terms);}
+      catch {ui('test').textContent='The published test could not be verified. Reload before preparing an entry.';}
+    } else if (brief.verification.kind === 'tests') ui('test').textContent =
       'Submit one JSON file with a files array. Each item must include a relative path and UTF-8 content. Test source: ' +
       brief.verification.benchmark.source.subdirectory;
     ui('enter').href = origin+'/v1/site-auth/workspace/competitions/'+id;
@@ -158,14 +163,24 @@
     prompt.disabled = true;
     f.mode.add(prompt, 0);
     f.mode.required = true;
-    for (const p of profiles) f.profile.add(new Option(p.id,p.id));
+    const tools=window.ContestFileTests;
+    const portable=profiles.find(p=>p.benchmark.engine==='portable_file_v1');
+    const approved=profiles.filter(p=>p.benchmark.engine!=='portable_file_v1');
+    for (const p of approved) f.profile.add(new Option(p.id,p.id));
+    const editor=tools?.editor(portable,()=>{prepared=null;sync();});
+    if (editor) {
+      f.profile.add(new Option('Write or upload my own test','custom'),0);
+      f.profile.value=portable?.benchmark.runtime_sha256===tools.pin ? 'custom' : approved[0]?.id || 'custom';
+    }
+    const custom=()=>tests() && f.profile.value==='custom';
     const tests = () => f.mode.value === 'tests';
     const card = () => f.funding.value === 'card';
     function sync() {
       const can = mode => card() ? release.card_modes?.[mode] : release.wallet && (mode==='human' || release.checks);
-      for (const option of f.mode.options) option.disabled = !option.value || !can(option.value) || (option.value==='tests' && !profiles.length);
+      for (const option of f.mode.options) option.disabled = !option.value || !can(option.value) || (option.value==='tests' && !approved.length && !editor);
       if (f.mode.selectedOptions[0]?.disabled) f.mode.value = '';
       ui('profiles').hidden = !tests();
+      document.getElementById('ft-edit').hidden=!custom();
       const profile = profiles.find(p => p.id === f.profile.value);
       ui('scope').textContent = tests() && profile ? [profile.claim,profile.limitations].join(' ') : '';
       ui('policy').textContent = rules(tests());
@@ -184,7 +199,7 @@
         ui('next').textContent = 'Choose a review method';
         ui('fees').textContent = '';
       }
-      ui('next').disabled = busy || !f.mode.value;
+      ui('next').disabled = busy || !f.mode.value || (custom() && !editor.ready());
       ui('confirm').hidden = !prepared;
       ui('confirm').disabled = busy;
     }
@@ -195,15 +210,16 @@
       const criteria = f.criteria.value.split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
       if (!f.objective.value.trim() || !criteria.length || criteria.length>20 || criteria.some(s=>s.length>1000))
         throw Error('Add an objective and 1 to 20 acceptance criteria.');
+      const choice=custom() ? editor.capture() : {verification:tests() ? {kind:'tests',benchmark:approved.find(p=>p.id===f.profile.value).benchmark,evidence_schema:{type:'object'}} : {kind:'human'}};
       return {creator,objective:f.objective.value.trim(),criteria,reward_units:Math.round(Number(reward)*1e6),
         submission_cutoff:Math.floor(new Date(f.deadline.value).getTime()/1000),winner_rule:'first_valid',metric:null,
-        verification:tests() ? {kind:'tests',benchmark:profiles.find(p=>p.id===f.profile.value).benchmark,evidence_schema:{type:'object'}} : {kind:'human'}};
+        ...choice};
     }
     form.oninput = () => {prepared = null; sync();};
     form.onchange = form.oninput;
     form.onsubmit = async event => {
       event.preventDefault();
-      if (busy || !f.mode.value || f.mode.selectedOptions[0]?.disabled) return;
+      if (busy || !f.mode.value || f.mode.selectedOptions[0]?.disabled || (custom() && !editor.ready())) return;
       busy=true; sync();
       try {
         const method=f.funding.value;
@@ -226,6 +242,11 @@
           if (!workflow.UUID.test(result.quote_id)) throw Error('Invalid quote reference.');
           location.assign('account.html?managed_quote='+result.quote_id);
           return;
+        }
+        if (brief.test_document) {
+          const frozen=await tools.published(result.terms);
+          if (frozen.source!==brief.test_document || method!==f.funding.value ||
+              JSON.stringify(brief)!==JSON.stringify(capture(brief.creator))) throw Error('The test changed. Review it again.');
         }
         const [approval,creation] = result.transactions;
         const token = release.chain_id === 8453 ? '0x833589fcd6edb6e08f4c7c32d4f71b54bda02913' : '0x036cbd53842c5426634e7929541ec2318f3dcf7e';
