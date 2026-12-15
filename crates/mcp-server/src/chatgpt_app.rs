@@ -2731,8 +2731,6 @@ async fn call_tool(
         .get("name")
         .and_then(Value::as_str)
         .ok_or_else(|| "tools/call requires a tool name".to_string())?;
-    // Privacy-safe aggregate: canonical tool name only. Never record payloads or identity.
-    crate::tool_call_counters::record(name);
     let arguments = params
         .get("arguments")
         .cloned()
@@ -2744,6 +2742,8 @@ async fn call_tool(
             | "compile_objective_with_cloud_agent"
             | "analyze_bounty_fit"
     ) {
+        // Registered (legacy) tool names only — never record arbitrary unknown keys.
+        crate::tool_call_counters::record(name);
         let mut result = tool_result(
             super::hosted_generation_removed().0,
             "Platform-hosted generation has been removed. Prepare the draft in your own AI account.",
@@ -2760,6 +2760,9 @@ async fn call_tool(
             "unknown or unavailable public ChatGPT app tool: {name}"
         ));
     }
+    // Privacy-safe aggregate: registered tool name only. Never record payloads,
+    // identity, or unbounded unknown keys before the callable gate.
+    crate::tool_call_counters::record(name);
 
     if sandbox {
         return sandbox_tool_result(name, &arguments).await;

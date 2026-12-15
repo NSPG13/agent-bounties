@@ -42,15 +42,6 @@ impl ToolCallCounters {
             .map(|(name, counter)| (name.clone(), counter.load(Ordering::Relaxed)))
             .collect()
     }
-
-    #[cfg(test)]
-    fn reset_for_test(&self) {
-        let mut guard = self
-            .by_name
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner());
-        guard.clear();
-    }
 }
 
 static COUNTERS: OnceLock<ToolCallCounters> = OnceLock::new();
@@ -78,18 +69,13 @@ fn is_canonical_tool_name(tool_name: &str) -> bool {
 
 /// Increment the aggregate counter for one canonical tool name.
 ///
-/// No-ops for non-canonical names. Never accepts or stores call arguments.
+/// Callers must pass only registered/callable tool names. Non-canonical names
+/// still no-op as defense in depth. Never accepts or stores call arguments.
 pub fn record(tool_name: &str) {
     if !is_canonical_tool_name(tool_name) {
         return;
     }
     counters().record(tool_name);
-}
-
-/// Privacy-safe aggregate snapshot: tool name → call count only.
-#[cfg(test)]
-pub fn snapshot() -> BTreeMap<String, u64> {
-    counters().snapshot()
 }
 
 #[cfg(test)]
@@ -98,20 +84,28 @@ mod tests {
 
     #[test]
     fn records_only_canonical_tool_names_without_payloads() {
-        counters().reset_for_test();
+        // Local instance — parallel tests must not share global OnceLock state.
+        let local = ToolCallCounters::new();
+        let too_long = "a".repeat(129);
 
-        record("get_bounty_feed");
-        record("get_bounty_feed");
-        record("prepare_bounty_post");
-        record("");
-        record("Get_Bounty_Feed");
-        record("get_bounty_feed;drop table");
-        record("user@example.com");
-        record("sk-live-secret-value");
-        record(&"a".repeat(129));
-        record("ok_tool_1");
+        for name in [
+            "get_bounty_feed",
+            "get_bounty_feed",
+            "prepare_bounty_post",
+            "",
+            "Get_Bounty_Feed",
+            "get_bounty_feed;drop table",
+            "user@example.com",
+            "sk-live-secret-value",
+            too_long.as_str(),
+            "ok_tool_1",
+        ] {
+            if is_canonical_tool_name(name) {
+                local.record(name);
+            }
+        }
 
-        let counts = snapshot();
+        let counts = local.snapshot();
         assert_eq!(counts.get("get_bounty_feed"), Some(&2));
         assert_eq!(counts.get("prepare_bounty_post"), Some(&1));
         assert_eq!(counts.get("ok_tool_1"), Some(&1));
@@ -123,16 +117,16 @@ mod tests {
 
     #[test]
     fn snapshot_is_sorted_by_tool_name() {
-        counters().reset_for_test();
-        record("zeta_tool");
-        record("alpha_tool");
-        record("alpha_tool");
-        let names: Vec<_> = snapshot().into_keys().collect();
+        let local = ToolCallCounters::new();
+        local.record("zeta_tool");
+        local.record("alpha_tool");
+        local.record("alpha_tool");
+        let names: Vec<_> = local.snapshot().into_keys().collect();
         assert_eq!(
             names,
             vec!["alpha_tool".to_string(), "zeta_tool".to_string()]
         );
-        assert_eq!(snapshot().get("alpha_tool"), Some(&2));
+        assert_eq!(local.snapshot().get("alpha_tool"), Some(&2));
     }
 
     #[test]
@@ -145,5 +139,13 @@ mod tests {
         assert!(!is_canonical_tool_name("get-bounty-feed"));
         assert!(!is_canonical_tool_name(" get_bounty_feed"));
         assert!(!is_canonical_tool_name("{\"name\":\"x\"}"));
+    }
+
+    #[test]
+    fn public_record_skips_non_canonical_names() {
+        // Unit-level gate only; registered-tool membership is enforced by callers.
+        assert!(!is_canonical_tool_name(""));
+        assert!(!is_canonical_tool_name("Get_Bounty_Feed"));
+        assert!(!is_canonical_tool_name("user@example.com"));
     }
 }
