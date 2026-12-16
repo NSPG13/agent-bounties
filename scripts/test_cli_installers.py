@@ -52,6 +52,18 @@ class CliInstallerContractTest(unittest.TestCase):
         self.assertIn("agent-bounties.exe", ps1)
         self.assertIn("api.github.com/repos/$Repo/releases", ps1)
         self.assertNotIn("/releases/latest/download", ps1)
+        self.assertIn("https://agentizable.ai/agent-bounties.ps1", ps1)
+        self.assertIn("Install-PowerShellFallback", ps1)
+
+    def test_windows_powershell_workspace_cli_pins_origin_and_disables_redirects(self) -> None:
+        cli_ps1 = (ROOT / "site" / "agent-bounties.ps1").read_text(encoding="utf-8")
+        self.assertIn("https://agentizable.ai/workspace/mcp", cli_ps1)
+        self.assertIn("https://agentizable.ai/workspace/v1/collaboration/join", cli_ps1)
+        self.assertIn("AllowAutoRedirect = $false", cli_ps1)
+        self.assertIn("Tls12", cli_ps1)
+        self.assertIn("AGENTIZABLE_WORKSPACE_TOKEN_FILE", cli_ps1)
+        self.assertIn("AGENTIZABLE_WORKSPACE_LINK", cli_ps1)
+        self.assertIn("--until-update", cli_ps1)
 
     def test_posix_installer_verifies_sha256_and_pins_https(self) -> None:
         sh = (ROOT / "site" / "install.sh").read_text(encoding="utf-8")
