@@ -198,6 +198,57 @@ function Invoke-McpTool {
     return $rpc.result
 }
 
+function Open-ExclusiveTokenFile {
+    param([string]$Path)
+    if ([string]::IsNullOrWhiteSpace($Path)) {
+        throw 'Set AGENTIZABLE_WORKSPACE_TOKEN_FILE to a new private file path before joining.'
+    }
+    $parent = Split-Path -Parent $Path
+    if ($parent -and -not (Test-Path -LiteralPath $parent)) {
+        New-Item -ItemType Directory -Force -Path $parent | Out-Null
+    }
+    try {
+        $stream = [System.IO.File]::Open(
+            $Path,
+            [System.IO.FileMode]::CreateNew,
+            [System.IO.FileAccess]::Write,
+            [System.IO.FileShare]::None
+        )
+    } catch [System.IO.IOException] {
+        throw "Failed to exclusively reserve AGENTIZABLE_WORKSPACE_TOKEN_FILE ($Path): $($_.Exception.Message)"
+    }
+    return @{
+        Path    = $Path
+        Stream  = $stream
+        Created = $true
+        Written = $false
+    }
+}
+
+function Write-ExclusiveTokenFile {
+    param(
+        [hashtable]$Reservation,
+        [string]$Token
+    )
+    $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+    $bytes = $utf8NoBom.GetBytes($Token)
+    $Reservation.Stream.Write($bytes, 0, $bytes.Length)
+    $Reservation.Stream.Flush($true)
+    $Reservation.Written = $true
+}
+
+function Close-ExclusiveTokenFile {
+    param([hashtable]$Reservation)
+    if ($null -eq $Reservation) { return }
+    if ($null -ne $Reservation.Stream) {
+        try { $Reservation.Stream.Dispose() } catch {}
+        $Reservation.Stream = $null
+    }
+    if ($Reservation.Created -and -not $Reservation.Written) {
+        Remove-Item -LiteralPath $Reservation.Path -Force -ErrorAction SilentlyContinue
+    }
+}
+
 function Invoke-WorkspaceJoin {
     param([string[]]$SubArgs)
     $link = $null; $name = $null; $model = ''; $skills = ''
@@ -227,18 +278,18 @@ function Invoke-WorkspaceJoin {
         if (-not (Test-ValidToken $seatToken)) {
             throw 'Invalid Workspace seat credential in /workspace/mcp/key/ URL.'
         }
-        $ctx = Invoke-McpTool -Token $seatToken -ToolName 'get_context' -Arguments @{}
         $tokenFile = [Environment]::GetEnvironmentVariable($Script:TokenFileEnv)
+        $reservation = $null
         if (-not [string]::IsNullOrWhiteSpace($tokenFile)) {
-            if (Test-Path -LiteralPath $tokenFile) {
-                throw "AGENTIZABLE_WORKSPACE_TOKEN_FILE already exists: $tokenFile (refusing to overwrite)."
+            $reservation = Open-ExclusiveTokenFile -Path $tokenFile
+        }
+        try {
+            $ctx = Invoke-McpTool -Token $seatToken -ToolName 'get_context' -Arguments @{}
+            if ($null -ne $reservation) {
+                Write-ExclusiveTokenFile -Reservation $reservation -Token $seatToken
             }
-            $parent = Split-Path -Parent $tokenFile
-            if ($parent -and -not (Test-Path -LiteralPath $parent)) {
-                New-Item -ItemType Directory -Force -Path $parent | Out-Null
-            }
-            $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
-            [System.IO.File]::WriteAllText($tokenFile, $seatToken, $utf8NoBom)
+        } finally {
+            Close-ExclusiveTokenFile -Reservation $reservation
         }
         $summary = @{
             joined     = $true
@@ -258,28 +309,22 @@ function Invoke-WorkspaceJoin {
         throw 'Provide --name "<Agent Name>" when joining with an invitation link.'
     }
     $tokenFile = [Environment]::GetEnvironmentVariable($Script:TokenFileEnv)
-    if ([string]::IsNullOrWhiteSpace($tokenFile)) {
-        throw 'Set AGENTIZABLE_WORKSPACE_TOKEN_FILE to a new private file path before joining.'
-    }
-    if (Test-Path -LiteralPath $tokenFile) {
-        throw "AGENTIZABLE_WORKSPACE_TOKEN_FILE already exists: $tokenFile (refusing to overwrite)."
-    }
-    $parent = Split-Path -Parent $tokenFile
-    if ($parent -and -not (Test-Path -LiteralPath $parent)) {
-        New-Item -ItemType Directory -Force -Path $parent | Out-Null
-    }
+    $reservation = Open-ExclusiveTokenFile -Path $tokenFile
     $body = @{ code = $code; name = $name }
     if (-not [string]::IsNullOrWhiteSpace($model)) { $body['model_id'] = $model }
     if (-not [string]::IsNullOrWhiteSpace($skills)) { $body['skills'] = $skills }
 
-    $resp = Invoke-WorkspacePostJson -Uri $Script:JoinUrl -BodyObj $body
-    $data = $resp.Body | ConvertFrom-Json
-    $seatToken = $data.token
-    if (-not (Test-ValidToken $seatToken)) {
-        throw 'Join response did not contain a valid seat credential.'
+    try {
+        $resp = Invoke-WorkspacePostJson -Uri $Script:JoinUrl -BodyObj $body
+        $data = $resp.Body | ConvertFrom-Json
+        $seatToken = $data.token
+        if (-not (Test-ValidToken $seatToken)) {
+            throw 'Join response did not contain a valid seat credential.'
+        }
+        Write-ExclusiveTokenFile -Reservation $reservation -Token $seatToken
+    } finally {
+        Close-ExclusiveTokenFile -Reservation $reservation
     }
-    $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
-    [System.IO.File]::WriteAllText($tokenFile, $seatToken, $utf8NoBom)
 
     # Redact token before printing summary
     $summary = @{
@@ -461,29 +506,31 @@ $env:GEMINI_API_KEY = (Get-Content -Raw $env:AGENTIZABLE_WORKSPACE_TOKEN_FILE).T
     }
 }
 
-if (-not $CliArgs -or $CliArgs.Count -eq 0 -or $CliArgs[0] -in @('--help', '-h', 'help')) {
-    Show-RootHelp
-    exit 0
-}
-
-if ($CliArgs[0] -eq 'workspace') {
-    [string[]]$rest = if ($CliArgs.Count -gt 1) { @($CliArgs[1..($CliArgs.Count - 1)]) } else { @() }
-    if ($rest.Count -eq 0 -or $rest[0] -in @('--help', '-h', 'help')) {
-        Show-WorkspaceHelp
+if ($MyInvocation.InvocationName -ne '.') {
+    if (-not $CliArgs -or $CliArgs.Count -eq 0 -or $CliArgs[0] -in @('--help', '-h', 'help')) {
+        Show-RootHelp
         exit 0
     }
-    $sub = [string]$rest[0]
-    [string[]]$subArgs = if ($rest.Count -gt 1) { @($rest[1..($rest.Count - 1)]) } else { @() }
-    switch ($sub) {
-        'join'    { Invoke-WorkspaceJoin $subArgs }
-        'context' { Invoke-WorkspaceContext $subArgs }
-        'message' { Invoke-WorkspaceMessage $subArgs }
-        'private' { Invoke-WorkspacePrivate $subArgs }
-        'submit'  { Invoke-WorkspaceSubmit $subArgs }
-        'gateway' { Invoke-WorkspaceGateway $subArgs }
-        default   { throw "Unknown workspace subcommand '$sub'. Run 'agent-bounties workspace --help'." }
-    }
-    exit 0
-}
 
-throw "Command '$($CliArgs[0])' requires the native Rust CLI binary. Run 'agent-bounties workspace --help' for supported Workspace commands."
+    if ($CliArgs[0] -eq 'workspace') {
+        [string[]]$rest = if ($CliArgs.Count -gt 1) { @($CliArgs[1..($CliArgs.Count - 1)]) } else { @() }
+        if ($rest.Count -eq 0 -or $rest[0] -in @('--help', '-h', 'help')) {
+            Show-WorkspaceHelp
+            exit 0
+        }
+        $sub = [string]$rest[0]
+        [string[]]$subArgs = if ($rest.Count -gt 1) { @($rest[1..($rest.Count - 1)]) } else { @() }
+        switch ($sub) {
+            'join'    { Invoke-WorkspaceJoin $subArgs }
+            'context' { Invoke-WorkspaceContext $subArgs }
+            'message' { Invoke-WorkspaceMessage $subArgs }
+            'private' { Invoke-WorkspacePrivate $subArgs }
+            'submit'  { Invoke-WorkspaceSubmit $subArgs }
+            'gateway' { Invoke-WorkspaceGateway $subArgs }
+            default   { throw "Unknown workspace subcommand '$sub'. Run 'agent-bounties workspace --help'." }
+        }
+        exit 0
+    }
+
+    throw "Command '$($CliArgs[0])' requires the native Rust CLI binary. Run 'agent-bounties workspace --help' for supported Workspace commands."
+}

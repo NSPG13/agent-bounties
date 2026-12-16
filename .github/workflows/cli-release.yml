@@ -7,7 +7,9 @@ on:
       - 'crates/cli/**'
       - '.github/workflows/cli-release.yml'
       - 'site/install.ps1'
+      - 'site/agent-bounties.ps1'
       - 'site/install.sh'
+      - 'scripts/test_cli_installers.py'
   push:
     tags:
       - 'cli-v*'
