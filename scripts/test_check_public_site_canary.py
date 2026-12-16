@@ -150,9 +150,9 @@ class PublicSiteCanaryTests(unittest.TestCase):
             site = Path(directory)
             for _, reference in guard.Page(self.home).assets():
                 path = urlsplit(reference).path.lstrip("/")
-                target = site / path
-                target.parent.mkdir(parents=True, exist_ok=True)
-                shutil.copyfile(SITE / path, target)
+                destination = site / path
+                destination.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(SITE / path, destination)
             next_home = self.home.replace("solarpunk.css?v=", "solarpunk.css?v=next-")
             (site / "index.html").write_text(next_home, encoding="utf-8")
             self.overrides["index.html"] = next_home.encode()

@@ -1,0 +1,197 @@
+name: CLI Release
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'crates/cli/**'
+      - '.github/workflows/cli-release.yml'
+      - 'site/install.ps1'
+      - 'site/install.sh'
+  push:
+    tags:
+      - 'cli-v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag to publish (for example: cli-v0.1.0)'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cli-release-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    name: Build CLI (${{ matrix.target_name }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target_name: windows-x86_64
+            os: windows-latest
+            archive_ext: zip
+            bin_ext: .exe
+          - target_name: linux-x86_64
+            os: ubuntu-latest
+            archive_ext: tar.gz
+            bin_ext: ''
+          - target_name: macos-aarch64
+            os: macos-latest
+            archive_ext: tar.gz
+            bin_ext: ''
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-rust
+        with:
+          toolchain: "1.94.0"
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: cli-release-${{ matrix.target_name }}
+      - name: Build release CLI binary
+        shell: bash
+        run: cargo build --release --locked -p cli
+      - name: Package and smoke-test CLI binary (Windows)
+        if: matrix.archive_ext == 'zip'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          New-Item -ItemType Directory -Force -Path dist/stage | Out-Null
+          Copy-Item target/release/cli.exe dist/stage/agent-bounties.exe
+          & dist/stage/agent-bounties.exe --help | Out-Null
+          & dist/stage/agent-bounties.exe workspace --help | Out-Null
+          Compress-Archive -Path dist/stage/agent-bounties.exe -DestinationPath "dist/agent-bounties-${{ matrix.target_name }}.zip" -Force
+      - name: Package and smoke-test CLI binary (POSIX)
+        if: matrix.archive_ext == 'tar.gz'
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist/stage
+          cp target/release/cli dist/stage/agent-bounties
+          chmod 755 dist/stage/agent-bounties
+          ./dist/stage/agent-bounties --help >/dev/null
+          ./dist/stage/agent-bounties workspace --help >/dev/null
+          tar -C dist/stage -czf "dist/agent-bounties-${{ matrix.target_name }}.tar.gz" agent-bounties
+      - name: Run CLI installer and release-guard tests (Linux)
+        if: matrix.target_name == 'linux-x86_64'
+        shell: bash
+        run: python3 scripts/test_cli_installers.py -v
+      - name: Upload CLI release artifact
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: cli-${{ matrix.target_name }}
+          path: dist/agent-bounties-${{ matrix.target_name }}.${{ matrix.archive_ext }}
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    name: Publish GitHub Release
+    needs: build
+    if: >-
+      github.repository == 'NSPG13/agent-bounties' &&
+      (startsWith(github.ref, 'refs/tags/cli-v') ||
+       (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - name: Download packaged CLI binaries
+        uses: actions/download-artifact@v4
+        with:
+          pattern: cli-*
+          merge-multiple: true
+          path: release-assets
+      - name: Generate SHA256SUMS.txt
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd release-assets
+          sha256sum agent-bounties-*.zip agent-bounties-*.tar.gz > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+      - name: Validate release tag and publish GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_TAG: ${{ inputs.tag }}
+          REF_NAME: ${{ github.ref_name }}
+          TARGET_SHA: ${{ github.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$EVENT_NAME" == "workflow_dispatch" ]]; then
+            TAG="$INPUT_TAG"
+          else
+            TAG="$REF_NAME"
+          fi
+          if [[ ! "$TAG" =~ ^cli-v[0-9]+\.[0-9]+\.[0-9]+([-.][0-9A-Za-z]+)?$ ]]; then
+            echo "Invalid CLI release tag: $TAG" >&2
+            exit 1
+          fi
+          api_get() {
+            local url="$1"
+            local body_file="$2"
+            curl -sS --proto '=https' --tlsv1.2 \
+              -H "Authorization: Bearer ${GH_TOKEN}" \
+              -H "Accept: application/vnd.github+json" \
+              -H "X-GitHub-Api-Version: 2022-11-28" \
+              -o "$body_file" -w '%{http_code}' "$url"
+          }
+          rel_code="$(api_get "https://api.github.com/repos/${GH_REPO}/releases/tags/${TAG}" /tmp/rel_check.json)"
+          if [[ "$rel_code" == "200" ]]; then
+            echo "Release $TAG already exists; refuse to overwrite published binaries. Choose a new cli-vX.Y.Z tag." >&2
+            exit 1
+          elif [[ "$rel_code" != "404" ]]; then
+            echo "Failed to check existing release $TAG (HTTP $rel_code); failing closed." >&2
+            exit 1
+          fi
+          tag_code="$(api_get "https://api.github.com/repos/${GH_REPO}/git/ref/tags/${TAG}" /tmp/tag_check.json)"
+          if [[ "$tag_code" == "404" ]]; then
+            create_code="$(curl -sS --proto '=https' --tlsv1.2 \
+              -X POST \
+              -H "Authorization: Bearer ${GH_TOKEN}" \
+              -H "Accept: application/vnd.github+json" \
+              -H "X-GitHub-Api-Version: 2022-11-28" \
+              -H "Content-Type: application/json" \
+              -d "{\"ref\":\"refs/tags/${TAG}\",\"sha\":\"${TARGET_SHA}\"}" \
+              -o /tmp/tag_create.json -w '%{http_code}' \
+              "https://api.github.com/repos/${GH_REPO}/git/refs")"
+            if [[ "$create_code" != "201" ]]; then
+              echo "Failed to create tag refs/tags/${TAG} at ${TARGET_SHA} (HTTP ${create_code}); failing closed." >&2
+              exit 1
+            fi
+            tag_code="$(api_get "https://api.github.com/repos/${GH_REPO}/git/ref/tags/${TAG}" /tmp/tag_check.json)"
+          fi
+          if [[ "$tag_code" != "200" ]]; then
+            echo "Failed to inspect tag $TAG (HTTP $tag_code); failing closed." >&2
+            exit 1
+          fi
+          ref_type="$(jq -r '.object.type' /tmp/tag_check.json)"
+          ref_sha="$(jq -r '.object.sha' /tmp/tag_check.json)"
+          if [[ "$ref_type" == "tag" ]]; then
+            deref_code="$(api_get "https://api.github.com/repos/${GH_REPO}/git/tags/${ref_sha}" /tmp/tag_deref.json)"
+            if [[ "$deref_code" != "200" ]]; then
+              echo "Failed to dereference annotated tag $TAG (HTTP $deref_code); failing closed." >&2
+              exit 1
+            fi
+            existing_sha="$(jq -r '.object.sha' /tmp/tag_deref.json)"
+          else
+            existing_sha="$ref_sha"
+          fi
+          if [[ "$existing_sha" != "$TARGET_SHA" ]]; then
+            echo "Tag $TAG already points to $existing_sha (expected $TARGET_SHA); refusing to publish mismatched binaries." >&2
+            exit 1
+          fi
+          gh release create "$TAG" release-assets/* \
+            --repo "$GH_REPO" \
+            --verify-tag \
+            --title "Agentizable CLI $TAG" \
+            --notes "Prebuilt Agentizable CLI binaries for Windows (x86_64), Linux (x86_64), and macOS (arm64). No Git or Rust/Cargo installation required. Verify SHA256SUMS.txt or install with:\n\n- Windows PowerShell: \`irm https://agentizable.ai/install.ps1 | iex\`\n- macOS / Linux: \`curl -fsSL https://agentizable.ai/install.sh | sh\`" \
+            --latest=false
