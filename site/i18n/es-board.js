@@ -11,6 +11,16 @@
     "How reviews and bonds work": "Cómo funcionan las revisiones y las garantías",
     "Each solver can have one pending entry. After a winner is paid or a review expires, the platform requests a refund of each eligible pending bond. Rejected bonds go to the creator. There is no automatic acceptance.": "Cada participante puede tener una entrega pendiente. Al pagar al ganador o vencer una revisión, la plataforma solicita la devolución de las garantías que correspondan. Si se rechaza una entrega, la garantía pasa al cliente. No hay aceptación automática.",
 
+    // Check-work and open-contest form examples.
+    "Choose an action": "Elige una acción",
+    "The report must include a section called “Returns” and at least 20 lines.": "El informe debe incluir una sección llamada «Returns» y al menos 20 líneas.",
+    "report.txt": "informe.txt",
+    "Prompt for your AI": "Instrucciones para tu IA",
+    "return text().includes('Returns');": "return text().includes('Returns');",
+    "results.json": "resultados.json",
+    "Three scores from 0 to 100": "Tres puntuaciones de 0 a 100",
+    "return text().trim() === 'ready';": "return text().trim() === 'ready';",
+
     // Board (earn.html)
     "Board navigation": "Navegación del tablero",
     "Opportunity controls": "Controles de oportunidades",
