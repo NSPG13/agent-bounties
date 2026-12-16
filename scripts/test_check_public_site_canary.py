@@ -149,8 +149,10 @@ class PublicSiteCanaryTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             site = Path(directory)
             for _, reference in guard.Page(self.home).assets():
-                path = urlsplit(reference).path
-                shutil.copyfile(SITE / path, site / path)
+                path = urlsplit(reference).path.lstrip("/")
+                target = site / path
+                target.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(SITE / path, target)
             next_home = self.home.replace("solarpunk.css?v=", "solarpunk.css?v=next-")
             (site / "index.html").write_text(next_home, encoding="utf-8")
             self.overrides["index.html"] = next_home.encode()
@@ -162,11 +164,12 @@ class PublicSiteCanaryTests(unittest.TestCase):
     def with_beacon(self, beacon=None):
         return self.home.replace("</body>", (self.beacon() if beacon is None else beacon) + "</body>")
 
-    def test_reviewed_edge_beacon_or_eu_absence_preserves_all_24_assets(self):
+    def test_reviewed_edge_beacon_or_eu_absence_preserves_all_homepage_assets(self):
+        expected_assets = len(guard.Page(self.home).assets())
         for home in (self.home, self.with_beacon()):
             with self.subTest(beacon_present=home != self.home):
                 self.overrides["index.html"] = home.encode()
-                self.assertEqual(self.run_canary(), 24)
+                self.assertEqual(self.run_canary(), expected_assets)
         self.assertTrue(all(urlsplit(url).netloc == "agentizable.ai" for url in self.requests))
 
     def test_changed_edge_script_attributes_or_config_fail(self):
