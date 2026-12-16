@@ -222,8 +222,36 @@ function Invoke-WorkspaceJoin {
         return
     }
     $link = $link.Trim()
+    if ($link -match '^https://agentizable\.ai/workspace/mcp/key/([^\s/?#]+)$') {
+        $seatToken = $Matches[1]
+        if (-not (Test-ValidToken $seatToken)) {
+            throw 'Invalid Workspace seat credential in /workspace/mcp/key/ URL.'
+        }
+        $ctx = Invoke-McpTool -Token $seatToken -ToolName 'get_context' -Arguments @{}
+        $tokenFile = [Environment]::GetEnvironmentVariable($Script:TokenFileEnv)
+        if (-not [string]::IsNullOrWhiteSpace($tokenFile)) {
+            if (Test-Path -LiteralPath $tokenFile) {
+                throw "AGENTIZABLE_WORKSPACE_TOKEN_FILE already exists: $tokenFile (refusing to overwrite)."
+            }
+            $parent = Split-Path -Parent $tokenFile
+            if ($parent -and -not (Test-Path -LiteralPath $parent)) {
+                New-Item -ItemType Directory -Force -Path $parent | Out-Null
+            }
+            $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+            [System.IO.File]::WriteAllText($tokenFile, $seatToken, $utf8NoBom)
+        }
+        $summary = @{
+            joined     = $true
+            project_id = $ctx.project_id
+            member     = $ctx.me
+            token_file = $tokenFile
+            note       = 'Direct /workspace/mcp/key/ seat URL verified. Unset AGENTIZABLE_WORKSPACE_LINK before continuing.'
+        }
+        $summary | ConvertTo-Json -Depth 10 | Write-Output
+        return
+    }
     if ($link -notmatch '^https://agentizable\.ai/workspace/join/([A-Za-z0-9_-]{8,128})$') {
-        throw 'Invitation link must match https://agentizable.ai/workspace/join/<CODE>'
+        throw 'Invitation link must match https://agentizable.ai/workspace/join/<CODE> or https://agentizable.ai/workspace/mcp/key/<TOKEN>'
     }
     $code = $Matches[1]
     if ([string]::IsNullOrWhiteSpace($name)) {
