@@ -16,6 +16,10 @@ export function createFeatureTour(options) {
     return el;
   };
   const dialog = node('dialog', 'az-tour');
+  dialog.id = storageKey.replace(/[^a-z0-9]/gi, '-');
+  trigger.setAttribute('aria-haspopup', 'dialog');
+  trigger.setAttribute('aria-controls', dialog.id);
+  trigger.setAttribute('aria-expanded', 'false');
   dialog.dataset.i18nSkip = '';
   dialog.setAttribute('aria-label', 'Agentizable');
   const shade = node('div', 'az-tour-shade'), ring = node('div', 'az-tour-spotlight');
@@ -26,6 +30,7 @@ export function createFeatureTour(options) {
   const close = node('button', 'az-tour-close', '×'); close.type = 'button';
   const counter = node('p', 'az-tour-count'); counter.setAttribute('aria-live', 'polite');
   const title = node('h2', 'az-tour-title');
+  title.tabIndex = -1;
   title.id = `${storageKey.replace(/[^a-z0-9]/gi, '-')}-title`;
   dialog.setAttribute('aria-labelledby', title.id);
   const description = node('p', 'az-tour-description');
@@ -115,7 +120,7 @@ export function createFeatureTour(options) {
     if (!dialog.open) return;
     dismissed = true;
     try { localStorage.setItem(storageKey, 'dismissed'); } catch { /* Replay still works without storage. */ }
-    dialog.close(); document.documentElement.style.overflow = previousOverflow;
+    dialog.close(); trigger.setAttribute('aria-expanded', 'false'); document.documentElement.style.overflow = previousOverflow;
     for (const [el, [x,y]] of scrollPositions) { el.scrollLeft = x; el.scrollTop = y; }
     scrollPositions.clear(); window.scrollTo(...previousScroll);
     const focus = previousFocus?.isConnected ? previousFocus : trigger;
@@ -127,6 +132,7 @@ export function createFeatureTour(options) {
     previousScroll = [scrollX, scrollY]; index = -1; currentId = undefined;
     document.documentElement.style.overflow = 'hidden';
     try { dialog.showModal(); } catch { document.documentElement.style.overflow = previousOverflow; return; }
+    trigger.setAttribute('aria-expanded', 'true');
     opening = true; render(); opening = false; next.focus();
   }
   function maybeWelcome() {
@@ -137,7 +143,7 @@ export function createFeatureTour(options) {
   function move(delta) {
     if (index < 0 && delta < 0) { finish(); return; }
     if (index >= 0 && delta > 0 && index === active.length-1) { finish(); return; }
-    index += delta; currentId = undefined; render(); next.focus();
+    index += delta; currentId = undefined; render(); title.focus({ preventScroll: true });
   }
   trigger.dataset.i18nSkip = ''; trigger.addEventListener('click', open);
   close.addEventListener('click', finish); back.addEventListener('click', () => move(-1)); next.addEventListener('click', () => move(1));
