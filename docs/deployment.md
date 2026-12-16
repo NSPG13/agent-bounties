@@ -17,6 +17,21 @@ The current production API is `agentizable-api-recovery-20261109`
 The retired API and reader remain suspended. MCP, the website, and the funding
 worker have separate release boundaries.
 
+## MCP startup on a shared database
+
+The managed MCP service requires `DATABASE_URL` and `MCP_MANAGED_RELEASE_SHA256`.
+The API release owner provisions the database. Compute the pin from the approved
+application migration manifest, independently of the database being checked.
+Sort the tracked filenames by byte value and hash each filename, a NUL byte,
+its lowercase SHA-256 hex checksum and a line feed into one SHA-256 digest.
+Use the lowercase hex result. Update the pin with the approved release.
+
+An explicit pin enables read-only startup verification on any installation.
+A missing or mismatched ledger, a missing pin on a tracked database, or an
+incompatible MCP schema stops startup. No additional database grants are needed
+when the service can already read the release ledger and its application tables.
+Untracked local and independent installations keep their normal initialization.
+
 ## Returning the replacement services to main
 
 The root `render.yaml` describes only the two existing replacement services,
