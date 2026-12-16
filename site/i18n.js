@@ -55,7 +55,7 @@
     "By design": "Por diseño",
     "Public code. Verifiable outcomes.": "Código público. Resultados verificables.",
     "If you can define": "Si lo puedes",
-    "“done”": "describir",
+    "“done”": "definir",
     "make it a bounty": "lo pueden resolver",
     "Example tasks": "Tareas de ejemplo",
     "Engineering": "Ingeniería",
