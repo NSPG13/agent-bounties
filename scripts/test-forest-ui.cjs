@@ -35,6 +35,8 @@ async function main() {
   try {
     for (const width of [320,390,701,768,900,1280,1440,1920]) {
       const ctx = await browser.newContext({viewport:{width,height:900},reducedMotion:"reduce",colorScheme:"light",locale:"en-US",timezoneId:"America/Los_Angeles"});
+
+      await ctx.addInitScript(() => localStorage.setItem("agentizable.tour.home.v1", "dismissed"));
       let mode = "empty", account = "signed_out", payout = "1000.25";
       await ctx.route("**/*", route => {
         const url = new URL(route.request().url());
@@ -250,6 +252,8 @@ async function main() {
       assert.deepEqual(errors,[]);await ctx.close();console.log(`PASS forest UI, themes, draft handoff, auth, leaderboard evidence at ${width}px`);
     }
     const motion = await browser.newContext({ viewport: { width: 1280, height: 900 }, reducedMotion: "no-preference" });
+
+    await motion.addInitScript(() => localStorage.setItem("agentizable.tour.home.v1", "dismissed"));
     await motion.route("**/*", route => new URL(route.request().url()).origin === origin ? route.continue() : route.fulfill({ status: 503, body: "Isolated motion check" }));
     const animated = await motion.newPage(); await animated.goto(origin);
     await animated.waitForFunction(()=>document.querySelector("[data-forest-scene]").dataset.forestMotion==="running");
@@ -293,6 +297,8 @@ async function main() {
     assert.equal(await video.isVisible(),false,"live reduced-motion switch returns to poster");
     await motion.close();
     const broken = await browser.newContext({ viewport: { width: 390, height: 900 }, reducedMotion: "no-preference" });
+
+    await broken.addInitScript(() => localStorage.setItem("agentizable.tour.home.v1", "dismissed"));
     await broken.route("**/*", route => {
       const url=new URL(route.request().url());
       return url.pathname.endsWith(".mp4") || url.origin!==origin ? route.fulfill({status:503,body:"Isolated media outage"}) : route.continue();
@@ -309,6 +315,8 @@ async function main() {
     assert.equal(await fallback.locator("#bounty-composer-input").inputValue(),fallbackTask);
     await broken.close();
     const blocked = await browser.newContext({ viewport: { width: 1280, height: 900 }, reducedMotion: "no-preference" });
+
+    await blocked.addInitScript(() => localStorage.setItem("agentizable.tour.home.v1", "dismissed"));
     await blocked.route("**/*", route => new URL(route.request().url()).origin === origin ? route.continue() : route.fulfill({status:503,body:"Isolated autoplay check"}));
     await blocked.addInitScript(()=>{
       const play=HTMLMediaElement.prototype.play;
