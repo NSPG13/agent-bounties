@@ -80,6 +80,7 @@
     "0084_bounty_image_uploads.sql": "2e768533fa88f8e6c27c99ec59c0c250d8a705b42f8d243a88017dfc6936f3ff",
     "0085_site_posting_materials.sql": "0c560cc021283cc0803a4dd3763b74c715fcaf2845ecbeb57300f1f7135b8784",
     "0086_workspace_delivery_notifications.sql": "8406c7ee81645d956470541ba12b31621531d3db8a488c5dabd9c1852118449f",
-    "0087_agent_posting_draft_grants.sql": "bab3f82855a1448103011674e2e8bda271a558b429ba6b58949e1c355df70aaf"
+    "0087_agent_posting_draft_grants.sql": "bab3f82855a1448103011674e2e8bda271a558b429ba6b58949e1c355df70aaf",
+    "0088_workspace_delivery_rich_email.sql": "3593edef98d2be7b202081e06bfd7907e711d472545758498a2eebf98010551e"
   }
 }

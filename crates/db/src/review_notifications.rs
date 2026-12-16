@@ -163,7 +163,40 @@ fn valid_provider_payload(proposed_payload: &Value, recipient_email: &str) -> bo
     let Some(payload) = proposed_payload.as_object() else {
         return false;
     };
-    payload.len() == 5
+    let has_attachments = payload.contains_key("attachments");
+    let expected_keys = if has_attachments { 6 } else { 5 };
+    let subject = payload.get("subject").and_then(Value::as_str);
+    let workspace = subject == Some("Your Workspace delivery is ready");
+    let attachments_ok = match payload.get("attachments") {
+        None => true,
+        Some(_) if !workspace => false,
+        Some(Value::Array(items)) if items.len() == 1 => {
+            let Some(attachment) = items[0].as_object() else {
+                return false;
+            };
+            let keys_ok = attachment.len() == 3
+                && attachment.get("filename").is_some_and(Value::is_string)
+                && attachment.get("content").is_some_and(Value::is_string)
+                && attachment.get("content_type").is_some_and(Value::is_string);
+            let content = attachment
+                .get("content")
+                .and_then(Value::as_str)
+                .unwrap_or_default();
+            keys_ok
+                && !content.is_empty()
+                && content.len() <= 5 * 1024 * 1024
+                && content
+                    .bytes()
+                    .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'+' | b'/' | b'='))
+        }
+        _ => false,
+    };
+    let size_limit = if has_attachments {
+        6 * 1024 * 1024 + 512 * 1024
+    } else {
+        65_536
+    };
+    payload.len() == expected_keys
         && ["from", "subject", "text", "html"]
             .iter()
             .all(|key| payload.get(*key).is_some_and(Value::is_string))
@@ -173,7 +206,8 @@ fn valid_provider_payload(proposed_payload: &Value, recipient_email: &str) -> bo
             .is_some_and(|recipients| {
                 recipients.len() == 1 && recipients[0].as_str() == Some(recipient_email)
             })
-        && serde_json::to_vec(proposed_payload).is_ok_and(|bytes| bytes.len() <= 65_536)
+        && attachments_ok
+        && serde_json::to_vec(proposed_payload).is_ok_and(|bytes| bytes.len() <= size_limit)
 }
 
 fn notification_from_row(row: &PgRow) -> std::result::Result<NewReviewNotification, sqlx::Error> {
