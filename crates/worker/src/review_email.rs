@@ -18,7 +18,8 @@ const REQUEST_TIMEOUT: Duration = Duration::from_secs(10);
 const RESPONSE_LIMIT: usize = 16 * 1024;
 const PAYLOAD_LIMIT: usize = 16 * 1024;
 /// Workspace delivery may freeze a Resend attachment (≤5 MiB base64) plus bilingual copy.
-const WORKSPACE_PAYLOAD_LIMIT: usize = 6 * 1024 * 1024 + 512 * 1024;
+/// The signed Workspace notice is hex-encoded on the wire, so API body limits must be ≥ 2× this.
+pub const WORKSPACE_PAYLOAD_LIMIT: usize = 6 * 1024 * 1024 + 512 * 1024;
 /// Maximum base64-encoded attachment content accepted for Workspace delivery.
 pub const WORKSPACE_ATTACHMENT_BASE64_LIMIT: usize = 5 * 1024 * 1024;
 const WORKSPACE_TITLE_LIMIT: usize = 200;
@@ -593,6 +594,8 @@ pub struct WorkspaceDeliveryEnrichment {
     pub verdict_summary: Option<String>,
     pub verified_tasks: Vec<WorkspaceVerifiedTask>,
     pub attachment: Option<WorkspaceDeliveryAttachment>,
+    /// Workspace omitted an oversize deliverable; render the download fallback note.
+    pub attachment_omitted: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -733,9 +736,21 @@ fn escape_html(value: &str) -> String {
         .replace('\'', "&#39;")
 }
 
+/// Escape HTML, then turn newlines into `<br>` so multiline verdicts stay readable.
+fn escape_html_multiline(value: &str) -> String {
+    escape_html(value)
+        .replace("\r\n", "\n")
+        .replace('\r', "\n")
+        .replace('\n', "<br>")
+}
+
+fn forbidden_control(ch: char) -> bool {
+    ch.is_control() && !matches!(ch, '\n' | '\r' | '\t')
+}
+
 fn clamp_text(value: &str, limit: usize) -> Option<String> {
     let trimmed = value.trim();
-    if trimmed.is_empty() || trimmed.chars().any(char::is_control) {
+    if trimmed.is_empty() || trimmed.chars().any(forbidden_control) {
         return None;
     }
     let mut out = String::new();
@@ -809,7 +824,7 @@ fn prepare_enrichment(
             .and_then(|value| clamp_text(value, WORKSPACE_VERDICT_LIMIT)),
         verified_tasks: Vec::new(),
         attachment: None,
-        attachment_omitted: false,
+        attachment_omitted: enrichment.attachment_omitted,
     };
     for task in enrichment.verified_tasks.iter().take(WORKSPACE_MAX_TASKS) {
         let Some(title) = clamp_text(&task.title, WORKSPACE_TASK_TITLE_LIMIT) else {
@@ -833,7 +848,7 @@ fn prepare_enrichment(
             prepared.attachment_omitted = true;
         } else if !valid_base64_content(&attachment.content) {
             return Err(ReviewEmailInputError::InvalidContract);
-        } else {
+        } else if !prepared.attachment_omitted {
             prepared.attachment = Some(WorkspaceDeliveryAttachment {
                 filename,
                 content_type: attachment.content_type.clone(),
@@ -853,14 +868,14 @@ fn render_workspace_delivery(prepared: &PreparedWorkspaceDelivery, link: &str) -
         text.push_str(&format!("Bounty / Bounty: {title}\n"));
         html.push_str(&format!(
             "<p><strong>Bounty:</strong> {}</p>",
-            escape_html(title)
+            escape_html_multiline(title)
         ));
     }
     if let Some(summary) = prepared.verdict_summary.as_deref() {
         text.push_str(&format!("Verdict / Veredicto:\n{summary}\n"));
         html.push_str(&format!(
             "<p><strong>Verdict / Veredicto:</strong> {}</p>",
-            escape_html(summary)
+            escape_html_multiline(summary)
         ));
     }
     if !prepared.verified_tasks.is_empty() {
@@ -872,13 +887,13 @@ fn render_workspace_delivery(prepared: &PreparedWorkspaceDelivery, link: &str) -
                     text.push_str(&format!("- {title}: {summary}\n"));
                     html.push_str(&format!(
                         "<li>{}: {}</li>",
-                        escape_html(title),
-                        escape_html(summary)
+                        escape_html_multiline(title),
+                        escape_html_multiline(summary)
                     ));
                 }
                 None => {
                     text.push_str(&format!("- {title}\n"));
-                    html.push_str(&format!("<li>{}</li>", escape_html(title)));
+                    html.push_str(&format!("<li>{}</li>", escape_html_multiline(title)));
                 }
             }
         }
@@ -1322,6 +1337,7 @@ mod tests {
                 content_type: "text/html; charset=utf-8".into(),
                 content: content.clone(),
             }),
+            attachment_omitted: false,
         };
         let payload = sender
             .prepare_workspace_delivery_payload_with(RECIPIENT, id, 12, &enrichment)
@@ -1344,6 +1360,69 @@ mod tests {
     }
 
     #[test]
+    fn clamp_text_keeps_newlines_and_rejects_nul() {
+        assert_eq!(
+            clamp_text("Line one\nLine two\r\n\tindented", 40).as_deref(),
+            Some("Line one\nLine two\r\n\tindented")
+        );
+        assert!(clamp_text("bad\0null", 20).is_none());
+        assert_eq!(
+            escape_html_multiline("A & B\nC <D>"),
+            "A &amp; B<br>C &lt;D&gt;"
+        );
+    }
+
+    #[test]
+    fn workspace_delivery_renders_multiline_verdict_with_br() {
+        let sender = ReviewEmailSender::new(config()).unwrap();
+        let id = "268d0bbc-af9a-4d12-a1b7-11e64573fc29";
+        let enrichment = WorkspaceDeliveryEnrichment {
+            title: Some("Ship\nit".into()),
+            verdict_summary: Some("Criteria met.\nReady for handoff.".into()),
+            verified_tasks: vec![WorkspaceVerifiedTask {
+                title: "Write page".into(),
+                evidence_summary: Some("Saved\npage.html".into()),
+            }],
+            attachment: None,
+            attachment_omitted: false,
+        };
+        let payload = sender
+            .prepare_workspace_delivery_payload_with(RECIPIENT, id, 12, &enrichment)
+            .unwrap();
+        let html = payload["html"].as_str().unwrap();
+        let text = payload["text"].as_str().unwrap();
+        assert!(html.contains("Ship<br>it"));
+        assert!(html.contains("Criteria met.<br>Ready for handoff."));
+        assert!(html.contains("Saved<br>page.html"));
+        assert!(text.contains("Criteria met.\nReady for handoff."));
+    }
+
+    #[test]
+    fn workspace_delivery_honors_attachment_omitted_flag_without_bytes() {
+        let sender = ReviewEmailSender::new(config()).unwrap();
+        let id = "268d0bbc-af9a-4d12-a1b7-11e64573fc29";
+        let enrichment = WorkspaceDeliveryEnrichment {
+            title: Some("Large page".into()),
+            verdict_summary: None,
+            verified_tasks: vec![],
+            attachment: None,
+            attachment_omitted: true,
+        };
+        let payload = sender
+            .prepare_workspace_delivery_payload_with(RECIPIENT, id, 12, &enrichment)
+            .unwrap();
+        assert!(payload.get("attachments").is_none());
+        assert!(payload["text"]
+            .as_str()
+            .unwrap()
+            .contains("Attachment omitted"));
+        assert!(payload["html"]
+            .as_str()
+            .unwrap()
+            .contains("Attachment omitted"));
+    }
+
+    #[test]
     fn workspace_delivery_omits_oversize_attachment_with_fallback_note() {
         let sender = ReviewEmailSender::new(config()).unwrap();
         let id = "268d0bbc-af9a-4d12-a1b7-11e64573fc29";
@@ -1357,6 +1436,7 @@ mod tests {
                 content_type: "text/html".into(),
                 content: oversize,
             }),
+            attachment_omitted: false,
         };
         let payload = sender
             .prepare_workspace_delivery_payload_with(RECIPIENT, id, 12, &enrichment)
@@ -1402,6 +1482,7 @@ mod tests {
                 content_type: "text/html".into(),
                 content,
             }),
+            attachment_omitted: false,
         };
         let key = ReviewEmailSender::workspace_delivery_idempotency_key(id, 4);
         let frozen = original
