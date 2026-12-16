@@ -22,6 +22,7 @@ function pages(dir = site, found = []) {
 function dictionaryFor(file, html) {
   const context = { module: { exports: {} } };
   context.globalThis = context;
+  context.window = context;
   vm.createContext(context);
   vm.runInContext(fs.readFileSync(path.join(site, "i18n.js"), "utf8"), context);
   const i18n = context.module.exports;
