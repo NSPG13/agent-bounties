@@ -53,6 +53,15 @@
 .forest-home .ab-hero { padding-top: 62px; }
 .forest-home .ab-hero h1 { max-width: 1060px; font-size: clamp(26px, 7.5vw, 54px); line-height: 1.26; }
 .forest-home .ab-hero h1 > .ab-title-line { display: block; margin: 0; text-wrap: balance; }
+html:lang(es) .forest-home .ab-hero [data-home-copy="en"],
+html:not(:lang(es)) .forest-home .ab-hero [data-home-copy="es"],
+html:lang(es) .forest-home .ab-closing [data-home-copy="en"],
+html:not(:lang(es)) .forest-home .ab-closing [data-home-copy="es"] { display: none; }
+.forest-home:lang(es) .ab-hero h1 {
+  max-width: 1080px;
+  font-size: clamp(30px, 5vw, 64px);
+  line-height: 1.12;
+}
 .forest-home .ab-hero-subtitle { margin-top: 28px; margin-bottom: 16px; text-wrap: balance; }
 .forest-home .ab-hero::before { content: none; }
 .ab-forest-backdrop { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; background: #07110c; }
@@ -80,6 +89,12 @@
 .forest-home .ab-closing::before, .forest-home .ab-closing::after { opacity: .2; }
 .forest-home .ab-closing h2 { color: #edf1e8; }
 .forest-home .ab-closing h2 span { color: var(--ab-accent); }
+.forest-home:lang(es) .ab-closing .ab-closing-title--es {
+  max-width: 860px;
+  font-size: clamp(36px, 6vw, 76px);
+  text-wrap: balance;
+}
+.forest-home .ab-closing-title--es strong { color: var(--ab-accent); }
 [data-theme="light"] .ab-forest-backdrop::after { background: linear-gradient(180deg, #07110c70 0%, #07110c99 25%, #07110c80 48%, #07110c00 67%, #07110c00 82%, #f7f8f2 100%), radial-gradient(ellipse at 50% 27%, #07110c99 0%, #07110c20 52%, transparent 75%); }
 @media (max-width: 700px) {
   .forest-home .ab-hero { padding-top: 32px; }
@@ -109,6 +124,8 @@
 .ab-manifesto h2 strong { display: block; margin-top: .3em; font-weight: 400; color: #07110c; }
 .ab-manifesto h2 strong span { background: var(--ab-accent); padding: .03em .06em .07em; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 .ab-manifesto h2 em { font-style: normal; color: var(--ab-ink); text-decoration: underline; text-decoration-color: var(--ab-moss); text-decoration-thickness: 2px; text-underline-offset: .12em; }
+html:lang(es) .ab-manifesto h2 em { font-style: italic; }
+html:lang(es) .ab-manifesto h2 strong { font-weight: 700; }
 .ab-manifesto-branch { position: absolute; z-index: -1; left: 0; top: 0; height: 100%; width: 18%; color: var(--ab-moss); opacity: .2; }
 .ab-manifesto-fireflies { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
 .ab-manifesto-fireflies i { position: absolute; width: 4px; height: 4px; border-radius: 50%; background: var(--ab-accent); box-shadow: 0 0 14px 3px #8ccd6955; animation: ab-forest-glimmer 5.7s ease-in-out infinite; }
