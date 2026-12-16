@@ -107,7 +107,8 @@ async function run(){
     }
     {
       const f=await fixture({sessionFailures:1});await f.answer();await f.next();await f.root.getByRole('alert').waitFor();
-      assert.equal(await f.root.locator('fieldset').isDisabled(),true,'confirmed answers wait for session refresh without edits or a new POST');await f.next();
+      assert.equal(await f.root.locator('fieldset').evaluate(el=>el.disabled),true);
+      assert.equal(await f.root.locator('input').first().isDisabled(),true,'confirmed answers wait for session refresh without edits or a new POST');await f.next();
       await f.page.locator('[data-account-dashboard]').waitFor({state:'visible'});assert.equal(f.state.posts.length,1,'confirmed save is not posted twice after a failed session refresh');await f.context.close();
     }
     for(const mode of ['post','workspace']){
