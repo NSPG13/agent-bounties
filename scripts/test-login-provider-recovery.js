@@ -77,6 +77,25 @@ function recoveryBrowser(search, { walletPending = false, resumeWallet } = {}) {
   return { win, events, state, recover };
 }
 
+test("required profile setup pauses wallet restoration and posting until completion", async () => {
+  const h = recoveryBrowser("?auth=success&provider=google&onboarding=1&postReturn=1", { walletPending: true });
+  const destination = "https://agentizable.ai/post.html?title=Saved%20project";
+  postingAuth.remember(h.win, destination);
+  await h.recover();
+  h.state.onboardingRequired = true;
+  await h.recover();
+  assert.deepEqual(h.events.navigation, []);
+  assert.equal(h.events.wallets, 0);
+  assert.equal(h.events.dialogs, 1);
+  assert.equal(postingAuth.pending(h.win), destination);
+  h.state.onboardingRequired = false;
+  await h.recover();
+  assert.deepEqual(h.events.navigation, [destination]);
+  assert.equal(h.events.wallets, 1);
+  await h.recover();
+  assert.deepEqual(h.events.navigation, [destination]);
+});
+
 test("503 then retry resumes the saved prepared bounty exactly once", async () => {
   for (const query of ["?postReturn=1", "?auth=success&provider=github"]) {
     const { win, events, recover } = recoveryBrowser(query);
