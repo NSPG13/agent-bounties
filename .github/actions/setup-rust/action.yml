@@ -18,7 +18,7 @@ runs:
         toolchain="${{ inputs.toolchain }}"
         component_args=()
         IFS=',' read -ra components <<< "${{ inputs.components }}"
-        for component in "${components[@]}"; do
+        for component in ${components[@]+"${components[@]}"}; do
           component="${component//[[:space:]]/}"
           if [[ -n "$component" ]]; then
             component_args+=(--component "$component")
@@ -31,6 +31,6 @@ runs:
         fi
         export RUSTUP_PERMIT_COPY_RENAME=1
         rustup toolchain install "$toolchain" --profile minimal --no-self-update \
-          "${component_args[@]}"
+          ${component_args[@]+"${component_args[@]}"}
         rustup default "$toolchain"
         rustc --version --verbose
