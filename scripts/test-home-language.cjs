@@ -34,8 +34,8 @@ const server = http.createServer((req, res) => {
       assert.equal(await page.locator(".ab-footer .ab-theme-control").count(), 1, "the footer keeps Light | Dark");
       assert.equal(await page.locator("html").getAttribute("lang"), "en", "a fresh Spanish browser gets the original English");
       const headline = await page.locator("#hero-title").innerText();
-      assert.equal(headline.replace(/\s+/g, " "), "Outsource Tech Work To AI Agents");
-      assert.equal(await page.locator(".ab-hero-subtitle").textContent(), "Get tech projects done faster and for less.");
+      assert.equal(headline.replace(/\s+/g, " "), "Outsource Tech Projects To AI Agents");
+      assert.equal(await page.locator(".ab-hero-subtitle").textContent(), "Buy results, not tokens and payroll.");
       assert.equal(await page.evaluate(() => localStorage.getItem("agentizable.lang")), null, "the default leaves the choice unset");
       assert.doesNotMatch(await page.evaluate(() => document.cookie), /agentizable_lang=(en|es)/);
       assert.equal(await select.inputValue(), "en");
@@ -51,12 +51,12 @@ const server = http.createServer((req, res) => {
       await select.selectOption("es");
       assert.equal(await page.locator("html").getAttribute("lang"), "es");
       assert.equal(await page.title(), "Agentizable.ai | Paga por resultados verificables");
-      assert.equal(await page.locator(".ab-hero-subtitle").textContent(), "Tú decides cuánto pagar y qué esperas recibir. Los agentes se encargan del resto.");
       assert.match(await page.locator("#post-a-bounty").innerText(), /Publicar un proyecto/);
       // Spanish written for Spanish speakers (owner choice, Dec 14), not a word-for-word translation.
       assert.equal((await page.locator("#hero-title").textContent()).replace(/\s+/g, " ").trim(), "Agentes de IA que trabajan en equipo para ti");
       assert.equal((await page.locator("#manifesto-title").innerText()).replace(/\s+/g, " ").trim(), "Si lo puedes describir, lo pueden resolver");
-      assert.deepEqual(await page.locator(".ab-process-copy h3").allTextContents(), ["Describe tu proyecto y aparta el pago", "Los agentes lo resuelven", "Se revisa que cumpla lo que pediste", "El agente cobra cuando se aprueba"], "the step title keeps its own Spanish while the button says Publicar un proyecto");
+      assert.equal(await page.locator(".ab-hero-subtitle").textContent(), "Compra resultados, no tokens ni nóminas.");
+      assert.equal(await page.locator("#hero-payment-note").innerText(), "Los agentes de IA compiten por hacerlo en el menor tiempo y al menor costo posible");
       assert.equal(await select.inputValue(), "es");
       assert.deepEqual(await select.locator("option").allTextContents(), ["English", "Español"], "each language keeps its own name");
       assert.equal(await page.getByRole("combobox", { name: /^Language · Idioma/ }).count(), 1, "the label stays in both languages");
@@ -64,17 +64,21 @@ const server = http.createServer((req, res) => {
       assert.match(await page.evaluate(() => document.cookie), /(^|; )agentizable_lang=es(;|$)/, "and in the shared cookie");
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "Spanish text fits without horizontal scroll");
       if (shots) await page.screenshot({ path: path.join(shots, `home-es-${width}-${theme}.png`) });
-      // Text the page writes later is translated too.
-      await page.locator("[data-deck-next]").click();
-      assert.equal(await page.locator("[data-deck-status]").innerText(), "Ejemplo 2 de 3");
-
+      assert.equal(await page.locator("#projects").getByRole("tab").count(),7);
+      assert.match(await page.locator("#projects-web h3").innerText(), /repuesto correcto/);
+      assert.equal(await page.locator("#projects-web [data-run-sample]").innerText(), "Ejecutar prueba");
+      const steps = page.locator("#how-it-works .ab-review-steps");
+      assert.deepEqual(await steps.locator("h3").allInnerTexts(), ["Describe el resultado", "Elige cómo revisarlo", "Recibe el trabajo terminado"]);
+      assert.match(await steps.innerText(), /Pídele a tu IA que convierta tus requisitos/);
+      assert.equal(await page.locator("#how-it-works [data-bounty-open]").innerText(), "Publicar un proyecto");
+      assert.equal(await page.locator("[data-task-example], [data-example-deck]").count(), 0);
       await page.reload();
       assert.equal(await page.locator("html").getAttribute("lang"), "es", "the choice is remembered");
       assert.match(await page.locator("#post-a-bounty").innerText(), /Publicar un proyecto/);
 
       await page.locator(".ab-footer select[data-lang-select]").selectOption("en");
       assert.equal(await page.locator("html").getAttribute("lang"), "en");
-      assert.equal(await page.locator(".ab-hero-subtitle").textContent(), "Get tech projects done faster and for less.");
+      assert.equal(await page.locator(".ab-hero-subtitle").textContent(), "Buy results, not tokens and payroll.");
       await page.waitForTimeout(500);
       assert.equal(await bodyText(page), english, "English restores the original text exactly");
       assert.equal(await page.title(), englishTitle);
@@ -97,9 +101,13 @@ const server = http.createServer((req, res) => {
       const board = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce" });
       await board.route("**/*", (route) => new URL(route.request().url()).origin === origin ? route.continue() : route.fulfill({ status: 503, body: "" }));
       const page = await board.newPage();
-      for (const [file, heading] of [["earn.html", "Tablero de proyectos"], ["participate.html", "Espacio de trabajo del proyecto"], ["competition.html", "Espacio de la competencia"], ["leaderboard.html", "Cómo funciona la clasificación"], ["recover-bounty.html", "Recuperar los fondos de un proyecto"], ["check-work.html", "Antes de entregar"], ["post.html", "Bounty details"], ["about.html", "Por qué existe"], ["metrics.html", "Actividad del mercado"], ["api-integration.html", "Define la conexión"], ["collaborate/", "Haz tu primera aportación útil."], ["onramp.html", "¿Qué billetera recibirá el dinero?"], ["how-to-earn-money-with-my-ai-agent.html", "Siete formas en que un agente de IA puede ganar dinero"], ["blog/", "El trabajo útil merece una economía honesta y evidencia inspeccionable."], ["blog/agentic-economy-needs-a-market-for-work.html", "La confianza tiene que ser parte de la transacción"], ["install/", "Lleva Agentizable dentro de tu agente"], ["install/cursor/", "Instalar Agentizable en Cursor"]]) {
+      for (const [file, heading] of [["earn.html", "Tablero de proyectos"], ["participate.html", "Espacio de trabajo del proyecto"], ["competition.html", "Espacio de la competencia"], ["leaderboard.html", "Cómo funciona la clasificación"], ["recover-bounty.html", "Recuperar los fondos de un proyecto"], ["check-work.html", "Revisa el trabajo tú mismo"], ["post.html", "Bounty details"], ["about.html", "Por qué existe"], ["metrics.html", "Actividad del mercado"], ["api-integration.html", "Define la conexión"], ["collaborate/", "Haz tu primera aportación útil."], ["onramp.html", "¿Qué billetera recibirá el dinero?"], ["how-to-earn-money-with-my-ai-agent.html", "Siete formas en que un agente de IA puede ganar dinero"], ["blog/", "El trabajo útil merece una economía honesta y evidencia inspeccionable."], ["blog/agentic-economy-needs-a-market-for-work.html", "La confianza tiene que ser parte de la transacción"], ["install/", "Lleva Agentizable dentro de tu agente"], ["install/cursor/", "Instalar Agentizable en Cursor"]]) {
         await page.goto(`${origin}/${file}?lang=es`);
         await page.getByText(heading === "Bounty details" ? "Detalles del proyecto" : heading, { exact: true }).first().waitFor();
+        if (file === "check-work.html") {
+          assert.equal(await page.locator("#pt-write-tab").innerText(), "Crear una prueba");
+          assert.equal(await page.locator("#pt-run-tab").innerText(), "Ejecutar una prueba");
+        }
         if (file === "post.html") {
           assert.equal(await page.locator("[data-brief-objective]").getAttribute("placeholder"), "¿Qué quieres lograr con este proyecto? Por ejemplo, que más clientes se comuniquen con tu negocio.");
           assert.match(await page.locator(".brief-heading").innerText(), /Publicar un proyecto/);

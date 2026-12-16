@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="marketplace.css?v=4">
   <link rel="stylesheet" href="marketplace-theme.css?v=5">
   <link rel="stylesheet" href="check-work.css?v=1">
+  <link rel="stylesheet" href="project-tests.css?v=1">
     <script src="i18n/es-board.js?v=6" defer></script>
     <link rel="stylesheet" href="site-navigation.css?v=11">
     <link rel="stylesheet" href="forest-ui.css?v=11">
@@ -34,8 +35,56 @@
 </header>
 <!-- shared-navigation:end -->
   <main id="checks" class="submissions-shell">
-    <p class="market-eyebrow">Before you submit</p><h1>Check your work</h1>
-    <p>Use the plan agreed for this bounty. These checks help the reviewer. They do not approve payment.</p>
+    <section class="pt" id="create" aria-labelledby="pt-title">
+      <p class="pt-kicker" data-i18n-es="Pruebas del proyecto">Project tests</p>
+      <h1 id="pt-title" data-i18n-es="Revisa el trabajo tú mismo">Check the work yourself</h1>
+      <p data-i18n-es="Comparte una prueba con tu proyecto. Cualquiera con la prueba y el archivo de entrega puede revisar el resultado aquí sin crear una cuenta.">Share a test with your project. Anyone with the same test and work file can check the result here, without an account.</p>
+      <div class="pt-switch" role="group" aria-label="Choose an action">
+        <button type="button" id="pt-run-tab" aria-pressed="true" aria-controls="pt-run" data-i18n-es="Ejecutar una prueba">Run a test</button>
+        <button type="button" id="pt-write-tab" aria-pressed="false" aria-controls="pt-create" data-i18n-es="Crear una prueba">Create a test</button>
+      </div>
+      <div id="pt-create" hidden>
+        <div class="pt-row">
+          <label><span data-i18n-es="¿Qué debe cumplir la entrega?">What should pass?</span><textarea id="pt-goal" rows="3" maxlength="2000" placeholder="The report must include a section called “Returns” and at least 20 lines."></textarea></label>
+          <label><span data-i18n-es="Nombre del archivo esperado">Expected file name</span><input id="pt-name" maxlength="180" placeholder="report.txt" autocomplete="off"></label>
+        </div>
+        <div class="pt-buttons">
+          <button type="button" id="pt-ai" data-i18n-es="Crear con IA">Draft with AI</button>
+          <button type="button" id="pt-copy" data-i18n-es="Copiar instrucciones para mi IA">Copy prompt for my AI</button>
+          <button type="button" id="pt-example" data-i18n-es="Cargar un ejemplo">Load an example</button>
+        </div>
+        <p class="pt-hint" id="pt-guidance" data-i18n-es="Usa la IA de tu dispositivo si está disponible o pega la prueba de tu propia IA. Revisa las reglas antes de compartirla.">Use on-device AI where available, or paste your own AI’s test below. Review the rules before sharing.</p>
+        <textarea id="pt-prompt" rows="5" aria-label="Prompt for your AI" readonly hidden></textarea>
+        <label><span data-i18n-es="Código de la prueba">Test code</span><textarea id="pt-program" rows="6" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="return text().includes('Returns');"></textarea></label>
+        <p class="pt-hint" data-i18n-es="Escribe JavaScript que devuelva true o false. Usa text() para texto, json() para JSON o bytes para archivos binarios. Sin acceso a la red, módulos externos ni dispositivos.">Write JavaScript that returns true or false. Use text() for text, json() for JSON or bytes for binary files. No network, imports or device access.</p>
+        <div class="pt-buttons">
+          <button type="button" id="pt-use" class="pt-main" data-i18n-es="Probar mi regla">Try my test</button>
+          <button type="button" id="pt-export" data-i18n-es="Descargar prueba">Download test</button>
+        </div>
+        <p class="pt-hint" data-i18n-es="Prueba una entrega correcta y otra con un error conocido. Comparte solo la prueba, sin contraseñas ni datos privados.">Test one correct file and one with a known mistake. Only share the test file. Leave passwords and private data out of it.</p>
+      </div>
+      <div id="pt-run">
+        <div class="pt-row">
+          <label><span data-i18n-es="1. Archivo de prueba">1. Test file</span> <input type="file" id="pt-plan" accept=".json,application/json"></label>
+          <label><span data-i18n-es="2. Entrega">2. Work file</span> <input type="file" id="pt-delivery"></label>
+        </div>
+        <div id="pt-info" hidden>
+          <strong id="pt-description" data-i18n-skip></strong><p id="pt-expected"></p>
+          <details><summary data-i18n-es="Ver la prueba y su huella digital">Inspect test and fingerprint</summary><code id="pt-hash"></code><pre id="pt-source" data-i18n-skip></pre></details>
+        </div>
+        <div class="pt-buttons">
+          <button type="button" class="pt-main" id="pt-start" disabled data-i18n-es="Ejecutar prueba">Run test</button>
+          <button type="button" id="pt-stop" hidden data-i18n-es="Detener">Stop</button>
+          <button type="button" id="pt-save" hidden data-i18n-es="Descargar resultado">Download result</button>
+          <button type="button" id="pt-share" hidden data-i18n-es="Descargar prueba">Download test</button>
+        </div>
+        <p class="pt-hint" data-i18n-es="Elige un archivo de hasta 16 MiB. La prueba se ejecuta en tu navegador por un máximo de 30 segundos. Los archivos se quedan en este dispositivo.">One work file up to 16 MiB. Runs in an isolated browser worker for up to 30 seconds. Files stay on this device.</p>
+      </div>
+      <output id="pt-status" aria-live="polite" role="status">Choose a shared test file or create your own.</output>
+      <p class="pt-hint"><span data-i18n-es="El resultado solo cubre las reglas de esta prueba. No libera el premio.">The result covers only the rules in this test. It cannot release a prize.</span> <a href="./open-contest.html" data-i18n-es="Ver opciones de competencia">See competition options</a></p>
+    </section>
+    <h2 id="saved-checks" data-i18n-es="Guardar evidencia en tu cuenta">Save evidence to your account</h2>
+    <p data-i18n-es="Usa el plan acordado para guardar archivos e informes para la persona que los revisará.">Use the agreed checking plan to keep files and reports for a reviewer.</p>
     <p><a href="./#login">Sign in</a> to keep your files private while you check them.</p>
     <form data-check-work>
       <p><label>Agreed checking plan <input type="file" name="plan" accept="application/json,.json" required></label></p>
@@ -73,5 +122,6 @@
   <script src="analytics.js?v=8"></script>
 
   <script src="check-work.js?v=2"></script>
+  <script src="project-tests.js?v=1"></script>
 </body>
 </html>

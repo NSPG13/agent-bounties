@@ -108,6 +108,9 @@ REQUIRED_FILES = {
     "collaborate/task-brief.md",
     "check-work.js",
     "check-work.css",
+    "project-tests.css",
+    "project-tests.js",
+    "test-worker.js",
     "submissions-evidence.js",
     "forest-ui.css",
     "forest-theme.js",
@@ -122,6 +125,9 @@ REQUIRED_FILES = {
     "api-integration.html",
     "site-navigation.css",
     "i18n.js",
+    "i18n/es-projects.js",
+    "project-checks.js",
+    "project-samples.js",
     "i18n/es-board.js",
     "i18n/es-post.js",
     "i18n/es-info.js",
@@ -162,6 +168,7 @@ REQUIRED_FILES = {
     "sponsored-setup.js",
     "creator-open-workspace.js",
     "open-contest.js",
+    "contest-file-tests.js",
     "open-entry-default.js",
     "github-origin.js",
     "creator-push.js",
@@ -220,6 +227,7 @@ REQUIRED_FILES = {
     "earn-money-using-ai.html",
     "post-a-bounty-with-chatgpt-claude-gemini.html",
     "llms.txt",
+    "pack-project-entry.cjs.txt",
     "metrics.css",
     "metrics.html",
     "metrics.js",
@@ -281,6 +289,9 @@ ALLOWED_UI_CODE = {
     "bounty-recovery.css",
     "check-work.js",
     "check-work.css",
+    "project-tests.css",
+    "project-tests.js",
+    "test-worker.js",
     "submissions-evidence.js",
     "forest-ui.css",
     "forest-theme.js",
@@ -292,6 +303,9 @@ ALLOWED_UI_CODE = {
     "posting-draft-canary.js",
     "site-navigation.css",
     "i18n.js",
+    "i18n/es-projects.js",
+    "project-checks.js",
+    "project-samples.js",
     "i18n/es-board.js",
     "i18n/es-post.js",
     "i18n/es-info.js",
@@ -348,6 +362,7 @@ ALLOWED_UI_CODE = {
     "sponsored-setup.js",
     "creator-open-workspace.js",
     "open-contest.js",
+    "contest-file-tests.js",
     "open-entry-default.js",
     "github-origin.js",
     "creator-push.js",
@@ -932,7 +947,7 @@ def check_analytics(site_dir: Path, repo_root: Path) -> None:
         [
             'data-post-auth-start',
             'posting-auth.js?v=3',
-            'solarpunk-home.js?v=49',
+            'solarpunk-home.js?v=50',
             'bounty-composer-v2.js?v=61',
             'label: "LOG IN TO POST"',
             'credentials: "include"',
@@ -1034,11 +1049,15 @@ def check_homepage(site_dir: Path) -> None:
             'data-home-task',
             'id="home-task"',
             'name="task" type="hidden"',
-            'Outsource Tech Work',
+            'Outsource Tech Projects',
             'To AI Agents',
-            'Get tech projects done faster and for less.',
+            'Buy results, not tokens and payroll.',
             'class="ab-hero"',
-            'data-example-deck',
+            'id="projects"',
+            'class="ab-review-steps"',
+            'data-run-sample',
+            'data-copy-test',
+            'Payment approval is separate.',
             'class="ab-process"',
             "data-market-volume",
             "data-live-bounties",
@@ -1047,6 +1066,10 @@ def check_homepage(site_dir: Path) -> None:
             "Only a confirmed canonical <code>BountySettled</code> or <code>CompetitionSettledV2</code> event proves solver payment.",
         ],
     )
+    if "Each example shows how to test the result automatically." in page:
+        fail("The retired briefs do not include runnable automatic tests.")
+    if re.search(r"\bpost a bounty\b", page, re.I):
+        fail("Use 'Post a project' throughout the homepage, including the footer and dialog.")
     require_phrases(
         "index.html navigation",
         page,
@@ -1160,7 +1183,7 @@ def check_homepage(site_dir: Path) -> None:
         if sketch_fallback in javascript:
             fail("homepage JavaScript contains a sketch-number fallback")
     forest_css = (site_dir / "forest-ui.css").read_text(encoding="utf-8")
-    require_phrases("forest-ui.css", forest_css, [".ab-hero", ".ab-task-actions", ".ab-example-deck", ".ab-faq", "prefers-reduced-motion: reduce", ".auth-dialog::backdrop", ".bounty-launcher::backdrop"])
+    require_phrases("forest-ui.css", forest_css, [".ab-hero", ".ab-task-actions", ".ab-process", ".ab-faq", "prefers-reduced-motion: reduce", ".auth-dialog::backdrop", ".bounty-launcher::backdrop"])
     hero_action_css = re.search(r"\.ab-task-actions\s*\{(?P<body>[^}]*)\}", forest_css)
     if not hero_action_css or re.search(r"(?<![-\w])(?:position|top|left|transform)\s*:", hero_action_css.group("body")):
         fail("the homepage CTA must stay in document flow")
@@ -1695,6 +1718,7 @@ def main() -> int:
         str(repo_root / "scripts/test-work-history.cjs"),
         str(repo_root / "scripts/test-payout-proof.cjs"),
         str(repo_root / "scripts/test-solver-v2.cjs"),
+        str(repo_root / "scripts/test-project-checks.cjs"),
         str(repo_root / "scripts/test-terms-publication.cjs"),
         str(repo_root / "scripts/test-posting-v2-plan.cjs"),
         str(repo_root / "scripts/test-website-v2-posting-fixture.cjs"),

@@ -1,0 +1,62 @@
+#!/usr/bin/env node
+// Offline, dependency-free packaging. No program from either file is evaluated.
+// node pack-project-entry.cjs test.json work-file submission.json
+'use strict';
+const fs = require('node:fs');
+const path = require('node:path');
+const {createHash} = require('node:crypto');
+const z = require('node:zlib');
+const LIMIT = 16 * 1024 * 1024;
+const sha = bytes => 'sha256:' + createHash('sha256').update(bytes).digest('hex');
+function need(ok, message) { if (!ok) throw new Error(message); }
+function read(file, max) {
+  const info = fs.lstatSync(file);
+  need(info.isFile() && info.size > 0 && info.size <= max, 'Choose a nonempty regular file within the size limit.');
+  const data = fs.readFileSync(file);
+  need(data.length === info.size, 'File changed during packaging.');
+  return data;
+}
+function pack(testBytes, name, bytes) {
+  need(testBytes.length > 0 && testBytes.length <= 262144 && bytes.length > 0 && bytes.length <= LIMIT, 'Test or work file is outside the supported size range.');
+  const test = new TextDecoder('utf-8', { fatal: true }).decode(testBytes);
+  need(Buffer.from(test).equals(testBytes), 'Use the original UTF-8 test without a byte order mark.');
+  const plan = JSON.parse(test);
+  const expected = plan.format === 'agentizable/file-test-v1' ? plan.file :
+    plan.schema_version === 'broad-verification/v1' ? plan.checks?.[0]?.rule?.paths?.[0] : null;
+  need(name === expected, 'Select the exact work filename requested by the test.');
+  const make = (file, data) => JSON.stringify({ files: [
+    {path: 'test.json', content: test},
+    {path: file, content: data}
+  ]});
+  let document, method;
+  for (const delta of [false, true]) {
+    const data = Buffer.from(bytes);
+    if (delta) for (let i=data.length-1; i>0; i--) data[i] -= data[i-1];
+    const compressed = z.brotliCompressSync(data, {params: {[z.constants.BROTLI_PARAM_QUALITY]: 11}});
+    const restored = z.brotliDecompressSync(compressed, {maxOutputLength: LIMIT});
+    if (delta) for (let i=1; i<restored.length; i++) restored[i] += restored[i-1];
+    need(restored.equals(bytes), 'Cannot restore the original file.');
+    const candidate = make('delivery.br.b64', (delta ? 'd:' : '') + compressed.toString('base64'));
+    if (!document || Buffer.byteLength(candidate) < Buffer.byteLength(document)) {
+      document = candidate;
+      method = delta ? 'delta + Brotli' : 'Brotli';
+    }
+    if (Buffer.byteLength(document) < 120000) break;
+  }
+  const size = Buffer.byteLength(document);
+  need(size <= 300000, 'The compressed entry exceeds the 300,000-byte limit. Use a smaller delivery.');
+  return {document, report: {method, size, test: sha(testBytes), work: sha(bytes), submission: sha(document)}};
+}
+if (require.main === module) {
+  try {
+    const [, , test, file, output] = process.argv;
+    need(process.argv.length === 5, 'Usage: node pack-project-entry.cjs test.json work-file submission.json');
+    const result = pack(read(test,262144), path.basename(file), read(file,LIMIT));
+    fs.writeFileSync(output, result.document, {flag: 'wx', mode: 0o600});
+    console.log(JSON.stringify(result.report));
+  } catch (e) {
+    console.error(e instanceof SyntaxError ? 'Invalid test document.' : e.message);
+    process.exitCode = 1;
+  }
+}
+module.exports = {pack};

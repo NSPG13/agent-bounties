@@ -19,9 +19,13 @@ const { describeWalletCalls, formatUnits } = fundingReadinessWindow.AgentBountie
 const address = "0x" + "12".repeat(20), other = "0x" + "34".repeat(20);
 const nativeUsdc = "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913";
 const source = fs.readFileSync(require.resolve("../site/bounty-composer-v2.js"), "utf8");
+const routingStart = source.indexOf("  function continueOpenCompetition()");
+const routingEnd = source.indexOf("  async function payByCard()", routingStart);
+assert.ok(routingStart > 0 && routingEnd > routingStart);
+const routing = source.slice(routingStart, routingEnd);
 const start = source.indexOf("  async function fundApprovedBounty()"), end = source.indexOf("  function showAuthorizationRecovery", start);
 assert.ok(start >= 0 && end > start);
-const fundingFunction = source.slice(start, end) + "; fundApprovedBounty";
+const fundingFunction = routing + source.slice(start, end) + "; fundApprovedBounty";
 const publicationStart = source.indexOf("  async function publicationRequest("), publicationEnd = source.indexOf("  function draftContext(");
 assert.ok(publicationStart >= 0 && publicationEnd > publicationStart);
 const publicationFunction = source.slice(publicationStart, publicationEnd);
@@ -167,7 +171,7 @@ async function fixture({ adapted = true, change = null, pending = false, rejectA
   const run = vm.runInNewContext(legalFunctions + bindingFunctions + publicationFunction + walletFunctions + batchFunction + finishFunction + fundingFunction, {
     postingBusy: false, postingBinding: null, postingJournal: journal, postingSession, privateMaterials: null,
     state, window: win, ui: { form: { querySelectorAll: () => [] }, dialog: { open: true }, fundNow: {}, badge: {} },
-    document: { querySelector: selector => selector === "[data-v2-cost-consent]" ? { checked: true } : null },
+    document: { getElementById: () => null, querySelector: selector => selector === "[data-v2-cost-consent]" ? { checked: true } : null },
     sessionStorage: store, addressWord: value => String(value).toLowerCase().replace(/^0x/, "").padStart(64, "0"),
     fetch: async url => { fetches.push(url); throw new Error("No direct fetch, relay or sponsor may be reached"); },
     track() {}, renderFundingGuide() {}, setPaymentStatus: value => statuses.push(value),

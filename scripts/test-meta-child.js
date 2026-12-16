@@ -84,6 +84,10 @@ test("altered funding, chain, quorum, preimages and wallet calls fail before sig
 
 test("caller-dependent child posting preserves the approved draft without a wallet-paid fallback", async () => {
   const source = fs.readFileSync(require.resolve("../site/bounty-composer-v2.js"), "utf8");
+  const routingStart = source.indexOf("  function continueOpenCompetition()");
+  const routingEnd = source.indexOf("  async function payByCard()", routingStart);
+  assert.ok(routingStart > 0 && routingEnd > routingStart);
+  const routing = source.slice(routingStart, routingEnd);
   const start = source.indexOf("  async function fundApprovedBounty()"), end = source.indexOf("  function showAuthorizationRecovery", start);
   const guardStart = source.indexOf("  async function assertPostingBinding()"), guardEnd = source.indexOf("  async function watchUsdcAsset", guardStart);
   const legalStart = source.indexOf("  const LEGAL_RECEIPT_KEY"), legalEnd = source.indexOf("  async function refreshWalletReadiness", legalStart);
@@ -116,7 +120,8 @@ test("caller-dependent child posting preserves the approved draft without a wall
     },
   };
   let fail = true, nonces = 0;
-  const run = vm.runInNewContext(source.slice(legalStart, legalEnd) + source.slice(guardStart, guardEnd) + source.slice(finishStart, finishEnd) + source.slice(start, end) + "; fundApprovedBounty", {
+  const run = vm.runInNewContext(routing + source.slice(legalStart, legalEnd) + source.slice(guardStart, guardEnd) + source.slice(finishStart, finishEnd) + source.slice(start, end) + "; fundApprovedBounty", {
+    document: { getElementById: () => null },
     postingBusy: false, postingBinding: null, postingJournal: journal, postingSession, state, window: win, ui: { form: { querySelectorAll: () => fields }, dialog: { open: true }, fundNow: {}, badge: {} },
     sessionStorage: win.sessionStorage,
     updatePostingTracker() {},

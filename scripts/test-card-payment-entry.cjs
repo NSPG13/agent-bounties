@@ -13,6 +13,7 @@ assert.ok(start > 0 && end > start, 'card payment controller not found');
 function controller(response, released = 'true') {
   const button = () => ({ hidden: true, disabled: true, dataset: { cardPaymentEnabled: released } });
   const context = {
+    document: { getElementById: () => null },
     API: 'https://api.agentizable.ai', REGRESSION_ENGINE:'sandboxed_regression_v1',
     ui: { card: button(), cardNote: button(), cardStatus: button() },
     state: {
@@ -49,6 +50,23 @@ const ID = '11111111-1111-4111-8111-111111111111';
 test('the published page keeps card checkout off until its separate release', () => {
   const html = fs.readFileSync(require.resolve('../site/post.html'), 'utf8');
   assert.match(html, /data-pay-card data-card-payment-enabled="true" hidden>Pay with credit\/debit card</);
+});
+
+test('open competition takes priority without quoting, but keeps a pending wallet operation in place', async () => {
+  for (const pending of [false, true]) {
+    const { payByCard, context } = controller({ ok: false });
+    let clicks = 0;
+    context.document.getElementById = id => {
+      assert.equal(id, 'contest-link');
+      return { dataset: { openDefault: 'true' }, click() { clicks++; } };
+    };
+    context.postingJournal.load = () => pending ? { stage: 'prepared' } : null;
+    await payByCard();
+    assert.equal(clicks, pending ? 0 : 1);
+    assert.equal(context.requests.length, 0);
+    assert.equal(context.opened, null);
+    if (pending) assert.match(context.ui.cardStatus.textContent, /existing wallet operation/);
+  }
 });
 
 for (const released of [undefined, 'false', 'TRUE', '1']) {
