@@ -83,13 +83,34 @@ async function main() {
       assert.equal(await page.locator(".ab-integrations > p").innerText(), "Offload all the work you have that AI agents can do automatically.");
       assert.deepEqual(await page.locator(".ab-integration-group h3").allTextContents(), ["Available integrations"]);
       assert.deepEqual(await page.locator(".ab-integration-grid li").allTextContents(), ["GitHub", "Jira", "Linear", "Slack"]);
-      assert.equal(await page.locator(".ab-closing h2:visible").innerText(), "Stop spending without knowing if or when it’s going to work");
+      const closingTitle = page.locator(".ab-closing h2:visible");
+      assert.deepEqual((await closingTitle.innerText()).trim().split(/\n+/), ["You set the price", "you set the terms"]);
+      assert.ok(await closingTitle.evaluate(el => el.clientHeight <= 2 * parseFloat(getComputedStyle(el).lineHeight) + 1),
+        "each phrase of the closing headline fits on one line");
       assert.equal(await page.locator(".ab-closing p").count(), 0);
       assert.equal(await page.locator("#post-a-bounty").innerText(), "Post a project");
       const paymentNote = await page.locator("#hero-payment-note").boundingBox(), postButton = await page.locator("#post-a-bounty").boundingBox();
       assert.ok(paymentNote.y >= postButton.y + postButton.height, "payment note sits beneath the posting button");
       assert.equal(await page.locator(".ab-funding-note").count(), 0);
-      assert.match(await page.locator(".ab-faq article").first().innerText(), /rejected result does not pay the solver.*another attempt.*refundable.*cancellation.*withdraw their refund/s);
+      const questions = page.locator(".ab-faq-list summary");
+      const answers = page.locator(".ab-faq-list details p");
+      assert.equal(await questions.count(), 3);
+      assert.equal(await answers.count(), 3);
+      assert.equal(await page.locator(".ab-faq-list p:visible").count(), 0);
+      for (const [i, question] of (await questions.all()).entries()) {
+        await question.click();
+        assert.equal(await page.locator(".ab-faq-list p:visible").count(), 1);
+        assert.ok(await answers.nth(i).isVisible());
+        if (i === 0) assert.match(await answers.first().innerText(), /rejected result does not pay the solver.*another attempt.*refundable.*cancellation.*withdraw their refund/s);
+        await question.click();
+        assert.equal(await answers.nth(i).isVisible(), false);
+      }
+      await questions.first().press("Enter");
+      await questions.last().press("Space");
+      assert.equal(await page.locator(".ab-faq-list p:visible").count(), 2);
+      await questions.first().press("Space");
+      await questions.last().press("Enter");
+      assert.equal(await page.locator(".ab-faq-list p:visible").count(), 0);
       if (width >= 1280) assert.ok(await page.locator("#hero-title").evaluate(el => parseFloat(getComputedStyle(el).fontSize) >= 64), "desktop headline is larger");
       const metrics = await page.locator(".ab-metric").evaluateAll(els => els.map(el => { const r = el.getBoundingClientRect(); return { x:r.x, y:r.y, background:getComputedStyle(el).backgroundColor, transform:getComputedStyle(el).transform }; }));
       assert.ok(metrics.every(metric => metric.background === "rgba(0, 0, 0, 0)" && metric.transform === "none"), "metrics are open statistics, without cards");
@@ -131,14 +152,31 @@ async function main() {
       assert.deepEqual((await manifesto.innerText()).trim().split(/\n+/), ["If it's definable,", "it's agentizable."]);
       assert.equal(await page.locator(".ab-ticker").count(), 0, "no moving examples");
       const examples = page.locator(".ab-manifesto + #projects");
-      assert.equal(await examples.getByRole("tab").count(),7);
-      assert.equal(await examples.getByRole("tabpanel").count(),1);
-      await examples.getByRole("tab").first().focus();
+      const tabs = examples.getByRole("tab"), panel = examples.getByRole("tabpanel");
+      const note = examples.locator(".ab-project-note");
+      assert.equal(await tabs.count(), 7);
+      assert.equal(await examples.locator('[role="tabpanel"][hidden]').count(), 7);
+      assert.equal(await examples.getByRole("tab", {selected:true}).count(), 0);
+      assert.equal(await panel.count(), 0);
+      assert.equal(await note.isVisible(), false);
+      await tabs.first().focus();
       await page.keyboard.press("ArrowLeft");
-      assert.equal(await examples.getByRole("tabpanel").getAttribute("data-project"),"writing");
+      assert.equal(await page.locator(":focus").getAttribute("id"), "tab-writing");
+      assert.equal(await panel.count(), 0, "focus alone keeps examples hidden");
+      await page.keyboard.press("Enter");
+      assert.equal(await panel.getAttribute("data-project"), "writing");
+      assert.equal(await note.isVisible(), true);
+      assert.match(await note.innerText(), /Payment approval is separate/);
       await page.keyboard.press("Home");
-      assert.equal(await examples.getByRole("tabpanel").getAttribute("data-project"),"web");
-      assert.match(await examples.locator(".ab-project-note").innerText(), /Payment approval is separate/);
+      assert.equal(await panel.getAttribute("data-project"), "writing");
+      await page.keyboard.press("Space");
+      assert.equal(await panel.getAttribute("data-project"), "web");
+      for (const tab of await tabs.all()) {
+        await tab.click();
+        assert.equal(await panel.count(), 1);
+        assert.equal(await panel.getAttribute("id"), await tab.getAttribute("aria-controls"));
+        assert.equal(await tab.getAttribute("aria-selected"), "true");
+      }
       const steps = page.locator("#how-it-works .ab-review-steps");
       assert.deepEqual(await steps.locator("h3").allInnerTexts(), ["Describe the result","Choose how to check it","Get the finished work"]);
       assert.match(await steps.innerText(), /Ask your AI to turn your requirements into a test/);
