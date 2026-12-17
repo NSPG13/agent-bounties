@@ -180,3 +180,36 @@ test("account mode preserves the pending post and Workspace navigation takes pre
     assert.deepEqual(workspace.events.analytics, []);
   }
 });
+
+
+test("signed onboarding continuation waits for completion and returns exactly once", async () => {
+  const id = "0988a16c-3d9a-4c16-8c7d-d5664aee2961";
+  for (const target of ["/post.html?operation_id=" + id, "/account.html?managed_quote=" + id,
+    "/account.html?managed_order=" + id, "/creator-open.html?github_origin=" + id, "/install/github/"]) {
+    const h = recoveryBrowser("?auth=success&provider=google&onboarding=1&onboardingReturn=" + encodeURIComponent(target));
+    await h.recover();
+    h.state.onboardingRequired = true;
+    await h.recover();
+    assert.deepEqual(h.events.navigation, []);
+    h.state.onboardingRequired = false;
+    await h.recover();
+    await h.recover();
+    assert.deepEqual(h.events.navigation, ["https://agentizable.ai" + target]);
+  }
+});
+
+test("onboarding continuation refuses external, unsupported, duplicate and malformed routes", async () => {
+  const id = "0988a16c-3d9a-4c16-8c7d-d5664aee2961";
+  for (const target of ["https://outside.example/", "//outside.example/", "/\\outside.example/",
+    "/v1/site-auth/logout", "/account.html?managed_quote=bad", "/account.html?managed_order=" + id + "&next=other",
+    "/post.html?operation_id=" + id + "#login", "/account.html?managed_quote=00000000-0000-0000-0000-000000000000"]) {
+    const h = recoveryBrowser("?auth=success&provider=google&onboarding=1&onboardingReturn=" + encodeURIComponent(target));
+    await h.recover(); await h.recover();
+    assert.deepEqual(h.events.navigation, []);
+    assert.equal(h.events.dialogs, 1);
+    assert.deepEqual(h.events.history, ["/#login"]);
+  }
+  const duplicate = recoveryBrowser("?auth=success&provider=google&onboarding=1&onboardingReturn=" + encodeURIComponent("/account.html?managed_order=" + id) + "&onboardingReturn=%2Finstall%2Fgithub%2F");
+  await duplicate.recover(); await duplicate.recover();
+  assert.deepEqual(duplicate.events.navigation, []);
+});
