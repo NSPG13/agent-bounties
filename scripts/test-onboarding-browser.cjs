@@ -1,6 +1,11 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),http=require('node:http');
 const {chromium}=require('../tools/browser-layout/node_modules/playwright');
 const site=path.resolve(__dirname,'../site'),shots=process.env.ONBOARDING_SHOTS;
+// The newest home i18n cache key already published (main #1942 uses v21) and a dictionary as it was before this
+// change: without the onboarding translations. A browser holding that cached file must not reach onboarding.
+const PUBLISHED_HOME_I18N=21;
+const staleDictionary=fs.readFileSync(path.join(site,'i18n.js'),'utf8').split('\n')
+  .filter(line=>!line.includes('"What brings you to Agentizable?"')).join('\n');
 if(shots)fs.mkdirSync(shots,{recursive:true});
 const server=http.createServer((req,res)=>{
   const url=new URL(req.url,'http://localhost'),file=path.resolve(site,'.'+(url.pathname==='/'?'/index.html':url.pathname));
@@ -41,6 +46,8 @@ async function run(){
       }
       if(url.pathname.startsWith('/auth/'))return route.fulfill({status:404,json:{error:'fixture_not_needed'}});
       if(url.pathname.startsWith('/workspace/')||url.pathname==='/post.html'&&(url.searchParams.has('onboarding-fixture')||url.searchParams.has('operation_id'))||url.pathname==='/account.html'&&url.searchParams.has('managed_quote'))return route.fulfill({contentType:'text/html',body:'<!doctype html><title>Continuation fixture</title><h1>Continuation reached</h1>'});
+      // Warm cache: every already-published home key serves the old dictionary, as a returning browser would.
+      if(url.origin===origin&&url.pathname==='/i18n.js'&&Number(url.searchParams.get('v'))<=PUBLISHED_HOME_I18N)return route.fulfill({contentType:'text/javascript',body:staleDictionary});
       if(url.origin!==origin)return route.fulfill({status:503,body:''});
       return route.continue();
     });
@@ -77,10 +84,10 @@ async function run(){
   try{
     for(const width of [390,1440])for(const lang of ['es','en'])for(const theme of ['light','dark'])for(const intent of ['buy_result','work_earn','both']){
       const f=await fixture({width,lang,theme,intent,postFailures:intent==='both'?[503]:[]});
-      // Versions 19 and 20 already went live without the onboarding translations.
-      // A fresh browser alone would otherwise hide a warm-cache regression.
+      // Published keys (up to v21) are served from the simulated warm cache without the onboarding translations,
+      // so the Spanish question below only appears if the page asks for a newer key.
       const i18nSrc=await f.page.locator('script[src^="i18n.js?v="]').getAttribute('src');
-      assert.ok(Number(new URL(i18nSrc,origin).searchParams.get('v'))>=21,'onboarding needs a fresh i18n cache key');
+      assert.ok(Number(new URL(i18nSrc,origin).searchParams.get('v'))>PUBLISHED_HOME_I18N,'onboarding needs a fresh i18n cache key');
       const question=f.root.locator('[data-onboarding-question="intent"]');
       await question.waitFor({state:'visible'});
       assert.equal(await question.innerText(),lang==='es'?'¿Qué buscas en Agentizable?':'What brings you to Agentizable?');

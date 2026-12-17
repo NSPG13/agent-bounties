@@ -55,6 +55,8 @@
 .forest-home .ab-hero h1 > .ab-title-line { display: block; margin: 0; text-wrap: balance; }
 html:lang(es) .forest-home .ab-hero [data-home-copy="en"],
 html:not(:lang(es)) .forest-home .ab-hero [data-home-copy="es"],
+html:lang(es) .forest-home .ab-manifesto [data-home-copy="en"],
+html:not(:lang(es)) .forest-home .ab-manifesto [data-home-copy="es"],
 html:lang(es) .forest-home .ab-closing [data-home-copy="en"],
 html:not(:lang(es)) .forest-home .ab-closing [data-home-copy="es"] { display: none; }
 .forest-home:lang(es) .ab-hero h1 {
