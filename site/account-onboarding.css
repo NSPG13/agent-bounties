@@ -1,0 +1,34 @@
+.auth-dialog[data-view="onboarding"] { width: min(740px, calc(100vw - 24px)); max-width: 740px; max-height: calc(100svh - 24px); overflow-y: auto; }
+body #auth-dialog[data-view="onboarding"] { width: min(740px, calc(100vw - 24px)); max-width: 740px; }
+.auth-dialog[data-view="onboarding"] .auth-rune { display: none; }
+.account-onboarding { --onb-card: #152b1d; --onb-border: #3b5141; --onb-selected: #25432c; color: var(--ab-ink,#edf1e8); padding-top: 18px; }
+[data-theme="light"] .account-onboarding { --onb-card: #fff; --onb-border: #d6e1d0; --onb-selected: #effbe5; }
+.account-onboarding[hidden] { display: none !important; }
+.onboarding-progress { appearance: none; width: 100%; height: 5px; border: 0; border-radius: 8px; background: var(--onb-border); accent-color: #8de05f; }
+.onboarding-progress::-webkit-progress-bar { border-radius: 8px; background: var(--onb-border); }
+.onboarding-progress::-webkit-progress-value { border-radius: 8px; background: #8de05f; }
+.onboarding-counter { margin: 10px 0 22px; color: var(--ab-muted,#b5c3af); font: 500 13px/1.4 system-ui,sans-serif; }
+.onboarding-fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
+.onboarding-question { margin: 0; padding: 0; width: 100%; font: 700 clamp(22px,3vw,28px)/1.2 var(--ab-display,system-ui); letter-spacing: -.02em; }
+.onboarding-hint { margin: 12px 0 18px; color: var(--ab-muted,#b5c3af); font-size: 14px; }
+.onboarding-choices { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 12px; }
+.onboarding-card { position: relative; display: flex; flex-direction: column; gap: 14px; justify-content: center; min-width: 0; min-height: 126px; padding: 20px 16px; border: 1px solid var(--onb-border); border-radius: 16px; background: var(--onb-card); cursor: pointer; box-sizing: border-box; }
+.onboarding-card:hover { border-color: #73b34b; }
+.onboarding-fieldset:disabled .onboarding-card { cursor: default; opacity: .8; }
+.onboarding-card:has(input:checked) { border: 2px solid #76bf4d; padding: 19px 15px; background: var(--onb-selected); }
+.onboarding-card:focus-within { outline: 3px solid #8de05f; outline-offset: 3px; }
+.onboarding-card input { position: absolute; right: 16px; top: 16px; width: 22px; height: 22px; opacity: 0; }
+.onboarding-icon svg { display: block; width: 30px; height: 30px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.onboarding-choice-label { font: 600 15px/1.35 system-ui,sans-serif; color: inherit; overflow-wrap: anywhere; }
+.onboarding-check { position: absolute; right: 12px; top: 12px; display: grid; place-items: center; width: 21px; height: 21px; border: 1px solid var(--onb-border); border-radius: 50%; color: transparent; font-size: 14px; }
+.onboarding-card:has(input:checked) .onboarding-check { background: #8de05f; border-color: #8de05f; color: #172c1b; }
+.onboarding-actions { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-top: 26px; }
+.onboarding-actions button,.account-onboarding > button { min-height: 46px; border-radius: 999px; padding: 12px 24px; font: 650 15px/1.3 system-ui,sans-serif; cursor: pointer; }
+.onboarding-back { border: 1px solid var(--onb-border); background: transparent; color: inherit; }
+.onboarding-next { border: 1px solid #7ac351; background: #8de05f; color: #132817; }
+.account-onboarding button:disabled { cursor: default; opacity: .45; }
+.account-onboarding button:focus-visible { outline: 3px solid #8de05f; outline-offset: 3px; }
+.onboarding-note-label { display: grid; gap: 8px; margin-top: 20px; font: 600 14px/1.4 system-ui,sans-serif; }
+.onboarding-note-label textarea { width: 100%; box-sizing: border-box; padding: 12px; border: 1px solid var(--onb-border); border-radius: 12px; color: inherit; background: var(--onb-card); font: 400 16px/1.4 system-ui,sans-serif; }
+.onboarding-error { border: 1px solid #b66a54; border-radius: 10px; padding: 12px; font: 500 14px/1.4 system-ui,sans-serif; }
+@media (max-width: 600px) { .onboarding-choices { grid-template-columns: repeat(2,minmax(0,1fr)); } .onboarding-choices[data-count="3"] { grid-template-columns: 1fr; } .onboarding-choices[data-count="3"] .onboarding-card { flex-direction: row; align-items: center; justify-content: flex-start; min-height: 78px; padding-right: 42px; } .onboarding-card { min-height: 112px; padding: 16px 12px; } .onboarding-card:has(input:checked) { padding: 15px 11px; } .onboarding-choices[data-count="3"] .onboarding-card:has(input:checked) { padding-right: 41px; } .onboarding-choice-label { font-size: 14px; } }
