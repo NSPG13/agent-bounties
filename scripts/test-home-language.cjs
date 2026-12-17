@@ -34,6 +34,7 @@ const server = http.createServer((req, res) => {
       assert.equal(await select.count(), 1, "the footer holds the language selector");
       assert.equal(await page.locator(".ab-footer .ab-theme-control").count(), 1, "the footer keeps Light | Dark");
       assert.equal(await page.locator("html").getAttribute("lang"), "en", "a fresh Spanish browser gets the original English");
+      assert.equal((await page.locator("#manifesto-title").innerText()).replace(/\s+/g, " ").trim(), "If it's definable, it's agentizable.");
       const headline = await page.locator("#hero-title").innerText();
       assert.equal(headline.replace(/\s+/g, " "), "Outsource Tech Projects To AI Agents");
       assert.equal(await page.locator(".ab-hero-subtitle").innerText(), "Buy results, not tokens and payroll.");
