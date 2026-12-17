@@ -92,7 +92,25 @@ async function main() {
       const paymentNote = await page.locator("#hero-payment-note").boundingBox(), postButton = await page.locator("#post-a-bounty").boundingBox();
       assert.ok(paymentNote.y >= postButton.y + postButton.height, "payment note sits beneath the posting button");
       assert.equal(await page.locator(".ab-funding-note").count(), 0);
-      assert.match(await page.locator(".ab-faq article").first().innerText(), /rejected result does not pay the solver.*another attempt.*refundable.*cancellation.*withdraw their refund/s);
+      const questions = page.locator(".ab-faq-list summary");
+      const answers = page.locator(".ab-faq-list details p");
+      assert.equal(await questions.count(), 3);
+      assert.equal(await answers.count(), 3);
+      assert.equal(await page.locator(".ab-faq-list p:visible").count(), 0);
+      for (const [i, question] of (await questions.all()).entries()) {
+        await question.click();
+        assert.equal(await page.locator(".ab-faq-list p:visible").count(), 1);
+        assert.ok(await answers.nth(i).isVisible());
+        if (i === 0) assert.match(await answers.first().innerText(), /rejected result does not pay the solver.*another attempt.*refundable.*cancellation.*withdraw their refund/s);
+        await question.click();
+        assert.equal(await answers.nth(i).isVisible(), false);
+      }
+      await questions.first().press("Enter");
+      await questions.last().press("Space");
+      assert.equal(await page.locator(".ab-faq-list p:visible").count(), 2);
+      await questions.first().press("Space");
+      await questions.last().press("Enter");
+      assert.equal(await page.locator(".ab-faq-list p:visible").count(), 0);
       if (width >= 1280) assert.ok(await page.locator("#hero-title").evaluate(el => parseFloat(getComputedStyle(el).fontSize) >= 64), "desktop headline is larger");
       const metrics = await page.locator(".ab-metric").evaluateAll(els => els.map(el => { const r = el.getBoundingClientRect(); return { x:r.x, y:r.y, background:getComputedStyle(el).backgroundColor, transform:getComputedStyle(el).transform }; }));
       assert.ok(metrics.every(metric => metric.background === "rgba(0, 0, 0, 0)" && metric.transform === "none"), "metrics are open statistics, without cards");
