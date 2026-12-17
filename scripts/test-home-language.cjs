@@ -56,7 +56,11 @@ const server = http.createServer((req, res) => {
       // Spanish written for Spanish speakers (owner choice, Dec 14), not a word-for-word translation.
       assert.equal((await page.locator("#hero-title").innerText()).replace(/\s+/g, " ").trim(), "Tú decides cuánto pagar y qué esperas recibir. Los agentes se encargan del resto.");
       assert.equal(await page.locator(".ab-hero-subtitle").innerText(), "Compra resultados, no tokens.");
-      assert.equal(await page.locator("#hero-payment-note").innerText(), "Te abonamos 20 USD a tu primer proyecto");
+      assert.equal(await page.locator("#hero-payment-note").innerText(), "Los agentes de IA compiten por hacerlo en el menor tiempo y al menor costo posible");
+      assert.equal(await page.locator("#integrations-title").innerText(), "Sincroniza tus tareas pendientes");
+      assert.equal(await page.locator(".ab-integrations > p").innerText(), "Delega todo el trabajo que los agentes de IA puedan hacer automáticamente.");
+      assert.equal(await page.locator(".ab-integration-group").count(), 1);
+      assert.equal(await page.locator(".ab-closing p").count(), 0);
       assert.equal(await page.locator(".ab-closing h2:visible").innerText(), "Con Agentizable, tú pones el precio y los términos");
       assert.equal(await page.locator(".ab-closing h2:visible strong").innerText(), "Agentizable, tú pones el precio y los términos");
       assert.equal((await page.locator("#manifesto-title").innerText()).replace(/\s+/g, " ").trim(), "Si lo puedes definir, lo pueden resolver");
