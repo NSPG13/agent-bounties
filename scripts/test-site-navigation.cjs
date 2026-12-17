@@ -53,7 +53,7 @@ async function main() {
   async function context(options) {
     const ctx = await browser.newContext({ reducedMotion: "reduce", ...options });
 
-    await ctx.addInitScript(() => localStorage.setItem("agentizable.tour.home.v1", "dismissed"));
+    await ctx.addInitScript(() => localStorage.setItem("agentizable.tour.home.v2", "dismissed"));
     await ctx.route("**/*", route => {
       const url = new URL(route.request().url()), now = new Date().toISOString();
       if (handoff && url.href === workspaceHandoff) {

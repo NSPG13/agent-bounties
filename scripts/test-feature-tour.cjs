@@ -30,6 +30,15 @@ const server = http.createServer((req,res) => {
       assert.equal(await page.locator('html').getAttribute('lang'),lang);
       assert.equal(await page.evaluate(()=>document.documentElement.style.overflow),'hidden');
       if (shots) await page.screenshot({path:path.join(shots,`home-welcome-${width}-${lang}-${theme}.jpg`),type:'jpeg',quality:65});
+      // Welcome: only the title and the replay reminder, no picture.
+      assert.equal(await page.locator('.az-tour-art').count(),0);
+      assert.equal(await page.locator('.az-tour-title').innerText(), lang==='es'?'Conoce la plataforma':'Get to know the platform');
+      assert.equal(await page.locator('.az-tour-description').isVisible(),false);
+      assert.match(await page.locator('.az-tour-reminder').innerText(), lang==='es'?/Puedes repetirlo cuando quieras desde Ayuda/:/replay it anytime from Help/);
+      // Help is a round "?" floating in the bottom-left corner.
+      const help = await page.locator('.az-tour-trigger').evaluate(el=>{const r=el.getBoundingClientRect(),s=getComputedStyle(el);return {text:el.textContent,label:el.getAttribute('aria-label'),position:s.position,left:r.left,bottom:innerHeight-r.bottom,round:Math.abs(r.width-r.height)<1&&s.borderRadius==='50%'};});
+      assert.equal(help.text,'?'); assert.equal(help.label, lang==='es'?'Ayuda':'Help');
+      assert.equal(help.position,'fixed'); assert.ok(help.left<=24 && help.bottom<=24 && help.round, JSON.stringify(help));
       await page.locator('.az-tour-next').click();
       const ids = [];
       for (let n=0;n<20 && await tour.isVisible();n++) {
@@ -39,14 +48,17 @@ const server = http.createServer((req,res) => {
         assert.ok(await page.locator('.az-tour-spotlight').isVisible(),'a real visible target is highlighted');
         assert.equal(await page.evaluate(()=>document.activeElement.closest('.az-tour')!==null),true,'focus stays in native dialog');
         if (n===0) {
+          // Step 1 is a single plain sentence: no heading and no second text.
+          assert.equal(await page.locator('.az-tour-title').innerText(), lang==='es'?'Abre un formulario donde defines la entrega, el plazo y el pago.':'Open a form where you define the deliverable, deadline and reward.');
+          assert.equal(await page.locator('.az-tour-description').isVisible(),false);
           if (shots) await page.screenshot({path:path.join(shots,`home-step-${width}-${lang}-${theme}.jpg`),type:'jpeg',quality:65});
           await page.keyboard.press('Shift+Tab'); await page.keyboard.press('Tab');
         }
         await page.locator('.az-tour-next').click();
       }
-      assert.deepEqual(ids,['post','examples','funded','process','account','workspace','language','theme','help']);
+      assert.deepEqual(ids,['post','examples','account','workspace','help']);
       assert.equal(await tour.isVisible(),false);
-      assert.equal(await page.evaluate(()=>localStorage.getItem('agentizable.tour.home.v1')),'dismissed');
+      assert.equal(await page.evaluate(()=>localStorage.getItem('agentizable.tour.home.v2')),'dismissed');
       await page.reload(); assert.equal(await tour.isVisible(),false,'dismissal survives reload');
       await page.locator('.az-tour-trigger').click(); await tour.waitFor({state:'visible'});
       await page.locator('.az-tour-next').click();

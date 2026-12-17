@@ -1,12 +1,12 @@
 /** Small DOM-only tour engine. Kept identical in the public site and Workspace. */
 export function createFeatureTour(options) {
-  const { trigger, steps, storageKey, welcome, language = () => document.documentElement.lang } = options;
+  const { trigger, steps, storageKey, welcome, language = () => document.documentElement.lang, onActive = () => {} } = options;
   const words = () => language().startsWith('es') ? {
-    help: '? Ayuda', close: 'Cerrar recorrido', skip: 'Omitir', start: 'Iniciar recorrido →',
+    help: 'Ayuda', close: 'Cerrar recorrido', skip: 'Omitir', start: 'Iniciar recorrido →',
     back: '← Anterior', next: 'Siguiente →', finish: 'Finalizar',
     reminder: 'Puedes repetirlo cuando quieras desde Ayuda.', count: (n, total) => `Paso ${n} de ${total}`,
   } : {
-    help: '? Help', close: 'Close tour', skip: 'Skip', start: 'Start tour →',
+    help: 'Help', close: 'Close tour', skip: 'Skip', start: 'Start tour →',
     back: '← Back', next: 'Next →', finish: 'Finish',
     reminder: 'You can replay it anytime from Help.', count: (n, total) => `Step ${n} of ${total}`,
   };
@@ -26,7 +26,6 @@ export function createFeatureTour(options) {
   ring.setAttribute('aria-hidden', 'true'); shade.setAttribute('aria-hidden', 'true');
   const pointer = node('div', 'az-tour-pointer'); pointer.setAttribute('aria-hidden', 'true');
   const card = node('section', 'az-tour-card');
-  const art = node('div', 'az-tour-art', '✦'); art.setAttribute('aria-hidden', 'true');
   const close = node('button', 'az-tour-close', '×'); close.type = 'button';
   const counter = node('p', 'az-tour-count'); counter.setAttribute('aria-live', 'polite');
   const title = node('h2', 'az-tour-title');
@@ -40,7 +39,7 @@ export function createFeatureTour(options) {
   const back = node('button', 'az-tour-back'), next = node('button', 'az-tour-next');
   back.type = next.type = 'button'; actions.append(back, next);
   const progress = node('progress', 'az-tour-progress');
-  card.append(art, close, counter, title, description, reminder, actions, progress);
+  card.append(close, counter, title, description, reminder, actions, progress);
   dialog.append(shade, ring, card, pointer); document.body.append(dialog);
   let index = -1, active = [], currentId, previousFocus, previousOverflow, previousScroll;
   let frame = 0, timer, dismissed = false, opening = false;
@@ -52,7 +51,17 @@ export function createFeatureTour(options) {
     return rect.width > 0 && rect.height > 0 && style.display !== 'none' && style.visibility !== 'hidden';
   };
   const discover = () => steps().filter(step => visible(step.target));
-  const copy = value => typeof value === 'string' ? value : value[language().startsWith('es') ? 'es' : 'en'];
+  const copy = value => !value ? '' : typeof value === 'string' ? value : value[language().startsWith('es') ? 'es' : 'en'];
+  // The page slides to each highlighted control so people see where it lives, unless they asked for less motion.
+  const motion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth';
+  // A step may have only a title or only a text; the one shown is the step's heading.
+  function show(heading, text) {
+    const only = !heading;
+    title.textContent = only ? text : heading;
+    title.classList.toggle('az-tour-only-text', only);
+    description.textContent = only ? '' : text;
+    description.hidden = only || !text;
+  }
   function position() {
     if (!dialog.open || index < 0) return;
     const step = active[index];
@@ -81,11 +90,12 @@ export function createFeatureTour(options) {
     for (let el = target.parentElement; el; el = el.parentElement) {
       if (!scrollPositions.has(el)) scrollPositions.set(el, [el.scrollLeft, el.scrollTop]);
     }
-    target.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
+    target.scrollIntoView({ block: 'center', inline: 'nearest', behavior: motion() });
   }
   function render() {
     const w = words();
-    trigger.textContent = w.help; close.setAttribute('aria-label', w.close);
+    trigger.textContent = '?'; trigger.setAttribute('aria-label', w.help); trigger.title = w.help;
+    close.setAttribute('aria-label', w.close);
     if (!dialog.open) return;
     const was = currentId;
     active = discover();
@@ -95,18 +105,18 @@ export function createFeatureTour(options) {
     }
     const isWelcome = index < 0;
     dialog.classList.toggle('az-tour-welcome', isWelcome);
-    art.hidden = reminder.hidden = !isWelcome;
+    reminder.hidden = !isWelcome;
     shade.hidden = !isWelcome; ring.hidden = pointer.hidden = isWelcome;
     progress.hidden = counter.hidden = isWelcome;
     card.removeAttribute('style'); delete card.dataset.side;
     if (isWelcome) {
       currentId = undefined;
-      title.textContent = copy(welcome.title); description.textContent = copy(welcome.body);
+      show(copy(welcome.title), copy(welcome.body));
       reminder.textContent = w.reminder; back.textContent = w.skip; back.disabled = false;
       next.textContent = w.start; next.disabled = active.length === 0;
     } else {
       const step = active[index]; currentId = step.id; ring.dataset.target = step.id;
-      title.textContent = copy(step.title); description.textContent = copy(step.body);
+      show(copy(step.title), copy(step.body));
       counter.textContent = w.count(index+1, active.length);
       progress.max = active.length; progress.value = index+1;
       progress.setAttribute('aria-label', counter.textContent);
@@ -122,9 +132,10 @@ export function createFeatureTour(options) {
     try { localStorage.setItem(storageKey, 'dismissed'); } catch { /* Replay still works without storage. */ }
     dialog.close(); trigger.setAttribute('aria-expanded', 'false'); document.documentElement.style.overflow = previousOverflow;
     for (const [el, [x,y]] of scrollPositions) { el.scrollLeft = x; el.scrollTop = y; }
-    scrollPositions.clear(); window.scrollTo(...previousScroll);
+    scrollPositions.clear(); window.scrollTo({ left: previousScroll[0], top: previousScroll[1], behavior: motion() });
     const focus = previousFocus?.isConnected ? previousFocus : trigger;
     focus.focus({ preventScroll: true });
+    onActive(false);
   }
   function open() {
     if (dialog.open || !dialog.showModal || document.querySelector('dialog[open], [role="dialog"][aria-modal="true"]')) return;
@@ -133,6 +144,8 @@ export function createFeatureTour(options) {
     document.documentElement.style.overflow = 'hidden';
     try { dialog.showModal(); } catch { document.documentElement.style.overflow = previousOverflow; return; }
     trigger.setAttribute('aria-expanded', 'true');
+    // Lets the page add what the tour explains (for example a sample project) while it is open.
+    onActive(true);
     opening = true; render(); opening = false; next.focus();
   }
   function maybeWelcome() {

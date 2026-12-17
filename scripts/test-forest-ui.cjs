@@ -36,7 +36,7 @@ async function main() {
     for (const width of [320,390,701,768,900,1280,1440,1920]) {
       const ctx = await browser.newContext({viewport:{width,height:900},reducedMotion:"reduce",colorScheme:"light",locale:"en-US",timezoneId:"America/Los_Angeles"});
 
-      await ctx.addInitScript(() => localStorage.setItem("agentizable.tour.home.v1", "dismissed"));
+      await ctx.addInitScript(() => localStorage.setItem("agentizable.tour.home.v2", "dismissed"));
       let mode = "empty", account = "signed_out", payout = "1000.25";
       await ctx.route("**/*", route => {
         const url = new URL(route.request().url());
@@ -70,15 +70,21 @@ async function main() {
       assert.deepEqual(await page.locator(".ab-site-nav a").allTextContents(), ["Log in", "Workspace"]);
       assert.equal(await page.locator(".ab-site-menu, [data-site-header] .ab-site-login").count(), 0);
       assert.equal(await page.locator("#hero-title mark").innerText(), "To AI Agents");
-      const titleLines = await page.locator(".ab-title-line").evaluateAll(els => els.map(el => ({ height: el.getBoundingClientRect().height, line: parseFloat(getComputedStyle(el).lineHeight), width: el.clientWidth, scroll: el.scrollWidth })));
+      const titleLines = await page.locator("#hero-title .ab-title-line:visible").evaluateAll(els => els.map(el => ({ height: el.getBoundingClientRect().height, line: parseFloat(getComputedStyle(el).lineHeight), width: el.clientWidth, scroll: el.scrollWidth })));
       assert.equal(titleLines.length, 2);
       for (const line of titleLines) assert.ok(Math.abs(line.height - line.line) < 1 && line.scroll <= line.width + 1, "headline stays on two lines");
-      assert.equal((await page.locator("#hero-title").textContent()).trim(), "Outsource Tech Projects To AI Agents");
+      assert.equal((await page.locator("#hero-title").innerText()).replace(/\s+/g, " ").trim(), "Outsource Tech Projects To AI Agents");
       assert.equal(await page.locator(".ab-hero textarea, .ab-hero input:not([type=hidden])").count(), 0, "hero has text instead of a task input");
       const subtitle = page.locator(".ab-hero-subtitle");
-      assert.equal(await subtitle.textContent(), "Buy results, not tokens and payroll.");
+      assert.equal(await subtitle.innerText(), "Buy results, not tokens and payroll.");
       assert.ok(await subtitle.evaluate(el => el.scrollWidth <= el.clientWidth), "subtitle text fits");
       assert.equal(await page.locator("#hero-payment-note").innerText(), "AI's compete to get it done as fast and as cheap as possible");
+      assert.equal(await page.locator("#integrations-title").innerText(), "Sync your backlog");
+      assert.equal(await page.locator(".ab-integrations > p").innerText(), "Offload all the work you have that AI agents can do automatically.");
+      assert.deepEqual(await page.locator(".ab-integration-group h3").allTextContents(), ["Available integrations"]);
+      assert.deepEqual(await page.locator(".ab-integration-grid li").allTextContents(), ["GitHub", "Jira", "Linear", "Slack"]);
+      assert.equal(await page.locator(".ab-closing h2:visible").innerText(), "Stop spending without knowing if or when it’s going to work");
+      assert.equal(await page.locator(".ab-closing p").count(), 0);
       assert.equal(await page.locator("#post-a-bounty").innerText(), "Post a project");
       const paymentNote = await page.locator("#hero-payment-note").boundingBox(), postButton = await page.locator("#post-a-bounty").boundingBox();
       assert.ok(paymentNote.y >= postButton.y + postButton.height, "payment note sits beneath the posting button");
@@ -121,7 +127,7 @@ async function main() {
       }
       for(const selector of [".ab-site-signin", ".ab-site-workspace"]) await fits(page,selector);
       assert.equal(await page.locator(".ab-orbit-ring, .ab-orbit-sphere").count(),0);
-      assert.match(await page.locator("#manifesto-title").innerText(),/If you can define.*done.*make it a bounty/s);
+      assert.match(await page.locator("#manifesto-title").innerText(),/If you can define.*the deliverable.*it’s agentizable/s);
       assert.equal(await page.locator(".ab-ticker").count(), 0, "no moving examples");
       const examples = page.locator(".ab-manifesto + #projects");
       assert.equal(await examples.getByRole("tab").count(),7);
@@ -253,7 +259,7 @@ async function main() {
     }
     const motion = await browser.newContext({ viewport: { width: 1280, height: 900 }, reducedMotion: "no-preference" });
 
-    await motion.addInitScript(() => localStorage.setItem("agentizable.tour.home.v1", "dismissed"));
+    await motion.addInitScript(() => localStorage.setItem("agentizable.tour.home.v2", "dismissed"));
     await motion.route("**/*", route => new URL(route.request().url()).origin === origin ? route.continue() : route.fulfill({ status: 503, body: "Isolated motion check" }));
     const animated = await motion.newPage(); await animated.goto(origin);
     await animated.waitForFunction(()=>document.querySelector("[data-forest-scene]").dataset.forestMotion==="running");
@@ -298,7 +304,7 @@ async function main() {
     await motion.close();
     const broken = await browser.newContext({ viewport: { width: 390, height: 900 }, reducedMotion: "no-preference" });
 
-    await broken.addInitScript(() => localStorage.setItem("agentizable.tour.home.v1", "dismissed"));
+    await broken.addInitScript(() => localStorage.setItem("agentizable.tour.home.v2", "dismissed"));
     await broken.route("**/*", route => {
       const url=new URL(route.request().url());
       return url.pathname.endsWith(".mp4") || url.origin!==origin ? route.fulfill({status:503,body:"Isolated media outage"}) : route.continue();
@@ -316,7 +322,7 @@ async function main() {
     await broken.close();
     const blocked = await browser.newContext({ viewport: { width: 1280, height: 900 }, reducedMotion: "no-preference" });
 
-    await blocked.addInitScript(() => localStorage.setItem("agentizable.tour.home.v1", "dismissed"));
+    await blocked.addInitScript(() => localStorage.setItem("agentizable.tour.home.v2", "dismissed"));
     await blocked.route("**/*", route => new URL(route.request().url()).origin === origin ? route.continue() : route.fulfill({status:503,body:"Isolated autoplay check"}));
     await blocked.addInitScript(()=>{
       const play=HTMLMediaElement.prototype.play;

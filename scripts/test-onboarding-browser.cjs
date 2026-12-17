@@ -77,6 +77,13 @@ async function run(){
   try{
     for(const width of [390,1440])for(const lang of ['es','en'])for(const theme of ['light','dark'])for(const intent of ['buy_result','work_earn','both']){
       const f=await fixture({width,lang,theme,intent,postFailures:intent==='both'?[503]:[]});
+      // Versions 19 and 20 already went live without the onboarding translations.
+      // A fresh browser alone would otherwise hide a warm-cache regression.
+      const i18nSrc=await f.page.locator('script[src^="i18n.js?v="]').getAttribute('src');
+      assert.ok(Number(new URL(i18nSrc,origin).searchParams.get('v'))>=21,'onboarding needs a fresh i18n cache key');
+      const question=f.root.locator('[data-onboarding-question="intent"]');
+      await question.waitFor({state:'visible'});
+      assert.equal(await question.innerText(),lang==='es'?'¿Qué buscas en Agentizable?':'What brings you to Agentizable?');
       await f.answer();await f.next();
       if(intent==='both'){
         await f.root.getByRole('alert').waitFor();

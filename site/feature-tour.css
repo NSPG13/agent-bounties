@@ -12,8 +12,8 @@
 .az-tour-card { position: fixed; width: min(380px, calc(100vw - 24px)); box-sizing: border-box; max-height: calc(100dvh - 24px); overflow: auto; padding: 26px; border: 1px solid var(--tour-line); border-radius: 20px; background: var(--tour-bg); box-shadow: 0 20px 80px #0005; }
 .az-tour-welcome .az-tour-card { top: 50%; left: 50%; transform: translate(-50%,-50%); width: min(460px, calc(100vw - 32px)); }
 .az-tour-pointer { position: fixed; width: 12px; height: 12px; background: var(--tour-bg); transform: rotate(45deg); pointer-events: none; }
-.az-tour-art { margin: -26px -26px 24px; padding: 18px 26px; background: radial-gradient(circle at 80% 10%, #b9ed8d, transparent 60%), #233f2c; color: #b8f38d; font-size: 64px; line-height: 1.3; text-align: center; }
 .az-tour-title { font: 700 24px/1.2 system-ui,sans-serif !important; color: var(--tour-ink) !important; letter-spacing: -.025em !important; margin: 0 24px 14px 0 !important; }
+.az-tour-title.az-tour-only-text { font: 600 18px/1.45 system-ui,sans-serif !important; letter-spacing: 0 !important; }
 .az-tour-description, .az-tour-reminder { color: var(--tour-muted); margin: 0 0 20px; font-size: 15px; }
 .az-tour-reminder { font-size: 13px; }
 .az-tour-count { color: var(--tour-muted); font-size: 12px; font-weight: 650; margin: 0 26px 12px 0; }
@@ -27,6 +27,7 @@
 .az-tour-progress { display: block; border: 0; border-radius: 0 0 20px 20px; width: calc(100% + 52px); height: 4px; margin: 22px -26px -26px; background: var(--tour-line); accent-color: var(--tour-accent); }
 .az-tour-progress::-webkit-progress-bar { background: var(--tour-line); }
 .az-tour-progress::-webkit-progress-value { background: var(--tour-accent); transition: width .2s ease; }
-.az-tour-trigger { border: 1px solid currentColor; color: inherit; background: transparent; padding: 8px 12px; min-height: 40px; border-radius: 100px; font: 600 14px/1.2 system-ui,sans-serif; cursor: pointer; white-space: nowrap; }
+.az-tour-trigger { position: fixed; left: max(16px, env(safe-area-inset-left)); bottom: max(16px, env(safe-area-inset-bottom)); z-index: 60; display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border: 1px solid #72c04a; border-radius: 50%; background: #8fe064; color: #14251a; box-shadow: 0 6px 20px #0003; font: 700 22px/1 system-ui,sans-serif; cursor: pointer; }
+.az-tour-trigger:hover { background: #a3ea7c; }
 @media (prefers-reduced-motion: reduce) { .az-tour-progress::-webkit-progress-value { transition: none; } }
-@media (max-width: 480px) { .az-tour-card { padding: 22px; } .az-tour-title { font-size: 21px !important; } .az-tour-art { margin: -22px -22px 22px; } .az-tour-progress { width: calc(100% + 44px); margin: 22px -22px -22px; } .az-tour-trigger { padding: 8px; font-size: 12px; } }
+@media (max-width: 480px) { .az-tour-card { padding: 22px; } .az-tour-title { font-size: 21px !important; } .az-tour-progress { width: calc(100% + 44px); margin: 22px -22px -22px; } }
