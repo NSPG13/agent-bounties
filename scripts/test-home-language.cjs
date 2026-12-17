@@ -54,7 +54,7 @@ const server = http.createServer((req, res) => {
       assert.equal(await page.title(), "Agentizable.ai | Paga por resultados verificables");
       assert.match(await page.locator("#post-a-bounty").innerText(), /Publicar un proyecto/);
       // Spanish written for Spanish speakers (owner choice, Dec 14), not a word-for-word translation.
-      assert.equal((await page.locator("#hero-title").innerText()).replace(/\s+/g, " ").trim(), "Tú decides cuánto pagar y qué esperas recibir. Los agentes se encargan del resto.");
+      assert.equal((await page.locator("#hero-title").innerText()).replace(/\s+/g, " ").trim(), "Pide un resultado. Los agentes lo resuelven.");
       assert.equal(await page.locator(".ab-hero-subtitle").innerText(), "Compra resultados, no tokens.");
       assert.equal(await page.locator("#hero-payment-note").innerText(), "Los agentes de IA compiten por hacerlo en el menor tiempo y al menor costo posible");
       assert.equal(await page.locator("#integrations-title").innerText(), "Sincroniza tus tareas pendientes");
@@ -63,7 +63,7 @@ const server = http.createServer((req, res) => {
       assert.equal(await page.locator(".ab-closing p").count(), 0);
       assert.equal(await page.locator(".ab-closing h2:visible").innerText(), "Con Agentizable, tú pones el precio y los términos");
       assert.equal(await page.locator(".ab-closing h2:visible strong").innerText(), "Agentizable, tú pones el precio y los términos");
-      assert.equal((await page.locator("#manifesto-title").innerText()).replace(/\s+/g, " ").trim(), "Si lo puedes definir, lo pueden resolver");
+      assert.equal((await page.locator("#manifesto-title").innerText()).replace(/\s+/g, " ").trim(), "Si puedes definir el entregable, es agentizable");
       assert.equal(await select.inputValue(), "es");
       assert.deepEqual(await select.locator("option").allTextContents(), ["English", "Español"], "each language keeps its own name");
       assert.equal(await page.getByRole("combobox", { name: /^Language · Idioma/ }).count(), 1, "the label stays in both languages");
