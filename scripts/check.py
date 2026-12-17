@@ -364,7 +364,7 @@ def main() -> int:
         ["--test", "scripts/test-metrics-dashboard.js", "scripts/test-creator-awards.js", "scripts/test-daily-site-refresh.mjs"],
         ["--test", "scripts/test-gmv-manifest-preflight.mjs", "scripts/test-marketplace-ui.js", "scripts/test-opportunity-coverage.js", "scripts/test_routed_inventory.mjs", "scripts/test-submissions.js", "scripts/test-funded.js"],
         ["--test", "scripts/test-managed-service.cjs"],
-        ["--test", "scripts/test-assistant-referrals.js", "scripts/test-solarpunk-home.js", "scripts/test-login-provider-recovery.js", "scripts/test-ai-bounty-handoff.js"],
+        ["--test", "scripts/test-assistant-referrals.js", "scripts/test-solarpunk-home.js", "scripts/test-account-onboarding.js", "scripts/test-login-provider-recovery.js", "scripts/test-ai-bounty-handoff.js"],
         ["--test", "scripts/test-phone-wallet.js", "scripts/test-phone-wallet-network.cjs", "scripts/test-webmcp.js", "scripts/test-meta-child.js", "scripts/test-competition-proof.js"],
         ["--test", "scripts/test-posting-auth.js", "scripts/test-account-navigation.js", "scripts/test-posting-brief.cjs", "scripts/test-posting-session.js", "scripts/test-posting-drafts.js", "scripts/test-i18n.js", "scripts/test-i18n-attributes.js", "scripts/test-bounty-images.js", "scripts/test-posting-materials.js", "scripts/test-funding-readiness.js", "scripts/test-card-payment-entry.cjs"],
         ["--test", "scripts/test-bounty-composer-retirement.cjs", "scripts/test-creator-open.cjs", "scripts/test-creator-push.js", "scripts/test-review-deadline.cjs", "scripts/test-sponsored-posting.cjs", "scripts/test-sponsored-setup.cjs", "scripts/test-wallet-session.cjs", "scripts/test-creator-review.js", "scripts/test-wallet-link.js"],

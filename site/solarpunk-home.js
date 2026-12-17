@@ -4,6 +4,7 @@
     commonJs ? require("./posting-prompt.js") : root.AgentBountiesPostingPrompt,
     commonJs ? require("./posting-auth.js") : root.AgentBountiesPostingAuth,
     commonJs ? require("./marketplace-workflow.js") : root.AgentBountiesWorkflow,
+    commonJs ? require("./account-onboarding.js") : root.AgentBountiesOnboarding,
   );
   if (typeof module === "object" && module.exports) module.exports = api;
   if (root) root.SolarpunkHome = api;
@@ -12,7 +13,7 @@
     if (root.document.readyState === "loading") root.document.addEventListener("DOMContentLoaded", () => api.start(root, root.document), { once: true });
     else api.start(root, root.document);
   }
-})(typeof window !== "undefined" ? window : globalThis, function (postingPrompt, postingAuth, workflow) {
+})(typeof window !== "undefined" ? window : globalThis, function (postingPrompt, postingAuth, workflow, accountOnboarding) {
   "use strict";
 
   const PHASES = ["dawn", "day", "dusk", "night"];
@@ -245,18 +246,56 @@
     } finally { win.clearTimeout(timeout); }
   }
 
+  // The API signs the original OAuth return path. Treat its browser query as untrusted:
+  // resume only the same narrowly scoped, first-party routes, never an arbitrary redirect.
+  function safeOnboardingReturn(win, candidate) {
+    if (typeof candidate !== "string" || !candidate.startsWith("/") || candidate.startsWith("//")
+      || candidate.includes("\\") || candidate.includes("#") || candidate.includes("|")) return null;
+    try {
+      const target = new URL(candidate, win.location.origin);
+      if (target.origin !== win.location.origin || target.username || target.password) return null;
+      const entries = [...target.searchParams];
+      if (target.pathname === "/install/github/" && entries.length === 0) return target.href;
+      if (entries.length !== 1) return null;
+      const [key, value] = entries[0];
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value)) return null;
+      const supported = target.pathname === "/post.html" && key === "operation_id"
+        || target.pathname === "/creator-open.html" && key === "github_origin"
+        || target.pathname === "/account.html" && ["managed_quote", "managed_order"].includes(key)
+          && value.toLowerCase() !== "00000000-0000-0000-0000-000000000000";
+      return supported ? target.href : null;
+    } catch (_) { return null; }
+  }
+
+  function onboardingReturnTarget(win, authParams = new URLSearchParams(win.location.search)) {
+    return authParams.get("auth") === "success" && authParams.get("provider") === "google"
+      && authParams.get("onboarding") === "1" && authParams.getAll("onboardingReturn").length === 1
+      ? safeOnboardingReturn(win, authParams.get("onboardingReturn")) : null;
+  }
+
   function createSessionRecovery(win, { loadSession, getState, resumeWallet, returnToPreparedPost, setStatus, showDialog }) {
     const authParams = new URLSearchParams(win.location.search);
     const authResult = authParams.get("auth");
+    const originalReturn = onboardingReturnTarget(win, authParams);
     let continuation = null;
     return async () => {
       const session = await loadSession();
       if (!session) return null;
+      if (getState().onboardingRequired) { showDialog(); return session; }
+      if (originalReturn && getState().currentUser && getState().accountStatus !== "ready") {
+        setStatus("You’re signed in. We couldn’t confirm your account yet; check again to continue.");
+        showDialog();
+        return session;
+      }
       // Failed discovery leaves the continuation pending. Concurrent retries and later
       // refreshes must not repeat wallet restoration, navigation or OAuth completion.
       if (!continuation) continuation = (async () => {
         if (getState().leavingForWorkspace) return;
         const user = getState().currentUser;
+        if (user && originalReturn && getState().accountStatus === "ready") {
+          win.location.replace(originalReturn);
+          return;
+        }
         if (user && win.AgentBountiesWalletLink?.hasPending(user.id)) await resumeWallet();
         if (getState().leavingForWorkspace) return;
         if ((authParams.get("postReturn") === "1" || authResult === "success")
@@ -270,6 +309,8 @@
         authParams.delete("auth");
         authParams.delete("provider");
         authParams.delete("reason");
+        authParams.delete("onboarding");
+        authParams.delete("onboardingReturn");
         const cleanSearch = authParams.toString();
         win.history?.replaceState?.(null, "", `${win.location.pathname}${cleanSearch ? `?${cleanSearch}` : ""}${win.location.hash}`);
       })();
@@ -1015,6 +1056,7 @@ ${competitionChildBrief(item)}`;
       const closeButton = dialog.querySelector("[data-auth-close]");
       const form = dialog.querySelector("[data-auth-form]");
       const accountDashboard = dialog.querySelector("[data-account-dashboard]");
+      const onboardingHost = dialog.querySelector("[data-account-onboarding]");
       const accountInbox = dialog.querySelector("[data-account-inbox]");
       const sessionAvatar = dialog.querySelector("[data-auth-avatar]");
       const sessionAvatarFallback = dialog.querySelector("[data-auth-avatar-fallback]");
@@ -1089,6 +1131,7 @@ ${competitionChildBrief(item)}`;
       const unavailableMessage = "Sign-in is temporarily unavailable. Try again in a moment. You do not need to create another account.";
       let providerAvailability = {};
       let currentUser = null;
+      let onboardingRequired = false;
       let accountLoadId = 0;
       let verifiedWallets = [];
       let embeddedAddress = null;
@@ -1133,6 +1176,7 @@ ${competitionChildBrief(item)}`;
       returnButton.textContent = "Return to bounty";
       returnButton.hidden = !postingAuth?.pending(win);
       returnButton.addEventListener("click", () => {
+        if (onboardingRequired) return;
         const target = postingAuth?.pending(win);
         if (target) win.location.assign(target);
       });
@@ -1153,7 +1197,7 @@ ${competitionChildBrief(item)}`;
       // A fresh account may return to a selected test project without a wallet.
       const returnToWorkspace = (manual = false) => {
         if (leavingForWorkspace) return true;
-        if (!currentUser || accountStatus !== "ready") return false;
+        if (!currentUser || onboardingRequired || accountStatus !== "ready") return false;
         const pending = workspaceAccountReturn(win, "pending");
         if (!pending) return false;
         if (!verifiedWallets.length && workspaceReturnNeedsWallet(pending.target, win.location.origin)) return false;
@@ -1169,7 +1213,7 @@ ${competitionChildBrief(item)}`;
 
       const returnToPreparedPost = (details = {}) => {
         if (leavingForWorkspace) return true;
-        if (!currentUser || accountStatus !== "ready" || !postingAuth?.pending(win) || win.location.hash === "#account") return false;
+        if (!currentUser || onboardingRequired || accountStatus !== "ready" || !postingAuth?.pending(win) || win.location.hash === "#account") return false;
         setStatus("Your account is ready. Returning to the prepared bounty…");
         return postingAuth.complete(win, details);
       };
@@ -1234,6 +1278,15 @@ ${competitionChildBrief(item)}`;
         }
         if (setupRetry) setupRetry.hidden = state !== "unavailable";
         if (walletLinkButton) walletLinkButton.hidden = state === "checking" || state === "unavailable";
+        if (currentUser && onboardingRequired) {
+          dialog.dataset.view = "onboarding";
+          if (heading) heading.textContent = "Welcome to Agentizable";
+          if (description) description.textContent = "A few questions to help you get started.";
+          if (accountDashboard) accountDashboard.hidden = true;
+          if (form) form.hidden = true;
+          if (setupSteps) setupSteps.hidden = true;
+          if (onboardingHost) onboardingHost.hidden = false;
+        }
       };
 
       const replaceActivityList = (list, items, emptyMessage) => {
@@ -1446,6 +1499,7 @@ ${competitionChildBrief(item)}`;
       };
 
       const renderAccountDashboard = (payload) => {
+        if (onboardingRequired) return;
         renderAccountInbox(payload);
         const view = accountDashboardView(payload);
         renderWallets(view.wallets);
@@ -1515,11 +1569,14 @@ ${competitionChildBrief(item)}`;
           selectedProviders.clear();
         }
         currentUser = user;
+        onboardingRequired = Boolean(user && payload.onboarding_required === true);
+        if (onboardingHost) onboardingHost.hidden = !onboardingRequired;
+        if (!onboardingRequired) onboardingWidget?.reset();
         reviewEmails.setAccount(user?.id || null);
         push?.setAccount(user?.id || null);
         win.dispatchEvent(new win.CustomEvent("agentbounties:account-session", { detail: { authenticated: Boolean(user), user } }));
         if (form) form.hidden = Boolean(user);
-        if (accountDashboard) accountDashboard.hidden = !user;
+        if (accountDashboard) accountDashboard.hidden = !user || onboardingRequired;
         renderSetup("checking");
         openButton.title = user?.name ? `Signed in as ${user.name}` : "Create an account";
         if (!user) {
@@ -1529,6 +1586,13 @@ ${competitionChildBrief(item)}`;
           renderWallets([]);
           setWalletStatus("");
           renderProviderAvailability();
+          return;
+        }
+        if (onboardingRequired) {
+          accountLoadId += 1;
+          showDialog();
+          if (onboardingWidget) onboardingWidget.begin(user.id);
+          else if (onboardingHost) onboardingHost.textContent = "Profile setup is temporarily unavailable. Reload this page to try again.";
           return;
         }
         renderAccountLoading();
@@ -1573,8 +1637,20 @@ ${competitionChildBrief(item)}`;
         return payload;
       };
 
+      const onboardingWidget = onboardingHost && accountOnboarding?.create ? accountOnboarding.create(win, onboardingHost, {
+        endpoint: authApiPath("/onboarding", win.location),
+        onComplete: async (person) => {
+          if (currentUser?.id !== person) throw new Error("Account changed");
+          // Do not let an older prepared-post intent supersede this signed OAuth return.
+          const explicitReturn = onboardingReturnTarget(win);
+          const payload = await recoverSession();
+          if (!payload?.authenticated || payload.user?.id !== person || payload.onboarding_required === true) throw new Error("Session not confirmed");
+          if (!leavingForWorkspace && !explicitReturn) returnToPreparedPost();
+        },
+      }) : null;
+
       const loadAccount = async () => {
-        if (!currentUser) return null;
+        if (!currentUser || onboardingRequired) return null;
         reviewEmails.load();
         push?.load();
         const requestId = ++accountLoadId;
@@ -1619,7 +1695,7 @@ ${competitionChildBrief(item)}`;
             sessionRetry.hidden = true;
             setStatus("");
             renderSession(payload);
-            if (payload.authenticated) await loadAccount();
+            if (payload.authenticated && !onboardingRequired) await loadAccount();
             return payload;
           } catch (error) {
             authServerReady = false;
@@ -1881,7 +1957,7 @@ ${competitionChildBrief(item)}`;
       openLoginHash();
       const recoverSession = createSessionRecovery(win, {
         loadSession,
-        getState: () => ({ currentUser, accountStatus, leavingForWorkspace }),
+        getState: () => ({ currentUser, accountStatus, leavingForWorkspace, onboardingRequired }),
         resumeWallet: () => linkWallet(true),
         returnToPreparedPost, setStatus, showDialog,
       });
