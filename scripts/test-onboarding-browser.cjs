@@ -40,7 +40,7 @@ async function run(){
         return route.fulfill({json:{authenticated:true,account_status:'ready',account_complete:true,solver_status:'wallet_required',solver_ready:false,wallets:[],data_status:'unavailable',reason:'marketplace_identity_unlinked'}});
       }
       if(url.pathname.startsWith('/auth/'))return route.fulfill({status:404,json:{error:'fixture_not_needed'}});
-      if(url.pathname.startsWith('/workspace/')||url.pathname==='/post.html'&&url.searchParams.has('onboarding-fixture'))return route.fulfill({contentType:'text/html',body:'<!doctype html><title>Continuation fixture</title><h1>Continuation reached</h1>'});
+      if(url.pathname.startsWith('/workspace/')||url.pathname==='/post.html'&&(url.searchParams.has('onboarding-fixture')||url.searchParams.has('operation_id'))||url.pathname==='/account.html'&&url.searchParams.has('managed_quote'))return route.fulfill({contentType:'text/html',body:'<!doctype html><title>Continuation fixture</title><h1>Continuation reached</h1>'});
       if(url.origin!==origin)return route.fulfill({status:503,body:''});
       return route.continue();
     });
@@ -117,6 +117,12 @@ async function run(){
       if(mode==='post')assert.equal(await f.page.evaluate(target=>window.AgentBountiesPostingAuth.remember(window,target),destination),destination);
       await f.answer();assert.ok(f.page.url().startsWith(origin),'continuation waits for completion');await f.next();
       await f.page.getByRole('heading',{name:'Continuation reached'}).waitFor();assert.equal(f.state.posts.length,1);await f.context.close();
+    }
+    for(const destination of ['/post.html?operation_id=0988a16c-3d9a-4c16-8c7d-d5664aee2961','/account.html?managed_quote=0988a16c-3d9a-4c16-8c7d-d5664aee2961']){
+      const f=await fixture({query:'&onboardingReturn='+encodeURIComponent(destination)});
+      await f.answer();assert.equal(new URL(f.page.url()).pathname,'/','signed return waits for completion');await f.next();
+      await f.page.getByRole('heading',{name:'Continuation reached'}).waitFor();assert.equal(new URL(f.page.url()).pathname+new URL(f.page.url()).search,destination);
+      assert.equal(f.state.posts.length,1);await f.context.close();
     }
     console.log('Google onboarding passed — 24 branch/viewport/language/theme combinations, existing accounts, retry and continuation gates');
   }finally{await browser.close();server.close();}
