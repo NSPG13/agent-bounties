@@ -120,6 +120,7 @@ async function run(){
     }
     for(const destination of ['/post.html?operation_id=0988a16c-3d9a-4c16-8c7d-d5664aee2961','/account.html?managed_quote=0988a16c-3d9a-4c16-8c7d-d5664aee2961']){
       const f=await fixture({query:'&onboardingReturn='+encodeURIComponent(destination)});
+      assert.equal(await f.page.evaluate(target=>window.AgentBountiesPostingAuth.remember(window,target),origin+'/post.html?onboarding-fixture=1'),origin+'/post.html?onboarding-fixture=1');
       await f.answer();assert.equal(new URL(f.page.url()).pathname,'/','signed return waits for completion');await f.next();
       await f.page.getByRole('heading',{name:'Continuation reached'}).waitFor();assert.equal(new URL(f.page.url()).pathname+new URL(f.page.url()).search,destination);
       assert.equal(f.state.posts.length,1);await f.context.close();
