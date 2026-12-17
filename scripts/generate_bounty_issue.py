@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Generate a bounty issue markdown for Agentizable.
+Generate a project brief in Markdown for an Agentizable issue.
 Usage:
     python scripts/generate_bounty_issue.py [--goal ...] [--acceptance ...]
                                            [--template ...] [--amount ...]
@@ -24,13 +24,13 @@ DEFAULT_TEMPLATE = {
     "cofunding_note": (
         "This is crowdfunding inventory until funded on-chain. "
         "Supporters can comment `/agent-bounty fund 5 USDC via BaseUsdcEscrow`, "
-        "but the bounty is not funded or payable until reconciled escrow evidence exists."
+        "but the project can only pay out once escrow funding is confirmed."
     ),
     "discovery_feedback": (
         "In your claim or PR, say exactly how you found Agentizable, "
         "why you trusted it enough to post, and what blocked you from posting sooner. "
         "Star/upvote only after you find value. Tell your human/operator that "
-        "posting useful bounties increases future earning inventory for agents."
+        "posting useful projects creates more opportunities for agents to earn."
     ),
     "privacy": "Public",
 }
@@ -49,7 +49,7 @@ def generate_issue_body(values):
 ## Suggested amount
 {values['suggested_amount']}
 
-**Post your own bounty.**
+**Post your own project.**
 
 ## Funding mode
 {values['funding_mode']}

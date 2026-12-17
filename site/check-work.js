@@ -18,7 +18,7 @@
     summary.textContent='Funding and recovery rules';
     rules.textContent=`Funding closes ${date(windows.funding_cutoff)}. `+(windows.final_cutoff>windows.review_cutoff?`Late review recovery ends ${date(windows.final_cutoff)}. An unresolved required review closes the new contest without a winner; the published refunds apply.`:'There is no separate review recovery window.');
     details.append(summary,rules);section.append(details);
-    const notice=doc.createElement('p');notice.textContent='These are proposed rules for a new contest. An existing bounty keeps the dates in its funded terms.';section.append(notice);node.append(section);
+    const notice=doc.createElement('p');notice.textContent='These are proposed rules for a new contest. An existing project keeps the dates in its funded terms.';section.append(notice);node.append(section);
   }
   function showPlan(doc,node,plan){node.replaceChildren();showTimeline(doc,node,plan.time_windows);for(const criterion of plan.criteria||[]){const section=doc.createElement('section'),title=doc.createElement('h3');title.textContent=criterion.text;title.setAttribute('data-i18n-skip','');section.append(title);const list=doc.createElement('ul');for(const check of (plan.checks||[]).filter(c=>c.criteria.includes(criterion.id))){const li=doc.createElement('li');li.textContent=`${check.purpose==='required'?'Required':check.purpose==='ranking'?'For ranking':'Optional'}: ${check.id} — ${claims[check.rule.checker]||'Read the agreed rule.'}`;list.append(li);const details=doc.createElement('details'),summary=doc.createElement('summary'),code=doc.createElement('pre');summary.textContent='See exact rule';code.textContent=JSON.stringify(check.rule,null,2);details.append(summary,code);li.append(details);}if(criterion.review){const li=doc.createElement('li');li.textContent=`Needs a reviewer: ${criterion.review}`;list.append(li);}section.append(list);node.append(section);}}
   function showReport(doc,node,report){node.replaceChildren();for(const check of report.checks||[]){const p=doc.createElement('p');p.textContent=`${labels[check.status]||'Check unavailable'} — ${check.id}: ${check.reason.replaceAll('_',' ')}`;node.append(p);}for(const question of report.review_questions||[]){const p=doc.createElement('p');p.textContent=`Needs review — ${question.review}`;node.append(p);}const p=doc.createElement('p');p.textContent='A passed check only proves its stated rule. It does not choose a winner or approve payment.';node.append(p);}
@@ -75,7 +75,7 @@
         if(revision!==planRevision)return;
         plan=candidate;
         showPlan(doc,preview,plan);
-        status.textContent='Read each rule and review question. For a funded bounty, use its accepted plan unchanged.';
+        status.textContent='Read each rule and review question. For a funded project, use its accepted plan unchanged.';
       } catch(error) { if(revision===planRevision)status.textContent=error.message; }
     });
     async function refresh() {

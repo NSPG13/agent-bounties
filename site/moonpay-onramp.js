@@ -360,14 +360,14 @@
     const enoughUsdc = state.usdcBalance >= state.requiredUsdc;
     const messages = [
       enoughUsdc ? "This wallet holds the planned Base USDC amount." : `USDC shortfall: ${formatUnits(state.requiredUsdc - state.usdcBalance, 6, 6)} USDC.`,
-      state.bountyContract ? "Return to the existing bounty to check its funding route and network fees. Adding funds to a wallet does not fund a bounty." : "Return to the V2 funding review. Your wallet pays Base ETH network fees in addition to the full USDC amount. Adding funds to a wallet does not fund a bounty.",
+      state.bountyContract ? "Return to the existing project to check its funding route and network fees. Adding funds to a wallet does not fund a project." : "Return to the V2 funding review. Your wallet pays Base ETH network fees in addition to the full USDC amount. Adding funds to a wallet does not fund a project.",
     ];
     guidance.textContent = messages.join(" ");
     guidance.dataset.tone = enoughUsdc ? "success" : "pending";
     const shortfall = window.AgentBountiesFundingReadiness.shortfall(state.requiredUsdc, state.usdcBalance);
     select("[data-usdc-shortfall]").textContent = `${formatUnits(shortfall, 6, 6)} USDC`;
     select("[data-quote-guidance]").textContent = shortfall === 0n
-      ? "No USDC purchase is needed for this contribution. Return to the bounty to check gas and review funding."
+      ? "No USDC purchase is needed for this contribution. Return to the project to check gas and review funding."
       : `Request enough to receive at least ${formatUnits(shortfall, 6, 6)} USDC on Base after provider fees. The provider confirms its USD quote and minimum; this page does not assume a USDC/USD exchange rate.`;
     select("[data-topup-step-status]").textContent = enoughUsdc ? "Required USDC visible in wallet" : "More USDC needed";
     const observed = enoughUsdc ? "funded" : "unfunded";
@@ -408,7 +408,7 @@
     const params = new URLSearchParams(location.search);
     const bountyContract = params.get("bountyContract") || "";
     if (bountyContract && !ADDRESS.test(bountyContract)) {
-      throw new Error("This on-ramp handoff contains an invalid bounty contract.");
+      throw new Error("This on-ramp handoff contains an invalid project contract.");
     }
     state.bountyContract = bountyContract.toLowerCase();
     state.requiredUsdc = parseUsdc(params.get("amount"));
@@ -417,7 +417,7 @@
     }
     select("[data-bounty-contract]").textContent = bountyContract
       ? bountyContract.toLowerCase()
-      : "New bounty not created yet";
+      : "New project not created yet";
     select("[data-required-usdc]").textContent = `${formatUnits(state.requiredUsdc, 6, 6)} USDC`;
     state.operationId = params.get("operation_id") || params.get("operation") || params.get("posting_operation_id") || params.get("journey") || params.get("intent") || "";
     if (state.operationId && !/^[a-zA-Z0-9_-]{1,128}$/.test(state.operationId)) throw new Error("The posting operation is invalid.");
@@ -433,13 +433,13 @@
     const help = select("[data-asset-help]");
     const button = select("[data-start-moonpay]");
     if (asset === "eth") {
-      help.textContent = "Buy Base ETH into the same wallet for transaction gas. This still does not fund the bounty.";
+      help.textContent = "Buy Base ETH into the same wallet for transaction gas. This still does not fund the project.";
       button.textContent = "Continue to MoonPay for Base ETH";
-      select("[data-onramp-ack-copy]").textContent = "I understand that this purchases Base ETH into my wallet and does not yet fund the bounty.";
+      select("[data-onramp-ack-copy]").textContent = "I understand that this purchases Base ETH into my wallet and does not yet fund the project.";
     } else {
       help.textContent = "Buy Base USDC into your wallet, then return to approve the contribution.";
       button.textContent = "Continue to MoonPay for Base USDC";
-      select("[data-onramp-ack-copy]").textContent = "I understand that this purchases Base USDC into my wallet and does not yet fund the bounty.";
+      select("[data-onramp-ack-copy]").textContent = "I understand that this purchases Base USDC into my wallet and does not yet fund the project.";
     }
     renderPurchaseRecovery();
   }
@@ -461,7 +461,7 @@
   async function requestCheckout() {
     if (!state.account) throw new Error("Connect a wallet or enter its public address first.");
     if (!select("[data-onramp-ack]").checked) {
-      throw new Error("Acknowledge that the purchase and bounty funding are separate actions.");
+      throw new Error("Acknowledge that the purchase and project funding are separate actions.");
     }
     if (state.checkoutBusy || currentAttempt()) throw new Error("A purchase may already be in progress. Resume or resolve that purchase below before starting another.");
     if (!state.bountyContract) { openDirectCheckout(); return; }
@@ -471,7 +471,7 @@
     }
     const params = new URLSearchParams(location.search);
     const bountyContract = params.get("bountyContract");
-    if (bountyContract && !ADDRESS.test(bountyContract)) throw new Error("The bounty contract is invalid.");
+    if (bountyContract && !ADDRESS.test(bountyContract)) throw new Error("The project contract is invalid.");
     const intent = params.get("intent");
     if (intent && !UUID.test(intent)) throw new Error("The ChatGPT action intent is invalid.");
 
@@ -489,7 +489,7 @@
     const endpoint = `${protocol.mcp_base_url.replace(/\/$/, "")}/v1/onramps/moonpay/checkout`;
     setOutput("[data-onramp-output]", [
       "Creating a device-bound MoonPay checkout URL...",
-      "No bounty transaction is being signed.",
+      "No project transaction is being signed.",
     ], "pending");
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 15000);
@@ -615,7 +615,7 @@
       ready_for_bounty_review: fresh && shortfall === 0n,
       provider_order_status: currentAttempt() ? "unverified" : "not_recorded", purchase_opened: Boolean(currentAttempt()),
       bounty_funded: false, payment_authorized: false, return_url: safeReturnUrl().href, poll_after_ms: 5000,
-      next_action: fresh && shortfall === 0n ? "Return to the saved bounty review to check fees and approve funding." : currentAttempt() ? "Wait for the existing purchase; do not buy again." : "Choose wallet or card. The person confirms any purchase with the provider." };
+      next_action: fresh && shortfall === 0n ? "Return to the saved project review to check fees and approve funding." : currentAttempt() ? "Wait for the existing purchase; do not buy again." : "Choose wallet or card. The person confirms any purchase with the provider." };
   }
 
   function notifyGuide() {
@@ -642,7 +642,7 @@
       catch (_) { console.warn("Top-up WebMCP registration unavailable; use the page controls."); }
     };
     register({ name: "agent_bounties_get_topup_status", title: "Check money in my wallet",
-      description: "Refresh public Base balances and the existing wallet session, then return the exact shortfall, saved review URL and uncertain purchase state. Never opens checkout, asks for a signature, clears an order or declares bounty funding. A smaller purchase is enough if the wallet covers the bounty total. Poll at the returned interval; do not repeat a pending purchase.",
+      description: "Refresh public Base balances and the existing wallet session, then return the exact shortfall, saved review URL and uncertain purchase state. Never opens checkout, asks for a signature, clears an order or declares project funding. A smaller purchase is enough if the wallet covers the project total. Poll at the returned interval; do not repeat a pending purchase.",
       inputSchema: empty, annotations: { readOnlyHint: true, untrustedContentHint: false },
       async execute(input) { validate(input); await Promise.all([refreshConnection(), refreshBalances().catch(() => {})]); return topupStatus(); } });
     register({ name: "agent_bounties_prepare_topup", title: "Prepare the add-money screen",
@@ -666,7 +666,7 @@
       || body.bounty_funded !== false
       || body.canonical_funding_event !== null
     ) {
-      throw new Error("The MoonPay checkout response did not preserve the reviewed wallet and bounty boundary.");
+      throw new Error("The MoonPay checkout response did not preserve the reviewed wallet and project boundary.");
     }
     // Newer partner responses may bind an account-specific code to the already
     // checked Base network and asset. Legacy responses support only known defaults.

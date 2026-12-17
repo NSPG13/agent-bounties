@@ -134,12 +134,12 @@
     list.replaceChildren();
     const names = { coinbase: "Coinbase", metamask: "MetaMask", moonpay: "MoonPay", other: "Other wallets" };
     chooser.querySelector("#wallet-link-title").textContent = brand ? names[brand] : "Choose your wallet";
-    chooser.querySelector("[data-wallet-intro]").textContent = brand ? "" : "Use one wallet to add money and approve your bounty.";
+    chooser.querySelector("[data-wallet-intro]").textContent = brand ? "" : "Use one wallet to add money and approve your project.";
     chooser.querySelector("[data-wallet-back]").hidden = !brand;
     chooser.querySelector("[data-wallet-create]").hidden = brand !== "coinbase";
     if (["recovery", "claim-expiry"].includes(purpose) || ["creator-open", "sponsored-setup"].includes(purpose)) {
       chooser.querySelector("#wallet-link-title").textContent = "Connect your wallet";
-      chooser.querySelector("[data-wallet-intro]").textContent = ["creator-open", "sponsored-setup", "claim-expiry"].includes(purpose) ? "Choose the wallet that will authorize this action. Connecting does not move money." : "Use the wallet that funded this bounty. Connecting does not move money.";
+      chooser.querySelector("[data-wallet-intro]").textContent = ["creator-open", "sponsored-setup", "claim-expiry"].includes(purpose) ? "Choose the wallet that will authorize this action. Connecting does not move money." : "Use the wallet that funded this project. Connecting does not move money.";
       chooser.querySelector("[data-wallet-back]").hidden = true;
       chooser.querySelector("[data-wallet-create]").hidden = true;
       const available = choices().filter(item => ["creator-open", "sponsored-setup"].includes(purpose) ? !item.provider.agentBountiesCapabilities?.reviewedPostingOnly && (item.kind !== "phone" || requestedChain === 8453) : item.provider.agentBountiesCapabilities?.directTransactions !== false);
@@ -169,13 +169,13 @@
       return;
     }
     if (brand === "moonpay") {
-      note("MoonPay can hold, buy and send USDC. Approving a bounty from its wallet is not supported here yet.");
-      note("Use your existing Base USDC: choose the wallet that will sign your bounty, then transfer only the missing amount. Use Base, not Ethereum or another network.");
+      note("MoonPay can hold, buy and send USDC. Approving a project from its wallet is not supported here yet.");
+      note("Use your existing Base USDC: choose the wallet that will approve your project, then transfer only the missing amount. Use Base, not Ethereum or another network.");
       list.append(option("Transfer my MoonPay USDC", "Open a guided transfer with the destination address, exact shortfall and arrival checks.", async () => {
         const request = pending;
         try {
           const journey = win.AgentBountiesWorkflow?.createClient(win).load();
-          if (!journey?.draft) throw new Error("Prepare your bounty and its budget first, then return here to transfer the exact missing Base USDC.");
+          if (!journey?.draft) throw new Error("Prepare your project and its budget first, then return here to transfer the exact missing Base USDC.");
           const back = continuation ? await continuation() : win.location.href;
           if (pending !== request) return;
           const url = new URL("/onramp.html", win.location.href);
@@ -193,18 +193,18 @@
     for (const [index, choice] of matches.entries()) list.append(option(`${choice.label} in this browser${matches.length > 1 ? ` (${index + 1})` : ""}`, "Open the extension to approve the connection.", () => finish(choice)));
     if (brand === "coinbase") {
       if (!matches.length) {
-        note("Open this bounty in the Base app’s browser. Coinbase Wallet is now the Base app.");
-        list.append(option("Copy bounty link", "Paste it in the Base app’s browser.", copyContinuation));
+        note("Open this project in the Base app’s browser. Coinbase Wallet is now the Base app.");
+        list.append(option("Copy project link", "Paste it in the Base app’s browser.", copyContinuation));
       }
-      note("Keep the same address when buying USDC on Base. Return here to approve your bounty.");
+      note("Keep the same address when buying USDC on Base. Return here to approve your project.");
       // Email-created wallets are distinct from an existing Base app wallet.
       createButton.disabled = !embeddedConfigured();
       if (!embeddedConfigured()) status.textContent = "Email wallet sign-in is unavailable here.";
     } else if (brand === "metamask") {
       const phone = choices().find(item => item.kind === "phone");
       if (phone) list.append(option("MetaMask on my phone", "Scan a QR code with the MetaMask app.", () => finish(phone)));
-      else if (!matches.length) note("Open this bounty in MetaMask’s browser.");
-      note("Buy USDC on Base in MetaMask. Return here to approve your bounty with the same wallet.");
+      else if (!matches.length) note("Open this project in MetaMask’s browser.");
+      note("Buy USDC on Base in MetaMask. Return here to approve your project with the same wallet.");
     }
   }
 

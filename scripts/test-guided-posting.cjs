@@ -99,7 +99,7 @@ const server = http.createServer((req, res) => {
       assert.match(await page.locator('#bounty-preview').innerText(),/7 calendar days after publication/);
       assert.equal(await page.locator('[data-pay-card]').isVisible(),false);assert.equal(await page.locator('[data-open-funding]').isVisible(),false);
       assert.deepEqual(errors,[]);assert.deepEqual(externalWrites,[]);
-      const fund=page.getByRole('button',{name:'FUND BOUNTY',exact:true});assert.equal(await fund.count(),1);
+      const fund=page.getByRole('button',{name:'FUND PROJECT',exact:true});assert.equal(await fund.count(),1);
       await fund.click();if(currency==="cad" && width===390){
         await page.waitForFunction(()=>document.querySelector('[data-card-payment-status]').textContent.includes('waiting for an authorized verifier'));
         assert.equal(quoteRequests.length,0);assert.deepEqual(checkoutCalls,[]);

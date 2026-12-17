@@ -139,7 +139,7 @@
         return remote;
       }
       if (!remote) return local;
-      if (local.bounty_id !== remote.bounty_id || String(local.bounty_contract).toLowerCase() !== String(remote.bounty_contract).toLowerCase()) throw conflictError("The devices recorded different bounty contracts. Keep both records and reconcile before continuing.");
+      if (local.bounty_id !== remote.bounty_id || String(local.bounty_contract).toLowerCase() !== String(remote.bounty_contract).toLowerCase()) throw conflictError("The devices recorded different project contracts. Keep both records and reconcile before continuing.");
       if (stable(local) === stable(remote)) return local;
       if (uncertain(local)) {
         if (uncertain(remote)) throw conflictError("The devices recorded different wallet progress. Reconcile the existing transaction before continuing.");
@@ -224,7 +224,7 @@
       const before = old.draft?.acceptance_criteria || [], after = current.draft?.acceptance_criteria || [];
       for (let index = 0; index < Math.max(before.length, after.length); index++) if (before[index] !== after[index])
         changes.push(`Acceptance check ${index + 1}: ${short(before[index])} → ${short(after[index])}`);
-      for (const [key, label] of [["benchmark", "Verification test"], ["evidence_schema", "Required evidence"], ["image", "Approved image"], ["meta_child", "Parent bounty requirements"], ["reference_attachment", "Frozen reference"]]) {
+      for (const [key, label] of [["benchmark", "Verification test"], ["evidence_schema", "Required evidence"], ["image", "Approved image"], ["meta_child", "Original project requirements"], ["reference_attachment", "Frozen reference"]]) {
         if (stable(old.draft?.[key]) !== stable(current.draft?.[key])) changes.push(`${label} changed; review its full details on the card`);
       }
       if (!changes.length && stable(old) !== stable(current)) changes.push("Other proposal details changed; review the updated card");
@@ -261,7 +261,7 @@
       if (error.status === 409) { conflict = true; status = "conflict"; message = "This draft changed on another device. Reload the saved version before continuing; no wallet action was sent."; }
       else if (error.status === 401) { status = "local"; message = "Your sign-in expired. Sign in again to save this draft; this device still has your copy."; }
       else if (error.status === 403) { status = "local"; message = "This account could not save the draft. Open your account and sign in again, then return to this saved operation."; }
-      else if (error.status === 410) { status = "local"; message = "This draft was deleted from your account. Start a new bounty to post this work."; }
+      else if (error.status === 410) { status = "local"; message = "This draft was deleted from your account. Start a new project to post this work."; }
       else { status = "local"; message = "The account draft service could not be reached. Your draft is saved on this device. Keep this tab and retry saving."; }
       notify();
     }
@@ -421,7 +421,7 @@
       if (!authenticated || !await approved()) throw new Error("Review and approve this saved draft before retaining its signed request.");
       const operation = read(JOURNAL);
       if (!operation || request.bounty_id !== operation.bounty_id || request.bounty_contract !== operation.bounty_contract)
-        throw new Error("The signed request does not match this bounty.");
+        throw new Error("The signed request does not match this project.");
       const saved = { ...request, version: 1, owner, operation_id: remoteId, draft_hash: await digest(win, envelope(client.load())) };
       const hash = `0x${await digest(win, saved)}`;
       // Sensitive purpose-limited signature stays in this tab. Only its digest
@@ -463,7 +463,7 @@
       await adopt(value);
       const url = new URL(win.location.href); url.searchParams.set("operation_id",value.operation_id); url.hash = "bounty-preview";
       win.history?.replaceState(null,"",url.href);
-      message = "The old authorization can no longer create or fund its bounty. Review this preserved draft before signing a new authorization."; notify();
+      message = "The old authorization can no longer create or fund its project. Review this preserved draft before signing a new authorization."; notify();
       return value;
     }
     async function beginAfterArchive(archived, options = {}, existingJourney = null) {

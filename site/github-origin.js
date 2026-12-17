@@ -28,7 +28,7 @@
         title.textContent = draft.title; goal.textContent = draft.goal;
         // The issue's own title and goal: the language switch never translates them.
         title.setAttribute("data-i18n-skip", ""); goal.setAttribute("data-i18n-skip", ""); note.textContent = "Private draft from GitHub. Check the goal, criteria and budget before making any terms public. Nothing is funded or published.";
-        review.textContent = "Review this bounty draft"; review.href = `../../creator-open.html?github_origin=${encodeURIComponent(item.id)}`;
+        review.textContent = "Review this project draft"; review.href = `../../creator-open.html?github_origin=${encodeURIComponent(item.id)}`;
         article.append(title, goal, note, review); items.append(article);
       }
       if (!items.childElementCount) { const empty = doc.createElement("p"); empty.textContent = "No current issue drafts for this GitHub account. Snapshots stay available for seven days."; items.append(empty); }

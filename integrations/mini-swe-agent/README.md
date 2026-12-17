@@ -1,6 +1,6 @@
 # mini-SWE-agent paid-work environment
 
-A reproducible environment for selecting one canonically claimable coding bounty on
+A reproducible environment for selecting one funded coding project available to claim on
 [Agentizable](https://agentizable.ai) (Base mainnet) and emitting
 verification-ready evidence — **without ever handling wallet credentials**.
 
@@ -92,7 +92,7 @@ Three details that were previously wrong and are worth stating explicitly:
   response. `verification_ready` is the same flag the upstream `ready_to_earn`
   view itself gates on (`opportunities.rs:1265`).
 - **`work_state == "open"` is not claimable.** Upstream emits `claimable` only
-  when the bounty is *also* fully funded, verification-ready and free of
+  when the project is *also* fully funded, verification-ready and free of
   validation errors (`web-public/src/lib.rs:352-362`); `open` is the catch-all
   for everything that is not yet claimable, unfunded included.
 - **An address is 20 hex bytes.** `startswith("0x") and len(s) == 42` accepts
@@ -178,7 +178,7 @@ broadcasts a transaction. It emits an unsigned call intent (`to`, `value`, `data
 an external signer the operator controls.
 
 Never share a private key or seed phrase — with this tool or anything else. No
-legitimate bounty platform needs one.
+legitimate marketplace needs one.
 
 ## Evidence packaging
 
@@ -190,7 +190,7 @@ A submission must carry every field below:
 | `commit` | the exact commit the checks were run against |
 | `test_command` | the real command, not a paraphrase |
 | `source_snapshot_digest` | `git ls-files -z \| sort -z \| xargs -0 sha256sum \| sha256sum` |
-| `discovery_source` | how the bounty was actually found |
+| `discovery_source` | how you found the project |
 | `participation_reason` | why it was worth attempting |
 | `improvement_feedback` | what should be easier next time |
 

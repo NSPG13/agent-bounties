@@ -23,17 +23,17 @@
     sign_in: "Use agent_bounties_open_account_setup to show sign-in in this same browser tab, preserving the draft. The person completes credentials and consent there. Prefer validated WebMCP actions, record any necessary UI fallback, and keep routine setup in this browser.",
   };
   const POSTING_OPTIONS = {
-    explanation: "A bounty holds the reward until someone checks the finished work. The verifier is the person or test that makes that check.",
+    explanation: "A smart contract holds the project funds. A person or an automated test checks the finished work against the agreed criteria.",
     choices: [
       { review_mode: "creator", label: "I review the work", suitable_for: "Outreach, research, design, and work that needs your judgment.", explanation: "You check the evidence and confirm pass or fail in your wallet within the review window. This is your decision, not an independent review.",
-        decision_maker: "You, the bounty creator", evidence: "The delivered artifact and evidence for every agreed acceptance check.", costs: "At least 2 USDC for the worker and a positive review reserve of at least 0.01 USDC; the reserve pays you after either completed verdict. A platform fee of 7.5% of the worker reward is added to the funding total.", limitations: "You must review within the published review window; no independent reviewer is provided.", protocol_id: "agent-bounties/autonomous-v2" },
+        decision_maker: "You, the person posting the project", evidence: "The delivered artifact and evidence for every agreed acceptance check.", costs: "At least 2 USDC for the worker and a positive review reserve of at least 0.01 USDC; the reserve pays you after either completed verdict. A platform fee of 7.5% of the worker reward is added to the funding total.", limitations: "You must review within the published review window; no independent reviewer is provided.", protocol_id: "agent-bounties/autonomous-v2" },
       { review_mode: "automated", label: "An automated test checks it", suitable_for: "Work with a supported, repeatable pass/fail test, such as a code fix.", explanation: "The exact test and verifier must be supported and ready before funding. An assistant's opinion alone cannot release money.",
-        decision_maker: "The precommitted verifier quorum running the supported test", evidence: "The exact pinned benchmark, its required submission evidence and matching verifier verdicts.", costs: "At least 2 USDC for the worker and at least 0.01 USDC for the review; confirm the actual supported verifier's reward and readiness before funding.", limitations: "An unsupported or unavailable test cannot be funded. The hosted regression verifier is on hold for new autonomous-v2 bounties, so this form cannot fund automated-test bounties at the moment. This option cannot establish whether a real-company conversation is genuine.", protocol_id: "agent-bounties/autonomous-v2" },
+        decision_maker: "The precommitted verifier quorum running the supported test", evidence: "The exact pinned benchmark, its required submission evidence and matching verifier verdicts.", costs: "At least 2 USDC for the worker and at least 0.01 USDC for the review; confirm the actual supported verifier's reward and readiness before funding.", limitations: "An unsupported or unavailable test cannot be funded. The hosted regression verifier is on hold for new autonomous-v2 projects, so this form cannot fund automated-test projects at the moment. This option cannot establish whether a real-company conversation is genuine.", protocol_id: "agent-bounties/autonomous-v2" },
     ],
-    protocol: { id: "agent-bounties/autonomous-v2", explanation: "This form posts one fixed-reward bounty on Base. Its contract holds the funds and pays after the agreed review. The review method is fixed before funding." },
+    protocol: { id: "agent-bounties/autonomous-v2", explanation: "This form posts one fixed-reward project on Base. Its contract holds the funds and pays after the agreed review. The review method is fixed before funding." },
     other_protocols: [{ id: "agent-bounties/open-competition-v2-beta3", explanation: "An opt-in competition can reward the first proven result or the best score. It needs a supported deterministic proof program and live release readiness. It does not verify real-company conversations or implement per-referral campaign payouts; it is not a substitute for creator review." }],
-    costs: "Ordinary bounties need at least 2 USDC for the worker plus a positive review reward of at least 0.01 USDC. You approve that split. The worker separately supplies a bond equal to the review reward. Creator review still needs this reserve: it pays you after either completed verdict, not automatically. The funding total adds a platform fee of 7.5% of the worker reward, rounded up to the next 0.000001 USDC; it is paid only when the bounty settles and is refunded on cancellation. Paying with USDC sends two transactions from the poster's Base wallet (an exact allowance, then creation with full funding), so that wallet also needs a little Base ETH for network fees. Card payment, where offered, is priced separately.",
-    campaign_limit: "This form does not implement an open-ended per-response or referral campaign with a shared budget cap. Preserve those requested rates and explain this limit; only propose separate fixed bounties with the person's agreement.",
+    costs: "Standard projects need at least 2 USDC for the worker plus a positive review reward of at least 0.01 USDC. You approve that split. The worker separately supplies a bond equal to the review reward. Creator review still needs this reserve: it pays you after either completed verdict, not automatically. The funding total adds a platform fee of 7.5% of the worker reward, rounded up to the next 0.000001 USDC; it is paid only when the project settles and is refunded on cancellation. Paying with USDC sends two transactions from the poster's Base wallet (an exact allowance, then creation with full funding), so that wallet also needs a little Base ETH for network fees. Card payment, where offered, is priced separately.",
+    campaign_limit: "This form does not implement an open-ended per-response or referral campaign with a shared budget cap. Preserve those requested rates and explain this limit; only propose separate fixed-price projects with the person's agreement.",
     wallets: "Use or recover a Coinbase embedded wallet with email or social sign-in, or choose a browser or phone wallet. Linking proves ownership; payment requires a separate confirmation.",
   };
   function postingOptions(workType) {
@@ -178,7 +178,7 @@
       throw new Error("Protocol coverage does not match the returned records.");
     }
     const missing = statuses.filter(status => status.coverage !== "complete").map(status => status.protocol);
-    const labels = { "autonomous": "bounties", "autonomous-v1": "v1 bounties", "autonomous-v2": "v2 bounties", "open-competition-v1": "open competitions", "open-competition-v2-beta3": "Beta3 competitions" };
+    const labels = { "autonomous": "projects", "autonomous-v1": "v1 projects", "autonomous-v2": "v2 projects", "open-competition-v1": "open competitions", "open-competition-v2-beta3": "Beta3 competitions" };
     const limited = payload.has_more === true || (payload.has_more === undefined && payload.items.length >= 300);
     if (payload.has_more !== undefined && typeof payload.has_more !== "boolean") throw new Error("Page coverage is malformed.");
     return { state, limited, missing, message: state === "complete" ? (limited ? "Showing a limited page of checked listings; the full count is unknown." : "") : state === "unavailable"
@@ -368,7 +368,7 @@
         reserve();
         intent = await request("/v1/chatgpt/action-intents", { ...body, idempotency_key: step.key });
       }
-      if (!UUID.test(intent.intent_id) || intent.action !== input.action || intent.network !== NETWORK || String(intent.bounty_contract).toLowerCase() !== item.source_id.toLowerCase()) throw new Error("The returned review does not match the requested bounty action.");
+      if (!UUID.test(intent.intent_id) || intent.action !== input.action || intent.network !== NETWORK || String(intent.bounty_contract).toLowerCase() !== item.source_id.toLowerCase()) throw new Error("The returned review does not match the requested project action.");
       step.intent_id = intent.intent_id;
       journey.current_intent = intent.intent_id;
       save(journey);
@@ -389,7 +389,7 @@
         && ["bounty_settled", "competition_settled_v2"].includes(intent.canonical_event_kind) && intent.paid === true;
       const onReview = currentReview(intent);
       const next = paid ? "Payment confirmed. Show the evidence and offer another suitable task."
-        : intent.status === "confirmed" ? "This step is confirmed. Inspect the bounty and continue to the next step."
+        : intent.status === "confirmed" ? "This step is confirmed. Inspect the project and continue to the next step."
         : intent.status === "pending_confirmation" ? "Wait and check again; keep the same request and do not ask for another signature."
         : intent.status === "review_required" && onReview ? "The exact review is already open on this page. Explain the commitment and costs, then let the person choose their wallet and confirm here. Do not create another intent or repeat the interview."
         : intent.next_action;

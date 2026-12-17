@@ -19,7 +19,7 @@
   function normalize(value) {
     if (value == null) return null;
     check(value && typeof value === "object" && !Array.isArray(value), "Supply one meta_child context.");
-    check(ADDRESS.test(value.parent_bounty_contract) && !/^0x0{40}$/i.test(value.parent_bounty_contract), "Choose a canonical parent bounty.");
+    check(ADDRESS.test(value.parent_bounty_contract) && !/^0x0{40}$/i.test(value.parent_bounty_contract), "Choose a canonical original project.");
     if (value.intended_child_solver != null) check(ADDRESS.test(value.intended_child_solver) && !/^0x0{40}$/i.test(value.intended_child_solver), "The intended child solver must be a public wallet address.");
     return { parent_bounty_contract: lower(value.parent_bounty_contract), intended_child_solver: value.intended_child_solver ? lower(value.intended_child_solver) : null };
   }

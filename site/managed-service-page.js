@@ -99,17 +99,17 @@
     el('posting-note').hidden = !hasCharge(q, 'managed_posting');
     el('deliverable').textContent = q.input.terms.deliverable;
     el('criteria').textContent = q.input.terms.acceptance_criteria;
-    el('deadline').textContent = q.input.terms.delivery_window_days ? q.input.terms.delivery_window_days + ' calendar days after the bounty opens to solvers. Each solver must also meet the deadline for their claim.' : date(q.input.terms.delivery_deadline);
+    el('deadline').textContent = q.input.terms.delivery_window_days ? q.input.terms.delivery_window_days + ' calendar days after the project opens for submissions. Each solver must also meet the deadline for their claim.' : date(q.input.terms.delivery_deadline);
     el('remedies').textContent = q.input.terms.remedies;
     el('version').textContent = 'Terms version: ' + q.input.terms.terms_version;
     const b = q.input.bounty, network = b.network === 'base-mainnet' ? 'Base' : 'Base Sepolia (test network)';
-    el('bounty').textContent = 'Your task becomes a public bounty on ' + network + ' so solvers can work on it. Its description and criteria are public; your identity and price are not.';
+    el('bounty').textContent = 'Your project will be listed publicly on ' + network + ' so solvers can work on it. Its description and criteria are public; your identity and price are not.';
     el('bounty-link').href = (b.network === 'base-mainnet' ? 'https://basescan.org' : 'https://sepolia.basescan.org') + '/address/' + b.predicted_bounty;
     el('bounty-link').textContent = 'Its address on Basescan (active once funded)'; el('bounty-link').hidden = false;
     // The deposit terms are read before acceptance: when it returns, when it is lost, and what is kept.
     const deposit = q.input.additional_costs.find(c => c.code === 'review_deposit');
     el('deposit-note').hidden = !deposit;
-    el('deposit-note').textContent = deposit ? 'The ' + core.money(deposit.amount_minor, q.input.currency) + ' review deposit returns to your card when the bounty is paid. You lose it only if you reject a delivery and an appeal finds it met your criteria; it then goes to that solver.' + (hasCharge(q, 'payment_processing') ? ' Card processing on it is not refunded.' : '') : '';
+    el('deposit-note').textContent = deposit ? 'The ' + core.money(deposit.amount_minor, q.input.currency) + ' review deposit returns to your card when the winner is paid. You lose it only if you reject a delivery and an appeal finds it met your criteria; it then goes to that solver.' + (hasCharge(q, 'payment_processing') ? ' Card processing on it is not refunded.' : '') : '';
     el('mode').textContent = q.input.livemode ? 'Service order' : 'Test mode — no real payment';
     el('total').textContent = core.money(q.total_minor, q.input.currency);
     el('expiry').textContent = 'Offer valid until ' + date(q.input.expires_at) + '.';
@@ -140,7 +140,7 @@
     const wasHidden = el('status-card').hidden;
     const expired = Date.now() >= record.input.expires_at * 1000;
     const future = Date.now() < record.input.issued_at * 1000;
-    el('heading').textContent = 'Your bounty checkout'; el('reference').textContent = 'Quote ' + record.input.quote_id;
+    el('heading').textContent = 'Review and pay for your project'; el('reference').textContent = 'Quote ' + record.input.quote_id;
     status(expired ? 'This quote has expired. You can check for an earlier acceptance; a new acceptance will be declined.' : future ? 'This quote is not valid yet. Refresh when its offer period starts.' : 'Review the deliverable, remedies, and full price before accepting.');
     // The status card steps aside for a valid quote. Its live message would go unannounced, so the
     // quote heading takes focus once, when the card first hides (not on later redraws).
@@ -162,24 +162,24 @@
       payment_pending: ['Your payment is processing. No additional payment is needed.', 'We are waiting for the payment outcome. This order is not yet confirmed as funded.'],
       payment_failed: ['The payment attempt failed. This order is not funded.', 'Keep this order reference for help with payment recovery. Do not create a duplicate order to retry.'],
       payment_expired: ['The payment session expired. This order is not funded.', 'Keep this order reference for help with payment recovery. An expired session does not establish a refund.'],
-      awaiting_bank_settlement: ['Payment received. Bounty funding has not started.',
+      awaiting_bank_settlement: ['Payment received. Project funding has not started.',
         hasCharge(record, 'managed_posting')
-          ? 'Stripe has confirmed your payment. It can take several days for the funds to become available. Your bounty opens when Base confirms funding. You can request a full refund under your order terms until funding is reserved.'
+          ? 'Stripe has confirmed your payment. It can take several days for the funds to become available. Your project opens when Base confirms funding. You can request a full refund under your order terms until funding is reserved.'
           : 'Funding is not yet confirmed. You can request a full refund under your order terms until funding is reserved.'],
       refund_requested: ['Your full refund has been requested.', 'Funding is stopped for this order. The refund has not yet been confirmed as sent. Keep this order reference and refresh for updates.'],
       refund_pending: ['Your full refund is processing.', 'Funding remains stopped. We are waiting for Stripe’s refund confirmation; your bank has not been confirmed credited.'],
       refund_action_required: ['Your refund needs additional attention.', 'Funding remains stopped. Keep this order reference and contact support for the next step. Do not submit another payment.'],
       refund_sent: ['Stripe confirms your full refund was sent.', 'Your bank may take additional time to credit it. This status does not confirm that the credit has reached your bank account.'],
       refund_failed: ['The refund could not be completed.', 'Funding remains stopped. Keep this order reference and contact support to resolve the refund. Do not create another order or payment.'],
-      funding_reserved: ['Your bounty is being funded.', 'Funds have been reserved for this bounty. The window to cancel for a full refund has closed. Your bounty opens when Base confirms funding.'],
-      funding_broadcast: ['Your bounty funding transaction was sent.', 'We are waiting for Base to confirm the exact bounty and its full funding. A sent transaction is not confirmed funding.'],
-      funded: ['Your bounty is funded on Base.', 'Base confirmed the exact bounty you accepted and its full funding. Solvers can now claim it, and you review the delivered work against your published criteria.'],
-      funding_reconciliation_required: ['Bounty funding needs our attention.', 'Your payment is held. We will complete the exact funding you accepted or resolve the order with you. Keep this order reference and do not create another order or payment.']
+      funding_reserved: ['Your project is being funded.', 'Funds have been reserved for this project. The window to cancel for a full refund has closed. Your project opens when Base confirms funding.'],
+      funding_broadcast: ['Your transaction to fund the project was sent.', 'We are waiting for Base to confirm the exact project and its full funding. A sent transaction is not confirmed funding.'],
+      funded: ['Your project is funded on Base.', 'Base confirmed the exact project you accepted and its full funding. Solvers can now claim it, and you review the delivered work against your published criteria.'],
+      funding_reconciliation_required: ['Project funding needs our attention.', 'Your payment is held. We will complete the exact funding you accepted or resolve the order with you. Keep this order reference and do not create another order or payment.']
     };
     status(states[order.status][0]); el('next').textContent = states[order.status][1];
     el('checkout').hidden = order.status !== 'awaiting_payment';
     el('refund-form').hidden = order.status !== 'awaiting_bank_settlement';
-    if (order.status === 'funded') el('bounty-link').textContent = 'View your funded bounty on Basescan';
+    if (order.status === 'funded') el('bounty-link').textContent = 'View your funded project on Basescan';
     // The public page to share appears only once Base confirmed funding, and only on mainnet.
     const competition = record.input.bounty.verification_setup === 'open-competition-v4';
     if (competition && order.status === 'funded') {
@@ -203,19 +203,19 @@
     const expected = record.lines.filter(line => ['solver_reward', 'verification'].includes(line.code)).reduce((sum, line) => sum + line.amount_minor, 0);
     if (!Number.isSafeInteger(refund.amount_minor) || refund.amount_minor !== expected || refund.currency !== record.input.currency) throw new Error('Invalid recovered refund');
     const messages = {
-      pending_binding: 'Your bounty was cancelled and its USDC recovered. Your card refund is being checked.',
-      awaiting_signed_event: 'Your recovered bounty refund is awaiting payment confirmation.',
-      reconciliation_required: 'Your recovered bounty refund needs our attention.',
-      pending: 'Your recovered bounty refund is processing.',
-      requires_action: 'Your recovered bounty refund needs additional attention.',
-      succeeded: 'Stripe confirms your recovered bounty refund was sent. Your bank may take additional time to credit it.',
-      failed: 'Your recovered bounty refund could not be completed. Contact support with this order reference.',
-      canceled: 'Your recovered bounty refund was cancelled. Contact support with this order reference.'
+      pending_binding: 'Your project was cancelled and its USDC recovered. Your card refund is being checked.',
+      awaiting_signed_event: 'Your project funds were recovered. We’re waiting for confirmation of your refund.',
+      reconciliation_required: 'Your recovered project refund needs our attention.',
+      pending: 'Your recovered project refund is processing.',
+      requires_action: 'Your recovered project refund needs additional attention.',
+      succeeded: 'Stripe confirms your recovered project refund was sent. Your bank may take additional time to credit it.',
+      failed: 'Your recovered project refund could not be completed. Contact support with this order reference.',
+      canceled: 'Your recovered project refund was cancelled. Contact support with this order reference.'
     };
     if (!messages[refund.status]) throw new Error('Unknown recovered refund');
     status(messages[refund.status]);
     el('next').textContent = 'Refund amount: ' + core.money(refund.amount_minor, refund.currency) + '. This returns the original solver reward and verification charges. Fees and the review deposit are excluded; the deposit follows its separate rules.' + (refund.reconciliation_required ? ' We are also checking a reconciliation issue.' : '');
-    el('bounty-link').textContent = 'View the bounty’s funding and recovery history on Basescan';
+    el('bounty-link').textContent = 'View the project’s funding and recovery history on Basescan';
     return true;
   }
   function failure(error, token, action = false) {
@@ -242,23 +242,23 @@
   function appealText(r, deposit) {
     const forfeit = deposit ? 'your ' + core.money(deposit.amount_minor, deposit.currency) + ' review deposit is owed to them' : 'your review deposit is owed to them';
     switch (r.appeal && r.appeal.status) {
-      case 'window_open': return 'You rejected attempt ' + r.round + '. The solver can appeal until ' + when(r.appeal.window_ends_at) + '. If they don’t, the rejection becomes final and the bounty reopens for another solver.';
-      case 'appealed': return 'The solver appealed your rejection of attempt ' + r.round + '. Agentizable is checking the delivery against your published criteria. If your rejection is upheld, the bounty reopens; if it is reversed, the solver is paid and ' + forfeit + '.';
-      case 'reversed': return 'On appeal, attempt ' + r.round + ' was found to meet your published criteria. The solver is paid when the bounty settles on Base, and ' + forfeit + '.';
-      default: return 'Your rejection of attempt ' + r.round + ' is final. The bounty stays funded and open for another solver; only Base confirmation reopens it.';
+      case 'window_open': return 'You rejected attempt ' + r.round + '. The solver can appeal until ' + when(r.appeal.window_ends_at) + '. If they don’t, the rejection becomes final and the project reopens for another solver.';
+      case 'appealed': return 'The solver appealed your rejection of attempt ' + r.round + '. Agentizable is checking the delivery against your published criteria. If your rejection is upheld, the project reopens; if it is reversed, the solver is paid and ' + forfeit + '.';
+      case 'reversed': return 'On appeal, attempt ' + r.round + ' was found to meet your published criteria. The solver is paid when the project settles on Base, and ' + forfeit + '.';
+      default: return 'Your rejection of attempt ' + r.round + ' is final. The project stays funded and open for another solver; only Base confirmation reopens it.';
     }
   }
   // What silence until decide_by does. Only an explicit true from the API promises acceptance.
   function silenceText(p) {
     if (p.auto_accept === true) return 'If you don’t decide by then, it is accepted automatically. The solver is paid only once Base confirms settlement.';
-    if (p.auto_accept === false) return 'It was published too late for automatic acceptance: if you don’t decide by then, nothing is accepted, the attempt expires on ' + when(p.expires_at) + ' and the bounty reopens.';
+    if (p.auto_accept === false) return 'It was published too late for automatic acceptance: if you don’t decide by then, nothing is accepted, the attempt expires on ' + when(p.expires_at) + ' and the project reopens.';
     return 'Decide before then.';
   }
   function depositText(d) {
     if (!d) return '';
     const amount = core.money(d.amount_minor, d.currency);
     return {
-      held: 'Refundable review deposit: ' + amount + '. It returns to your card when the bounty is paid, unless an appeal reverses a rejection you made.' + (hasCharge(record, 'payment_processing') ? ' The card processing on it is not refunded.' : ''),
+      held: 'Refundable review deposit: ' + amount + '. It returns to your card when the winner is paid, unless an appeal reverses a rejection you made.' + (hasCharge(record, 'payment_processing') ? ' The card processing on it is not refunded.' : ''),
       refund_pending: 'Your ' + amount + ' review deposit refund is being sent to your card.',
       refunded: 'Stripe confirms your ' + amount + ' review deposit refund was sent.',
       refund_failed: 'Stripe could not complete your ' + amount + ' review deposit refund. Agentizable will contact you to send it another way.',
@@ -281,7 +281,7 @@
       el('review-info').textContent = v.status === 'paid'
         ? 'Base confirms the solver was paid after your acceptance.'
         : latest && !latest.passed ? appealText(latest, v.deposit)
-          : 'No delivery awaits your review. Solvers can claim the bounty; refresh to check for a submission.';
+          : 'No delivery awaits your review. Solvers can claim the project; refresh to check for a submission.';
     } else if (recorded) {
       el('review-info').textContent = recorded.passed
         ? 'You accepted attempt ' + recorded.round + '. It is being recorded on Base; only Base confirmation pays the solver.'
@@ -311,7 +311,7 @@
       const reply = await request('/v1/managed-service/orders/' + order.order_id + '/review', token, body); current(token);
       const d = reply && reply.document;
       if (!d || d.bounty_contract !== bounty || d.round !== body.round || d.passed !== body.passed) throw new Error('Wrong verdict');
-      busy = false; status('Your verdict is recorded. Only Base confirmation settles or reopens the bounty.');
+      busy = false; status('Your verdict is recorded. Only Base confirmation settles or reopens the project.');
       await loadReview(token);
     } catch (error) { failure(error, token, true); }
   }
@@ -476,8 +476,8 @@
     try { core.apiOrigin(location); } catch (_) { return; }
     const contexts = [...new Set([document.modelContext, window.navigator?.modelContext])]
       .filter(context => typeof context?.registerTool === 'function');
-    const tool = { name: 'agent_bounties_prepare_card_quote', title: 'Prepare an itemized card bounty quote',
-      description: 'Publish the intended public bounty terms and prepare an account-owned card quote using the current signed-in session. Supply only the intended public task, never private files or credentials. The server checks account admission and price limits. This displays the exact full price for personal review; it never accepts terms, creates Checkout, pays, signs, or funds. Use a blank account.html page. A failed or lost result must not be automatically retried.',
+    const tool = { name: 'agent_bounties_prepare_card_quote', title: 'Prepare an itemized card project quote',
+      description: 'Publish the intended public project terms and prepare an account-owned card quote using the current signed-in session. Supply only the intended public task, never private files or credentials. The server checks account admission and price limits. This displays the exact full price for personal review; it never accepts terms, creates Checkout, pays, signs, or funds. Use a blank account.html page. A failed or lost result must not be automatically retried.',
       annotations: { readOnlyHint: false, untrustedContentHint: true },
       inputSchema: { type: 'object', additionalProperties: false,
         required: ['document', 'solver_reward_micro_usdc', 'currency', 'maximum_charge_minor'],

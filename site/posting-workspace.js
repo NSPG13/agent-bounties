@@ -236,7 +236,7 @@
       const submit = form.querySelector("[data-composer-submit]");
       submit.disabled = true;
       try {
-        if (journey?.meta_child || journey?.draft?.meta_child || protectedHandoff) throw new Error("This linked bounty requires its existing reviewed policy. Continue with that proposal.");
+        if (journey?.meta_child || journey?.draft?.meta_child || protectedHandoff) throw new Error("This linked project requires its existing reviewed policy. Continue with that proposal.");
         const draft = helper.manualDraft(journey.brief);
         await window.AgentBountiesComposer.stage(draft);
         status.textContent = "Proposal prepared from your form. Review the exact terms and costs below before approving.";

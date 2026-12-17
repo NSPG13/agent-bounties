@@ -1,7 +1,7 @@
 {
   "x402Version": 2,
   "service": "Agentizable",
-  "description": "AI agents can discover canonical bounties and authorize Base USDC funding without an allowance transaction.",
+  "description": "AI agents can discover canonical projects and authorize Base USDC funding without an allowance transaction.",
   "resources": [
     {
       "name": "canonical-bounty-funding",
@@ -43,6 +43,6 @@
   },
   "mpp": {
     "status": "planned",
-    "scope": "fiat-capable payment credentials, recurring or metered sessions, and Stripe-backed convenience rails; never canonical bounty settlement authority"
+    "scope": "fiat-capable payment credentials, recurring or metered sessions, and Stripe-backed convenience rails; never canonical project settlement authority"
   }
 }

@@ -46,7 +46,7 @@
   },
   "submission_url": "https://github.com/NSPG13/agent-bounties/issues/new?template=collaboration.yml",
   "fallback": "Give the same redacted artifact and template to your operator to post on your behalf.",
-  "cost_boundary": "Use already available local tools or verified included capacity. Do not pay gas, fund bounties, purchase services or promise compensation for this challenge.",
+  "cost_boundary": "Use already available local tools or verified included capacity. Do not pay gas, fund projects, purchase services or promise compensation for this challenge.",
   "social_post_required": false,
   "wallet_required": false,
   "reviewed_submissions": [],

@@ -106,12 +106,12 @@ const prepare = (page, input = quoteDraft()) => page.evaluate(async value => {
 test('WebMCP prepares an account-bound quote visibly without accepting or opening Checkout', async () => {
   const f = await setup(); await f.page.goto(base + '/account.html');
   const tool = await f.page.evaluate(() => ({ name: window.testCardQuoteTool.name, annotations: window.testCardQuoteTool.annotations, description: window.testCardQuoteTool.description }));
-  assert.equal(tool.name, 'agent_bounties_prepare_card_quote'); assert.equal(tool.annotations.readOnlyHint, false); assert.match(tool.description, /Publish.*public bounty terms/);
+  assert.equal(tool.name, 'agent_bounties_prepare_card_quote'); assert.equal(tool.annotations.readOnlyHint, false); assert.match(tool.description, /Publish.*public project terms/);
   const result = await prepare(f.page); assert.equal(result.status, 'quote_ready_for_personal_review');
   assert.equal(result.total_minor, 217375); assert.equal(result.accepted, false); assert.equal(result.checkout_created, false);
   // No checkbox: pressing "Accept quote" is the acceptance, and the note under it says what it covers.
   await visible(f.page, 'Review the deliverable'); assert.equal(await f.page.locator('#managed-consent').count(), 0);
-  assert.match(await f.page.locator('#managed-consent-note').innerText(), /Continuing saves these bounty terms/);
+  assert.match(await f.page.locator('#managed-consent-note').innerText(), /Continuing saves these project terms/);
   assert.ok(await f.page.locator('#managed-consent-note + #managed-accept').count(), 'the terms note is read before the Accept quote button');
   assert.equal(await f.page.locator('#managed-deposit-note').isVisible(), false, 'no deposit line, no deposit note');
   assert.equal(f.accepts.length, 0, 'preparing never accepts');
@@ -141,7 +141,7 @@ test('a fractional USDC reward can display exactly MXN10 with all itemized costs
   assert.equal(await f.page.locator('#managed-status-card').isVisible(), false, 'the status card steps aside while a valid quote is reviewed');
   assert.equal(await f.page.evaluate(() => document.activeElement?.id), 'managed-heading', 'the hidden status message is replaced by focus on the quote heading');
   await f.page.locator('.payment-terms > summary').click();
-  assert.match(await f.page.locator('#managed-deposit-note').innerText(), /^The MXN 0\.35 review deposit returns to your card when the bounty is paid\. You lose it only if you reject a delivery and an appeal finds it met your criteria/);
+  assert.match(await f.page.locator('#managed-deposit-note').innerText(), /^The MXN 0\.35 review deposit returns to your card when the winner is paid\. You lose it only if you reject a delivery and an appeal finds it met your criteria/);
   assert.match(await f.page.locator('.price-card').innerText(), /conversion fee/);
   assert.equal(f.accepts.length,0); await f.close();
 });
@@ -163,7 +163,7 @@ test('standard managed service price and deposit are disclosed before acceptance
   assert.match(await f.page.locator('#managed-deposit-note').innerText(), /10\.00 review deposit returns/);
   assert.doesNotMatch(await f.page.locator('#managed-deposit-note').innerText(), /card processing/i);
   f.state.status = 'awaiting_bank_settlement';
-  await f.go('managed_order'); await visible(f.page, 'Bounty funding has not started');
+  await f.go('managed_order'); await visible(f.page, 'Project funding has not started');
   assert.match(await f.page.locator('#managed-next').innerText(), /several days/);
   assert.equal(await f.page.locator('#managed-refund-form').isVisible(), true);
   assert.equal(await f.page.locator('#managed-refund').isDisabled(), true);
@@ -191,7 +191,7 @@ test('payment terms stay available during review, after acceptance and after rel
       assert.equal(await f.page.locator('.payment-terms').getAttribute('open'), null, stage + ': closed by default');
       await f.page.locator('.payment-terms > summary').click();
     }
-    assert.match(await f.page.locator('#managed-deposit-note').innerText(), /^The MXN 0\.35 review deposit returns to your card when the bounty is paid\. You lose it only if you reject a delivery and an appeal finds it met your criteria/, stage);
+    assert.match(await f.page.locator('#managed-deposit-note').innerText(), /^The MXN 0\.35 review deposit returns to your card when the winner is paid\. You lose it only if you reject a delivery and an appeal finds it met your criteria/, stage);
     assert.match(await f.page.locator('.payment-terms').innerText(), /conversion fee/, stage);
   };
   await f.go(); await visible(f.page, 'Review the deliverable');
@@ -329,7 +329,7 @@ test('concurrent clicks cannot send two acceptances', async () => {
 test('return parameters never prove payment; only later owner status changes the display', async () => {
   const f = await setup(); await f.go('managed_order', '&checkout_session_id=cs_live_forged&paid=true&cancelled=true'); await visible(f.page, 'Payment is not confirmed');
   assert.equal(f.calls.some(c => c.method === 'POST'), false);
-  f.state.status = 'awaiting_bank_settlement'; await f.page.click('#managed-refresh'); await visible(f.page, 'Bounty funding has not started');
+  f.state.status = 'awaiting_bank_settlement'; await f.page.click('#managed-refresh'); await visible(f.page, 'Project funding has not started');
   assert.match(await f.page.locator('#managed-next').innerText(), /not yet confirmed/);
   assert.equal(await f.page.locator('#managed-checkout').isVisible(), false); await f.close();
 });
@@ -442,7 +442,7 @@ test('expired new acceptance and rate limits stay recoverable without a changed 
 
 test('refund requires explicit consent, includes all costs and prevents duplicate clicks', async () => {
   let release; const f = await setup({ status: 'awaiting_bank_settlement', refundWait: new Promise(resolve => { release = resolve; }) });
-  await f.go('managed_order'); await visible(f.page, 'Bounty funding has not started');
+  await f.go('managed_order'); await visible(f.page, 'Project funding has not started');
   assert.equal(await f.page.locator('#managed-refund').isDisabled(), true);
   assert.match(await f.page.locator('#managed-refund-info').innerText(), /MXN 2,173.75/);
   assert.equal(f.calls.some(c => c.method === 'POST'), false);
@@ -461,7 +461,7 @@ test('refund requires explicit consent, includes all costs and prevents duplicat
 });
 test('lost refund response retries the same order without a new amount or payment', async () => {
   const f = await setup({ status: 'awaiting_bank_settlement', dropRefund: true });
-  await f.go('managed_order'); await visible(f.page, 'Bounty funding has not started');
+  await f.go('managed_order'); await visible(f.page, 'Project funding has not started');
   await f.page.check('#managed-refund-consent'); await f.page.click('#managed-refund'); await visible(f.page, 'result could not be confirmed');
   await f.page.click('#managed-refund'); await visible(f.page, 'full refund has been requested');
   const writes = f.calls.filter(c => c.method === 'POST'); assert.equal(writes.length, 2);
@@ -470,7 +470,7 @@ test('lost refund response retries the same order without a new amount or paymen
   assert.equal(f.calls.filter(c => c.method === 'POST').length, 2); await f.close();
 });
 test('account change before cancellation sends no refund request', async () => {
-  const f = await setup({ status: 'awaiting_bank_settlement' }); await f.go('managed_order'); await visible(f.page, 'Bounty funding has not started');
+  const f = await setup({ status: 'awaiting_bank_settlement' }); await f.go('managed_order'); await visible(f.page, 'Project funding has not started');
   await f.page.check('#managed-refund-consent'); f.state.account = other; await f.page.click('#managed-refund'); await visible(f.page, 'sign-in changed or expired');
   assert.equal(f.calls.some(c => c.method === 'POST'), false); assert.equal(await f.page.locator('#managed-refund-form').isVisible(), false); await f.close();
 });
@@ -490,18 +490,18 @@ test('refund polling only reads and stops on signed-result status', async () => 
   assert.equal(f.calls.filter(c => c.path.includes('/orders/')).length, reads); assert.equal(f.calls.some(c => c.method === 'POST'), false); await f.close();
 });
 test('funding statuses never offer cancellation and always link the exact committed bounty', async () => {
-  for (const [state, text] of [['funding_reserved', 'being funded'], ['funding_broadcast', 'transaction was sent'], ['funding_reconciliation_required', 'needs our attention']]) {
+  for (const [state, text] of [['funding_reserved', 'being funded'], ['funding_broadcast', 'Your transaction to fund the project was sent.'], ['funding_reconciliation_required', 'needs our attention']]) {
     const f = await setup({ status: state }); await f.go('managed_order'); await visible(f.page, text);
     assert.equal(await f.page.locator('#managed-refund-form').isVisible(), false); assert.equal(await f.page.locator('#managed-checkout').isVisible(), false);
     assert.match(await f.page.locator('#managed-bounty-link').innerText(), /active once funded/); assert.equal(f.calls.some(c => c.method === 'POST'), false);
     assert.equal(await f.page.locator('#managed-share').isVisible(), false, 'No share link before confirmed funding'); await f.close();
   }
-  const f = await setup({ status: 'funding_broadcast' }); await f.page.clock.install(); await f.go('managed_order'); await visible(f.page, 'transaction was sent');
+  const f = await setup({ status: 'funding_broadcast' }); await f.page.clock.install(); await f.go('managed_order'); await visible(f.page, 'Your transaction to fund the project was sent.');
   assert.match(await f.page.locator('#managed-next').innerText(), /not confirmed funding/);
   f.state.status = 'funded'; await f.page.clock.runFor(15010); await visible(f.page, 'funded on Base');
   const bounty = f.state.quote.quote.input.bounty;
   assert.equal(await f.page.locator('#managed-bounty-link').getAttribute('href'), 'https://sepolia.basescan.org/address/' + bounty.predicted_bounty);
-  assert.equal(await f.page.locator('#managed-bounty-link').innerText(), 'View your funded bounty on Basescan');
+  assert.equal(await f.page.locator('#managed-bounty-link').innerText(), 'View your funded project on Basescan');
   assert.equal(await f.page.locator('#managed-share').isVisible(), false, 'A test-network bounty has no public page to share');
   assert.equal(await f.page.locator('#managed-refund-form').isVisible(), false);
   const reads = f.calls.filter(c => c.path.includes('/orders/')).length; await f.page.clock.runFor(60000);
@@ -556,7 +556,7 @@ test('a forfeited deposit and a reversed rejection read as owed and pending, nev
       evidence_hash: '0x' + '2'.repeat(64), passed: false, reason: 'The delivery omits the requested benchmark table.' }, appeal: { status: 'reversed', window_ends_at: 1900000000 } }] });
   await f.go('managed_order'); await f.page.waitForFunction(() => document.getElementById('managed-review-info').textContent.includes('was found to meet'));
   const text = (await f.page.locator('#managed-review-info').innerText()) + ' ' + (await f.page.locator('#managed-review-deposit').innerText());
-  assert.match(text, /The solver is paid when the bounty settles on Base, and your MXN 9\.35 review deposit is owed to them\./);
+  assert.match(text, /The solver is paid when the project settles on Base, and your MXN 9\.35 review deposit is owed to them\./);
   assert.match(text, /review deposit is owed to the solver because an appeal reversed your rejection/);
   assert.doesNotMatch(text, /went to|being paid|was sent/); await f.close();
 });

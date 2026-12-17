@@ -298,7 +298,7 @@ test("a resumable record for another bounty cannot authorize this creation", asy
   const env=await fixture({rejectAt:2});await env.run();assert.equal(env.journal.load().phase,pendingPhase);
   const recorded=env.journal.load();sessionStorageSet(env,{...recorded,bounty_contract:other});
   env.setAllowance(env.amounts.total);await env.run();
-  assert.match(env.statuses.at(-1),/no longer matches the reviewed bounty/);assert.equal(env.signing.length,2);
+  assert.match(env.statuses.at(-1),/no longer matches the reviewed project/);assert.equal(env.signing.length,2);
 });
 test("finishing from a tab without the reserved publication stops before publishing new terms", async()=>{
   const env=await fixture({rejectAt:2});await env.run();assert.equal(env.journal.load().phase,pendingPhase);

@@ -11,7 +11,7 @@
   const CODE = `0x363d3d373d3d3d363d73${IMPLEMENTATION.slice(2)}5af43d82803e903d91602b57fd5bf3`;
   const address = value => {
     const result = String(value || "").toLowerCase();
-    if (!/^0x[0-9a-f]{40}$/.test(result) || /^0x0{40}$/.test(result)) throw new Error("Invalid wallet or bounty address.");
+    if (!/^0x[0-9a-f]{40}$/.test(result) || /^0x0{40}$/.test(result)) throw new Error("Invalid wallet or project contract address.");
     return result;
   };
   const hash = value => {
@@ -177,9 +177,9 @@
         call("factory()"), call("settlementToken()"), call("creator()"), call("bountyId()"),
         call("status()"), call("fundedAmount()"), call("timeoutBondPool()"),
       ]);
-      if (code.toLowerCase() !== CODE || uint(canonical) !== 1n || readAddress(factory) !== FACTORY || readAddress(token) !== TOKEN) throw new Error("This is not a supported canonical bounty. No wallet request was sent.");
+      if (code.toLowerCase() !== CODE || uint(canonical) !== 1n || readAddress(factory) !== FACTORY || readAddress(token) !== TOKEN) throw new Error("This is not a supported canonical project. No wallet request was sent.");
       const owner = readAddress(creator), state = Number(uint(status));
-      if (state < 0 || state > 5) throw new Error("Unknown bounty state.");
+      if (state < 0 || state > 5) throw new Error("Unknown project state.");
       const contribution = account ? uint(await call("contributions(address)", evm.addressWord(account))) : 0n;
       const checkedBlock = await rpc("eth_getBlockByNumber", [at, false]);
       if (checkedBlock?.hash?.toLowerCase() !== block.hash.toLowerCase()) throw new Error("The Base block changed. Refresh before continuing.");
@@ -213,13 +213,13 @@
         common = block;
         for (const target of [FACTORY, IMPLEMENTATION, contract]) {
           const code = await read(i, "eth_getCode", [target, at]);
-          if (!/^0x(?:[0-9a-f]{2})+$/i.test(code) || (target === contract ? code.toLowerCase() !== CODE : evm.keccak256Hex(code) !== EXPIRY_CODE_HASHES[target])) throw new Error("This is not the supported original bounty code.");
+          if (!/^0x(?:[0-9a-f]{2})+$/i.test(code) || (target === contract ? code.toLowerCase() !== CODE : evm.keccak256Hex(code) !== EXPIRY_CODE_HASHES[target])) throw new Error("This is not the supported original project contract code.");
         }
         const call = (name, tag = at, to = contract, args = "") => read(i, "eth_call", [{ to, data: selector(name) + args }, tag]);
-        if (readAddress(await call("implementation()", at, FACTORY)) !== IMPLEMENTATION || uint(await call("isCanonicalBounty(address)", at, FACTORY, evm.addressWord(contract))) !== 1n) throw new Error("The bounty is not canonical.");
+        if (readAddress(await call("implementation()", at, FACTORY)) !== IMPLEMENTATION || uint(await call("isCanonicalBounty(address)", at, FACTORY, evm.addressWord(contract))) !== 1n) throw new Error("The project contract could not be verified.");
         const values = {};
         for (const name of ["factory", "settlementToken", "creator", "bountyId", "termsHash", "status", "round", "claimExpiresAt", "solver", "activeClaimBond", "timeoutBondPool", "fundedAmount", "fundingDeadline"]) values[name] = await call(`${name}()`);
-        if (readAddress(values.factory) !== FACTORY || readAddress(values.settlementToken) !== TOKEN) throw new Error("The bounty's factory or token changed.");
+        if (readAddress(values.factory) !== FACTORY || readAddress(values.settlementToken) !== TOKEN) throw new Error("The project contract’s factory or token changed.");
         const view = { contract, creator: readAddress(values.creator), bountyId: hash(values.bountyId), termsHash: hash(values.termsHash), state: Number(uint(values.status)), round: Number(uint(values.round)), deadline: Number(uint(values.claimExpiresAt)), fundingDeadline: Number(uint(values.fundingDeadline)), solver: readAddress(values.solver), bond: uint(values.activeClaimBond).toString(), pool: uint(values.timeoutBondPool).toString(), funded: uint(values.fundedAmount).toString(), block: at, blockHash: block.hash, timestamp: block.timestamp };
         if (!Number.isSafeInteger(view.round) || !Number.isSafeInteger(view.deadline) || !Number.isSafeInteger(view.fundingDeadline)) throw new Error("The claim timing is invalid.");
         expiryEligible(view, round);
@@ -270,7 +270,7 @@
         if (!tx || hash(tx.hash) !== record.txHash || hash(receipt.transactionHash) !== record.txHash || address(tx.from) !== record.account || address(receipt.from) !== record.account || address(tx.to) !== record.contract || address(receipt.to) !== record.contract || tx.input?.toLowerCase() !== selector("expireClaim()") || BigInt(tx.value) !== 0n || BigInt(tx.chainId) !== 8453n || hash(tx.blockHash) !== block.hash || tx.blockNumber?.toLowerCase() !== block.number || tx.transactionIndex?.toLowerCase() !== receipt.transactionIndex?.toLowerCase()) throw new Error("The receipt does not match the saved expiry request.");
         const code = await read(i, "eth_getCode", [record.contract, block.number]);
         const canonical = await read(i, "eth_call", [{ to: FACTORY, data: selector("isCanonicalBounty(address)") + evm.addressWord(record.contract) }, block.number]);
-        if (String(code).toLowerCase() !== CODE || uint(canonical) !== 1n) throw new Error("The receipt is not from a supported canonical bounty.");
+        if (String(code).toLowerCase() !== CODE || uint(canonical) !== 1n) throw new Error("The receipt is not from a supported canonical project.");
         let result;
         if (BigInt(receipt.status) === 0n) result = { status: "failed", txHash: record.txHash };
         else {
@@ -312,8 +312,8 @@
       if (String(chain).toLowerCase() !== CHAIN || address(accounts?.[0]) !== address(account)) throw new Error("Your wallet or network changed. Reconnect the original wallet on Base.");
     }
     function eligible(view, account, action) {
-      if (address(account) !== view.creator) throw new Error("Connect the wallet that created this bounty.");
-      if (action === "cancel" && ![0, 1].includes(view.state)) throw new Error("This bounty cannot be cancelled while claimed, under review, settled, or already cancelled.");
+      if (address(account) !== view.creator) throw new Error("Connect the wallet that created this project.");
+      if (action === "cancel" && ![0, 1].includes(view.state)) throw new Error("This project cannot be cancelled while claimed, under review, settled, or already cancelled.");
       if (action === "refund" && (view.state !== 5 || BigInt(view.contribution) <= 0n)) throw new Error("A confirmed cancellation and a remaining contribution are required for a refund.");
     }
     async function requestExpiry({ contract, account, round, reviewed, provider, onProgress = () => {} }) {
@@ -360,7 +360,7 @@
         if (address(intent.from) !== account || address(intent.to) !== contract || BigInt(intent.value_wei) !== 0n || intent.data?.toLowerCase() !== expected) throw new Error("The planned wallet call does not match the action you reviewed.");
         const latest = await snapshot(contract, account, "latest");
         eligible(latest, account, action);
-        if (latest.bountyId !== view.bountyId || latest.funded !== view.funded || latest.pool !== view.pool || latest.contribution !== view.contribution) throw new Error("The bounty balance changed. Refresh and review it again.");
+        if (latest.bountyId !== view.bountyId || latest.funded !== view.funded || latest.pool !== view.pool || latest.contribution !== view.contribution) throw new Error("The project balance changed. Refresh and review it again.");
         const tx = { from: account, to: contract, value: "0x0", data: expected, chainId: CHAIN };
         await rpc("eth_estimateGas", [tx]);
         await walletContext(provider, account);

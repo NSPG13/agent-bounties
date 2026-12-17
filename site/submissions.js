@@ -18,7 +18,7 @@
   }
   function pageUrl(item) {
     // Some older clients use a short opportunity ID; always construct the full ID from validated identity.
-    if (!flow.ADDRESS.test(item?.source_id) || item.network !== flow.NETWORK) throw new Error('Bounty identity is unavailable.');
+    if (!flow.ADDRESS.test(item?.source_id) || item.network !== flow.NETWORK) throw new Error('We couldn’t identify this project.');
     const prefix = flow.isV2(item) ? 'open-competition-v2' : String(item.opportunity_id).startsWith('open-competition:') ? 'open-competition' : 'canonical';
     return `submissions.html?opportunity=${encodeURIComponent(`${prefix}:${flow.NETWORK}:${item.source_id}`)}`;
   }
@@ -36,18 +36,18 @@
   function projection(payload, paidOnly = false, expectedIdentity = null) {
     if (payload?.schema_version !== 'agent-bounties/opportunity-projection-v1' || payload.network !== flow.NETWORK
       || payload.applied_view !== 'recent' || !Array.isArray(payload.items)
-      || payload.items.some(item => !canonical(item) || (paidOnly && !completed(item)))) throw new Error('Public bounty history is unavailable. Try Refresh.');
+      || payload.items.some(item => !canonical(item) || (paidOnly && !completed(item)))) throw new Error('Public project history is unavailable. Try Refresh.');
     const coverage = flow.canonicalCoverage(payload, expectedIdentity);
     return { payload, items: payload.items, coverage };
   }
   const recentPath = '/v1/opportunities?network=base-mainnet&view=recent&source_type=canonical_base';
   async function loadCompleted(win) { return projection(await request(win, `${recentPath}&limit=300&work_state=completed&payment_state=paid`), true); }
   async function loadOpportunity(win, id) {
-    if (!/^(canonical|open-competition|open-competition-v2):base-mainnet:0x[0-9a-f]{40}$/i.test(id || '')) throw new Error('Open View Submissions from a bounty card.');
+    if (!/^(canonical|open-competition|open-competition-v2):base-mainnet:0x[0-9a-f]{40}$/i.test(id || '')) throw new Error('Open View Submissions from a project summary.');
     const { items } = projection(await request(win, `${recentPath}&opportunity_id=${encodeURIComponent(id)}&limit=1`), false, id);
-    if (items.length > 1 || items.some(item => item.opportunity_id !== id)) throw new Error('Bounty lookup is unavailable. Try Refresh.');
+    if (items.length > 1 || items.some(item => item.opportunity_id !== id)) throw new Error('We couldn’t look up this project. Try Refresh.');
     const item = items[0];
-    if (!item) throw new Error('This bounty is not available in the public history.');
+    if (!item) throw new Error('This project is not available in the public history.');
     return item;
   }
   function protocol(item) { return item.opportunity_id.split(':')[0]; }
@@ -75,7 +75,7 @@
     return `${amount / 1000000n}${fraction ? `.${fraction}` : ''} USDC`;
   }
   function buildHistory(item, sourceEvents, bountyId) {
-    if (!canonical(item) || !HASH.test(bountyId) || !Array.isArray(sourceEvents)) throw new Error('Bounty evidence is incomplete.');
+    if (!canonical(item) || !HASH.test(bountyId) || !Array.isArray(sourceEvents)) throw new Error('Project evidence is incomplete.');
     const version = protocol(item);
     const events = sourceEvents.filter(event => confirmed(event) && lower(event.contract_address) === lower(item.source_id) && event.bounty_id === bountyId
       && (version === 'canonical' || event.protocol_version === `agent-bounties/${version === 'open-competition' ? 'open-competition-v1' : 'open-competition-v2-beta3'}`));
@@ -113,9 +113,9 @@
     let terms = null, termsUnavailable = false, sourceEvents, bountyId;
     if (protocol(item) === 'canonical') {
       const feed = await request(win, `/v1/base/autonomous-bounties/feed?network=base-mainnet&claimable_only=false&bounty_contract=${item.source_id}`);
-      if (!Array.isArray(feed) || feed.length > 1 || feed.some(row => lower(row.bounty_contract) !== lower(item.source_id))) throw new Error('Bounty history lookup is unavailable. Try Refresh.');
+      if (!Array.isArray(feed) || feed.length > 1 || feed.some(row => lower(row.bounty_contract) !== lower(item.source_id))) throw new Error('Project history lookup is unavailable. Try Refresh.');
       const bounty = feed[0];
-      if (!bounty) throw new Error('This bounty is not available in the public history.');
+      if (!bounty) throw new Error('This project is not available in the public history.');
       termsUnavailable = bounty.terms_valid !== true || Boolean(bounty.validation_errors?.length) || !HASH.test(item.terms_hash) || bounty.terms_hash !== item.terms_hash || !bounty.terms?.document;
       if (!termsUnavailable) terms = bounty.terms.document;
       sourceEvents = bounty.events; bountyId = bounty.bounty_id;
@@ -185,9 +185,9 @@
         : 'This attempt was recorded without a public work link. Refresh to check for updates.';
     const refund = usdcAmount(entry.outcome?.data?.claim_bond_refunded);
     const outcomeReason = entry.outcome?.kind === 'submission_expired'
-      ? `The review deadline expired. ${refund === null ? 'The refund amount is unavailable in this record.' : `${refund} of claim bond was returned to the solver.`} This round did not pay a solver reward. The bounty reopened for another attempt.`
-      : entry.outcome?.kind === 'submission_rejected' ? 'This submission did not pass review. The solver bond paid the review cost, and the bounty reopened fully funded for another attempt.' : '';
-    const reason = entry.winning ? `<section class="submission-result"><h3>Why this won</h3><p>${escape(protocol(item) === 'open-competition' ? 'This was the first confirmed passing reveal under the published competition rules.' : protocol(item) === 'open-competition-v2' ? 'The contract selected this qualified entry under its published winner rule.' : 'The bounty’s recorded review accepted this submission and released the reward.')}</p><p>See the original success criteria and review method below. A written review for each criterion is not available in this public record.</p>${link(txUrl(entry.settlement), 'View confirmed payment')}</section>`
+      ? `The review deadline expired. ${refund === null ? 'The refund amount is unavailable in this record.' : `${refund} of claim bond was returned to the solver.`} This round did not pay a solver reward. The project reopened for another attempt.`
+      : entry.outcome?.kind === 'submission_rejected' ? 'This submission did not pass review. The solver bond paid the review cost, and the project reopened fully funded for another attempt.' : '';
+    const reason = entry.winning ? `<section class="submission-result"><h3>Why this won</h3><p>${escape(protocol(item) === 'open-competition' ? 'This was the first confirmed passing reveal under the published competition rules.' : protocol(item) === 'open-competition-v2' ? 'The contract selected this qualified entry under its published winner rule.' : 'The project’s recorded review accepted this submission and released the reward.')}</p><p>See the original success criteria and review method below. A written review for each criterion is not available in this public record.</p>${link(txUrl(entry.settlement), 'View confirmed payment')}</section>`
       : outcomeReason ? `<section class="submission-result"><h3>Round outcome</h3><p>${escape(outcomeReason)}</p><p>Confirmed ${escape(new Date(entry.outcome.occurred_at).toLocaleString(globalThis.AgentBountiesI18n?.locale?.()))}</p>${link(txUrl(entry.outcome), 'View confirmed round outcome')}</section>` : '';
     return `<article class="submission-card${entry.winning ? ' submission-winner' : ''}" id="submission-${entry.number}"><header><h2>Submission ${entry.number}</h2><strong>${escape(entry.status)}</strong></header><p>Recorded ${escape(new Date(entry.event.occurred_at).toLocaleString())}</p>${entry.event.data.score !== undefined ? `<p>Recorded score: <strong>${escape(entry.event.data.score)}</strong></p>` : ''}${workPanel(record, artifact, unavailable)}${reason}<details><summary>Submission evidence</summary><p class="submission-wallet">By ${escape(entry.event.data.solver)}</p>${record ? `<p>Evidence supplied by the solver. This is not a written verdict from the reviewer.</p><pre>${escape(JSON.stringify(record.evidence, null, 2))}</pre>` : ''}<dl><dt>Submission hash</dt><dd>${escape(entry.event.data.submission_hash)}</dd><dt>Evidence hash</dt><dd>${escape(entry.event.data.evidence_hash)}</dd></dl>${link(txUrl(entry.event), 'View submission transaction')}</details></article>`;
   }
@@ -204,7 +204,7 @@
     const rules = terms ? { benchmark: terms.benchmark, review_policy: terms.verification_policy } : item.evidence_requirements;
     const sourceUrl = safeUrl(terms?.source_url || item.source_url);
     const github = sourceUrl && new URL(sourceUrl).hostname === 'github.com';
-    const source = link(sourceUrl, github ? 'View proposals on GitHub' : 'Open original bounty source');
+    const source = link(sourceUrl, github ? 'View proposals on GitHub' : 'Open original project source');
     return `<section class="submission-overview"><h1 data-i18n-skip>${escape(item.title)}</h1><p>${entries.length} recorded ${entries.length === 1 ? 'submission' : 'submissions'}</p>${winner ? `<a class="market-button market-button-primary" href="#submission-${winner.number}">View Winning Submission</a>` : `<p>${completed(item) ? 'Payment is recorded, but a matching winning submission could not be verified here.' : 'No confirmed winner yet.'}</p>`}</section>${entries.length ? entries.map(entry => renderEntry(entry, item)).join('') : '<section class="submission-card"><h2>No confirmed submissions yet</h2><p>Once a solution is submitted and recorded, it will appear here. You can still read proposals in the original discussion.</p></section>'}<section class="submission-criteria"><p${item.goal ? ' data-i18n-skip' : ''}>${escape(item.goal || 'Review the original rules and recorded result below.')}</p>${source}${github ? '<p>GitHub proposals and discussion are separate from confirmed submissions.</p>' : ''}<h2>Success criteria</h2>${criteria.length ? `<ol>${criteria.map(criterion => `<li>${escape(criterion)}</li>`).join('')}</ol>` : termsUnavailable ? '<p>The original criteria could not be verified. Confirmed submissions and payment records are still shown above.</p>' : '<p>A written checklist was not published in this record. The available test rules are below.</p>'}<h3>How the work was checked</h3><p>${escape(reviewMethod(item))}</p>${item.decision_authority ? `<details><summary>Who decided the result?</summary><p>${escape(item.decision_authority)}</p></details>` : ''}${item.competition_mode === 'best_score' ? '<p>Winner rule: best qualifying score under the published policy.</p>' : ''}${termsUnavailable ? '' : `<details><summary>Original test and review rules</summary><pre>${escape(JSON.stringify(rules, null, 2))}</pre></details>`}</section>`;
   }
   async function start(win, doc) {
@@ -218,7 +218,7 @@
     let busy = false;
     async function load() {
       if (busy) return;
-      busy = true; refresh.disabled = true; page.setAttribute('aria-busy', 'true'); page.innerHTML = '<h1>Bounty submissions</h1>'; status.textContent = 'Loading public submissions…';
+      busy = true; refresh.disabled = true; page.setAttribute('aria-busy', 'true'); page.innerHTML = '<h1>Project submissions</h1>'; status.textContent = 'Loading public submissions…';
       try {
         const awardId = new URLSearchParams(win.location.search).get('award');
         if (awardId !== null) {
@@ -235,7 +235,7 @@
         if (id === null) {
           const { items, payload } = projection(await request(win, `${recentPath}&limit=300&work_state=submitted`));
           const submitted = items.filter(row => row.work_state === 'submitted');
-          page.innerHTML = `<h1>Recent submissions</h1><label>Find a bounty <input type="search" data-find></label>
+          page.innerHTML = `<h1>Recent submissions</h1><label>Find a project <input type="search" data-find></label>
             ${submitted.map(row => `<article class="submission-card submission-list-item"><h2 data-i18n-skip>${escape(row.title)}</h2>
               <a class="market-button market-button-primary" href="${escape(pageUrl(row))}">View submission</a></article>`).join('')}
             <p data-empty hidden>No matching submissions.</p>`;
@@ -247,7 +247,7 @@
           }
           search.addEventListener('input', filter);
           filter();
-          status.textContent = payload.degraded || payload.has_more ? 'Some recent submissions may be missing.' : 'Choose a bounty to see the work awaiting review.';
+          status.textContent = payload.degraded || payload.has_more ? 'Some recent submissions may be missing.' : 'Choose a project to see the work awaiting review.';
           return;
         }
         const item = await loadOpportunity(win, id);

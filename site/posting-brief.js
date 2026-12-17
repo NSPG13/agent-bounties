@@ -131,7 +131,7 @@
   function manualDraft(brief, now = Date.now()) {
     // Briefs saved before the objective field existed have no objective key; new ones must fill it.
     const hasObjective = Object.prototype.hasOwnProperty.call(brief, "objective");
-    if (hasObjective && (!String(brief.objective || "").trim() || String(brief.objective).trim().length > 1000)) throw fieldError("objective_required", "objective", "Enter the objective of the bounty in up to 1,000 characters.");
+    if (hasObjective && (!String(brief.objective || "").trim() || String(brief.objective).trim().length > 1000)) throw fieldError("objective_required", "objective", "Enter the objective of the project in up to 1,000 characters.");
     // The title comes from the objective; an older brief without one keeps its own title.
     const title = hasObjective ? titleFromObjective(brief.objective) : String(brief.title || "").trim();
     const criteria = String(brief.criteria || "").split(/\r?\n/).map(s => s.trim()).filter(Boolean);

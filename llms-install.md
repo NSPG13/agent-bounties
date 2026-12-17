@@ -43,7 +43,7 @@ review handoff. Do not sign, fund, publish, or claim anything yet.
 ```
 
 The review handoff prepares a wallet action; it does not authorize one. Only
-canonical creation and funding events establish a funded bounty, and only a
+confirmed creation and funding events establish that a project is funded, and only a
 confirmed canonical `BountySettled` event proves solver payment.
 
 ## Cursor: public discovery and saved progress
@@ -107,7 +107,7 @@ opportunity-resume acceptance remain unverified.
 The existing generic route remains available: give issue context to an
 MCP-capable agent that is already working, use `/r/linear/mcp`, and review any
 prepared terms in the first-party handoff. A connection badge, Linear status
-or saved chat is not bounty acceptance, settlement or payment evidence.
+or saved chat does not establish that work was accepted or paid for.
 
 ## GitHub Copilot CLI: public first use
 

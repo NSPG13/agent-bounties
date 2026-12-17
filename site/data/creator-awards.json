@@ -193,9 +193,9 @@
           "summary": "We also checked all 63 comments across issues #1340, #1365 and #1505. The remaining comments supplied incomplete code, no full CAD package, or linked work already listed above. No additional passing design was found in those public sources."
         }
       ],
-      "audit_scope": "Public CAD proposals and formal packages checked through September 28, 2026. Eight PRs, including closed ones, and all 63 comments across the three bounty discussions were included. Reviews apply to the exact versions linked here.",
+      "audit_scope": "Public CAD proposals and formal packages checked through September 28, 2026. Eight PRs, including closed ones, and all 63 comments across the three project discussions were included. Reviews apply to the exact versions linked here.",
       "limits": "These are CAD concept checks. Neither passing design has been built or tested on the creator’s tank. Actual fit, strength and measured water collection are not yet proven.",
-      "eligibility_note": "B’s GitHub proposal was not a verified bonded contract submission. This separate award does not change that history or set aside bond rules for future bounties.",
+      "eligibility_note": "B’s GitHub proposal was not a verified bonded contract submission. This separate award does not change that history or set aside bond rules for future projects.",
       "budget_note": "The creator recovered 17.068098 USDC and paid the 15.068098 USDC solver reward separately. The remaining 2 USDC review reserve was not part of this award."
     }
   ]

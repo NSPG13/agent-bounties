@@ -15,7 +15,7 @@ Both retained the opportunity ID and title, reward and bond units, external-spen
 scope, unknown gas, eligibility limits, verification method, evidence fields,
 source timestamps and deadline meaning. The returned deadline was a
 `funding_deadline`; neither workflow treated it as a submission deadline.
-No bounty was claimed, signed, funded or submitted.
+No project was claimed, signed, funded or submitted.
 
 ## Limits and recovery
 

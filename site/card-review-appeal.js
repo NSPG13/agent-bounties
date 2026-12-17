@@ -94,7 +94,7 @@
       ? `Attempt ${r.round}: accepted automatically because the customer did not decide in time.`
       : `Attempt ${r.round}: accepted by the customer.`;
     const base = `Attempt ${r.round}: rejected. Reason: ${r.reason}`;
-    const reopens = "Once the signed rejection is confirmed on chain, the solver's bond goes to the verifier and the bounty reopens for another attempt.";
+    const reopens = "Once the signed rejection is confirmed on chain, the solver's bond goes to the verifier and the project reopens for another attempt.";
     switch (r.appeal?.status) {
       case "window_open": return `${base} The solver can appeal until ${when(r.appeal.window_ends_at)}. Without an appeal the rejection becomes final.`;
       case "appealed": return `${base} The solver appealed. Agentizable is checking the delivery against the published criteria.`;
@@ -102,8 +102,8 @@
       case "reversed": {
         const latest = r.round === Math.max(...model.reviews.map((x) => x.round));
         const paid = model.status === "paid" && latest
-          ? "The bounty settled and paid the solver."
-          : "The solver is paid when the bounty settles on chain.";
+          ? "The project closed and the solver was paid."
+          : "The solver is paid when the project settles on chain.";
         const payout = model.payout;
         const deposit = payout?.status === "paid"
           ? `The customer's review deposit (${usdc(payout.amount)}) was sent to the solver; the transfer is verified on chain.`

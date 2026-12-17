@@ -133,7 +133,7 @@ test("wrong owner, chain, counterfeit clone and noncanonical contract fail close
     const f = Object.assign(fixture(), change); await assert.rejects(f.request()); assert.equal(f.sends.length, 0);
   }
   const f = fixture(); f.account = OTHER;
-  await assert.rejects(f.request(f.engine(), "cancel", OTHER), /created this bounty/);
+  await assert.rejects(f.request(f.engine(), "cancel", OTHER), /created this project/);
 });
 test("malicious plan cannot change recipient, sender, value or function", async () => {
   for (const badPlan of [{ to: OTHER }, { from: OTHER }, { value_wei: 1 }, { data: core.selector("claim()") }]) {
@@ -377,14 +377,14 @@ if (process.env.RECOVERY_BROWSER_TEST === "1") test("real browser: review, reloa
       assert.equal(f.sends.length, 0);
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
       if (process.env.RECOVERY_SCREENSHOT_DIR) await page.screenshot({ path: path.join(process.env.RECOVERY_SCREENSHOT_DIR, `recovery-${width}.png`), fullPage: true });
-      await page.getByRole("button", { name: "Cancel old bounty", exact: true }).click();
+      await page.getByRole("button", { name: "Cancel old project", exact: true }).click();
       await page.getByText("Your transaction was sent.", { exact: false }).waitFor();
       assert.equal(f.sends.length, 1);
       await page.reload();
       await page.getByRole("button", { name: "Connect my wallet", exact: true }).click();
       await page.getByRole("button", { name: /MetaMask/ }).click();
       await page.getByText("Your transaction was sent.", { exact: false }).waitFor();
-      assert.equal(await page.getByRole("button", { name: "Cancel old bounty", exact: true }).isEnabled(), false);
+      assert.equal(await page.getByRole("button", { name: "Cancel old project", exact: true }).isEnabled(), false);
       assert.equal(f.sends.length, 1);
       f.confirm();
       await page.getByRole("button", { name: "Check status", exact: true }).click();
@@ -501,7 +501,7 @@ test('expiry page lost reply remains blocked after Check status',async()=>{
 test('a confirmed expiry does not break the later normal cancellation page or claim a refund',async()=>{
  const source=expiryFixture(),e=source.engine();await source.release(e,await source.review(e));source.confirmExpiry();await e.reconcile(BOUNTY,OWNER);
  const p=await pageFixture(f=>{f.storage=source.storage;f.stored=source.stored;f.engine=()=>({snapshot:async()=>({contract:BOUNTY,creator:OWNER,state:1,funded:'17068098',contribution:'0'}),reconcile:()=>e.reconcile(BOUNTY,OWNER),saved:()=>null});});
- await p.click('connect');assert.match(p.node('recovery-status').textContent,/expired claim was released.*No refund or payment/);assert.equal(p.node('recovery-send').disabled,false);assert.equal(p.node('recovery-send').textContent,'Cancel old bounty');p.close();
+ await p.click('connect');assert.match(p.node('recovery-status').textContent,/expired claim was released.*No refund or payment/);assert.equal(p.node('recovery-send').disabled,false);assert.equal(p.node('recovery-send').textContent,'Cancel old project');p.close();
 });
 test('expiry initial scan blocks connection and duplicate refresh until its reads finish',async()=>{
  let release,blocked=true;const wait=new Promise(done=>{release=done;});

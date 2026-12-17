@@ -1,0 +1,40 @@
+body { margin:0; background:var(--ab-bg); color:var(--ab-ink); font: 400 17px/1.52 var(--ab-body); }
+.sync { max-width:1120px; padding: 44px 28px 80px; margin:auto; }
+.sync h1, .sync h2, .sync h3 { font:400 32px/1.14 var(--ab-display); text-wrap:balance; margin:0; }
+.sync h1 { font-size:clamp(38px,5.8vw,72px); margin:22px 0 12px; letter-spacing:-.022em; }
+.sync h3 { margin-top:26px; font-size:22px; }
+.sync p { color:var(--ab-muted); margin:9px 0 12px; }
+.sync .intro { font-size:clamp(18px,2vw,21px); max-width:720px; }
+.sync a, .sync summary, .sync .actions button { color:var(--ab-moss); font-weight:700; text-underline-offset:4px; }
+.sync .back { text-decoration:none; }
+.sync .tools { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin:32px auto 38px; }
+.sync .tools a { scroll-margin-top:130px; display:flex; align-items:center; justify-content:center; gap:11px; padding:16px 6px; border:1px solid var(--ab-line); border-radius:14px; color:var(--ab-ink); text-decoration:none; }
+.sync .tools img { border-radius:7px; background:white; }
+.sync .tools a:hover, .sync .tools a[aria-current] { background:var(--ab-soft); border-color:var(--ab-moss); }
+.sync .tools a[aria-current] { box-shadow: inset 0 -3px 0 var(--ab-moss); }
+.sync .columns { display:grid; grid-template-columns: 1fr 1.14fr; align-items:start; gap:clamp(30px,5vw,72px); }
+.sync .instructions { padding-top:20px; }
+.sync .planner { background:var(--ab-panel); border:1px solid var(--ab-line); border-radius:22px; padding:clamp(18px,2.4vw,32px); min-width:0; }
+.sync .fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; margin-top:16px; }
+.sync label { font-size:15px; font-weight:700; display:flex; flex-direction:column; justify-content:end; gap:6px; }
+.sync input, .sync textarea { display:block; background:var(--ab-bg); border:1px solid var(--ab-line); color:var(--ab-ink); border-radius:10px; padding:12px; font:400 17px/1.4 var(--ab-body); width:100%; }
+.sync input[aria-invalid=true] { border-color:var(--ab-amber); }
+.sync .actions { display:flex; gap:18px; flex-wrap:wrap; }
+.sync .actions button { border:none; background:none; padding:8px 0; font:700 16px/1.4 var(--ab-body); text-decoration:underline; }
+.sync .estimate { background:var(--ab-soft); border-radius:12px; padding:16px; margin:12px 0 20px; font-variant-numeric:tabular-nums; }
+.sync .estimate div { display:flex; gap:8px; flex-wrap:wrap; justify-content:space-between; }
+.sync .estimate div:last-of-type { color:var(--ab-moss); border-top:1px solid var(--ab-line); padding-top:9px; margin-top:9px; font-weight:700; }
+.sync .estimate p, .sync .hint, #copy-status { font-size:15px; }
+.sync .estimate p { margin-bottom:0; }
+.sync .ab-button { width:100%; }
+.sync .ab-button:disabled { opacity:.56; cursor:default; }
+.sync textarea { margin-top:12px; resize:vertical; }
+.sync :focus-visible { outline:3px solid var(--ab-moss); outline-offset:3px; }
+@media (max-width:810px) { .sync .columns { grid-template-columns:1fr; } .sync .instructions { padding-top:0; } }
+@media (max-width:580px) {
+  .sync { padding:24px 18px 48px; }
+  .sync .tools { grid-template-columns:repeat(2,1fr); margin:24px 0; }
+  .sync .tools a { padding:12px 4px; }
+  .sync h2 { font-size:28px; }
+  .sync .fields { gap:10px; }
+}

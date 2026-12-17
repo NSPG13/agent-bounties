@@ -51,13 +51,13 @@
 
   function actionTitle(action) {
     return {
-      post: "Post a bounty",
-      fund: "Fund this bounty",
-      solve: "Solve this bounty",
-      compete: "Solve this bounty",
+      post: "Post a project",
+      fund: "Fund this project",
+      solve: "Work on this project",
+      compete: "Work on this project",
       complete: "Submit completed work",
       verify: "Verify this submission",
-    }[action] || "Review this bounty action";
+    }[action] || "Review this project action";
   }
 
   function render(value) {
@@ -92,7 +92,7 @@
         value.paid
           ? "BountySettled confirms solver payment."
           : "This confirms the action, but it is not payout evidence.",
-        "Return to ChatGPT and refresh the bounty card, then share the result.",
+        "Return to ChatGPT and refresh the project summary, then share the result.",
       ], "success");
     } else if (value.status === "pending_confirmation") {
       output([

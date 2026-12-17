@@ -16,6 +16,8 @@ const server = http.createServer((req, res) => {
   try {
     for (const width of [390, 1440]) {
       const context = await browser.newContext({viewport:{width,height:1000},reducedMotion:"reduce"});
+      // Exercise the returning visitor path. First-visit dismissal is covered by test-feature-tour.
+      await context.addInitScript(() => localStorage.setItem("agentizable.tour.home.v2", "dismissed"));
       const externalWrites = [], errors = [];
       await context.route("**/*", route => {
         const req = route.request(), url = new URL(req.url());
@@ -35,7 +37,7 @@ const server = http.createServer((req, res) => {
       await page.waitForFunction(() => /parent competition|could not be verified/.test(document.querySelector("[data-bounty-launch-status]").textContent));
       // Older links to #post-a-bounty go straight to the form.
       await page.goto(origin + "/#post-a-bounty");
-      await page.waitForURL("**/post.html?mode=manual#bounty-composer-form");
+      await page.waitForURL("**/post.html?mode=manual#project");
       // All homepage entry points use the same label and open the same form.
       for (const selector of ["#post-a-bounty", "#how-it-works [data-bounty-open]", ".ab-closing [data-bounty-open]", "[data-footer-post]"]) {
         await page.goto(origin);
@@ -43,7 +45,7 @@ const server = http.createServer((req, res) => {
         assert.equal(await entry.innerText(), "Post a project");
         assert.equal(await entry.getAttribute("aria-haspopup"), null, "the entry no longer announces a dialog");
         await entry.click();
-        await page.waitForURL("**/post.html?mode=manual#bounty-composer-form");
+        await page.waitForURL("**/post.html?mode=manual#project");
       }
       // AI browser extensions are recommended beside the form (below it on narrow screens), linking to official pages.
       const help = page.locator(".posting-ai-help");

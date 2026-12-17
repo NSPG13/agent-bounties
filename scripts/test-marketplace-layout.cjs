@@ -193,7 +193,7 @@ async function main() {
       await page.evaluate(() => localStorage.removeItem("agent-bounties.board-snapshot.v1"));
       await page.locator("[data-market-refresh]").click();
       await page.locator("[data-opportunity-list]").getByText("We can’t load the list right now.").waitFor();
-      assert.match(await page.locator("[data-opportunity-list]").innerText(), /doesn’t mean there are no bounties/);
+      assert.match(await page.locator("[data-opportunity-list]").innerText(), /doesn’t mean there are no projects/);
       assert.equal(await page.locator(".opportunity-row").count(), 0);
       mode = "ready";
       await page.locator("[data-market-refresh]").click();
@@ -208,7 +208,7 @@ async function main() {
         await page.screenshot({ path: path.join(process.env.MARKET_LAYOUT_ARTIFACTS, `workspace-${width}.png`), fullPage: true });
       }
       await page.goto(`${origin}/funded.html?bountyContract=${contract}&network=base-mainnet`);
-      await page.getByRole("heading", { name: "Bounty funded." }).waitFor();
+      await page.getByRole("heading", { name: "Project funded." }).waitFor();
       assert.equal(await page.locator("[data-funded-amount]").innerText(), "17.068098 USDC");
       // Confirmed funding returns the public link to share, and the page stays put so it can be copied.
       assert.equal(await page.locator("[data-funded-share-url]").inputValue(), `${origin}/participate.html?bountyContract=${contract.toLowerCase()}&network=base-mainnet`);
@@ -221,7 +221,7 @@ async function main() {
       if (width === 1440) {
         mode = "verifier_blocked";
         await page.reload();
-        await page.getByText(/Funding is confirmed, but the bounty is not ready for work/).waitFor();
+        await page.getByText(/Funding is confirmed, but the project is not ready for work/).waitFor();
         assert.match(await page.locator("[data-funded-status]").innerText(), /benchmark not approved/);
         await page.goto(`${origin}/participate.html?bountyContract=${contract}&network=base-mainnet`);
         await page.getByText(/Funded · waiting for verification readiness/).waitFor();
@@ -235,7 +235,7 @@ async function main() {
       mode = "offline";
       await page.locator("[data-funded-recheck]").click(); await page.getByRole("heading", { name: "We couldn’t check funding." }).waitFor();
       mode = "ready";
-      await page.locator("[data-funded-recheck]").click(); await page.getByRole("heading", { name: "Bounty funded." }).waitFor();
+      await page.locator("[data-funded-recheck]").click(); await page.getByRole("heading", { name: "Project funded." }).waitFor();
       if (width === 1440) {
         await Promise.all([page.waitForURL(`**/earn.html?posted=${contract}`), page.locator("[data-funded-board]").click()]);
         await page.locator(".opportunity-row").waitFor();
@@ -246,8 +246,8 @@ async function main() {
           window.AgentBountiesWorkflow.createClient(window).start({ role: "post", goal: "Previous completed task" });
         }, { contract, id: item.bounty_id });
         await page.locator(".feed-heading [data-new-bounty]").click();
-        // "+ Post a bounty" reaches the posting form directly (via the home page's #post-a-bounty redirect).
-        await page.waitForURL("**/post.html?mode=manual#bounty-composer-form");
+        // "+ Post a project" reaches the posting form directly.
+        await page.waitForURL("**/post.html?mode=manual#project");
         await page.goto(`${origin}/post.html`);
         assert.equal(await page.evaluate(() => window.AgentBountiesWorkflow.createPostingJournal(window).load()), null);
         assert.equal(await page.evaluate(() => window.AgentBountiesWorkflow.createClient(window).load().goal), "");
@@ -258,8 +258,8 @@ async function main() {
         }, { contract, id: item.bounty_id });
         await page.goto(`${origin}/earn.html`);
         await page.locator(".feed-heading [data-new-bounty]").click();
-        // "+ Post a bounty" reaches the posting form directly (via the home page's #post-a-bounty redirect).
-        await page.waitForURL("**/post.html?mode=manual#bounty-composer-form");
+        // "+ Post a project" reaches the posting form directly.
+        await page.waitForURL("**/post.html?mode=manual#project");
         await page.goto(`${origin}/post.html`);
         await page.locator("[data-recorded-posting]").waitFor();
         assert.equal(await page.evaluate(() => window.AgentBountiesWorkflow.createPostingJournal(window).load().phase), "authorized");

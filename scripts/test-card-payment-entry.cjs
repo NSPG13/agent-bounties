@@ -106,7 +106,7 @@ test('uploaded images go into the card quote document in order (6B-3)', async ()
 
 test('a private materials refusal stops before requesting a card quote', async () => {
   const { payByCard, context } = controller({ ok: true });
-  const reason = 'Use a wallet linked to your account to publish this bounty with private Workspace materials.';
+  const reason = 'Use a wallet linked to your account to publish this project with private Workspace materials.';
   context.privateMaterials = { async prepareForCard() { throw new Error(reason); } };
   const draft = context.state.draft;
   await payByCard();

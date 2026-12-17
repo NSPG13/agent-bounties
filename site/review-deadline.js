@@ -22,7 +22,7 @@
       `UID:${protocol === "creator-open-v1" ? `${protocol}-${network}-` : ""}${bounty_contract.toLowerCase()}-${round}-${verification_expires_at}@agentbounties.app`, `DTSTAMP:${date(Math.floor(now / 1000))}`,
       `DTSTART:${date(Math.max(Math.floor(now / 1000), verification_expires_at - 1800))}`, `DTEND:${date(verification_expires_at)}`,
       "SUMMARY:Review your Agentizable submission", `DESCRIPTION:${escape(`Confirm your verdict before ${new Date(verification_expires_at * 1000).toISOString()}. Missing the review window does not pay the worker. This reminder is not payment evidence.`)}`,
-      `URL:${url}`, "BEGIN:VALARM", "TRIGGER:-PT1H", "ACTION:DISPLAY", "DESCRIPTION:Review your bounty before its deadline", "END:VALARM", "END:VEVENT", "END:VCALENDAR", ""].map(fold).join("\r\n");
+      `URL:${url}`, "BEGIN:VALARM", "TRIGGER:-PT1H", "ACTION:DISPLAY", "DESCRIPTION:Review your project before its deadline", "END:VALARM", "END:VEVENT", "END:VCALENDAR", ""].map(fold).join("\r\n");
   }
   return Object.freeze({ calendar });
 });

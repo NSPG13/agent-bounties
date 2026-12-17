@@ -1,7 +1,7 @@
 {
   "schema_version": "agent-bounties/builder-rubric-v1",
   "version": "2026-10-02",
-  "purpose": "Evidence checks for voluntary artifacts; not a bounty verdict, identity score or payment authority.",
+  "purpose": "Evidence checks for voluntary artifacts; not a project verdict, identity score or payment authority.",
   "checks": [
     {"id": "artifact", "pass_when": "A public artifact has an exact revision and explicit reuse terms; the reviewer can inspect the claimed output at that revision."},
     {"id": "reproduction", "pass_when": "The reviewer records environment, inputs, commands or interaction steps and independently reproduces the expected output using already available resources."},

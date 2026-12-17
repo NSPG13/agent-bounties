@@ -167,9 +167,9 @@ async function recoveryRegressions(browser, origin) {
     assert.equal(await account.textContent(), "Account");
     await Promise.all([page.waitForURL(origin + "/#account"), account.click()]);
     await page.locator("[data-auth-dialog][open]").waitFor();
-    await page.getByRole("button", { name: "Return to bounty", exact: true }).waitFor();
+    await page.getByRole("button", { name: "Return to project", exact: true }).waitFor();
     assert.equal(page.url(), origin + "/#account", "Account must not immediately bounce back to posting");
-    await Promise.all([page.waitForURL(exactTarget), page.getByRole("button", { name: "Return to bounty", exact: true }).click()]);
+    await Promise.all([page.waitForURL(exactTarget), page.getByRole("button", { name: "Return to project", exact: true }).click()]);
     await awaitPosting(page);
     await page.waitForFunction(() => window.AgentBountiesComposer.review().explicitly_approved);
     assert.equal(await page.locator("[data-approve-card]").isVisible(), false, "Unchanged terms must not need another approval");
@@ -232,7 +232,7 @@ async function recoveryRegressions(browser, origin) {
     assert.equal(topup.searchParams.get("operation_id"), approved.journey.id);
     assert.equal(topup.searchParams.get("wallet"), wallet.address);
     await page.waitForFunction(id => new URL(document.querySelector("[data-return-link]").href).searchParams.get("operation_id") === id, approved.journey.id);
-    await Promise.all([page.waitForURL(url => url.pathname === "/post.html"), page.getByRole("link", { name: "Return to bounty review", exact: true }).click()]);
+    await Promise.all([page.waitForURL(url => url.pathname === "/post.html"), page.getByRole("link", { name: "Return to project review", exact: true }).click()]);
     await page.locator("#funding-dialog[open]").waitFor();
     const returned = await page.evaluate(() => ({ review: window.AgentBountiesComposer.review(), approval: JSON.parse(sessionStorage.getItem("agent-bounties.posting-approval.v1")) }));
     assert.equal(returned.review.explicitly_approved, true);
@@ -657,7 +657,7 @@ async function walletBrandRegressions(browser, origin) {
       const dialog = page.locator(".wallet-link-dialog");
       for (const name of ["Coinbase", "MetaMask", "MoonPay"]) assert.equal(await dialog.getByRole("button", {name, exact:false}).isVisible(), true);
       await dialog.getByRole("button", {name:/^Coinbase /}).click();
-      assert.equal(await dialog.getByRole("button", {name:/^Copy bounty link/}).isVisible(), true);
+      assert.equal(await dialog.getByRole("button", {name:/^Copy project link/}).isVisible(), true);
       assert.equal(await dialog.getByText("Use an email wallet instead").isVisible(), true);
       assert.match(await dialog.innerText(), /Base app/);
       await dialog.getByRole("button", {name:"Back to wallet choices"}).click();

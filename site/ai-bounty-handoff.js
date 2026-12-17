@@ -28,7 +28,7 @@
     const browserUrl = new URL("https://agentizable.ai/post.html?from=webmcp");
     const parent = context?.meta_child?.parent_bounty_contract;
     if (parent != null) {
-      if (!/^0x[0-9a-fA-F]{40}$/.test(parent)) throw new Error("The parent bounty address is invalid.");
+      if (!/^0x[0-9a-fA-F]{40}$/.test(parent)) throw new Error("The original project address is invalid.");
       browserUrl.searchParams.set("parentBounty", parent.toLowerCase());
     }
     return window.agentBountiesAnalytics?.handoffUrl?.(browserUrl.href) || browserUrl.href;
@@ -186,7 +186,7 @@
   }
 
   function show(intent, context = null) {
-    currentIntent = boundedText(intent, "Bounty idea", 12_000);
+    currentIntent = boundedText(intent, "Project idea", 12_000);
     currentContext = context;
     currentPrompt = promptFor(currentIntent, currentContext);
     original.textContent = currentIntent;

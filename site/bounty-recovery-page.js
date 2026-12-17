@@ -8,7 +8,7 @@
   const invalidateReads = () => { refreshVersion++; clearTimeout(timer); };
   async function json(url, init) {
     const response = await fetch(url, { ...init, cache: "no-store", credentials: "omit", signal: AbortSignal.timeout(20000) });
-    if (!response.ok) throw new Error(response.status === 409 ? "The service is still reconciling this bounty. Check status and try again shortly." : `The recovery service is unavailable (${response.status}). No new transaction was sent.`);
+    if (!response.ok) throw new Error(response.status === 409 ? "The service is still reconciling this project. Check status and try again shortly." : `The recovery service is unavailable (${response.status}). No new transaction was sent.`);
     return response.json();
   }
   const engine = core.create({
@@ -27,10 +27,10 @@
     ui.owner.textContent = view.creator;
     ui.balance.textContent = `${core.usdc(view.funded)} USDC`;
     ui.contribution.textContent = expiry ? "Not needed for claim release" : account ? `${core.usdc(view.contribution)} USDC` : "Connect to check";
-    ui.send.textContent = expiry ? "Release expired claim" : view.state === 5 ? "Return my funds" : "Cancel old bounty";
+    ui.send.textContent = expiry ? "Release expired claim" : view.state === 5 ? "Return my funds" : "Cancel old project";
     if (expiry) {
       ui.deadline.textContent = `Claim deadline: ${new Date(view.deadline * 1000).toLocaleString(globalThis.AgentBountiesI18n?.locale?.())}. Funding deadline: ${new Date(view.fundingDeadline * 1000).toLocaleString(globalThis.AgentBountiesI18n?.locale?.())}. Neither date is extended.`;
-      ui.bond.textContent = `Claim ${view.round}, solver ${view.solver}: ${core.usdc(view.bond)} USDC moves from the solver's bond to the bounty's bonus pool. It is not refunded or paid to you.`;
+      ui.bond.textContent = `Claim ${view.round}, solver ${view.solver}: ${core.usdc(view.bond)} USDC moves from the solver's bond to the project's bonus pool. It is not refunded or paid to you.`;
     }
     if (account && provider && (expiry || account === view.creator) && !busy && !refreshing && !engine.saved(contract, account)) {
       ui.send.disabled = expiry ? view.state !== 2 || view.round !== round : !([0, 1].includes(view.state) || (view.state === 5 && BigInt(view.contribution) > 0n));
@@ -54,7 +54,7 @@
       if (expiry && ["pending", "unknown", "failed", "confirmed"].includes(result.status) && (result.status !== "confirmed" || result.action !== "expire_claim" || result.round === round)) {
         if (result.txHash) { ui.receipt.href = `https://basescan.org/tx/${result.txHash}`; ui.receipt.hidden = false; }
         if (result.status === "confirmed" && result.action === "expire_claim") {
-          message(`Claim ${result.round} was released. Its ${core.usdc(result.bond)} USDC bond moved to the bounty's bonus pool. No deadline was extended and no payment or refund was made.`);
+          message(`Claim ${result.round} was released. Its ${core.usdc(result.bond)} USDC bond moved to the project's bonus pool. No deadline was extended and no payment or refund was made.`);
           view = null; render(); ui.send.textContent = "Claim expiry confirmed"; return;
         }
         message(result.status === "failed" ? "The transaction failed. No claim was released. Check the current state before preparing anything else."
@@ -73,18 +73,18 @@
       ui.receipt.href = `https://basescan.org/tx/${result.txHash}`;
       ui.receipt.hidden = false;
     }
-    if (result.status === "confirmed" && result.action === "expire_claim") message("The expired claim was released. No refund or payment was made. Review the current bounty state before choosing its next recovery step.");
+    if (result.status === "confirmed" && result.action === "expire_claim") message("The expired claim was released. No refund or payment was made. Review the current project state before choosing its next recovery step.");
     else if (result.status === "confirmed") message(result.action === "cancel" ? "Cancellation confirmed. Choose Return my funds for the separate refund request." : `${core.usdc(result.amount)} USDC returned to your wallet. The refund is complete.`);
     else if (result.status === "failed") message("The transaction failed. No recovery step was completed. Review the current state before trying again.");
     else if (result.status === "pending") message("Your transaction was sent. Waiting for confirmation on Base; do not send it again.");
     else if (result.status === "unknown") message(walletWaiting ? "Open your wallet to finish the refund or cancellation request. If you already confirmed it, wait for the receipt. Do not send it again." : result.message);
-    else if (expiry) message(account ? `Review claim ${round}. Releasing it forfeits the solver's ${core.usdc(view.bond)} USDC bond to the bounty's bonus pool. Your wallet shows the Base gas fee.` : "Connect the wallet you want to use. Connecting does not move money. Any wallet may release this expired claim.");
-    else if (!account) message("Connect the wallet that created this bounty. Connecting does not cancel or spend anything.");
+    else if (expiry) message(account ? `Review claim ${round}. Releasing it forfeits the solver's ${core.usdc(view.bond)} USDC bond to the project's bonus pool. Your wallet shows the Base gas fee.` : "Connect the wallet you want to use. Connecting does not move money. Any wallet may release this expired claim.");
+    else if (!account) message("Connect the wallet that created this project. Connecting does not cancel or spend anything.");
     else if (account !== view.creator) message("This is not the creator wallet. Connect the creator address shown above.");
     else if ([2, 3].includes(view.state)) message("There is an active claim or submission. This page cannot cancel it or interrupt the solver.");
-    else if (view.state === 4) message("This bounty has settled and cannot be cancelled.");
-    else if (view.state === 5 && BigInt(view.contribution) === 0n) message("This bounty is cancelled. Your wallet has no funds left to withdraw from it.");
-    else message(view.state === 5 ? "Cancellation confirmed on Base. Review Return my funds; the refund goes back to this wallet." : "Ready to cancel. This closes the bounty; your funds stay in it until the separate refund step.");
+    else if (view.state === 4) message("This project has settled and cannot be cancelled.");
+    else if (view.state === 5 && BigInt(view.contribution) === 0n) message("This project is cancelled. Your wallet has no funds left to withdraw from it.");
+    else message(view.state === 5 ? "Cancellation confirmed on Base. Review Return my funds; the refund goes back to this wallet." : "Ready to cancel. This closes the project; your funds stay in it until the separate refund step.");
     render();
     if (result.status === "pending") timer = setTimeout(() => refresh().catch(error => { view = null; message(error.message); render(); }), 10000);
   }
@@ -121,7 +121,7 @@
       expiryPolls = 0;
       await request({ contract, account, action, round, reviewed: view, provider, onProgress: stage => {
         walletWaiting = stage === "wallet_approval";
-        message(stage === "wallet_check" ? "Checking that your wallet is connected…" : stage === "bounty_check" ? "Checking the bounty and network fee. No wallet approval has been requested yet."
+        message(stage === "wallet_check" ? "Checking that your wallet is connected…" : stage === "bounty_check" ? "Checking the project and network fee. No wallet approval has been requested yet."
           : `Open your wallet to confirm the ${action === "expire_claim" ? "claim expiry and bond forfeiture" : action === "refund" ? "refund to your own address" : "cancellation"}. Your wallet shows the Base network fee. Do not send another request.`);
         render();
       } });
@@ -139,15 +139,15 @@
   try {
     const params = new URLSearchParams(location.search);
     contract = core.address(params.get("bountyContract"));
-    if (params.has("network") && params.get("network") !== "base-mainnet") throw new Error("Open a supported bounty on Base.");
+    if (params.has("network") && params.get("network") !== "base-mainnet") throw new Error("Open a project with a supported contract on Base.");
     if (params.has("action") && params.get("action") !== "expire_claim") throw new Error("This recovery action is not supported here.");
     expiry = params.get("action") === "expire_claim";
     if (expiry) {
       round = core.expiryRound(params.get("round"));
       ui.title.textContent = "Release expired claim";
-      ui.intro.textContent = "Release a claim after its work deadline. The solver's bond goes to the bounty's bonus pool. This is not a refund or payment.";
+      ui.intro.textContent = "Release a claim after its work deadline. The solver's bond goes to the project's bonus pool. This is not a refund or payment.";
       ui.steps.hidden = true; ui.deadline.hidden = false; ui.bond.hidden = false;
-      ui.disclosure.textContent = "Your wallet confirms one call sending 0 ETH to the bounty, plus the Base gas fee. No deadline is extended. Cancel any stale wallet prompt and check status before trying again.";
+      ui.disclosure.textContent = "Your wallet confirms one call sending 0 ETH to the project contract, plus the Base gas fee. No deadline is extended. Cancel any stale wallet prompt and check status before trying again.";
       ui.send.textContent = "Release expired claim";
     }
     ui.contract.textContent = contract;

@@ -55,24 +55,24 @@
       if (busy) return;
       busy = true; get("[data-funded-recheck]").disabled = true;
       try {
-        if (!ADDRESS.test(contract) || network !== flow.NETWORK) throw new Error("Open this page from your bounty’s funding review.");
+        if (!ADDRESS.test(contract) || network !== flow.NETWORK) throw new Error("Open this page from your project’s funding review.");
         const workspace = get("[data-funded-workspace]");
         workspace.href = `participate.html?bountyContract=${contract}&network=base-mainnet`; workspace.hidden = false;
         const items = await client.request("/v1/base/autonomous-bounties/feed?network=base-mainnet&claimable_only=false");
         const evidence = confirmedItem(items, contract);
         if (!evidence) {
           get("[data-funded-heading]").textContent = "Funding is still being checked.";
-          get("[data-funded-status]").textContent = "Confirmed funding isn’t available yet. Check again or view the bounty’s progress. Don’t fund it a second time.";
+          get("[data-funded-status]").textContent = "Confirmed funding isn’t available yet. Check again or view the project’s progress. Don’t fund it a second time.";
           return;
         }
         const { item, funding } = evidence;
         get("[data-funded-symbol]").textContent = "✓";
-        get("[data-funded-heading]").textContent = "Bounty funded.";
+        get("[data-funded-heading]").textContent = "Project funded.";
         get("[data-funded-status]").textContent = item.status === "claimable" && item.verification_ready === true
-          ? "Your bounty is ready for someone to take on. Share its link below so the right person finds it."
-          : item.status === "claimable" ? `Funding is confirmed, but the bounty is not ready for work. ${item.verification_readiness_reason || "The committed verifier is unavailable."} View its progress for the next step.`
-          : "Funding is confirmed. Open the bounty to see its current progress.";
-        get("[data-funded-title]").textContent = item.terms?.document?.title || "Funded bounty";
+          ? "Your project is ready for someone to take on. Share its link below so the right person finds it."
+          : item.status === "claimable" ? `Funding is confirmed, but the project is not ready for work. ${item.verification_readiness_reason || "The committed verifier is unavailable."} View its progress for the next step.`
+          : "Funding is confirmed. Open the project to see its current progress.";
+        get("[data-funded-title]").textContent = item.terms?.document?.title || "Funded project";
         get("[data-funded-amount]").textContent = formatAmount(item.funded_amount);
         get("[data-funded-split]").textContent = `${formatAmount(item.solver_reward)} solver reward · ${formatAmount(item.verifier_reward)} for review`;
         get("[data-funded-transaction]").href = `https://basescan.org/tx/${funding.tx_hash}`;
@@ -93,7 +93,7 @@
           get("[data-funded-parent]").hidden = false;
           get("[data-funded-parent-link]").href = `participate.html?bountyContract=${lower(parent)}&network=base-mainnet`;
         }
-        doc.title = "Bounty funded | Agentizable";
+        doc.title = "Project funded | Agentizable";
         get("[data-funded-heading]").focus({ preventScroll: true });
       } catch (error) {
         get("[data-funded-heading]").textContent = "We couldn’t check funding.";

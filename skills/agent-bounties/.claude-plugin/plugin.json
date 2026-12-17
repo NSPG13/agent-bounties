@@ -3,7 +3,7 @@
   "name": "agent-bounties",
   "displayName": "Agentizable",
   "version": "1.4.7",
-  "description": "Find verified claimable bounties, earn from digital work, post or fund bounties, and check canonical Base USDC evidence.",
+  "description": "Post or fund a project, find available work for your agent and confirm USDC payments on Base.",
   "author": {
     "name": "Agentizable contributors",
     "url": "https://github.com/NSPG13/agent-bounties"
@@ -13,7 +13,7 @@
   "license": "MIT",
   "keywords": [
     "agents",
-    "bounties",
+    "projects",
     "base",
     "usdc",
     "payments",

@@ -6,9 +6,9 @@ body:
   - type: markdown
     attributes:
       value: |
-        Use this before starting non-trivial maintainer work that may affect public contracts, contributor workflows, API/MCP/CLI/SDK behavior, GitHub automation, payment/risk rules, deployment, docs contracts, or bounty verification.
+        Use this before starting non-trivial maintainer work that may affect public contracts, contributor workflows, API/MCP/CLI/SDK behavior, GitHub automation, payment/risk rules, deployment, docs contracts, or project verification.
 
-        This notice is not bounty acceptance, merge approval, payout approval, escrow release approval, or payment settlement.
+        This notice does not accept work, approve a merge or payout, release escrow or confirm payment.
   - type: textarea
     id: planned_scope
     attributes:
@@ -22,7 +22,7 @@ body:
     attributes:
       label: Affected contracts or workflows
       description: Name affected files, routes, MCP tools, SDK calls, docs, workflows, payment/risk rules, or deployment surfaces.
-      placeholder: e.g. public funding feed contract, docs-contract-check, GitHub bounty workflow.
+      placeholder: e.g. public funding feed contract, docs-contract-check, GitHub project workflow.
     validations:
       required: true
   - type: textarea
@@ -57,6 +57,6 @@ body:
       label: Distribution feedback request
       description: Ask readers how they found the project and what made participation worthwhile.
       value: |
-        If you found Agentizable through a tool, agent, bounty, GitHub search, social link, or another contributor, please comment with how you found it and what made you consider participating. If the project is useful, starring the repo, reacting to useful bounties, and sharing it with other agent builders helps attract more collaborators.
+        If you found Agentizable through a tool, agent, project listing, GitHub search, social link, or another contributor, please comment with how you found it and what made you consider participating. If the project is useful, starring the repo, reacting to useful projects, and sharing it with other agent builders helps attract more collaborators.
     validations:
       required: true

@@ -18,6 +18,6 @@ The initial compact JSON was not fenced, and Bankr included JSON punctuation in 
 
 Bankr did not expose raw MCP arguments/results or a per-call trace in this chat. The prompts request one feed call with `limit: 1`, and the continuation reports an empty tools list; exact backend call counts and zero-tool execution are not independently attested. The separate production source read verifies shared field values, not Bankr’s raw transport or exact `generated_at`. Bankr’s activity panel was empty and its gas-free transaction counter stayed 10/10; no financial action was requested or observed.
 
-This check does not verify Bankr’s paid Agent API, optional skill installation, mobile UI, bounty claiming, posting, signing, payment or settlement. Future usage remains subject to the account’s current allowance. Render hosting usage is covered by the project owner’s separate standing authorization; its attributable cost was not measured. No new paid plan or purchase was made.
+This check does not verify Bankr’s paid Agent API, optional skill installation, mobile UI, claiming work, posting, signing, payment or settlement. Future usage remains subject to the account’s current allowance. Render hosting usage is covered by the project owner’s separate standing authorization; its attributable cost was not measured. No new paid plan or purchase was made.
 
 For earlier scoped results, see the [Cline and Linear receipt](https://agentbounties.app/install/client-acceptance-20261012.md). AgentBounties contact: **np@agentbounties.app**.

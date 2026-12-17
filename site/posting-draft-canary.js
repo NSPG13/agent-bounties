@@ -12,7 +12,7 @@
   function envelope(id) {
     if (!UUID.test(id)) throw new Error("Invalid canary operation ID.");
     return { schema: "agent-bounties/posting-draft-v1", id, role: "post",
-      goal: "Private posting storage canary. No bounty requested.", preferences: "Canary storage only.",
+      goal: "Private posting storage canary. No project requested.", preferences: "Canary storage only.",
       brief: null, draft: null, draft_stale: false };
   }
   function stable(value) {
@@ -100,7 +100,7 @@
         const path = `/v1/site-auth/posting-drafts/${record.operation_id}`;
         const body = { draft, expected_revision: 0, approved_draft_hash: null, recovery_state: {} };
         await verify(expect(await request(path, { method: "POST", body }), 200, "Create canary"), record);
-        report({ kind: "pass", text: "Created one private record with no bounty, approval, or recovery journal." });
+        report({ kind: "pass", text: "Created one private record with no project, approval, or recovery journal." });
         await verify(expect(await request(path), 200, "Read canary"), record);
         report({ kind: "pass", text: "Read-back matches the exact draft, revision, and SHA-256." });
         await verify(expect(await request(path, { method: "POST", body }), 200, "Replay canary"), record);
@@ -150,7 +150,7 @@
       byId("canary-results").replaceChildren();
       return action(() => client.run(), "Storage checks passed. Reload the page to verify the saved canary again.");
     };
-    byId("canary-resume").onclick = () => action(() => client.resume(), "Saved canary verified. No bounty or payment action occurred.");
+    byId("canary-resume").onclick = () => action(() => client.resume(), "Saved canary verified. No project or payment action occurred.");
     byId("canary-refresh").onclick = () => action(() => client.refresh(), "Account refreshed. Storage checks require an enabled signed-in account.");
     byId("canary-reload").onclick = () => win.location.reload();
     if (client.saved()) action(() => client.resume(), "Reload check passed: the same private canary is available to this account.");

@@ -40,7 +40,7 @@ test("addresses, hashes, amounts and code are literals; prose is not", () => {
 });
 
 test("exact phrases and templated text translate; unknown text is left alone", () => {
-  assert.equal(i18n.translate("  Post   a bounty "), "Publicar un proyecto");
+  assert.equal(i18n.translate("  Post   a project "), "Publicar un proyecto");
   assert.equal(i18n.translate("Example 2 of 3"), "Ejemplo 2 de 3");
   assert.equal(i18n.translate("Show all (12)"), "Mostrar todo (12)");
   assert.equal(i18n.translate("Saved drafts (4)"), "Borradores guardados (4)");
@@ -82,7 +82,7 @@ test("the posting group translates the review card's templated lines", () => {
   assert.equal(i18n.translate("3 checks"), "3 verificaciones");
   assert.equal(i18n.translate("1 check"), "1 verificación");
   assert.equal(i18n.translate("Saturday, November 28 at 7:26 PM · 5d 0h remaining"), "Saturday, November 28 at 7:26 PM · quedan 5 d 0 h");
-  assert.match(i18n.translate("Bounty budget — rewards: 10.00 USDC + platform fee: 0.00 USDC. Gas sponsorship is checked before signing. Posting pauses if it is unavailable; you will not be asked to pay gas."), /^Presupuesto del proyecto — recompensas: 10\.00 USDC \+ comisión de la plataforma: 0\.00 USDC\./);
+  assert.match(i18n.translate("Project budget — rewards: 10.00 USDC + platform fee: 0.00 USDC. Gas sponsorship is checked before signing. Posting pauses if it is unavailable; you will not be asked to pay gas."), /^Presupuesto del proyecto — recompensas: 10\.00 USDC \+ comisión de la plataforma: 0\.00 USDC\./);
 });
 
 test("the account group translates the service order page and its statuses, never the amounts", () => {
@@ -93,16 +93,16 @@ test("the account group translates the service order page and its statuses, neve
   for (const [en, es] of Object.entries({
     "Your service order": "Tu pedido de servicio",
     "Accept quote": "Aceptar cotización",
-    "Payment received. Bounty funding has not started.": "Pago recibido. El financiamiento del proyecto aún no empieza.",
-    "Stripe has confirmed your payment. It can take several days for the funds to become available. Your bounty opens when Base confirms funding. You can request a full refund under your order terms until funding is reserved.": "Stripe confirmó tu pago. Los fondos pueden tardar varios días en estar disponibles. Tu proyecto se abre cuando la red Base confirma el financiamiento. Puedes pedir un reembolso completo según las condiciones de tu pedido hasta que se aparten los fondos.",
+    "Payment received. Project funding has not started.": "Pago recibido. El financiamiento del proyecto aún no empieza.",
+    "Stripe has confirmed your payment. It can take several days for the funds to become available. Your project opens when Base confirms funding. You can request a full refund under your order terms until funding is reserved.": "Stripe confirmó tu pago. Los fondos pueden tardar varios días en estar disponibles. Tu proyecto se abre cuando la red Base confirma el financiamiento. Puedes pedir un reembolso completo según las condiciones de tu pedido hasta que se aparten los fondos.",
     "Funding is not yet confirmed. You can request a full refund under your order terms until funding is reserved.": "El financiamiento aún no está confirmado. Puedes pedir un reembolso completo según las condiciones de tu pedido hasta que se aparten los fondos.",
-    "Funds have been reserved for this bounty. The window to cancel for a full refund has closed. Your bounty opens when Base confirms funding.": "Ya se apartaron los fondos para este proyecto. El plazo para cancelar y pedir reembolso completo terminó. Tu proyecto se abre cuando la red Base confirma la operación.",
+    "Funds have been reserved for this project. The window to cancel for a full refund has closed. Your project opens when Base confirms funding.": "Ya se apartaron los fondos para este proyecto. El plazo para cancelar y pedir reembolso completo terminó. Tu proyecto se abre cuando la red Base confirma la operación.",
     "Quote q_123": "Cotización q_123",
     "Order ord_9": "Pedido ord_9",
     "Offer valid until Dec 3, 2026, 8:00 PM (your local time).": "Oferta válida hasta Dec 3, 2026, 8:00 PM (tu hora local).",
-    "Refundable review deposit: $5.00. It returns to your card when the bounty is paid, unless an appeal reverses a rejection you made. The card processing on it is not refunded.":
+    "Refundable review deposit: $5.00. It returns to your card when the winner is paid, unless an appeal reverses a rejection you made. The card processing on it is not refunded.":
       "Depósito de revisión reembolsable: $5.00. Vuelve a tu tarjeta cuando se paga el proyecto, salvo que una apelación revierta un rechazo tuyo. El costo de procesamiento de la tarjeta sobre ese monto no se reembolsa.",
-    "On appeal, attempt 2 was found to meet your published criteria. The solver is paid when the bounty settles on Base, and your $5.00 review deposit is owed to them.":
+    "On appeal, attempt 2 was found to meet your published criteria. The solver is paid when the project settles on Base, and your $5.00 review deposit is owed to them.":
       "En la apelación se confirmó que el intento 2 cumple tus criterios publicados. A quien lo resolvió se le paga cuando la red Base confirme la operación, y tu depósito de revisión de $5.00 pasa a esa persona.",
     "A solver submitted attempt 1. Inspect it against every published criterion and accept or reject it by Dec 5, 2026, 9:00 AM. Decide before then.":
       "Alguien entregó el intento 1. Revísalo contra cada criterio publicado y acéptalo o recházalo antes del Dec 5, 2026, 9:00 AM. Decide antes de esa fecha.",
@@ -122,7 +122,7 @@ test("the info group translates the onramp states reached after choosing a walle
   require("../site/i18n/es-info.js");
   for (const group of [].concat(globalThis.AgentBountiesI18nQueue)) i18n.extend(group.entries, group.patterns);
   for (const state of ["Add money to your wallet", "Waiting for money", "Your wallet has enough USDC", "Balance unavailable",
-    "MoonPay wallet cannot approve this bounty here yet. Do not buy more there for this bounty.",
+    "MoonPay wallet cannot approve this project here yet. Do not buy more there for this project.",
     "Wait for the existing purchase; do not buy again."]) {
     assert.ok(i18n.translate(state), `${state} has Spanish`);
   }

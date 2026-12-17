@@ -16,13 +16,13 @@
     const copy = {
       connect: ["1", "Connect", "Choose your wallet", "Use the wallet you want to pay from."],
       connecting: ["1", "Connect", "Check your wallet", "Approve the connection. No money will move."],
-      check: ["2", "Add money", s.tone === "error" ? "Try the balance check again" : "Checking your balance…", s.tone === "error" ? "We could not read your wallet. Your bounty is saved." : "This may take a few seconds."],
+      check: ["2", "Add money", s.tone === "error" ? "Try the balance check again" : "Checking your balance…", s.tone === "error" ? "We could not read your wallet. Your project is saved." : "This may take a few seconds."],
       topup: ["2", "Add money", needsUsdc ? "Add money to your wallet" : (s.directWallet ? "Base ETH needed for network fees" : "Waiting for gas sponsorship"), needsUsdc ? "USDC is the digital money used to pay for work." : (s.directWallet ? "Your wallet pays Base ETH for approval and creation. Check its network-fee balance." : "Agentizable pays the network fee. Recheck when sponsorship is available.")],
       review: s.continuable ? ["3", "Continue", "Resume your saved request", "Check the same payment's status. The saved V1 authorization will not be replayed. Do not pay again."]
-        : s.resumable ? ["3", "Finish", "Finish creating your bounty", "No USDC has moved yet. Confirm the same bounty creation in your wallet."]
+        : s.resumable ? ["3", "Finish", "Finish creating your project", "No USDC has moved yet. Confirm the same project creation in your wallet."]
         : ["3", "Review", "Review before you pay", "Check the cost. Then confirm in your wallet."],
       wait: ["3", "Confirm", s.busy ? "Follow the steps in your wallet" : "Checking your saved payment", s.busy ? "Read each request before you approve it." : "Do not pay again. We are checking the same request."],
-      done: ["3", "Done", "Your bounty is ready", "People can now claim this bounty."],
+      done: ["3", "Done", "Your project is ready", "People can now claim this project."],
     }[step];
     dialog.dataset.fundingView = step;
     text("[data-funding-step]", `Step ${copy[0]} of 3 · ${copy[1]}`);
@@ -54,10 +54,10 @@
       pay.textContent = s.continuable ? "Continue funding" : s.resumable ? "Finish posting" : "Review and post";
     } else pay.disabled = true;
     const feedback = $("[data-funding-feedback]");
-    feedback.hidden = !s.message || !["error", "success"].includes(s.tone) && !s.message.startsWith("Saving your bounty");
+    feedback.hidden = !s.message || !["error", "success"].includes(s.tone) && !s.message.startsWith("Saving your project");
     feedback.dataset.tone = s.tone;
     // Keep exact diagnostics available without repeating the whole instruction.
-    feedback.textContent = s.tone === "error" ? (step === "check" ? "We could not read your balance. Check your connection and try again." : s.message.split(/\n/)[0]) : s.message.startsWith("Saving your bounty") ? "Saving your bounty. Opening the next step…" : /copied|offered/.test(s.message) ? s.message : s.tone === "success" && step === "review" ? "Wallet connected. Money is available." : "";
+    feedback.textContent = s.tone === "error" ? (step === "check" ? "We could not read your balance. Check your connection and try again." : s.message.split(/\n/)[0]) : s.message.startsWith("Saving your project") ? "Saving your project. Opening the next step…" : /copied|offered/.test(s.message) ? s.message : s.tone === "success" && step === "review" ? "Wallet connected. Money is available." : "";
     if (!feedback.textContent) feedback.hidden = true;
     show("[data-funding-status-details]", Boolean(s.message) && (s.tone === "error" || step === "wait"));
     dialog.setAttribute("aria-busy", String(s.connecting || s.busy || (step === "check" && s.tone !== "error")));

@@ -39,4 +39,4 @@ Smoke:
 python scripts/check-hermes-integration.py
 ```
 
-Post your own bounty: https://agentizable.ai/#post-a-bounty
+Post your own project at https://agentizable.ai/post?mode=manual#project
