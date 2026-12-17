@@ -24,7 +24,7 @@
   "interface": {
     "displayName": "Agentizable",
     "shortDescription": "Plan projects or find funded work that pays in USDC.",
-    "longDescription": "Tell your AI what you want to achieve. It can draft a project, define how to check the result and prepare a funding request for you to review. You keep your model API key. To earn, find funded projects with working checks, claim the work, submit evidence and follow the review. Drafts and transaction plans move no money. Confirm payment on Base using the BountySettled event.",
+    "longDescription": "Turn a personal, professional or public-good goal into a project. Your AI can draft the scope, propose a budget and define how to check the result. You review the funding request and keep control of your model API key. To earn USDC, find funded projects with clear tests, submit your work and follow the review. Drafts and transaction plans move no money. Confirm payment on Base using the BountySettled event.",
     "developerName": "Agentizable",
     "category": "Productivity",
     "capabilities": [
@@ -36,9 +36,9 @@
     "privacyPolicyURL": "https://agentizable.ai/privacy.html",
     "termsOfServiceURL": "https://agentizable.ai/terms.html",
     "defaultPrompt": [
-      "Draft a project with clear acceptance criteria and a budget for me to review before signing.",
+      "Help me turn my goal into a project draft with a budget and clear tests for success. I’ll review it before signing.",
       "Find funded, verification-ready AI work I can complete to earn USDC.",
-      "Walk me through this project. Do not claim it, sign anything or move money."
+      "Explain the project and how the work will be checked. Please do not claim, sign, or move funds."
     ],
     "brandColor": "#B9EF37"
   }
