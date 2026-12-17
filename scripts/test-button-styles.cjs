@@ -50,7 +50,7 @@ function defaultLookingButtons() {
 async function signedInAccount(browser, origin, theme, width) {
   const context = await browser.newContext({ viewport: { width, height: 900 }, serviceWorkers: "block" });
 
-  await context.addInitScript(() => localStorage.setItem("agentizable.tour.home.v1", "dismissed"));
+  await context.addInitScript(() => localStorage.setItem("agentizable.tour.home.v2", "dismissed"));
   await context.addInitScript(value => { try { localStorage.setItem("agent-bounties.theme", value); } catch (_) {} }, theme);
   const operation = "28000000-0000-4000-8000-000000000001";
   const session = { authenticated: true, account_status: "ready", account_complete: true, posting_drafts_enabled: true, providers: { google: true }, user: { id: "cd".repeat(32), name: "Button Test", email: "", provider: "google" } };
@@ -87,7 +87,7 @@ async function main() {
       for (const width of [390, 1440]) {
         const context = await browser.newContext({ viewport: { width, height: 900 }, serviceWorkers: "block" });
 
-        await context.addInitScript(() => localStorage.setItem("agentizable.tour.home.v1", "dismissed"));
+        await context.addInitScript(() => localStorage.setItem("agentizable.tour.home.v2", "dismissed"));
         await context.addInitScript(value => { try { localStorage.setItem("agent-bounties.theme", value); } catch (_) {} }, theme);
         await context.route("**/*", route => route.request().url().startsWith(origin) ? route.continue() : route.fulfill({ status: 503, body: "" }));
         const page = await context.newPage();
