@@ -246,19 +246,52 @@
     } finally { win.clearTimeout(timeout); }
   }
 
+  // The API signs the original OAuth return path. Treat its browser query as untrusted:
+  // resume only the same narrowly scoped, first-party routes, never an arbitrary redirect.
+  function safeOnboardingReturn(win, candidate) {
+    if (typeof candidate !== "string" || !candidate.startsWith("/") || candidate.startsWith("//")
+      || candidate.includes("\\") || candidate.includes("#") || candidate.includes("|")) return null;
+    try {
+      const target = new URL(candidate, win.location.origin);
+      if (target.origin !== win.location.origin || target.username || target.password) return null;
+      const entries = [...target.searchParams];
+      if (target.pathname === "/install/github/" && entries.length === 0) return target.href;
+      if (entries.length !== 1) return null;
+      const [key, value] = entries[0];
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value)) return null;
+      const supported = target.pathname === "/post.html" && key === "operation_id"
+        || target.pathname === "/creator-open.html" && key === "github_origin"
+        || target.pathname === "/account.html" && ["managed_quote", "managed_order"].includes(key)
+          && value.toLowerCase() !== "00000000-0000-0000-0000-000000000000";
+      return supported ? target.href : null;
+    } catch (_) { return null; }
+  }
+
   function createSessionRecovery(win, { loadSession, getState, resumeWallet, returnToPreparedPost, setStatus, showDialog }) {
     const authParams = new URLSearchParams(win.location.search);
     const authResult = authParams.get("auth");
+    const originalReturn = authResult === "success" && authParams.get("provider") === "google"
+      && authParams.get("onboarding") === "1" && authParams.getAll("onboardingReturn").length === 1
+      ? safeOnboardingReturn(win, authParams.get("onboardingReturn")) : null;
     let continuation = null;
     return async () => {
       const session = await loadSession();
       if (!session) return null;
       if (getState().onboardingRequired) { showDialog(); return session; }
+      if (originalReturn && getState().currentUser && getState().accountStatus !== "ready") {
+        setStatus("You’re signed in. We couldn’t confirm your account yet; check again to continue.");
+        showDialog();
+        return session;
+      }
       // Failed discovery leaves the continuation pending. Concurrent retries and later
       // refreshes must not repeat wallet restoration, navigation or OAuth completion.
       if (!continuation) continuation = (async () => {
         if (getState().leavingForWorkspace) return;
         const user = getState().currentUser;
+        if (user && originalReturn && getState().accountStatus === "ready") {
+          win.location.replace(originalReturn);
+          return;
+        }
         if (user && win.AgentBountiesWalletLink?.hasPending(user.id)) await resumeWallet();
         if (getState().leavingForWorkspace) return;
         if ((authParams.get("postReturn") === "1" || authResult === "success")
@@ -273,6 +306,7 @@
         authParams.delete("provider");
         authParams.delete("reason");
         authParams.delete("onboarding");
+        authParams.delete("onboardingReturn");
         const cleanSearch = authParams.toString();
         win.history?.replaceState?.(null, "", `${win.location.pathname}${cleanSearch ? `?${cleanSearch}` : ""}${win.location.hash}`);
       })();
