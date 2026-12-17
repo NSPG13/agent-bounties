@@ -267,12 +267,16 @@
     } catch (_) { return null; }
   }
 
+  function onboardingReturnTarget(win, authParams = new URLSearchParams(win.location.search)) {
+    return authParams.get("auth") === "success" && authParams.get("provider") === "google"
+      && authParams.get("onboarding") === "1" && authParams.getAll("onboardingReturn").length === 1
+      ? safeOnboardingReturn(win, authParams.get("onboardingReturn")) : null;
+  }
+
   function createSessionRecovery(win, { loadSession, getState, resumeWallet, returnToPreparedPost, setStatus, showDialog }) {
     const authParams = new URLSearchParams(win.location.search);
     const authResult = authParams.get("auth");
-    const originalReturn = authResult === "success" && authParams.get("provider") === "google"
-      && authParams.get("onboarding") === "1" && authParams.getAll("onboardingReturn").length === 1
-      ? safeOnboardingReturn(win, authParams.get("onboardingReturn")) : null;
+    const originalReturn = onboardingReturnTarget(win, authParams);
     let continuation = null;
     return async () => {
       const session = await loadSession();
@@ -1637,9 +1641,11 @@ ${competitionChildBrief(item)}`;
         endpoint: authApiPath("/onboarding", win.location),
         onComplete: async (person) => {
           if (currentUser?.id !== person) throw new Error("Account changed");
+          // Do not let an older prepared-post intent supersede this signed OAuth return.
+          const explicitReturn = onboardingReturnTarget(win);
           const payload = await recoverSession();
           if (!payload?.authenticated || payload.user?.id !== person || payload.onboarding_required === true) throw new Error("Session not confirmed");
-          if (!leavingForWorkspace) returnToPreparedPost();
+          if (!leavingForWorkspace && !explicitReturn) returnToPreparedPost();
         },
       }) : null;
 
