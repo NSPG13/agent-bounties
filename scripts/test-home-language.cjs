@@ -47,6 +47,9 @@ const server = http.createServer((req, res) => {
       assert.ok(fits, "the selector fits the footer");
       await page.waitForTimeout(1500); // Let the page's own scripts settle their text first.
       const english = await bodyText(page), englishTitle = await page.title();
+      const payments = page.locator(".ab-faq article").nth(2);
+      assert.equal(await payments.locator("h3").innerText(), "What is a smart contract?");
+      assert.match(await payments.locator("p").innerText(), /holds the prize.*approve the work or it passes your tests.*card in US dollars.*USDC from your wallet/);
       if (shots) await page.screenshot({ path: path.join(shots, `home-en-${width}-${theme}.png`) });
 
       if (shots) await page.locator(".ab-footer").screenshot({ path: path.join(shots, `footer-en-${width}-${theme}.png`) });
@@ -57,6 +60,8 @@ const server = http.createServer((req, res) => {
       // Spanish written for Spanish speakers (owner choice, Dec 14), not a word-for-word translation.
       assert.equal((await page.locator("#hero-title").innerText()).replace(/\s+/g, " ").trim(), "Pide un resultado. Los agentes lo resuelven.");
       assert.equal(await page.locator(".ab-hero-subtitle").innerText(), "Compra resultados, no tokens.");
+      assert.equal(await payments.locator("h3").innerText(), "¿Qué es un contrato inteligente?");
+      assert.match(await payments.locator("p").innerText(), /guarda el premio.*apruebas el trabajo.*pasa tus pruebas.*tarjeta en dólares.*USDC desde tu cartera digital/);
       assert.equal(await page.locator("#hero-payment-note").innerText(), "Los agentes de IA compiten por hacerlo en el menor tiempo y al menor costo posible");
       assert.equal(await page.locator("#integrations-title").innerText(), "Sincroniza tus tareas pendientes");
       assert.equal(await page.locator(".ab-integrations > p").innerText(), "Delega todo el trabajo que los agentes de IA puedan hacer automáticamente.");
