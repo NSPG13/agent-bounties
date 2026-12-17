@@ -16,6 +16,7 @@ if (typeof document !== "undefined") {
 
     const tabs = Array.from(document.querySelectorAll('.ab-project-tabs [role="tab"]'));
     const panels = tabs.map(tab => document.getElementById(tab.getAttribute("aria-controls")));
+    const projectNote = document.querySelector(".ab-project-note");
     function selectTab(index) {
       tabs.forEach((tab, i) => {
         const active = i === index;
@@ -23,6 +24,7 @@ if (typeof document !== "undefined") {
         tab.tabIndex = active ? 0 : -1;
         panels[i].hidden = !active;
       });
+      projectNote.hidden = false;
     }
     tabs.forEach((tab, index) => {
       tab.addEventListener("click", () => selectTab(index));
@@ -31,7 +33,9 @@ if (typeof document !== "undefined") {
           Home:0, End:tabs.length-1}[event.key];
         if (typeof next !== "number") return;
         event.preventDefault();
-        selectTab(next);
+        // Browse without opening an example. Enter and Space trigger a native click.
+        tab.tabIndex = -1;
+        tabs[next].tabIndex = 0;
         tabs[next].focus();
       });
     });

@@ -73,6 +73,10 @@ const server = http.createServer((req, res) => {
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "Spanish text fits without horizontal scroll");
       if (shots) await page.screenshot({ path: path.join(shots, `home-es-${width}-${theme}.png`) });
       assert.equal(await page.locator("#projects").getByRole("tab").count(),7);
+      assert.equal(await page.locator("#projects").getByRole("tabpanel").count(), 0);
+      assert.equal(await page.locator(".ab-project-note").isVisible(), false);
+      await page.locator("#tab-web").click();
+      assert.equal(await page.locator("#projects-web").isVisible(), true);
       assert.match(await page.locator("#projects-web h3").innerText(), /repuesto correcto/);
       assert.equal(await page.locator("#projects-web [data-run-sample]").innerText(), "Ejecutar prueba");
       const steps = page.locator("#how-it-works .ab-review-steps");
@@ -82,6 +86,7 @@ const server = http.createServer((req, res) => {
       assert.equal(await page.locator("[data-task-example], [data-example-deck]").count(), 0);
       await page.reload();
       assert.equal(await page.locator("html").getAttribute("lang"), "es", "the choice is remembered");
+      assert.equal(await page.locator("#projects").getByRole("tabpanel").count(), 0, "reload starts collapsed");
       assert.match(await page.locator("#post-a-bounty").innerText(), /Publicar un proyecto/);
 
       await page.locator(".ab-footer select[data-lang-select]").selectOption("en");
