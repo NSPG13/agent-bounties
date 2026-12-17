@@ -127,7 +127,7 @@ async function main() {
       }
       for(const selector of [".ab-site-signin", ".ab-site-workspace"]) await fits(page,selector);
       assert.equal(await page.locator(".ab-orbit-ring, .ab-orbit-sphere").count(),0);
-      assert.match(await page.locator("#manifesto-title").innerText(),/If you can define.*done.*make it a bounty/s);
+      assert.match(await page.locator("#manifesto-title").innerText(),/If you can define.*the deliverable.*it’s agentizable/s);
       assert.equal(await page.locator(".ab-ticker").count(), 0, "no moving examples");
       const examples = page.locator(".ab-manifesto + #projects");
       assert.equal(await examples.getByRole("tab").count(),7);
