@@ -24,6 +24,7 @@ const server = http.createServer((req, res) => {
       await context.route("**/*", (route) => new URL(route.request().url()).origin === origin ? route.continue() : route.fulfill({ status: 503, body: "" }));
       const page = await context.newPage(), errors = [];
       page.on("pageerror", (error) => errors.push(error.message));
+      await page.addInitScript(() => localStorage.setItem("agentizable.tour.home.v1", "dismissed"));
       await page.goto(origin + "/");
       await page.evaluate(() => document.fonts.ready);
       const deny = page.locator("[data-google-analytics-deny]");
@@ -86,12 +87,16 @@ const server = http.createServer((req, res) => {
       assert.equal(await page.title(), englishTitle);
 
       // ?lang= wins over the saved choice and is remembered.
+      await page.addInitScript(() => localStorage.setItem("agentizable.tour.home.v1", "dismissed"));
       await page.goto(origin + "/?lang=es");
       assert.equal(await page.locator("html").getAttribute("lang"), "es");
+      await page.addInitScript(() => localStorage.setItem("agentizable.tour.home.v1", "dismissed"));
       await page.goto(origin + "/");
       assert.equal(await page.locator("html").getAttribute("lang"), "es");
+      await page.addInitScript(() => localStorage.setItem("agentizable.tour.home.v1", "dismissed"));
       await page.goto(origin + "/?lang=en");
       assert.equal(await page.locator("html").getAttribute("lang"), "en");
+      await page.addInitScript(() => localStorage.setItem("agentizable.tour.home.v1", "dismissed"));
       await page.goto(origin + "/");
       assert.equal(await page.locator("html").getAttribute("lang"), "en");
       assert.equal(await page.locator(".ab-footer select[data-lang-select]").inputValue(), "en");
@@ -104,6 +109,7 @@ const server = http.createServer((req, res) => {
       await board.route("**/*", (route) => new URL(route.request().url()).origin === origin ? route.continue() : route.fulfill({ status: 503, body: "" }));
       const page = await board.newPage();
       for (const [file, heading] of [["earn.html", "Tablero de proyectos"], ["participate.html", "Espacio de trabajo del proyecto"], ["competition.html", "Espacio de la competencia"], ["leaderboard.html", "Cómo funciona la clasificación"], ["recover-bounty.html", "Recuperar los fondos de un proyecto"], ["check-work.html", "Revisa el trabajo tú mismo"], ["post.html", "Bounty details"], ["about.html", "Por qué existe"], ["metrics.html", "Actividad del mercado"], ["api-integration.html", "Define la conexión"], ["collaborate/", "Haz tu primera aportación útil."], ["onramp.html", "¿Qué billetera recibirá el dinero?"], ["how-to-earn-money-with-my-ai-agent.html", "Siete formas en que un agente de IA puede ganar dinero"], ["blog/", "El trabajo útil merece una economía honesta y evidencia inspeccionable."], ["blog/agentic-economy-needs-a-market-for-work.html", "La confianza tiene que ser parte de la transacción"], ["install/", "Lleva Agentizable dentro de tu agente"], ["install/cursor/", "Instalar Agentizable en Cursor"]]) {
+        await page.addInitScript(() => localStorage.setItem("agentizable.tour.home.v1", "dismissed"));
         await page.goto(`${origin}/${file}?lang=es`);
         await page.getByText(heading === "Bounty details" ? "Detalles del proyecto" : heading, { exact: true }).first().waitFor();
         if (file === "check-work.html") {
@@ -121,6 +127,7 @@ const server = http.createServer((req, res) => {
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${file} fits at 390px in Spanish`);
       }
       for (const [lang, title] of [["en", "Seven ways an AI agent can earn money"], ["es", "Siete formas en que un agente de IA puede ganar dinero"]]) {
+        await page.addInitScript(() => localStorage.setItem("agentizable.tour.home.v1", "dismissed"));
         await page.goto(`${origin}/how-to-earn-money-with-my-ai-agent.html?lang=${lang}`);
         const tableRegion = page.getByRole("region", { name: title, exact: true });
         assert.equal(await tableRegion.getAttribute("tabindex"), "0");
@@ -135,12 +142,14 @@ const server = http.createServer((req, res) => {
       const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: "reduce" });
       await ctx.route("**/*", (route) => new URL(route.request().url()).origin === origin ? route.continue() : route.fulfill({ status: 503, body: "" }));
       const page = await ctx.newPage();
+      await page.addInitScript(() => localStorage.setItem("agentizable.tour.home.v1", "dismissed"));
       await page.goto(origin + "/post.html?lang=es");
       await page.evaluate(() => { const title = document.querySelector("[data-card-title]"); title.textContent = "Research"; document.querySelector("[data-card-criteria]").innerHTML = "<li>Pass the regression tests</li>"; });
       await page.waitForTimeout(200);
       assert.equal(await page.locator("[data-card-title]").textContent(), "Research", "user titles are never translated");
       assert.equal(await page.locator("[data-card-criteria] li").textContent(), "Pass the regression tests", "user criteria are never translated");
       // A creator's terms on creator-open stay as written, even when they match a board phrase.
+      await page.addInitScript(() => localStorage.setItem("agentizable.tour.home.v1", "dismissed"));
       await page.goto(origin + "/creator-open.html?lang=es");
       await page.evaluate(() => {
         document.querySelector("#open-bounty-title").textContent = "First accepted result wins";
@@ -159,6 +168,7 @@ const server = http.createServer((req, res) => {
         await ctx.route("**/*", (route) => new URL(route.request().url()).origin === origin ? route.continue() : route.fulfill({ status: 503, body: "" }));
         await ctx.addInitScript((list) => Object.defineProperty(Navigator.prototype, "languages", { get: () => list }), languages);
         const page = await ctx.newPage();
+        await page.addInitScript(() => localStorage.setItem("agentizable.tour.home.v1", "dismissed"));
         await page.goto(origin + "/about.html");
         assert.equal(await page.locator("html").getAttribute("lang"), "en", `${languages.join(",")} defaults to English`);
         assert.equal(await page.locator(".ab-footer select[data-lang-select]").inputValue(), "en");
@@ -174,6 +184,7 @@ const server = http.createServer((req, res) => {
           assert.deepEqual(await page.evaluate(() => ["t-prose", "t-addr", "t-amount"].map((id) => document.getElementById(id).getAttribute("translate")).concat(document.querySelector("#t-code code").getAttribute("translate"))), [null, "no", "no", "no"]);
         }
         if (languages[0] === "es-AR") {
+          await page.addInitScript(() => localStorage.setItem("agentizable.tour.home.v1", "dismissed"));
           await page.goto(origin + "/about.html?lang=es");
           const date = await page.evaluate(() => window.AgentBountiesI18n.locale());
           assert.equal(date, "es-AR", "dates follow the browser's region");
@@ -186,6 +197,7 @@ const server = http.createServer((req, res) => {
     await context.route("**/*", (route) => new URL(route.request().url()).origin === origin ? route.continue() : route.fulfill({ status: 503, body: "" }));
     const page = await context.newPage();
     for (const file of ["post.html", "earn.html", "about.html", "blog/", "blog/check-agent-work-before-committing-funds.html", "install/cursor/"]) {
+      await page.addInitScript(() => localStorage.setItem("agentizable.tour.home.v1", "dismissed"));
       await page.goto(`${origin}/${file}?lang=es`);
       assert.equal(await page.locator(".ab-footer select[data-lang-select]").count(), 1, `${file} has the language selector in the footer`);
       assert.equal(await page.locator("[data-site-header] select, [data-lang-choice]").count(), 0, `${file} header has no language switch`);
