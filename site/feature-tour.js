@@ -1,6 +1,6 @@
 /** Small DOM-only tour engine. Kept identical in the public site and Workspace. */
 export function createFeatureTour(options) {
-  const { trigger, steps, storageKey, welcome, language = () => document.documentElement.lang } = options;
+  const { trigger, steps, storageKey, welcome, language = () => document.documentElement.lang, onActive = () => {} } = options;
   const words = () => language().startsWith('es') ? {
     help: 'Ayuda', close: 'Cerrar recorrido', skip: 'Omitir', start: 'Iniciar recorrido →',
     back: '← Anterior', next: 'Siguiente →', finish: 'Finalizar',
@@ -135,6 +135,7 @@ export function createFeatureTour(options) {
     scrollPositions.clear(); window.scrollTo({ left: previousScroll[0], top: previousScroll[1], behavior: motion() });
     const focus = previousFocus?.isConnected ? previousFocus : trigger;
     focus.focus({ preventScroll: true });
+    onActive(false);
   }
   function open() {
     if (dialog.open || !dialog.showModal || document.querySelector('dialog[open], [role="dialog"][aria-modal="true"]')) return;
@@ -143,6 +144,8 @@ export function createFeatureTour(options) {
     document.documentElement.style.overflow = 'hidden';
     try { dialog.showModal(); } catch { document.documentElement.style.overflow = previousOverflow; return; }
     trigger.setAttribute('aria-expanded', 'true');
+    // Lets the page add what the tour explains (for example a sample project) while it is open.
+    onActive(true);
     opening = true; render(); opening = false; next.focus();
   }
   function maybeWelcome() {
