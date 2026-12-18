@@ -351,9 +351,9 @@ html:lang(es) .ab-manifesto h2 strong { font-weight: 700; }
 /* Owner review (Dec 17): the manifesto invites the guided tour; it also opens by itself the first time this section is seen. */
 
 /* Owner review (Dec 18): "Subcontrata agentes" is underlined in the Spanish hero. */
-/* Owner review (Dec 18): "Subcontrata agentes" uses the same green highlight as "es agentizable." */
-.forest-home .ab-hero mark.ab-hero-highlight { color: #07110c; background: var(--ab-accent); border-radius: 0; padding: 0 .08em .04em; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+/* Owner review (Dec 18): "Subcontrata agentes" is green text, like "Agentizable" in the closing line. No underline or background. */
+.forest-home .ab-hero .ab-hero-green { font-weight: inherit; color: var(--ab-accent); }
 /* Owner review (Dec 18): the hero "Post a project" button has a strong green base and presses down when clicked. */
 .forest-home .ab-task-actions .ab-button--primary { box-shadow: inset 0 -5px 0 #2f7a27, 0 8px 20px #07110c55; transition: transform .09s ease, box-shadow .09s ease, background-color .15s ease; }
 .forest-home .ab-task-actions .ab-button--primary:active { transform: translateY(3px); box-shadow: inset 0 -2px 0 #2f7a27, 0 2px 6px #07110c55; }
-@media (prefers-reduced-motion: reduce) { .forest-home .ab-task-actions .ab-button--primary { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .forest-home .ab-task-actions .ab-button--primary { transition: none; } .forest-home .ab-task-actions .ab-button--primary:active { transform: none; } }

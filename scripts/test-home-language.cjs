@@ -63,15 +63,21 @@ const server = http.createServer((req, res) => {
       assert.match(await page.locator("#post-a-bounty").innerText(), /Publicar un proyecto/);
       // Spanish written for Spanish speakers (owner choice, Dec 14), not a word-for-word translation.
       assert.equal((await page.locator("#hero-title").innerText()).replace(/\s+/g, " ").trim(), "Subcontrata agentes de IA para proyectos de TI");
-      // Owner review (Dec 18): "Subcontrata agentes" has the same green highlight as "es agentizable.", with no underline.
-      const highlight = page.locator("#hero-title .ab-hero-highlight:visible");
-      assert.equal(await highlight.innerText(), "Subcontrata agentes");
-      const look = await highlight.evaluate(el => { const s = getComputedStyle(el); return { bg: s.backgroundColor, color: s.color, line: s.textDecorationLine, accent: getComputedStyle(document.querySelector("#manifesto-title strong [data-home-copy=es]")).backgroundColor }; });
-      assert.equal(look.bg, look.accent); assert.equal(look.color, "rgb(7, 17, 12)"); assert.equal(look.line, "none");
+      // Owner review (Dec 18): "Subcontrata agentes" is green text like "Agentizable" in the closing line: no background, no underline.
+      const green = page.locator("#hero-title .ab-hero-green:visible");
+      assert.equal(await green.innerText(), "Subcontrata agentes");
+      const look = await green.evaluate(el => { const s = getComputedStyle(el); return { bg: s.backgroundColor, color: s.color, line: s.textDecorationLine, closing: getComputedStyle(document.querySelector(".ab-closing-title--es strong")).color }; });
+      assert.equal(look.color, look.closing); assert.equal(look.bg, "rgba(0, 0, 0, 0)"); assert.equal(look.line, "none");
       // There is no tour button under the manifesto; the Help button in the corner replays the tour.
       assert.equal(await page.locator("[data-home-tour-start]").count(), 0);
       // The hero "Post a project" button has a strong green base.
       assert.match(await page.locator("#post-a-bounty").evaluate(el => getComputedStyle(el).boxShadow), /rgb\(47, 122, 39\)/);
+      // With reduced motion the button does not move while pressed.
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      const post = page.locator("#post-a-bounty"); const box = await post.boundingBox();
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2); await page.mouse.down();
+      assert.equal(await post.evaluate(el => getComputedStyle(el).transform), "none");
+      await page.mouse.move(0, 0); await page.mouse.up(); // release away from the button so nothing is opened
       assert.equal(await page.locator(".ab-hero-subtitle").innerText(), "Compra resultados, no tokens y nóminas");
       assert.equal(await payments.locator("h3").innerText(), "¿Qué es un contrato inteligente?");
       assert.equal(await page.locator(".ab-faq-list p:visible").count(), 0);

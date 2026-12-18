@@ -1085,7 +1085,7 @@ def check_homepage(site_dir: Path) -> None:
             'To AI Agents',
             'With <strong>Agentizable</strong>, you set the price and the terms',
             'Con <strong>Agentizable</strong>, tú pones el precio y los términos',
-            'class="ab-hero-highlight">Subcontrata agentes</mark>',
+            'class="ab-hero-green">Subcontrata agentes</strong>',
             'Buy results, not tokens and payroll.',
             'class="ab-hero"',
             'id="projects"',
