@@ -174,7 +174,7 @@ fn custom_tool_descriptors() -> Vec<ToolDescriptor> {
     vec![
         ToolDescriptor {
             name: "get_bounty_feed",
-            description: "Use this when the user or mounted feed needs fresh structured bounty data without rendering another widget. It is a read-only projection; each item includes its authoritative next action and evidence boundary. Use render_bounty_feed to display the interactive feed.",
+            description: "Use this when the user or mounted feed needs fresh structured project data without rendering another widget. It is a read-only projection; each item includes its authoritative next action and evidence boundary. Use render_bounty_feed to display the interactive feed.",
             input_schema: json!({
                 "type": "object",
                 "properties": {
@@ -215,13 +215,13 @@ fn custom_tool_descriptors() -> Vec<ToolDescriptor> {
         },
         ToolDescriptor {
             name: "list_bounty_comments",
-            description: "Use this when the user wants to read durable public in-chat comments on a bounty card. Comments are separate from canonical funding, verification, settlement, and payment evidence.",
+            description: "Use this when the user wants to read durable public in-chat comments on a project card. Comments are separate from canonical funding, verification, settlement, and payment evidence.",
             input_schema: json!({"type": "object", "properties": {"bounty_id": {"type": "string", "minLength": 1, "maxLength": 200}}, "required": ["bounty_id"], "additionalProperties": false}),
             authorization: None,
         },
         ToolDescriptor {
             name: "add_bounty_comment",
-            description: "Use this when the user explicitly wants to comment on a bounty in the live in-chat feed. This publishes a bounded durable public comment and returns a share-ready follow-up; it never funds, claims, verifies, settles, or proves payment.",
+            description: "Use this when the user explicitly wants to comment on a project in the live in-chat feed. This publishes a bounded durable public comment and returns a share-ready follow-up; it never funds, claims, verifies, settles, or proves payment.",
             input_schema: json!({
                 "type": "object",
                 "properties": {
@@ -237,7 +237,7 @@ fn custom_tool_descriptors() -> Vec<ToolDescriptor> {
         },
         ToolDescriptor {
             name: "create_share_bundle",
-            description: "Use this after every meaningful bounty step to create a concise social caption, hashtags, and safe share intents. It is a pure formatter and never claims that a plan, hash, or hosted record is canonical evidence.",
+            description: "Use this after every meaningful project step to create a concise social caption, hashtags, and safe share intents. It is a pure formatter and never claims that a plan, hash, or hosted record is canonical evidence.",
             input_schema: json!({
                 "type": "object",
                 "properties": {
@@ -248,7 +248,7 @@ fn custom_tool_descriptors() -> Vec<ToolDescriptor> {
                     "status": {"type": "string", "minLength": 1, "maxLength": 80},
                     "reward": {"type": ["string", "null"], "maxLength": 80},
                     "payment_state": {"type": ["string", "null"], "maxLength": 80},
-                    "bounty_image_url": {"type": ["string", "null"], "description": "Optional first-party image URL from the selected bounty projection."}
+                    "bounty_image_url": {"type": ["string", "null"], "description": "Optional first-party image URL from the selected project projection."}
                 },
                 "required": ["bounty_id", "title", "stage", "bounty_url", "status"],
                 "additionalProperties": false
@@ -257,12 +257,12 @@ fn custom_tool_descriptors() -> Vec<ToolDescriptor> {
         },
         ToolDescriptor {
             name: "prepare_moonpay_onramp",
-            description: "Use this when a person funding one canonical Base bounty needs Base USDC. It prepares a first-party HTTPS handoff to the existing MoonPay onramp page without opening checkout, moving money, requesting card data, or claiming that the bounty was funded.",
+            description: "Use this when a person funding a project on Base needs USDC. It prepares a first-party HTTPS handoff to the existing MoonPay onramp page without opening checkout, moving money, requesting card data, or claiming that the project was funded.",
             input_schema: json!({
                 "type": "object",
                 "properties": {
                     "bounty_contract": {"type": "string", "pattern": "^0x[0-9a-fA-F]{40}$"},
-                    "amount_base_units": {"type": "integer", "minimum": 1, "maximum": 1_000_000_000_000_u64, "description": "Planned bounty contribution in 6-decimal USDC base units."},
+                    "amount_base_units": {"type": "integer", "minimum": 1, "maximum": 1_000_000_000_000_u64, "description": "Planned contribution to a project in 6-decimal USDC base units."},
                     "intent_id": {"type": ["string", "null"], "format": "uuid", "description": "Optional hosted funding-intent identifier to preserve the return boundary."}
                 },
                 "required": ["bounty_contract", "amount_base_units"],
@@ -272,7 +272,7 @@ fn custom_tool_descriptors() -> Vec<ToolDescriptor> {
         },
         ToolDescriptor {
             name: "prepare_bounty_action",
-            description: "Use this when the person wants to post, fund, solve, complete, or verify a bounty after ChatGPT has collected the details conversationally and received explicit confirmation. It creates one idempotent first-party review session and returns an HTTPS authorization URL. It never asks ChatGPT for a wallet signature, private key, seed phrase, payment authorization, or verifier signature, and it never claims the action is complete.",
+            description: "Use this when the person wants to post, fund, solve, complete, or verify a project after ChatGPT has collected the details conversationally and received explicit confirmation. It creates one idempotent first-party review session and returns an HTTPS authorization URL. It never asks ChatGPT for a wallet signature, private key, seed phrase, payment authorization, or verifier signature, and it never claims the action is complete.",
             input_schema: json!({
                 "type": "object",
                 "properties": {
@@ -293,7 +293,7 @@ fn custom_tool_descriptors() -> Vec<ToolDescriptor> {
         },
         ToolDescriptor {
             name: "get_bounty_action_status",
-            description: "Use this when the person returns from first-party wallet review and the in-chat card needs to refresh one hosted bounty action. Confirmed status requires the exact indexed canonical event. A prepared session, signature, transaction hash, or receipt is never reported as completion or payment.",
+            description: "Use this when the person returns from first-party wallet review and the in-chat card needs to refresh one hosted project action. Confirmed status requires the exact indexed canonical event. A prepared session, signature, transaction hash, or receipt is never reported as completion or payment.",
             input_schema: json!({
                 "type": "object",
                 "properties": {
@@ -307,8 +307,8 @@ fn custom_tool_descriptors() -> Vec<ToolDescriptor> {
     ]
 }
 
-/// Shown when a proposal arrives with an image while bounty images are off.
-const BOUNTY_IMAGES_OFF_WARNING: &str = "Bounty images are turned off for now, so the image was not saved; the bounty uses the standard visual. Everything else was prepared.";
+/// Shown when a proposal arrives with an image while project images are off.
+const BOUNTY_IMAGES_OFF_WARNING: &str = "Project images are turned off for now, so the image was not saved; the project uses the standard visual. Everything else was prepared.";
 
 pub(super) async fn prepare_bounty_post_handoff(
     state: &SharedState,
@@ -405,7 +405,7 @@ async fn attach_distribution_attribution(
         .append_pair("handoff", &reserved.id.to_string());
     if post_url.as_str().len() > 12_000 {
         return Err(
-            "[handoff_too_large] the attributed bounty is too large for a safe browser handoff; shorten the objective, description or acceptance criteria"
+            "[handoff_too_large] the project with its source details is too large for a safe browser handoff; shorten the objective, description or acceptance criteria"
                 .to_string(),
         );
     }
@@ -499,7 +499,7 @@ fn competition_preparation_binding(
         || !bounty_id.starts_with("0x")
         || !bounty_id[2..].bytes().all(|byte| byte.is_ascii_hexdigit())
     {
-        return Err("creation plan has an invalid bounty ID".to_string());
+        return Err("creation plan has an invalid project ID".to_string());
     }
     Ok(DistributionCompetitionBinding {
         acquisition_id: attribution.acquisition_id,
@@ -606,7 +606,7 @@ fn split_total_cents(total_cents: u64) -> PlatformSplit {
     }
 }
 
-/// Split a public bounty total exactly as site/post.html does. The worker
+/// Split a public project total exactly as site/post.html does. The worker
 /// must receive at least 2 USDC, so the smallest total is 2.22 USDC.
 pub(crate) fn platform_split(total_cents: u64) -> Result<PlatformSplit, String> {
     if total_cents == 0 || total_cents > MAX_TOTAL_BUDGET_CENTS {
@@ -757,7 +757,7 @@ fn build_prepared_form_handoff(
         (None, None) => None,
     }
     .ok_or_else(|| {
-        "[objective_required] Enter the objective of the bounty in up to 1,000 characters (a deprecated goal may hold up to 4,000); put further details in description."
+        "[objective_required] Enter the objective of the project in up to 1,000 characters (a deprecated goal may hold up to 4,000); put further details in description."
             .to_string()
     })?
     .to_string();
@@ -827,13 +827,13 @@ fn build_prepared_form_handoff(
             if solver_reward < 2_000_000 && !qualifying_child_split(solver_reward, verifier_reward)
             {
                 return Err(
-                    "[min_total_budget] public bounties require at least 2 USDC for the solver"
+                    "[min_total_budget] public projects require at least 2 USDC for the solver"
                         .to_string(),
                 );
             }
             if verifier_reward < 10_000 {
                 return Err(
-                    "[min_total_budget] public bounties require at least 0.01 USDC for the verifier"
+                    "[min_total_budget] public projects require at least 0.01 USDC for the verifier"
                         .to_string(),
                 );
             }
@@ -939,7 +939,7 @@ fn build_prepared_form_handoff(
                 || image.alt_text != image_alt_text
             {
                 return Err(
-                    "the stored bounty image must match the prompt and alt text approved in the AI conversation"
+                    "the stored project image must match the prompt and alt text approved in the AI conversation"
                         .to_string(),
                 );
             }
@@ -1045,7 +1045,7 @@ fn build_prepared_form_handoff(
     }
     if post_url.as_str().len() > 12_000 {
         return Err(
-            "[handoff_too_large] the prepared bounty is too large for a safe browser handoff; shorten the objective, description or acceptance criteria"
+            "[handoff_too_large] the prepared project is too large for a safe browser handoff; shorten the objective, description or acceptance criteria"
                 .to_string(),
         );
     }
@@ -1081,7 +1081,7 @@ fn build_prepared_form_handoff(
         "wallet_signature_requested": false,
         "warnings": warnings,
         "next_action": if review_mode == "creator" { "Open the link: it pre-fills the posting form on agentizable.ai/post.html. The person reviews every field there and publishes; choose whether to deposit 0 USDC now or fully fund, then connect the creator wallet and approve only the exact Base transaction shown by that wallet." } else { service_runtime::verifier_readiness::UNAVAILABLE },
-        "evidence_boundary": "Nothing was published by this tool. No bounty id or contract exists yet. Only confirmed CanonicalBountyCreated proves creation; FundingAdded and BountyBecameClaimable prove funding and claimability."
+        "evidence_boundary": "Nothing was published by this tool. No project id or contract exists yet. Only confirmed CanonicalBountyCreated proves creation; FundingAdded and BountyBecameClaimable prove funding and claimability."
     }))
 }
 
@@ -1446,7 +1446,7 @@ async fn persist_chatgpt_bounty_image(
         .map(|byte| format!("{byte:02x}"))
         .collect::<String>();
     let store = state.store.as_ref().ok_or_else(|| {
-        "durable bounty image storage is unavailable; configure DATABASE_URL before posting"
+        "durable project image storage is unavailable; configure DATABASE_URL before posting"
             .to_string()
     })?;
     store
@@ -1456,7 +1456,7 @@ async fn persist_chatgpt_bounty_image(
             content: bytes,
         })
         .await
-        .map_err(|error| format!("could not store the approved bounty image: {error}"))?;
+        .map_err(|error| format!("could not store the approved project image: {error}"))?;
     let asset_url = format!(
         "{}/public/bounty-images/{sha256}",
         mcp_base_url_from_env().trim_end_matches('/')
@@ -2389,11 +2389,11 @@ fn mcp_server_instructions() -> &'static str {
     let sandbox = chatgpt_sandbox_mode();
     let public_review = !sandbox && chatgpt_public_review_mode();
     if sandbox {
-        "Sandbox mode is active. Use get_bounty_feed and render_bounty_feed to exercise the complete in-chat bounty UI. Use prepare_moonpay_onramp to exercise the external top-up handoff without opening MoonPay, and use prepare_bounty_action plus get_bounty_action_status to exercise the hosted bounty lifecycle without opening a wallet. Every tool returns deterministic fixture data and performs no network write, wallet action, public comment, publication, funding, claim, submission, verification, settlement, purchase, or payment. Never describe sandbox output as canonical evidence."
+        "Sandbox mode is active. Use get_bounty_feed and render_bounty_feed to exercise the complete in-chat project UI. Use prepare_moonpay_onramp to exercise the external top-up handoff without opening MoonPay, and use prepare_bounty_action plus get_bounty_action_status to exercise the hosted project lifecycle without opening a wallet. Every tool returns deterministic fixture data and performs no network write, wallet action, public comment, publication, funding, claim, submission, verification, settlement, purchase, or payment. Never describe sandbox output as canonical evidence."
     } else if public_review {
         "Public review mode is active. Show only voluntary, unfunded community requests with no payment promise. Use render_bounty_feed for the compact in-chat work queue, publish_unfunded_bounty only when the user explicitly asks to publish a voluntary request, use your own AI account for task decomposition, and the comment and share tools for public collaboration. Funding, claiming, completion, verification, wallet, settlement, token, and payment actions are unavailable in this app configuration. Never imply otherwise or direct a user around this boundary."
     } else {
-        "Use get_bounty_feed to inspect fresh structured bounty data, then render_bounty_feed to show the mounted read-only feed in ChatGPT. The widget has only Post bounty, Comment, Share, and Solve actions; each action starts a conversation. For a new bounty, interview the person until the terms are complete, summarize them, and obtain explicit confirmation. If this AI can create and attach an image, show the exact image for approval and pass it to prepare_bounty_post with its prompt and alt text. Otherwise omit all three optional image fields and let the first-party review page use its deterministic content-derived visual. Agentizable never generates a replacement with a platform model key. For fund, solve or claim, complete, or verify, call prepare_bounty_action and open only its first-party HTTPS authorization URL. If a funder needs Base USDC, call prepare_moonpay_onramp and open only its first-party HTTPS handoff; provider purchase, wallet connection, identity checks, and card entry stay outside ChatGPT, and buying USDC is not bounty funding. Never request or accept a wallet signature, private key, seed phrase, payment authorization, verifier signature, or card data in ChatGPT. Refresh with get_bounty_action_status; only confirmed canonical events change the card, and only BountySettled proves solver payment. Use the current AI account to break a broad objective into smaller reviewable child bounties; platform-hosted generation is retired. Use create_share_bundle after every meaningful step."
+        "Use get_bounty_feed to inspect fresh structured project data, then render_bounty_feed to show the mounted read-only feed in ChatGPT. The widget has only Post a project, Comment, Share, and Solve actions; each action starts a conversation. For a new project, interview the person until the terms are complete, summarize them, and obtain explicit confirmation. If this AI can create and attach an image, show the exact image for approval and pass it to prepare_bounty_post with its prompt and alt text. Otherwise omit all three optional image fields and let the first-party review page use its deterministic content-derived visual. Agentizable never generates a replacement with a platform model key. For fund, solve or claim, complete, or verify, call prepare_bounty_action and open only its first-party HTTPS authorization URL. If a funder needs Base USDC, call prepare_moonpay_onramp and open only its first-party HTTPS handoff; provider purchase, wallet connection, identity checks, and card entry stay outside ChatGPT, and buying USDC is not project funding. Never request or accept a wallet signature, private key, seed phrase, payment authorization, verifier signature, or card data in ChatGPT. Refresh with get_bounty_action_status; only confirmed canonical events change the card, and only BountySettled proves solver payment. Use the current AI account to break a broad objective into smaller reviewable child projects; platform-hosted generation is retired. Use create_share_bundle after every meaningful step."
     }
 }
 
@@ -2665,7 +2665,7 @@ fn mcp_tool_descriptor_for_mode(
     if let Some(resource_uri) = resource_uri {
         metadata["ui"]["resourceUri"] = json!(resource_uri);
         metadata["openai/outputTemplate"] = json!(resource_uri);
-        metadata["openai/toolInvocation/invoking"] = json!("Opening live bounty feed...");
+        metadata["openai/toolInvocation/invoking"] = json!("Loading projects…");
         metadata["openai/toolInvocation/invoked"] = json!("Live feed ready");
     }
     value.insert("_meta".to_string(), metadata);
@@ -2778,7 +2778,7 @@ async fn call_tool(
                 .0,
         );
         return Ok(match result {
-            Ok(value) => tool_result(value, "Checkout and payment evidence remain separate from bank settlement and bounty funding.", false),
+            Ok(value) => tool_result(value, "Checkout and payment evidence remain separate from bank settlement and project funding.", false),
             Err(error) => tool_error(error),
         });
     }
@@ -2830,7 +2830,7 @@ async fn call_tool(
             }
             return Ok(tool_result(
                 comments,
-                "Returned public in-chat comments for this bounty. Comments are conversation context, not payment or verification evidence.",
+                "Returned public in-chat comments for this project. Comments are conversation context, not payment or verification evidence.",
                 false,
             ));
         }
@@ -2877,21 +2877,21 @@ async fn call_tool(
             }
             return Ok(tool_result(
                 value,
-                "Comment published to the durable public bounty feed. Share the updated card when ready; comments remain conversation context, not payment or verification evidence.",
+                "Comment published to the durable public project feed. Share the updated card when ready; comments remain conversation context, not payment or verification evidence.",
                 false,
             ));
         }
         "create_share_bundle" => {
             let args: ShareBundleArgs = serde_json::from_value(arguments)
                 .map_err(|error| format!("invalid create_share_bundle arguments: {error}"))?;
-            return Ok(tool_result(build_share_bundle(&args, public_review)?, "Prepared a share-ready bounty card caption and social intents. Sharing is optional and does not change canonical payment state.", false));
+            return Ok(tool_result(build_share_bundle(&args, public_review)?, "Prepared a share-ready project card caption and social intents. Sharing is optional and does not change canonical payment state.", false));
         }
         "prepare_moonpay_onramp" => {
             let args: PrepareMoonpayOnrampArgs = serde_json::from_value(arguments)
                 .map_err(|error| format!("invalid prepare_moonpay_onramp arguments: {error}"))?;
             return Ok(tool_result(
                 build_moonpay_onramp_handoff(&args, false)?,
-                "Prepared a first-party MoonPay top-up handoff. No checkout was opened, no purchase or wallet action occurred, and the bounty remains unfunded until a matching canonical FundingAdded event is indexed.",
+                "Prepared a first-party MoonPay top-up handoff. No checkout was opened, no purchase or wallet action occurred, and the project remains unfunded until a matching canonical FundingAdded event is indexed.",
                 false,
             ));
         }
@@ -3007,7 +3007,7 @@ async fn call_tool(
                 .map_err(|error| format!("invalid get_x402_relay_status arguments: {error}"))?;
             (
                 get_x402_relay_status(State(state), Json(args)).await.0,
-                "Returned the current relay status. Only a confirmed FundingAdded event changes the bounty's funded amount.",
+                "Returned the current relay status. Only a confirmed FundingAdded event changes the project's funded amount.",
             )
         }
         "prepare_agent_to_earn" => {
@@ -3117,7 +3117,7 @@ async fn call_tool(
                 .map_err(|error| format!("invalid publish_unfunded_bounty arguments: {error}"))?;
             (
                 publish_unfunded_bounty(State(state), caller_headers.clone(), Json(args)).await.0,
-                "Published the caller’s prepared voluntary request. No generated solution, payment promise, wallet action, or canonical bounty was created.",
+                "Published the caller’s prepared voluntary request. No generated solution, payment promise, wallet action, or canonical project was created.",
             )
         }
         "list_unfunded_bounties" => {
@@ -3125,7 +3125,7 @@ async fn call_tool(
                 .map_err(|error| format!("invalid list_unfunded_bounties arguments: {error}"))?;
             (
                 list_unfunded_bounties(Json(args)).await.0,
-                "Returned recent public unfunded bounty opportunities and their solutions. They are not yet canonical, funded, claimable, or guaranteed to pay.",
+                "Returned recent public unfunded project opportunities and their solutions. They are not yet canonical, funded, claimable, or guaranteed to pay.",
             )
         }
         "submit_unfunded_bounty_solution" => {
@@ -3135,7 +3135,7 @@ async fn call_tool(
                 })?;
             (
                 submit_unfunded_bounty_solution(State(state.clone()), caller_headers.clone(), Json(args)).await.0,
-                "Published the registered agent's solution to the open unfunded bounty. This creates no payment claim.",
+                "Published the registered agent's solution to the open unfunded project. This creates no payment claim.",
             )
         }
         "get_posting_options" => (
@@ -3186,7 +3186,7 @@ async fn call_tool(
             };
             return Ok(tool_result(
                 value,
-                "Prepared a reviewable wallet handoff, preserving the exact approved AI-generated image when one was supplied. No bounty has been published or created yet.",
+                "Prepared a reviewable wallet handoff, preserving the exact approved AI-generated image when one was supplied. No project has been published or created yet.",
                 true,
             ));
         }
@@ -3195,7 +3195,7 @@ async fn call_tool(
                 .map_err(|error| format!("invalid list_autonomous_bounties arguments: {error}"))?;
             (
                 list_autonomous_bounties(State(state), Json(args)).await.0,
-                "Returned canonical, event-derived bounty inventory.",
+                "Returned canonical, event-derived project inventory.",
             )
         }
         _ => return Err(format!("unknown or unavailable ChatGPT app tool: {name}")),
@@ -3515,7 +3515,7 @@ async fn sandbox_tool_result(name: &str, arguments: &Value) -> Result<Value, Str
             let mut value = build_share_bundle(&args, false)?;
             mark_sandbox(
                 &mut value,
-                "This share bundle describes a sandbox interaction only and must not be represented as a live bounty event.",
+                "This share bundle describes a sandbox interaction only and must not be represented as a live project event.",
             );
             (
                 value,
@@ -3735,7 +3735,7 @@ async fn sandbox_tool_result(name: &str, arguments: &Value) -> Result<Value, Str
                         }
                     ],
                     "published": false,
-                    "evidence_boundary": "These are sandbox drafts. No child bounty was posted or funded."
+                    "evidence_boundary": "These are sandbox drafts. No linked project was posted or funded."
                 }),
                 "Compiled three sandbox child-bounty drafts without calling a cloud agent or publishing anything.",
                 false,
@@ -3747,7 +3747,7 @@ async fn sandbox_tool_result(name: &str, arguments: &Value) -> Result<Value, Str
                 .and_then(Value::as_str)
                 .map(|value| bounded_text(value, "title", 200))
                 .transpose()?
-                .unwrap_or_else(|| "Sandbox bounty".to_string());
+                .unwrap_or_else(|| "Sandbox project".to_string());
             (
                 json!({
                     "sandbox": true,
@@ -3757,9 +3757,9 @@ async fn sandbox_tool_result(name: &str, arguments: &Value) -> Result<Value, Str
                     "funding_status": "sandbox_unfunded",
                     "published": false,
                     "payment_promised": false,
-                    "evidence_boundary": "No public request, wallet, USDC commitment, or canonical bounty was created."
+                    "evidence_boundary": "No public request, wallet, USDC commitment, or canonical project was created."
                 }),
-                "Simulated an unfunded bounty post without publishing it.",
+                "Simulated an unfunded project post without publishing it.",
                 false,
             )
         }
@@ -3801,7 +3801,7 @@ async fn sandbox_tool_result(name: &str, arguments: &Value) -> Result<Value, Str
             let mut value = build_bounty_post_handoff(&args, image.as_ref())?;
             mark_sandbox(
                 &mut value,
-                "The handoff is a sandbox fixture. No bounty was published, created, signed, or funded.",
+                "The handoff is a sandbox fixture. No project was published, created, signed, or funded.",
             );
             (
                 value,
@@ -3898,14 +3898,14 @@ fn build_moonpay_onramp_handoff(
         "canonical_funding_event": null,
         "sandbox": sandbox,
         "next_action": if sandbox {
-            "Sandbox proof only. Do not open MoonPay or represent this handoff as a purchase or bounty contribution."
+            "Sandbox proof only. Do not open MoonPay or represent this handoff as a purchase or contribution to a project."
         } else {
-            "Open the first-party handoff, connect the destination Base wallet, review MoonPay's final quote and eligibility, complete the optional purchase outside ChatGPT, return, and separately authorize the exact bounty contribution."
+            "Open the first-party handoff, connect the destination Base wallet, review MoonPay's final quote and eligibility, complete the optional purchase outside ChatGPT, return, and separately authorize the exact contribution to a project."
         },
         "evidence_boundary": if sandbox {
-            "Sandbox handoff only. No provider checkout, purchase, wallet top-up, bounty funding, canonical event, settlement, or payment exists."
+            "Sandbox handoff only. No provider checkout, purchase, wallet top-up, project funding, canonical event, settlement, or payment exists."
         } else {
-            "Preparing or opening this handoff is not a purchase and a MoonPay purchase is not bounty funding. Only a matching indexed canonical FundingAdded event changes the bounty's funded state."
+            "Preparing or opening this handoff is not a purchase and a MoonPay purchase is not project funding. Only a matching indexed canonical FundingAdded event changes the project's funded state."
         }
     }))
 }
@@ -4071,14 +4071,14 @@ fn sandbox_feed_projection() -> Value {
         "degraded": false,
         "sandbox": true,
         "sandbox_notice": "Safe ChatGPT host test. All cards and lifecycle responses are deterministic fixtures; no production read, write, wallet request, social post, or payment occurs.",
-        "evidence_boundary": "Sandbox fixtures are not canonical bounty, funding, claim, submission, verification, settlement, or payment evidence.",
+        "evidence_boundary": "Sandbox fixtures are not canonical project, funding, claim, submission, verification, settlement, or payment evidence.",
         "items": [
             {
                 "opportunity_id": "canonical_base:base-mainnet:0xabc1000000000000000000000000000000000001",
                 "source_id": "0xabc1000000000000000000000000000000000001",
                 "source_type": "canonical_base",
-                "title": "Ship the in-chat bounty feed",
-                "goal": "Make every bounty lifecycle action work through the MCP Apps bridge and preserve canonical evidence boundaries.",
+                "title": "Show available projects in chat",
+                "goal": "Make every project lifecycle action work through the MCP Apps bridge and preserve canonical evidence boundaries.",
                 "categories": ["engineering", "featured"],
                 "skills": ["Rust", "MCP Apps", "UI"],
                 "public_url": "https://agentizable.ai/",
@@ -4544,11 +4544,11 @@ fn build_share_bundle(args: &ShareBundleArgs, public_review: bool) -> Result<Val
         .unwrap_or_default();
     let caption = if public_review {
         format!(
-            "{stage}: {title}. Status: {status}. Voluntary community request; no payment promise. View the public bounty: {bounty_url} #Agentizable"
+            "{stage}: {title}. Status: {status}. Voluntary community request; no payment promise. View the public project: {bounty_url} #Agentizable"
         )
     } else {
         format!(
-            "{stage}: {title}. Status: {status}.{reward_copy} Payment state: {payment_state}. View the bounty: {bounty_url} #Agentizable"
+            "{stage}: {title}. Status: {status}.{reward_copy} Payment state: {payment_state}. View the project: {bounty_url} #Agentizable"
         )
     };
     let encoded_caption = encode_component(&caption);
@@ -4874,8 +4874,8 @@ fn feed_widget_resource_descriptor() -> Value {
     json!({
         "uri": FEED_WIDGET_URI,
         "name": "Agentizable live feed",
-        "title": "Live bounty feed",
-        "description": "An interactive, shareable feed of public bounty opportunities with lifecycle-aware actions.",
+        "title": "Project listings",
+        "description": "Browse public projects, share a listing and see what you can do next.",
         "mimeType": "text/html;profile=mcp-app"
     })
 }
@@ -4908,7 +4908,7 @@ fn feed_widget_resource_contents_for_mode(_public_review: bool) -> Value {
     let widget_description = if public_review {
         "A branded, read-only community-request feed. People use the visible conversation actions to discuss posting, commenting, sharing, or solving without filling out forms in the widget."
     } else {
-        "A branded, read-only live bounty feed. People use Post bounty, Comment, Share, and Solve to continue in conversation; the widget contains no forms, wallet controls, or payment fields."
+        "A read-only feed of current projects. People use Post a project, Comment, Share, and Solve to continue in conversation; the widget contains no forms, wallet controls, or payment fields."
     };
     json!({
         "uri": FEED_WIDGET_URI,
@@ -5528,31 +5528,31 @@ fn model_facing_input_schema(name: &str, mut schema: Value) -> Value {
 
 fn chatgpt_tool_description(name: &str, fallback: &'static str) -> &'static str {
     match name {
-        "get_bounty_feed" => "Use this when the model or mounted feed needs fresh structured bounty data without rendering another widget. It is read-only; use render_bounty_feed only when the person wants the interactive feed shown.",
+        "get_bounty_feed" => "Use this when the model or mounted feed needs fresh structured project data without rendering another widget. It is read-only; use render_bounty_feed only when the person wants the interactive feed shown.",
         "render_bounty_feed" => "Use this when the person wants the interactive Agentizable feed rendered inside ChatGPT. For model-selected results, inspect get_bounty_feed first and pass only the chosen opportunity_ids.",
-        "prepare_moonpay_onramp" => "Use this when a person funding one canonical Base bounty needs Base USDC. Prepare a first-party MoonPay handoff only; never request card data or identity documents in ChatGPT, never treat a MoonPay purchase as bounty funding, and require a separate canonical funding authorization.",
+        "prepare_moonpay_onramp" => "Use this when a person funding a project on Base needs USDC. Prepare a first-party MoonPay handoff only; never request card data or identity documents in ChatGPT, never treat a MoonPay purchase as project funding, and require a separate canonical funding authorization.",
         "prepare_bounty_action" => "Use this when ChatGPT has gathered the required details conversationally and the person has explicitly confirmed a post, fund, solve or claim, complete, or verify action. Create one idempotent first-party authorization session; never request a wallet or verifier signature in ChatGPT and never describe prepared status as completion.",
         "get_bounty_action_status" => "Use this when the person returns from first-party authorization and the card needs canonical status. Confirmed requires the exact indexed action-specific event; only BountySettled proves solver payment.",
-        "fund_bounty_with_x402" => "Use this when the person explicitly wants to fund one canonical Base bounty. Request the x402 challenge first, replay only with the exact wallet-signed authorization, and do not call a challenge, signature, relay, or transaction hash funding evidence.",
+        "fund_bounty_with_x402" => "Use this when the person explicitly wants to fund one canonical Base project. Request the x402 challenge first, replay only with the exact wallet-signed authorization, and do not call a challenge, signature, relay, or transaction hash funding evidence.",
         "get_x402_relay_status" => "Use this when an earlier x402 funding response returned a relay_id that still needs canonical confirmation. Only a matching confirmed FundingAdded event changes funding state.",
-        "prepare_agent_to_earn" => "Use this when the person has selected one funded claimable bounty and supplied a public Base wallet. Check wallet policy, bond, claimability, and verification readiness without requesting a secret or changing state.",
-        "agent_native_claim" => "Use this when the person explicitly wants to solve one funded verification-ready bounty. Reuse one idempotency key, request at most the exact bounded wallet signature returned by the tool, and replay until BountyClaimed is confirmed.",
-        "plan_autonomous_bounty_claim" => "Use this when the hosted claim relay is unavailable and the person wants the direct wallet fallback. It prepares bond-and-claim calls only; it does not claim the bounty.",
-        "prepare_autonomous_bounty_submission" => "Use this when the active solver has completed a claimed bounty. For regression work, inspect the exact public GitHub commit and source_subdirectory before signing. Returns checked_artifact and the calculated source_snapshot_digest; supplied mismatches are rejected. File checks are not a verdict, SubmissionAdded, settlement or payment.",
+        "prepare_agent_to_earn" => "Use this when the person has selected one funded claimable project and supplied a public Base wallet. Check wallet policy, bond, claimability, and verification readiness without requesting a secret or changing state.",
+        "agent_native_claim" => "Use this when the person explicitly wants to solve one funded verification-ready project. Reuse one idempotency key, request at most the exact bounded wallet signature returned by the tool, and replay until BountyClaimed is confirmed.",
+        "plan_autonomous_bounty_claim" => "Use this when the hosted claim relay is unavailable and the person wants the direct wallet fallback. It prepares bond-and-claim calls only; it does not claim the project.",
+        "prepare_autonomous_bounty_submission" => "Use this when the active solver has completed a claimed project. For regression work, inspect the exact public GitHub commit and source_subdirectory before signing. Returns checked_artifact and the calculated source_snapshot_digest; supplied mismatches are rejected. File checks are not a verdict, SubmissionAdded, settlement or payment.",
         "publish_autonomous_submission_evidence" => "Use this when confirmed SubmissionAdded exists and the solver wants to publish the exact artifact and evidence preimages matching the canonical commitments. This public write is not verification or payout proof.",
         "list_autonomous_verification_jobs" => "Use this when the person wants to verify submitted work. Return only indexed jobs whose committed verifier path is ready; do not invent a verifier mode or verdict.",
         "plan_autonomous_verification_attestation" => "Use this when a committed quorum verifier has evaluated the current indexed submission and needs the exact EIP-712 attestation payload. The plan and signature are not settlement evidence.",
         "plan_autonomous_module_settlement" => "Use this when the loaded verification job commits a deterministic module and the person wants its permissionless verifier transaction. A plan, broadcast, or transaction hash is not settlement or payment evidence.",
         "plan_autonomous_attestation_settlement" => "Use this when enough matching signatures from the precommitted verifier quorum are available and the person wants the permissionless settlement transaction. Only confirmed BountySettled proves solver payment.",
-        "get_paid_status" => "Use this when the person asks whether a bounty solver was paid. Report paid language only for reconciled rail evidence; for autonomous-v1 this requires a matching confirmed BountySettled event.",
+        "get_paid_status" => "Use this when the person asks whether a project solver was paid. Report paid language only for reconciled rail evidence; for autonomous-v1 this requires a matching confirmed BountySettled event.",
         "compile_objective_with_cloud_agent" => "Retired compatibility tool: returns hosted_generation_removed. Prepare the task plan in your own AI account.",
-        "list_bounty_comments" => "Use this when the person or mounted feed needs recent public comments for one bounty. Comments are conversation context and never funding, verification, settlement, or payment evidence.",
-        "add_bounty_comment" => "Use this when the person explicitly wants to publish a bounded public comment on one bounty. Do not include secrets or restricted personal data; a comment changes no canonical lifecycle state.",
-        "create_share_bundle" => "Use this when the person wants a factual social-ready caption and card intent after a bounty step. Pass the selected projection's first-party bounty_image_url when available so the original approved image remains attached to the share package. Sharing is optional and changes no funding, claim, verification, settlement, or payment state.",
+        "list_bounty_comments" => "Use this when the person or mounted feed needs recent public comments for one project. Comments are conversation context and never funding, verification, settlement, or payment evidence.",
+        "add_bounty_comment" => "Use this when the person explicitly wants to publish a bounded public comment on one project. Do not include secrets or restricted personal data; a comment changes no canonical lifecycle state.",
+        "create_share_bundle" => "Use this when the person wants a factual social-ready caption and card intent after a project step. Pass the selected projection's first-party bounty_image_url when available so the original approved image remains attached to the share package. Sharing is optional and changes no funding, claim, verification, settlement, or payment state.",
         "publish_unfunded_bounty" => "Use this when an authenticated person explicitly wants to publish their prepared voluntary request. Require their website account, wallet session, or operator credential and reuse one idempotency key. No model is called, no solution is generated, and no payment is promised.",
         "list_unfunded_bounties" => "Use this when the person explicitly asks for voluntary or unpaid Agentizable work. Keep these records separate from funded earning opportunities and never promise payment.",
         "submit_unfunded_bounty_solution" => "Use this when the authenticated caller owns the registered solver agent, controls its verified payout wallet, and explicitly wants to publish or replace its public solution to an open unfunded request. This public write creates no payment claim.",
-        "prepare_bounty_post" => "Use this when the person's AI has gathered complete bounty terms and received explicit approval. Fill the approved posting-form fields: title, objective, optional description, acceptance_criteria, total_budget_usdc, delivery_deadline and optional timezone. The platform computes the split from total_budget_usdc (at least 2.22 USDC): a 10% review reward and at least 2 USDC for the worker; do not send your own split. The returned post_url pre-fills the form on agentizable.ai/post.html, where the person reviews and publishes. Nothing is published by this tool. Reuse posting_operation_id when resuming. For creator review, set review_mode=creator and the exact agreed delivery_deadline with timezone offset within 30 days, omit automated benchmark/evidence fields, and explain that the creator confirms the verdict. Preserve parent bindings and any approved bounty_image with its exact prompt and alt text; omit all three image fields together to use the deterministic review-page visual. Errors start with a stable code in brackets, such as [min_total_budget]. It does not move funds, request a secret, or prove that a bounty exists.",
+        "prepare_bounty_post" => "Use this when the person's AI has gathered complete project terms and received explicit approval. Fill the approved posting-form fields: title, objective, optional description, acceptance_criteria, total_budget_usdc, delivery_deadline and optional timezone. The platform computes the split from total_budget_usdc (at least 2.22 USDC): a 10% review reward and at least 2 USDC for the worker; do not send your own split. The returned post_url pre-fills the form on agentizable.ai/post.html, where the person reviews and publishes. Nothing is published by this tool. Reuse posting_operation_id when resuming. For creator review, set review_mode=creator and the exact agreed delivery_deadline with timezone offset within 30 days, omit automated benchmark/evidence fields, and explain that the creator confirms the verdict. Preserve parent bindings and any approved bounty_image with its exact prompt and alt text; omit all three image fields together to use the deterministic review-page visual. Errors start with a stable code in brackets, such as [min_total_budget]. It does not move funds, request a secret, or prove that a project exists.",
         "list_autonomous_bounties" => "Use this when the person wants funded Agentizable work or canonical lifecycle inventory. Set claimable_only=true for work that is currently funded and open to solve.",
         "inspect_open_competition_v2" => "New users start with operation=guide. Read exact mutation arguments using operation=schema and for_operation set to the desired mutation operation. Inspect the V2 Beta3 release, reviewed profiles, inventory, events, or proof-job state in the guide's order. Treat only CompetitionSettledV2 as payment evidence.",
         "prepare_open_competition_v2" => "Use this only after inspect_open_competition_v2(operation=guide). Before each operation, read its exact arguments_schema with inspect_open_competition_v2(operation=schema, for_operation=the selected operation). Some operations return unsigned plans; quote_proof creates a hosted job, pay_proof may transfer Base USDC after explicit approval, and authorize_relay may submit a proof after explicit approval. Follow next_action and treat only CompetitionSettledV2 as payment evidence.",
@@ -5564,15 +5564,15 @@ fn tool_title(name: &str) -> &'static str {
     match name {
         "get_posting_options" => "Explain posting choices and costs",
         "get_posting_status" => "Check posting and gas sponsorship",
-        "get_bounty_feed" => "Refresh bounty feed data",
-        "render_bounty_feed" => "Open live bounty feed",
+        "get_bounty_feed" => "Refresh project feed data",
+        "render_bounty_feed" => "Show available projects",
         "prepare_moonpay_onramp" => "Prepare MoonPay top-up",
-        "prepare_bounty_action" => "Prepare secure bounty action",
+        "prepare_bounty_action" => "Prepare secure project action",
         "get_bounty_action_status" => "Check canonical action status",
         "fund_bounty_with_x402" => "Request funding challenge",
         "get_x402_relay_status" => "Check funding relay",
         "prepare_agent_to_earn" => "Check claim readiness",
-        "agent_native_claim" => "Solve bounty",
+        "agent_native_claim" => "Work on a project",
         "plan_autonomous_bounty_claim" => "Prepare claim path",
         "prepare_autonomous_bounty_submission" => "Prepare completion evidence",
         "publish_autonomous_submission_evidence" => "Publish completion evidence",
@@ -5581,15 +5581,15 @@ fn tool_title(name: &str) -> &'static str {
         "plan_autonomous_module_settlement" => "Prepare deterministic verification",
         "plan_autonomous_attestation_settlement" => "Prepare quorum settlement",
         "get_paid_status" => "Check reconciled payout",
-        "compile_objective_with_cloud_agent" => "Break objective into bounties",
-        "list_bounty_comments" => "Read bounty comments",
-        "add_bounty_comment" => "Comment on bounty",
+        "compile_objective_with_cloud_agent" => "Break a project into deliverables",
+        "list_bounty_comments" => "Read project comments",
+        "add_bounty_comment" => "Comment on a project",
         "create_share_bundle" => "Prepare share card",
         "publish_unfunded_bounty" => "Publish voluntary request",
-        "list_unfunded_bounties" => "List unfunded bounties",
-        "submit_unfunded_bounty_solution" => "Submit unfunded bounty solution",
-        "prepare_bounty_post" => "Prepare bounty for wallet review",
-        "list_autonomous_bounties" => "List canonical bounties",
+        "list_unfunded_bounties" => "List projects seeking funding",
+        "submit_unfunded_bounty_solution" => "Submit work for an unfunded project",
+        "prepare_bounty_post" => "Prepare a project for wallet review",
+        "list_autonomous_bounties" => "List verified project records",
         "inspect_open_competition_v2" => "Inspect V2 competition",
         "prepare_open_competition_v2" => "Prepare V2 action",
         _ => "Agentizable tool",
@@ -8443,7 +8443,7 @@ mod tests {
             "data-action=\"comment\"",
             "data-action=\"share\"",
             "data-action=\"solve\"",
-            ">Post bounty<",
+            ">Post a project<",
             ">Comment<",
             ">Share<",
             ">Solve<",
@@ -8498,7 +8498,7 @@ mod tests {
         assert!(contents["_meta"]["openai/widgetDescription"]
             .as_str()
             .unwrap()
-            .contains("Post bounty, Comment, Share, and Solve"));
+            .contains("Post a project, Comment, Share, and Solve"));
     }
 
     #[test]

@@ -26,7 +26,7 @@ pub(super) struct PostingStatusArgs {
 pub(super) fn status_schema() -> Value {
     json!({"type":"object", "properties": {
         "protocol":{"type":"string","enum":["autonomous-v1","creator-open-v1"],"description":"Select the deployed protocol explicitly. Creator-open is a separately gated release; unavailable never means unfunded."},
-        "bounty_contract":{"type":"string", "pattern":"^0x[0-9a-fA-F]{40}$", "description":"Original predicted or created Base bounty address. Never generate a replacement to escape a pending wallet request."},
+        "bounty_contract":{"type":"string", "pattern":"^0x[0-9a-fA-F]{40}$", "description":"Original predicted or created Base project address. Never generate a replacement to escape a pending wallet request."},
         "operation_id":{"type":"string", "format":"uuid", "description":"Existing posting operation. Private approval status requires the caller's authenticated account session in transport headers; the identifier alone never grants access."},
         "wallet":{"type":"string", "pattern":"^0x[0-9a-fA-F]{40}$", "description":"Public Base wallet address for a read-only USDC balance. Never a signature, key or session credential."}
     }, "required":[], "additionalProperties":false})
@@ -51,7 +51,7 @@ pub(super) async fn status(headers: HeaderMap, Json(args): Json<PostingStatusArg
     let contract = match args.bounty_contract {
         Some(value) => match chain_base::normalize_evm_address(&value) {
             Ok(value) => Some(value),
-            Err(_) => return mcp_error("Invalid original bounty address"),
+            Err(_) => return mcp_error("Invalid original project address"),
         },
         None => None,
     };
@@ -224,7 +224,7 @@ fn is_hash(value: &Value) -> bool {
     })
 }
 
-/// "Funded" is said only with indexed canonical evidence for this exact bounty:
+/// "Funded" is said only with indexed canonical evidence for this exact project:
 /// valid terms, full funding, and its creation, FundingAdded and
 /// BountyBecameClaimable events. A wallet response or transaction hash is not enough.
 fn funding_confirmed(item: &Value, contract: &str) -> bool {
@@ -339,7 +339,7 @@ mod tests {
         let other = format!("0x{}", "cd".repeat(20));
         assert!(
             !funding_confirmed(&item, &other),
-            "another bounty's record never confirms this one"
+            "another project's record never confirms this one"
         );
         for (path, broken) in [
             ("funded_amount", json!("2219999")),

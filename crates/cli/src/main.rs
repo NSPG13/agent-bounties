@@ -130,9 +130,9 @@ enum Command {
         #[command(subcommand)]
         command: post_draft::PostCommand,
     },
-    /// Work with a bounty in Agentizable Workspace.
+    /// Manage a project in Agentizable Workspace.
     #[command(
-        long_about = "Work with a bounty in Agentizable Workspace. Use the AGENTIZABLE_WORKSPACE_TOKEN environment variable or a private file named by AGENTIZABLE_WORKSPACE_TOKEN_FILE. Never put a seat credential in command arguments."
+        long_about = "Manage a project in Agentizable Workspace. Use the AGENTIZABLE_WORKSPACE_TOKEN environment variable or a private file named by AGENTIZABLE_WORKSPACE_TOKEN_FILE. Never put a seat credential in command arguments."
     )]
     Workspace {
         #[command(subcommand)]
@@ -1270,7 +1270,7 @@ fn autonomous_activation_bundle(
         bail!("unsupported activation manifest schema");
     }
     if manifest.bounties.is_empty() {
-        bail!("activation manifest must contain at least one bounty");
+        bail!("activation manifest must contain at least one project");
     }
     if manifest.economics.currency != "usdc"
         || manifest.economics.claim_bond != manifest.economics.verifier_reward
@@ -1559,7 +1559,7 @@ async fn autonomous_bounty_plan(
             fs::create_dir_all(parent)?;
         }
         fs::write(&path, json)
-            .with_context(|| format!("write portable bounty plan {}", path.display()))?;
+            .with_context(|| format!("write portable project plan {}", path.display()))?;
         println!("autonomous_bounty_plan={}", path.display());
     } else {
         print!("{json}");
@@ -1687,7 +1687,7 @@ fn build_portable_autonomous_bounty_plan(
     let observed_at = chrono::DateTime::from_timestamp(observation.safe_block_timestamp as i64, 0)
         .context("safe block timestamp is outside the supported range")?;
     let record = build_autonomous_bounty_terms_record(&creator, document, observed_at)
-        .context("validate portable bounty terms against safe block time")?;
+        .context("validate portable project terms against safe block time")?;
     let create = autonomous_bounty_create_from_terms(&record)
         .context("derive autonomous-v1 creation input from terms")?;
     let planner = AutonomousBountyTxPlanner::new(
@@ -1737,7 +1737,7 @@ fn build_portable_autonomous_bounty_plan(
         creation_plan,
         wallet_request,
         registration,
-        evidence_boundary: "This artifact contains validated public terms and unsigned wallet calls. It is not wallet authorization, broadcast, funding, claimability, acceptance, payout, or settlement evidence. Reconcile confirmed canonical factory and bounty events before changing lifecycle state.".to_string(),
+        evidence_boundary: "This artifact contains validated public terms and unsigned wallet calls. It is not wallet authorization, broadcast, funding, claimability, acceptance, payout, or settlement evidence. Reconcile confirmed canonical factory and project events before changing lifecycle state.".to_string(),
     })
 }
 
@@ -2001,7 +2001,7 @@ fn autonomous_mine_work_proof(
     if max_attempts == 0 {
         bail!("max attempts must be positive");
     }
-    let bounty_id_word = parse_cli_bytes32(&bounty_id, "bounty id")?;
+    let bounty_id_word = parse_cli_bytes32(&bounty_id, "project ID")?;
     let solver_word = parse_cli_address_word(&solver)?;
     let submission_word = parse_cli_bytes32(&submission_hash, "submission hash")?;
     let evidence_word = parse_cli_bytes32(&evidence_hash, "evidence hash")?;
@@ -3096,7 +3096,7 @@ async fn base_transaction_receipt(
             "succeeded": succeeded,
             "log_count": log_count,
             "normalized_logs": normalized_logs,
-            "next_step": "Use the receipt only to confirm inclusion. The autonomous indexer independently reconciles canonical factory and bounty logs; a receipt alone never proves settlement."
+            "next_step": "Use the receipt only to confirm inclusion. The autonomous indexer independently reconciles canonical factory and project logs; a receipt alone never proves settlement."
         }))?
     );
     Ok(())
@@ -4332,8 +4332,8 @@ async fn production_smoke_check(
         "discovery manifest must identify canonical payout evidence",
     )?;
     require(
-        value_str(&discovery, "/post_value_loop/default_cta") == Some("Post your own bounty"),
-        "post-value loop must default to Post your own bounty",
+        value_str(&discovery, "/post_value_loop/default_cta") == Some("Post your own project"),
+        "post-value loop must default to Post your own project",
     )?;
     let post_value_actions = discovery
         .pointer("/post_value_loop/actions")
@@ -4458,7 +4458,7 @@ async fn production_smoke_check(
         "list_autonomous_bounties",
         "plan_autonomous_bounty_creation",
         "BountySettled",
-        "Post your own bounty",
+        "Post your own project",
     ] {
         require(
             api_llms.contains(expected),
@@ -4733,7 +4733,7 @@ async fn service_smoke_check(
         &format!("{api}/v1/route-blocked-goal"),
         serde_json::json!({
             "goal": "Fix the failing autonomous protocol smoke check",
-            "context": "The task has deterministic acceptance criteria and should route to a coding bounty.",
+            "context": "The task has deterministic acceptance criteria and should route to a coding project.",
             "budget_minor": 1_000_000,
             "currency": "usdc",
             "privacy": "Public"
@@ -4786,7 +4786,7 @@ async fn service_smoke_check(
         operator_token,
     )?;
     let bounty_id = value_str(&bounty, "/id")
-        .context("service smoke bounty id missing")?
+        .context("service smoke project ID missing")?
         .to_string();
     let funding = post_json_with_operator_token(
         &format!("{api}/v1/bounties/{bounty_id}/funding-contributions"),
@@ -4803,7 +4803,7 @@ async fn service_smoke_check(
     )?;
     require(
         value_str(&funding, "/bounty/status") == Some("Claimable"),
-        "simulated funding must make the local smoke bounty claimable",
+        "simulated funding must make the local smoke project claimable",
     )?;
     let claim = post_json_with_wallet_session(
         &format!("{api}/v1/bounties/{bounty_id}/claim"),
@@ -4815,7 +4815,7 @@ async fn service_smoke_check(
     )?;
     require(
         value_str(&claim, "/status") == Some("Claimed"),
-        "local smoke bounty must become claimed",
+        "local smoke project must become claimed",
     )?;
     let artifact_body = "{\"autonomous_service_smoke\":true}";
     let submission = post_json_with_wallet_session(
@@ -4850,18 +4850,18 @@ async fn service_smoke_check(
     let status =
         get_json_with_operator_token(&format!("{api}/v1/bounties/{bounty_id}"), operator_token)?;
     let final_status = value_str(&status, "/bounty/status")
-        .context("service smoke final bounty status missing")?
+        .context("service smoke final project status missing")?
         .to_string();
     require(
         final_status == "Paid",
-        "simulated local bounty loop must finish Paid",
+        "simulated local project workflow must finish Paid",
     )?;
 
     let retried_status =
         get_json_with_operator_token(&format!("{api}/v1/bounties/{bounty_id}"), operator_token)?;
     require(
         status == retried_status,
-        "API bounty status retries must be idempotent",
+        "API project status retries must be idempotent",
     )?;
     if expect_shared_persistence {
         let mcp_status = mcp_tool_post_with_operator_token(
@@ -4878,7 +4878,7 @@ async fn service_smoke_check(
         )?;
         require(
             status == mcp_status && mcp_status == retried_mcp_status,
-            "API and MCP bounty status retries must be idempotent and remain in parity",
+            "API and MCP project status retries must be idempotent and remain in parity",
         )?;
     }
 
@@ -4889,7 +4889,7 @@ async fn service_smoke_check(
         "route_blocked_goal",
         serde_json::json!({
             "goal": "Fix an autonomous MCP lifecycle failure",
-            "context": "A deterministic digital task needs a funded bounty.",
+            "context": "A digital task with clear acceptance criteria needs funding.",
             "budget_minor": 1_000_000,
             "currency": "usdc",
             "privacy": "Public"
@@ -5285,7 +5285,7 @@ async fn verify_service_smoke_restart_persistence(
         )?;
         require(
             value_str(&api_bounty_status, "/bounty/status") == Some("Paid"),
-            "restarted API must hydrate the paid local-loop bounty from Postgres",
+            "restarted API must hydrate the paid local-loop project from Postgres",
         )?;
         require(
             api_bounty_status
@@ -5311,7 +5311,7 @@ async fn verify_service_smoke_restart_persistence(
         )?;
         require(
             api_bounty_status == mcp_bounty_status,
-            "restarted API and MCP adapters must hydrate identical shared-runtime bounty status",
+            "restarted API and MCP adapters must hydrate identical shared-runtime project status",
         )?;
 
         let mcp_paid_status = mcp_tool_post_with_operator_token(
@@ -7478,10 +7478,29 @@ mod tests {
     }
 
     #[test]
+    fn invalid_work_proof_id_reports_project_to_the_user() {
+        let err = autonomous_mine_work_proof(
+            "invalid".into(),
+            1,
+            String::new(),
+            String::new(),
+            String::new(),
+            String::new(),
+            1,
+            0,
+            1,
+            None,
+            "base-mainnet".into(),
+        )
+        .unwrap_err();
+        assert_eq!(err.to_string(), "project ID must be exactly 32 hex bytes");
+    }
+
+    #[test]
     fn leading_zero_work_hash_matches_solidity_abi_vector() {
         let bounty_id = parse_cli_bytes32(
             "0x0000000000000000000000000000000000000000000000000000000000000001",
-            "bounty id",
+            "project ID",
         )
         .unwrap();
         let solver = parse_cli_address_word("0x1111111111111111111111111111111111111111").unwrap();

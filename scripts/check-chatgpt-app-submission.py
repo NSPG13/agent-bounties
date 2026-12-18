@@ -20,7 +20,6 @@ FULL_TOOLS = {
     "prepare_bounty_post",
     "prepare_bounty_action",
     "get_bounty_action_status",
-    "compile_objective_with_cloud_agent",
     "list_bounty_comments",
     "add_bounty_comment",
     "create_share_bundle",
@@ -39,7 +38,6 @@ EXPECTED_ANNOTATIONS = {
     "prepare_bounty_post": (False, True, True),
     "prepare_bounty_action": (False, False, False),
     "get_bounty_action_status": (False, False, False),
-    "compile_objective_with_cloud_agent": (False, True, False),
     "list_bounty_comments": (True, False, False),
     "add_bounty_comment": (False, True, True),
     "create_share_bundle": (True, False, False),
@@ -75,9 +73,9 @@ def main() -> None:
     dossier_tools = set(re.findall(r"\| `([a-z][a-z0-9_]+)` \|", dossier_table))
     require(artifact.get("$schema") == CANONICAL_SCHEMA, "official schema URL drifted")
     require(artifact.get("schema_version") == 1, "schema_version must equal 1")
-    require(set(tools) == FULL_TOOLS, "artifact must equal the ten-tool full product")
-    require(code_tools == FULL_TOOLS, "code allowlist must equal the ten-tool artifact")
-    require(dossier_tools == FULL_TOOLS, "release dossier must equal the ten-tool artifact")
+    require(set(tools) == FULL_TOOLS, "artifact must equal the nine-tool full product")
+    require(code_tools == FULL_TOOLS, "code allowlist must equal the nine-tool artifact")
+    require(dossier_tools == FULL_TOOLS, "release dossier must equal the nine-tool artifact")
     require(
         "list_autonomous_bounties" not in code_tools,
         "compatibility alias leaked into ChatGPT discovery",
@@ -125,6 +123,11 @@ def main() -> None:
         "current Plugin Directory policy blocker must remain explicit",
     )
 
+    for case in artifact["test_cases"]:
+        names = {item.strip() for item in case["tools_triggered"].split(",")}
+        require(names <= code_tools, f"test uses unadvertised tools: {names - code_tools}")
+    require("compile_objective_with_cloud_agent" not in code_tools, "retired compiler advertised")
+
     for name, expected in EXPECTED_ANNOTATIONS.items():
         annotations = tools[name]["annotations"]
         actual = (
@@ -157,7 +160,7 @@ def main() -> None:
         and widget.count("<button") == 4,
         f"widget buttons drifted from the approved four actions: {button_actions}",
     )
-    for visible_label in (">Post bounty<", ">Comment<", ">Share<", ">Solve<"):
+    for visible_label in (">Post a project<", ">Comment<", ">Share<", ">Solve<"):
         require(visible_label in widget, f"widget lost {visible_label}")
     for forbidden_label in (
         ">Compete<",
@@ -185,7 +188,7 @@ def main() -> None:
         )
     require(
         'class="project-thumb"' in widget
-        and "Live bounties" in widget
+        and "<h1>Open projects</h1>" in widget
         and "ChatGPT gathers details conversationally" in widget,
         "widget must preserve the branded conversation-first live-feed presentation",
     )
@@ -194,7 +197,7 @@ def main() -> None:
         "read-only widget must load the live projection through the host bridge",
     )
     require(
-        "generate one unique bounty image using my ChatGPT account" in widget
+        "generate one unique project image using my ChatGPT account" in widget
         and "prepare_bounty_post" in widget
         and "must not generate a replacement" in widget,
         "Post bounty conversation must preserve the user-owned ChatGPT image flow",

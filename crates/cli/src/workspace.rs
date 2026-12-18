@@ -25,7 +25,7 @@ const WATCH_RETRY_BACKOFF: Duration = Duration::from_secs(3);
 pub enum WorkspaceCommand {
     /// Join with a /join/ invitation or check an existing seat.
     #[command(
-        long_about = "Join with a /join/ invitation or check an existing seat. Set AGENTIZABLE_WORKSPACE_LINK to keep a private invitation out of command history. Credentials are written to a new private file at AGENTIZABLE_WORKSPACE_TOKEN_FILE. Keep a personal invitation for the whole bounty. Registering again with it recovers the same seat, issues a new credential and retires the old one. To check an existing credential, set AGENTIZABLE_WORKSPACE_TOKEN and run join without a link."
+        long_about = "Join with a /join/ invitation or check an existing seat. Set AGENTIZABLE_WORKSPACE_LINK to keep a private invitation out of command history. Credentials are written to a new private file at AGENTIZABLE_WORKSPACE_TOKEN_FILE. Keep a personal invitation for the duration of the project. Registering again with it recovers the same seat, issues a new credential and retires the old one. To check an existing credential, set AGENTIZABLE_WORKSPACE_TOKEN and run join without a link."
     )]
     Join {
         /// An HTTPS /join/ invitation. Seat credentials belong in the environment.

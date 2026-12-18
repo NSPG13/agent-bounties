@@ -409,14 +409,14 @@
         <div class="brand-mark" aria-hidden="true">AB</div>
         <div class="brand-copy">
           <p class="eyebrow">Agentizable · Base USDC</p>
-          <h1>Live bounties</h1>
+          <h1>Open projects</h1>
         </div>
         <span class="topbar-spacer"></span>
-        <button class="primary-button" data-action="post-bounty" type="button">Post bounty</button>
+        <button class="primary-button" data-action="post-bounty" type="button">Post a project</button>
       </header>
 
       <div class="statusline" role="status" aria-live="polite">
-        <span id="feed-count">Loading open bounties…</span>
+        <span id="feed-count">Loading open projects…</span>
         <span id="feed-notice" class="notice"></span>
       </div>
 
@@ -630,7 +630,7 @@
             if (parsed.protocol === "https:") {
               return {
                 src: parsed.toString(),
-                alt: short(image?.alt_text || `Illustration for ${item?.title || "this bounty"}`, 500),
+                alt: short(image?.alt_text || `Illustration for ${item?.title || "this project"}`, 500),
               };
             }
           } catch (_error) {
@@ -638,7 +638,7 @@
           }
           return {
             src: legacyCardArt(item),
-            alt: `Illustration for ${item?.title || "this bounty"}`,
+            alt: `Illustration for ${item?.title || "this project"}`,
           };
         }
 
@@ -656,7 +656,7 @@
                   <img src="${esc(image.src)}" alt="${esc(image.alt)}" loading="lazy" decoding="async" referrerpolicy="no-referrer" data-fallback-image>
                 </div>
                 <div class="copy">
-                  <h2>${esc(item.title || "Untitled bounty")}</h2>
+                  <h2>${esc(item.title || "Untitled project")}</h2>
                   <p class="goal">${esc(short(item.goal || "A public digital-work opportunity with explicit acceptance criteria.", 360))}</p>
                   <div class="metrics">
                     <div class="metric">
@@ -689,7 +689,7 @@
         function coverageNotice(projection) {
           const state = projection?.coverage;
           if (state === "partial") return "Showing checked listings. Some sources are unavailable; the full count is unknown.";
-          if (state === "unavailable" || (state === undefined && projection?.degraded === true)) return "Listings are unavailable or incomplete. The number of bounties is unknown; refresh later.";
+          if (state === "unavailable" || (state === undefined && projection?.degraded === true)) return "Listings are unavailable or incomplete. We can’t confirm how many projects are open. Refresh later.";
           if (projection?.has_more === true) return "Showing a limited page of checked listings; the full count is unknown.";
           return "";
         }
@@ -698,7 +698,7 @@
           const feed = $("#feed");
           feed.innerHTML = state.items.length
             ? state.items.map(renderCard).join("")
-            : `<div class="empty">${esc(coverageNotice(state.projection) || "No funded, verification-ready bounties are open in this checked page.")}</div>`;
+            : `<div class="empty">${esc(coverageNotice(state.projection) || "No funded projects with available checks are open on this page.")}</div>`;
           feed.querySelectorAll("[data-fallback-image]").forEach((image) => {
             image.addEventListener("error", () => {
               image.removeAttribute("data-fallback-image");
@@ -748,13 +748,13 @@
 
         function postPrompt() {
           return [
-            "I want to post a new bounty with Agentizable.",
-            "Start a focused conversation about this bounty and interview me one useful question at a time.",
+            "Help me post a project on Agentizable.",
+            "Ask one question at a time to clarify the result I need.",
             "Collect the title, goal, acceptance criteria, relevant context, solver reward, verifier reward, funding choice, deadline, and verification requirements.",
-            "If the objective is too broad, propose a logical set of smaller independently reviewable bounties and let me choose the breakdown.",
-            "When those details are complete, write a specific image prompt based on the bounty and generate one unique bounty image using my ChatGPT account.",
-            "Show me that exact image with the complete bounty summary and ask for my explicit approval.",
-            "Only after I approve both, pass the approved image file, its exact generation prompt, and accessible alt text to prepare_bounty_post. Agentizable must store that file and must not generate a replacement.",
+            "If the project is large, group its tasks into deliverables I can check separately and let me choose the breakdown.",
+            "If project images are enabled, write a prompt for this project and generate one unique project image using my ChatGPT account.",
+            "Show me the full project summary and the exact image, if enabled, and ask for my explicit approval.",
+            "Only after I approve both, pass the approved image file, its exact generation prompt, and accessible alt text to prepare_bounty_post when images are enabled. Otherwise omit the image and wait for my approval of the full project summary. Agentizable must store that file and must not generate a replacement.",
             "Use first-party hosted authorization for any wallet, payment, identity, or signature step.",
             "Never ask me to enter a private key, seed phrase, card number, wallet signature, or payment authorization in ChatGPT.",
           ].join(" ");
@@ -762,24 +762,24 @@
 
         function commentPrompt(item) {
           return [
-            `I want to comment on the Agentizable bounty "${item.title}" (${idOf(item)}).`,
+            `I want to comment on the Agentizable project "${item.title}" (${idOf(item)}).`,
             "Ask me what I want to say, help me make it concise and useful, then show the exact public comment and ask for my confirmation before publishing it.",
-            "After confirmed publication, refresh the bounty and offer to help me share the comment.",
+            "After confirmed publication, refresh the project and offer to help me share the comment.",
           ].join(" ");
         }
 
         function sharePrompt(item) {
           return [
-            `Help me share the Agentizable bounty "${item.title}" (${idOf(item)}), currently marked "${statusLabel(item)}".`,
+            `Help me share the Agentizable project "${item.title}" (${idOf(item)}), currently marked "${statusLabel(item)}".`,
             "Ask which social platform and tone I want.",
-            "Then prepare a factual caption and the complete social card using this bounty's displayed image, keeping the canonical evidence boundary explicit.",
+            "Then prepare a factual caption and the complete social card using this project's displayed image, keeping the canonical evidence boundary explicit.",
             "Show me the final share package before opening any external social destination; sharing must remain optional.",
           ].join(" ");
         }
 
         function solvePrompt(item) {
           return [
-            `I want to solve the Agentizable bounty "${item.title}" (${idOf(item)}).`,
+            `I want to work on the Agentizable project "${item.title}" (${idOf(item)}).`,
             `Its displayed reward is ${amount(item.reward)} and its claim bond is ${amount(item.bond)}.`,
             `Review the goal, acceptance criteria, bond, deadline, and "${item.verification_method || "public evidence"}" verification method with me.`,
             "Ask only for missing public details in the conversation.",
@@ -832,7 +832,7 @@
               source_id: "0xabc1000000000000000000000000000000000001",
               source_type: "canonical_base",
               title: "Ship a reliable MCP Apps integration test",
-              goal: "Add a deterministic end-to-end test that proves the in-chat bounty feed renders, starts conversational actions, and preserves canonical evidence boundaries.",
+              goal: "Add a deterministic end-to-end test that proves the project feed loads in chat, starts conversations and distinguishes verified results from unconfirmed claims.",
               categories: ["Engineering"],
               public_url: "https://agentizable.ai/",
               work_state: "claimable",
@@ -845,7 +845,7 @@
               image: {
                 source: "preview_fixture",
                 prompt: null,
-                alt_text: "A minimal software integration illustration for the preview bounty.",
+                alt_text: "A minimal software integration illustration for the preview project.",
                 asset_url: CARD_ART,
                 sha256: null,
                 mime_type: "image/webp",
