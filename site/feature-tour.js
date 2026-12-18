@@ -1,6 +1,9 @@
 /** Small DOM-only tour engine. Kept identical in the public site and Workspace. */
 export function createFeatureTour(options) {
-  const { trigger, steps, storageKey, welcome, language = () => document.documentElement.lang, onActive = () => {} } = options;
+  const { trigger, steps, storageKey, welcome, language = () => document.documentElement.lang, onActive = () => {}, startWhen } = options;
+  // With startWhen, the first-visit welcome waits until the page calls the function it receives (for example when a
+  // section scrolls into view); without it, the welcome appears as soon as the tour's targets exist.
+  let armed = !startWhen;
   const words = () => language().startsWith('es') ? {
     help: 'Ayuda', close: 'Cerrar recorrido', skip: 'Omitir', start: 'Iniciar recorrido →',
     back: '← Anterior', next: 'Siguiente →', finish: 'Finalizar',
@@ -149,7 +152,7 @@ export function createFeatureTour(options) {
     opening = true; render(); opening = false; next.focus();
   }
   function maybeWelcome() {
-    if (dismissed || dialog.open || !discover().length) return;
+    if (!armed || dismissed || dialog.open || !discover().length) return;
     try { if (localStorage.getItem(storageKey)) return; } catch { /* First-visit help remains usable. */ }
     open();
   }
@@ -176,6 +179,7 @@ export function createFeatureTour(options) {
   window.addEventListener('resize', schedule); document.addEventListener('scroll', schedule, true);
   window.visualViewport?.addEventListener('resize', schedule); window.visualViewport?.addEventListener('scroll', schedule);
   render(); timer = setTimeout(maybeWelcome, 150);
+  startWhen?.(() => { armed = true; maybeWelcome(); });
   return { open, close: finish, destroy() {
     clearTimeout(timer); cancelAnimationFrame(frame); observer.disconnect(); rootObserver.disconnect();
     if (dialog.open) finish(); dialog.remove(); trigger.removeEventListener('click', open);

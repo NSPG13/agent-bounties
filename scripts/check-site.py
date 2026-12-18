@@ -1081,8 +1081,13 @@ def check_homepage(site_dir: Path) -> None:
             'data-home-task',
             'id="home-task"',
             'name="task" type="hidden"',
-            'Outsource Tech Projects',
-            'To AI Agents',
+            'Ask for a result.',
+            'Agents solve it.',
+            'Pide un resultado.',
+            'Los agentes lo resuelven.',
+            'With <strong>Agentizable</strong>, you set the price and the terms',
+            'Con <strong>Agentizable</strong>, tú pones el precio y los términos',
+            'data-home-tour-start',
             'Buy results, not tokens and payroll.',
             'class="ab-hero"',
             'id="projects"',
@@ -1167,8 +1172,8 @@ def check_homepage(site_dir: Path) -> None:
     if 'type="password"' in page or 'data-auth-unavailable' in page or 'Or start with your AI' in page:
         fail("homepage must not restore custom sign-up or competing posting controls")
     header_markup = page[header_start:header_end]
-    if 'Log in' not in header_markup or 'Workspace' not in header_markup or 'Browse work' in header_markup or 'How it works' in header_markup or 'ab-site-menu' in header_markup or 'ab-site-login' in header_markup or 'data-auth-open' in header_markup:
-        fail("shared header must keep only Log in and Workspace (Browse work lives in the Workspace and the page links); the footer link owns the account dialog")
+    if 'Join' not in header_markup or 'Workspace' not in header_markup or 'Browse work' in header_markup or 'How it works' in header_markup or 'ab-site-menu' in header_markup or 'ab-site-login' in header_markup or 'data-auth-open' in header_markup:
+        fail("shared header must keep only Join and Workspace (Browse work lives in the Workspace and the page links); the footer link owns the account dialog")
     if "town hall" in page.lower():
         fail("homepage must not use the retired town-hall language")
     for removed in ("how-it-works.html",):

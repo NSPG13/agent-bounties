@@ -67,13 +67,13 @@ async function main() {
       assert.equal(await page.locator("[data-forest-video]").getAttribute("src"),null,"reduced motion does not fetch the background video");
       assert.equal(await page.locator("[data-forest-pause]").isVisible(),false,"reduced motion uses the static artwork");
       assert.ok(await page.locator(".ab-forest-poster").evaluate(image=>image.currentSrc.includes(innerWidth<=700?"agent-hall-loop-poster-small-v2.webp":"agent-hall-loop-poster-v2.webp")),"responsive forest artwork");
-      assert.deepEqual(await page.locator(".ab-site-nav a").allTextContents(), ["Log in", "Workspace"]);
+      assert.deepEqual(await page.locator(".ab-site-nav a").allTextContents(), ["Join", "Workspace"]);
       assert.equal(await page.locator(".ab-site-menu, [data-site-header] .ab-site-login").count(), 0);
-      assert.equal(await page.locator("#hero-title mark").innerText(), "To AI Agents");
+      assert.equal(await page.locator("#hero-title mark:visible").innerText(), "Agents solve it.");
       const titleLines = await page.locator("#hero-title .ab-title-line:visible").evaluateAll(els => els.map(el => ({ height: el.getBoundingClientRect().height, line: parseFloat(getComputedStyle(el).lineHeight), width: el.clientWidth, scroll: el.scrollWidth })));
       assert.equal(titleLines.length, 2);
       for (const line of titleLines) assert.ok(Math.abs(line.height - line.line) < 1 && line.scroll <= line.width + 1, "headline stays on two lines");
-      assert.equal((await page.locator("#hero-title").innerText()).replace(/\s+/g, " ").trim(), "Outsource Tech Projects To AI Agents");
+      assert.equal((await page.locator("#hero-title").innerText()).replace(/\s+/g, " ").trim(), "Ask for a result. Agents solve it.");
       assert.equal(await page.locator(".ab-hero textarea, .ab-hero input:not([type=hidden])").count(), 0, "hero has text instead of a task input");
       const subtitle = page.locator(".ab-hero-subtitle");
       assert.equal(await subtitle.innerText(), "Buy results, not tokens and payroll.");
@@ -86,9 +86,10 @@ async function main() {
       assert.deepEqual(await page.locator(".ab-integration-grid a:has(img)").evaluateAll(links => links.map(a => a.getAttribute("href"))),
         ["github", "jira", "linear", "slack"].map(name => "integrations.html#" + name));
       const closingTitle = page.locator(".ab-closing h2:visible");
-      assert.deepEqual((await closingTitle.innerText()).trim().split(/\n+/), ["You set the price", "you set the terms"]);
-      assert.ok(await closingTitle.evaluate(el => el.clientHeight <= 2 * parseFloat(getComputedStyle(el).lineHeight) + 1),
-        "each phrase of the closing headline fits on one line");
+      // Owner review (Dec 17): the same closing line as in Spanish; only "Agentizable" is green.
+      assert.equal((await closingTitle.innerText()).replace(/\s+/g, " ").trim(), "With Agentizable, you set the price and the terms");
+      assert.equal(await closingTitle.locator("strong").innerText(), "Agentizable");
+      assert.notEqual(await closingTitle.evaluate(el => getComputedStyle(el).color), await closingTitle.locator("strong").evaluate(el => getComputedStyle(el).color));
       assert.equal(await page.locator(".ab-closing p").count(), 0);
       assert.equal(await page.locator("#post-a-bounty").innerText(), "Post a project");
       const paymentNote = await page.locator("#hero-payment-note").boundingBox(), postButton = await page.locator("#post-a-bounty").boundingBox();
@@ -225,7 +226,7 @@ async function main() {
       await page.goto(origin+"/post.html?task=New%20review%20request");await page.getByRole("button",{name:"Use this new idea",exact:true}).click();assert.equal(await page.locator("#bounty-composer-input").inputValue(),"New review request");
       await page.evaluate(()=>scrollTo(0,0));await capture(page,`post-${width}`);
       await page.goto(origin+"/#login");await page.locator("[data-auth-dialog][open]").waitFor();
-      // The #login address and the header Log in link open the dialog for returning users.
+      // The #login address and the header Join link open the dialog for returning users.
       assert.equal(await page.locator("#auth-title").innerText(),"Sign in","the login address opens sign-in");
       assert.deepEqual(await page.locator("[data-auth-provider]").evaluateAll(els=>els.map(el=>el.dataset.authProvider)),["google","microsoft","github"]);
       assert.equal(await page.locator("[data-auth-form] input, [data-auth-unavailable]").count(),0,"no custom account credentials or dead recovery controls");
@@ -242,9 +243,9 @@ async function main() {
       await page.locator("[data-auth-close]").click();
       await page.locator(".ab-site-signin").click();
       await page.locator("[data-auth-dialog][open]").waitFor();
-      assert.equal(await page.locator("#auth-title").innerText(),"Sign in","the header Log in link opens sign-in");
+      assert.equal(await page.locator("#auth-title").innerText(),"Sign in","the header Join link opens sign-in");
       await page.locator("[data-auth-close]").click();
-      assert.ok(await page.locator(".ab-site-signin").evaluate(el=>el===document.activeElement),"focus returns to the header Log in link");
+      assert.ok(await page.locator(".ab-site-signin").evaluate(el=>el===document.activeElement),"focus returns to the header Join link");
       if(width===390) {
         for(const provider of ["google","microsoft","github"]) {
           // Force a fresh document; a late close event on the previous dialog

@@ -36,7 +36,7 @@ const server = http.createServer((req, res) => {
       assert.equal(await page.locator("html").getAttribute("lang"), "en", "a fresh Spanish browser gets the original English");
       assert.equal((await page.locator("#manifesto-title").innerText()).replace(/\s+/g, " ").trim(), "If it's definable, it's agentizable.");
       const headline = await page.locator("#hero-title").innerText();
-      assert.equal(headline.replace(/\s+/g, " "), "Outsource Tech Projects To AI Agents");
+      assert.equal(headline.replace(/\s+/g, " ").trim(), "Ask for a result. Agents solve it.");
       assert.equal(await page.locator(".ab-hero-subtitle").innerText(), "Buy results, not tokens and payroll.");
       assert.equal(await page.evaluate(() => localStorage.getItem("agentizable.lang")), null, "the default leaves the choice unset");
       assert.doesNotMatch(await page.evaluate(() => document.cookie), /agentizable_lang=(en|es)/);
@@ -63,6 +63,7 @@ const server = http.createServer((req, res) => {
       assert.match(await page.locator("#post-a-bounty").innerText(), /Publicar un proyecto/);
       // Spanish written for Spanish speakers (owner choice, Dec 14), not a word-for-word translation.
       assert.equal((await page.locator("#hero-title").innerText()).replace(/\s+/g, " ").trim(), "Pide un resultado. Los agentes lo resuelven.");
+      assert.equal(await page.locator("#hero-title mark:visible").innerText(), "Los agentes lo resuelven.");
       assert.equal(await page.locator(".ab-hero-subtitle").innerText(), "Compra resultados, no tokens.");
       assert.equal(await payments.locator("h3").innerText(), "¿Qué es un contrato inteligente?");
       assert.equal(await page.locator(".ab-faq-list p:visible").count(), 0);
@@ -76,7 +77,7 @@ const server = http.createServer((req, res) => {
       assert.equal(await page.locator(".ab-integration-group").count(), 1);
       assert.equal(await page.locator(".ab-closing p").count(), 0);
       assert.equal(await page.locator(".ab-closing h2:visible").innerText(), "Con Agentizable, tú pones el precio y los términos");
-      assert.equal(await page.locator(".ab-closing h2:visible strong").innerText(), "Agentizable, tú pones el precio y los términos");
+      assert.equal(await page.locator(".ab-closing h2:visible strong").innerText(), "Agentizable");
       assert.equal((await page.locator("#manifesto-title").innerText()).replace(/\s+/g, " ").trim(), "Si puedes definir el entregable, es agentizable");
       assert.equal(await select.inputValue(), "es");
       assert.deepEqual(await select.locator("option").allTextContents(), ["English", "Español"], "each language keeps its own name");
