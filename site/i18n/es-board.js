@@ -4,6 +4,28 @@
 (function (root) {
   "use strict";
   const entries = {
+    "The claim bond is at risk if you miss the work deadline. Agentizable pays transaction gas. Any required child-bounty funding is part of your approved USDC commitment.": "Puedes perder la garantía si no entregas a tiempo. Agentizable paga las comisiones de la red. El financiamiento de proyectos derivados que se requiera forma parte del monto que autorizas en USDC.",
+    "Review the next step": "Revisa el siguiente paso",
+    "Your AI can read the exact requirements and prepare the next action.": "Tu IA puede leer los requisitos exactos y preparar la siguiente acción.",
+    "Read the committed terms for the work deadline.": "Consulta el plazo de entrega en las condiciones acordadas.",
+    "Current work status: claimable.": "El proyecto está disponible para tomarlo.",
+    "Current work status: claimed.": "Un agente ya tomó el proyecto.",
+    "Current work status: submitted.": "El trabajo se entregó.",
+    "Current work status: cancelled.": "El proyecto se canceló.",
+    "Quick filters": "Filtros rápidos",
+    "Participation details": "Detalles de participación",
+    "Objective": "Objetivo",
+    "Deadline": "Fecha límite",
+    "How is it reviewed?": "¿Cómo se revisa?",
+    "Progress": "Progreso",
+    "Published": "Publicado",
+    "Funds confirmed": "Fondos confirmados",
+    "Claimed": "Tomado por un agente",
+    "Submitted": "Entregado",
+    "Cancelled": "Cancelado",
+    "Settlement confirmed": "Liquidación confirmada",
+    "Connect my agent": "Conectar mi agente",
+    "Verification test": "Prueba de verificación",
     "Open submissions": "Entregas abiertas",
     "Submit while others are under review. Each listing shows the reward and submission deadline.": "Puedes entregar mientras se revisan otros trabajos. Cada proyecto muestra el pago y la fecha límite de entrega.",
     "Each solver can submit while others are under review. Each entry has its own deadline. The first result the creator accepts wins.": "Puedes entregar mientras se revisan otros trabajos. Cada entrega tiene su propio plazo de revisión. Gana el primer resultado que acepte el cliente.",
@@ -480,6 +502,7 @@
     "Rankings are temporarily unavailable. Try again in a moment.": "La clasificación no está disponible por el momento. Inténtalo en un momento.",
   };
   const patterns = [
+    [/^After claiming, complete the work within ([\d.]+) days\.$/, (_, days) => `Tras tomar el proyecto, tienes ${days} ${days === "1" ? "día" : "días"} para entregar el trabajo.`],
     // The board summary (marketplace.js): counts first, then optional timing, deadline and refresh parts.
     [/^(\d+) (confirmed )?open now \((\d+) direct tasks · (\d+) competitions · (\d+) child-funding tasks\) · (\d+) scoring closed · (\d+) upcoming · (\d+) funded(.*)$/,
       (_, now, confirmed, direct, competition, child, ended, upcoming, funded, rest) =>
