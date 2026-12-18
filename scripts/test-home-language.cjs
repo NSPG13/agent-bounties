@@ -171,8 +171,13 @@ const server = http.createServer((req, res) => {
         await page.goto(`${origin}/how-to-earn-money-with-my-ai-agent.html?lang=${lang}`);
         const tableRegion = page.getByRole("region", { name: title, exact: true });
         assert.equal(await tableRegion.getAttribute("tabindex"), "0");
+        await page.evaluate(() => document.fonts.ready);
+        const needsScroll = await tableRegion.evaluate(el => el.scrollWidth > el.clientWidth);
         await tableRegion.press("ArrowRight");
-        await page.waitForFunction(() => document.querySelector(".table-scroll").scrollLeft > 0);
+        // The real Satoshi font lets the Spanish table fit at 390px on some
+        // platforms. Require keyboard scrolling only when there is overflow.
+        if (needsScroll) await page.waitForFunction(() => document.querySelector(".table-scroll").scrollLeft > 0);
+        else assert.equal(await tableRegion.evaluate(el => el.scrollLeft), 0);
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `the ${lang} table scrolls within the page at 390px`);
       }
       await board.close();

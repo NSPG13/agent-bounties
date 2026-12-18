@@ -1,0 +1,70 @@
+"use strict";
+const assert = require("node:assert/strict"), fs = require("node:fs"), path = require("node:path"), http = require("node:http");
+const { chromium } = require("../tools/browser-layout/node_modules/playwright");
+const site = path.resolve(__dirname, "../site"), shots = process.env.GARDEN_HOME_SHOTS;
+const mime = { ".html":"text/html", ".css":"text/css", ".js":"text/javascript", ".json":"application/json", ".ttf":"font/ttf", ".woff2":"font/woff2", ".svg":"image/svg+xml", ".webp":"image/webp" };
+const server = http.createServer((req,res) => {
+  const pathname = new URL(req.url,"http://localhost").pathname;
+  const file = path.resolve(site,"."+(pathname === "/" ? "/index.html" : pathname));
+  if(!file.startsWith(site+path.sep)) return res.writeHead(403).end();
+  try { const bytes=fs.readFileSync(file); res.writeHead(200,{"Content-Type":mime[path.extname(file)]||"application/octet-stream"}).end(bytes); }
+  catch { res.writeHead(404).end(); }
+});
+function luminance(rgb) {
+  const values = rgb.slice(0,3).map(v => { v/=255; return v<=.04045?v/12.92:((v+.055)/1.055)**2.4; });
+  return values[0]*.2126+values[1]*.7152+values[2]*.0722;
+}
+function contrast(a,b) { const values=[luminance(a),luminance(b)].sort((a,b)=>b-a);return (values[0]+.05)/(values[1]+.05); }
+(async()=>{
+  await new Promise(resolve=>server.listen(0,"127.0.0.1",resolve));
+  const origin=`http://127.0.0.1:${server.address().port}`, browser=await chromium.launch();
+  let scenarios=0;
+  try {
+    for(const width of (process.env.GARDEN_QUICK?[390,1440]:[320,360,390,540,700,768,850,1024,1280,1440,1600,1920])) for(const lang of ["en","es"]) for(const theme of ["light","dark"]) {
+      const context=await browser.newContext({viewport:{width,height:900},locale:"en-US",colorScheme:theme,reducedMotion:"reduce"});
+      await context.addInitScript(({lang,theme})=>{localStorage.setItem("agentizable.tour.home.v2","dismissed");localStorage.setItem("agentizable.lang",lang);localStorage.setItem("agent-bounties.theme",theme);},{lang,theme});
+      await context.route("**/*",route=>{
+        const url=new URL(route.request().url());
+        if(url.pathname==="/post.html")return route.fulfill({contentType:"text/html",body:"<!doctype html><h1>Posting destination</h1>"});
+        if(url.pathname.includes("/auth/session"))return route.fulfill({json:{authenticated:false,providers:{google:true}}});
+        if(url.origin!==origin)return route.fulfill({status:503,body:"Isolated garden fixture"});
+        return route.continue();
+      });
+      const page=await context.newPage(),errors=[];page.on("pageerror",e=>errors.push(e.message));
+      await page.goto(origin+"/?lang="+lang);await page.evaluate(()=>document.fonts.ready);
+      const deny=page.locator("[data-google-analytics-deny]");if(await deny.isVisible())await deny.click();
+      await page.locator("#tab-web").click();
+      assert.equal(await page.locator("html").getAttribute("lang"),lang);
+      assert.equal(await page.locator("html").getAttribute("data-theme"),theme);
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),`page overflow ${width}/${lang}/${theme}`);
+      const header=await page.locator(".ab-site-header").evaluate(el=>{const brand=el.querySelector(".ab-site-brand").getBoundingClientRect(),nav=el.querySelector("nav").getBoundingClientRect();return {brand:{left:brand.left,right:brand.right,top:brand.top,bottom:brand.bottom},nav:{left:nav.left,right:nav.right,top:nav.top,bottom:nav.bottom}};});
+      assert.ok(header.brand.right<=header.nav.left&&header.brand.left>=0&&header.nav.right<=width,"header has one nonoverlapping row");
+      assert.ok(header.brand.top<header.nav.bottom&&header.nav.top<header.brand.bottom,"header items align vertically");
+      assert.equal(await page.locator(".ab-site-brand strong").innerText(),"Agentizable");
+      assert.equal(await page.locator(".ab-metric").count(),4);
+      assert.equal(await page.locator(".ab-manifesto .ab-garden-lily").count(),2);
+      assert.equal(await page.locator(".ab-review-steps > li").count(),3);
+      assert.equal(await page.locator(".ab-faq-list details").count(),3);
+      assert.equal(await page.locator(".ab-integration-grid img").count(),4);
+      if(lang==="es")assert.deepEqual((await page.locator("#faq-title").innerText()).trim().split(/\n/),["Preguntas","frecuentes"]);
+      for(const selector of [".ab-metrics",".ab-manifesto h2",".ab-projects",".ab-process",".ab-faq",".ab-closing",".ab-integrations",".ab-footer"]) {
+        const box=await page.locator(selector).boundingBox();assert.ok(box.x>=-1&&box.x+box.width<=width+1,selector+" fits");
+      }
+      if(width<=850){
+        const plant=await page.locator(".ab-garden-lily--left").boundingBox(),title=await page.locator("#manifesto-title").boundingBox();assert.ok(plant.y+plant.height<=title.y,"phone lilies sit above the manifesto");
+        assert.equal(await page.locator(".ab-garden-closing-lily").isVisible(),false);
+      } else {
+        const button=await page.locator(".ab-garden-process-cta button").boundingBox(),left=await page.locator(".ab-garden-sprig--left").boundingBox(),right=await page.locator(".ab-garden-sprig--right").boundingBox();assert.ok(left.x+left.width<=button.x&&button.x+button.width<=right.x,"sprigs never overlap the button");
+      }
+      for(const selector of [".ab-project-tabs button",".ab-project-brief p",".ab-step-number",".ab-review-steps p",".ab-faq-list h3",".ab-integration-group h3",".ab-footer-links a"]) {
+        const pairs=await page.locator(selector).evaluateAll(els=>els.filter(el=>el.getClientRects().length).map(el=>{const color=getComputedStyle(el).color;let p=el,bg;while(p){bg=getComputedStyle(p).backgroundColor;if(bg!=="rgba(0, 0, 0, 0)")break;p=p.parentElement;}return {color,bg};}));
+        for(const pair of pairs){const rgb=s=>s.match(/[\d.]+/g).map(Number);assert.ok(contrast(rgb(pair.color),rgb(pair.bg))>=4.5,`${selector} contrast ${JSON.stringify(pair)}`);}
+      }
+      const faq=page.locator(".ab-faq-list details").first();await faq.locator("summary").click();assert.equal(await faq.getAttribute("open"),"");
+      if(shots&&[390,1440].includes(width)){await page.locator(".ab-integrations").scrollIntoViewIfNeeded();await page.locator(".ab-integration-grid img").evaluateAll(images=>Promise.all(images.map(img=>img.decode())));fs.mkdirSync(shots,{recursive:true});await page.evaluate(()=>scrollTo(0,0));await page.screenshot({path:path.join(shots,`home-${width}-${lang}-${theme}.png`),fullPage:true,animations:"disabled"});}
+      const cta=page.locator(".ab-garden-process-cta button");await cta.scrollIntoViewIfNeeded();const before=await cta.boundingBox();await cta.hover();await page.mouse.down();assert.equal(await cta.evaluate(el=>getComputedStyle(el).transform),"none","reduced motion has no press movement");await page.mouse.up();await page.waitForURL(url=>url.pathname==="/post.html");assert.equal(new URL(page.url()).hash,"#project","existing manual posting destination opens");assert.ok(before.width>0);
+      assert.deepEqual(errors,[]);scenarios++;await context.close();
+    }
+    console.log(`Garden home passed ${scenarios} width/language/theme scenarios, contrast, ornaments, header and posting flow`);
+  } finally { await browser.close();server.close(); }
+})().catch(error=>{console.error(error);process.exitCode=1;server.close();});
