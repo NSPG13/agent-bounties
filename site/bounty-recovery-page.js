@@ -1,9 +1,9 @@
 "use strict";
 (async () => {
   const core = window.AgentBountiesRecovery;
-  const ui = Object.fromEntries(["contract", "owner", "balance", "wallet", "contribution", "connect", "send", "refresh", "status", "receipt", "next", "title", "intro", "steps", "disclosure", "deadline", "bond"].map(name => [name, document.getElementById(`recovery-${name}`)]));
+  const ui = Object.fromEntries(["contract", "owner", "balance", "estimate", "wallet", "contribution", "connect", "send", "refresh", "status", "receipt", "next", "title", "intro", "steps", "disclosure", "deadline", "bond"].map(name => [name, document.getElementById(`recovery-${name}`)]));
   const api = "https://api.agentizable.ai";
-  let contract, provider, account, view, busy = false, walletWaiting = false, refreshing = false, timer, refreshVersion = 0, expiry = false, round = null, expiryPolls = 0, expiryRefresh = null;
+  let expectedId, contract, provider, account, view, busy = false, walletWaiting = false, refreshing = false, timer, refreshVersion = 0, expiry = false, round = null, expiryPolls = 0, expiryRefresh = null;
   const message = text => { ui.status.textContent = text; };
   const invalidateReads = () => { refreshVersion++; clearTimeout(timer); };
   async function json(url, init) {
@@ -22,6 +22,9 @@
     ui.connect.disabled = busy || refreshing;
     ui.send.disabled = true;
     ui.refresh.disabled = refreshing || (busy && !walletWaiting);
+    ui.estimate.hidden = !(view?.estimate && !expiry && account === view.creator);
+    ui.estimate.textContent = ui.estimate.hidden ? "" :
+      `Estimated refund including your bonus share: ${core.usdc(view.estimate)} USDC. The amount is final only after Base confirms the withdrawal. Gas is separate.`;
     ui.wallet.textContent = account || "Not connected";
     if (!view) { ui.contribution.textContent = expiry ? "Not needed for claim release" : account ? "Check status to update" : "Connect to check"; return; }
     ui.owner.textContent = view.creator;
@@ -65,6 +68,9 @@
         return;
       }
       nextView = expiry ? await engine.expirySnapshot(contract, round) : await engine.snapshot(contract, connected);
+      if (expectedId && nextView.bountyId !== expectedId) throw new Error("This project does not match the saved draft. Return to your account.");
+      if (expectedId && connected && nextView.creator === connected && [0, 1].includes(nextView.state) && !nextView.estimate)
+        throw new Error("No refundable creator contribution was found. Check project status.");
     } catch (error) { if (current()) throw error; return; }
     if (!current()) return;
     view = nextView;
@@ -142,6 +148,10 @@
     if (params.has("network") && params.get("network") !== "base-mainnet") throw new Error("Open a project with a supported contract on Base.");
     if (params.has("action") && params.get("action") !== "expire_claim") throw new Error("This recovery action is not supported here.");
     expiry = params.get("action") === "expire_claim";
+    if (params.has("bountyId")) {
+      expectedId = params.get("bountyId").toLowerCase();
+      if (expiry || !/^0x[0-9a-f]{64}$/.test(expectedId)) throw new Error("Invalid project link.");
+    }
     if (expiry) {
       round = core.expiryRound(params.get("round"));
       ui.title.textContent = "Release expired claim";

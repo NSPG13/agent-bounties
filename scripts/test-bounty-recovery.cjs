@@ -17,14 +17,14 @@ function fixture() {
   f.rpc = async (method, params) => {
     f.calls.push({ method, params });
     if (method === "eth_chainId") return f.chain;
-    if (method === "eth_getBlockByNumber") return { number: params[0] === "safe" || params[0] === "latest" ? f.safe : params[0], hash: f.blockHash || BLOCK };
+    if (method === "eth_getBlockByNumber") return { number: params[0] === "safe" || params[0] === "latest" ? f.safe : params[0], timestamp: "0x" + Math.floor(Date.now()/1000).toString(16), hash: f.blockHash || BLOCK };
     if (method === "eth_getCode") return f.code;
     if (method === "eth_estimateGas") { f.estimated++; if (f.simulationFailure) throw new Error("simulation failed"); return "0x122be"; }
     if (method === "eth_getTransactionReceipt") return f.receipt;
     if (method === "eth_getTransactionByHash") return f.transaction;
     if (method === "eth_call") {
       const signature = params[0].data.slice(0, 10);
-      const values = { "factory()": addr(core.FACTORY), "settlementToken()": addr(core.TOKEN), "creator()": addr(OWNER), "bountyId()": ID, "status()": word(f.latestState !== undefined && params[1] === f.safe && f.planned ? f.latestState : f.state), "fundedAmount()": word(f.funded), "timeoutBondPool()": word(0), "isCanonicalBounty(address)": word(f.canonical), "contributions(address)": word(f.contribution) };
+      const values = { "factory()": addr(core.FACTORY), "settlementToken()": addr(core.TOKEN), "creator()": addr(OWNER), "bountyId()": ID, "status()": word(f.latestState !== undefined && params[1] === f.safe && f.planned ? f.latestState : f.state), "fundedAmount()": word(f.funded), "timeoutBondPool()": word(f.pool || 0), "refundPrincipalTotal()": word(f.total ?? f.funded), "refundBonusPool()": word(f.bonus || 0), "refundBonusRemaining()": word(f.remaining || 0), "isCanonicalBounty(address)": word(f.canonical), "contributions(address)": word(f.contribution) };
       for (const [name, value] of Object.entries(values)) if (core.selector(name) === signature) return value;
       throw new Error("Unexpected chain read " + signature);
     }
@@ -239,7 +239,7 @@ test("wallet approval progress begins only after the exact request is saved", as
   assert.deepEqual(stages, ["wallet_check", "bounty_check", "wallet_approval"]); assert.equal(f.sends.length, 1);
 });
 
-async function pageFixture(change = () => {}, expiry = false) {
+async function pageFixture(change = () => {}, expiry = false, query = "") {
   const f = expiry ? expiryFixture() : fixture(), nodes = new Map(), events = new Map();
   const node = id => {
     if (!nodes.has(id)) nodes.set(id, { textContent: "", hidden: false, disabled: false, addEventListener: (type, fn) => events.set(`${id}:${type}`, fn) });
@@ -251,7 +251,7 @@ async function pageFixture(change = () => {}, expiry = false) {
   vm.runInNewContext(fs.readFileSync(path.join(__dirname, "../site/bounty-recovery-page.js"), "utf8"), {
     window: { AgentBountiesRecovery: pageCore, AgentBountiesWalletLink: { select: async options => { assert.equal(options.purpose, expiry ? "claim-expiry" : "recovery"); return { label: "MetaMask", kind: "browser", provider: f.provider }; } } },
     document: { getElementById: node }, localStorage: f.storage, navigator: { locks: f.locks },
-    location: { search: `?bountyContract=${BOUNTY}${expiry ? "&network=base-mainnet&action=expire_claim&round=3" : ""}` }, URLSearchParams, AbortSignal,
+    location: { search: `?bountyContract=${BOUNTY}${query}${expiry ? "&network=base-mainnet&action=expire_claim&round=3" : ""}` }, URLSearchParams, AbortSignal,
     fetch: () => { throw new Error("No network in page fixture"); },
     setTimeout: (fn, ms) => { const t = setTimeout(fn, ms); t.unref(); timers.push(t); return t; }, clearTimeout,
   });
@@ -562,4 +562,84 @@ if (process.env.RECOVERY_BROWSER_TEST === '1') test('real browser: expiry picker
 test('expiry page never says no transaction was sent when hash persistence throws4001',async()=>{
  const p=await pageFixture(f=>{const set=f.storage.setItem;f.storage.setItem=(k,v)=>{if(JSON.parse(v).txHash)throw Object.assign(new Error('write failed after returned hash'),{code:4001});set(k,v);};},true);
  await p.click('connect');assert.match(p.node('recovery-bond').textContent,new RegExp('Claim 3, solver '+OTHER));await p.click('send');assert.equal(p.f.sends.length,1);assert.doesNotMatch(p.node('recovery-status').textContent,/No transaction was sent/i);assert.match(p.node('recovery-status').textContent,/Check status and wallet activity/);assert.equal(p.node('recovery-send').disabled,true);await p.click('refresh');assert.equal(p.f.sends.length,1);assert.match(p.node('recovery-status').textContent,/reply was lost/);p.close();
+});
+
+test("account checks linked creator, matching project, and safe/latest status without wallet calls", async () => {
+  for (const [state, eligible] of [[0,true], [1,true], [2,false], [3,false], [4,false], [5,true]]) {
+    const f = Object.assign(fixture(), {state, pool: 3000000n, funded: 21000000n, contribution: 21000000n, bonus: 3000000n, remaining: 3000000n});
+    const read = f.engine().creatorRecovery;
+    assert.equal(await read(BOUNTY, ID, [OTHER]), null);
+    assert.equal(await read(BOUNTY, TX, [OWNER]), null);
+    const result = await read(BOUNTY, ID, [OWNER]);
+    if (eligible) assert.deepEqual(result, {contract:BOUNTY, bountyId:ID, estimate:"24000000", cancelled:state===5});
+    else assert.equal(result, null);
+    assert.equal(f.sends.length, 0);
+  }
+  for (const change of [{contribution:0n}, {funded:0n}, {latestState:2, planned:true}, {latestState:3, planned:true}]) {
+    const f = Object.assign(fixture(), change);
+    assert.equal(await f.engine().creatorRecovery(BOUNTY, ID, [OWNER]), null);
+    assert.equal(f.sends.length, 0);
+  }
+});
+test("refund estimate uses integer shares before cancellation and the last contributor remainder afterwards", async () => {
+  const f = Object.assign(fixture(), {pool:11n, contribution:3n, funded:7n});
+  const engine = f.engine();
+  assert.equal((await engine.snapshot(BOUNTY, OWNER)).estimate, "7");
+  Object.assign(f, {state:5, total:7n, bonus:11n, remaining:11n, pool:0n});
+  assert.equal((await engine.snapshot(BOUNTY, OWNER)).estimate, "7");
+  Object.assign(f, {funded:3n, remaining:5n});
+  assert.equal((await engine.snapshot(BOUNTY, OWNER)).estimate, "8");
+  f.remaining = 12n;
+  await assert.rejects(engine.snapshot(BOUNTY, OWNER), /inconsistent/);
+});
+test("a changed estimate or new claim between review and confirmation requires a fresh review", async () => {
+  for (const state of [1,5]) {
+    const f = Object.assign(fixture(), {state, bonus:4n, remaining:4n});
+    const engine = f.engine(), reviewed = await engine.snapshot(BOUNTY, OWNER);
+    if (state === 5) f.remaining = 2n; else f.pool = 2n;
+    await assert.rejects(engine.request({contract:BOUNTY,account:OWNER,action:state === 5 ? "refund":"cancel",provider:f.provider,reviewed}), /reviewed project changed/);
+    f.latestState = 3;
+    await assert.rejects(f.request(engine, state === 5 ? "refund":"cancel"), /remaining contribution|cannot be cancelled/);
+    assert.equal(f.sends.length, 0);
+  }
+});
+test("recovery page shows a provisional estimate only for the connected creator", async () => {
+  const p = await pageFixture(f => { f.pool = 1000000n; });
+  assert.equal(p.node("recovery-estimate").hidden,true);
+  await p.click("connect");
+  assert.match(p.node("recovery-estimate").textContent,/Estimated refund.*18.068098 USDC.*final only after Base confirms/);
+  assert.equal(p.f.sends.length,0); p.close();
+});
+test("pending state recheck blocks either wallet prompt after a last-minute change", async () => {
+  for (const action of ["cancel","refund"]) {
+    const f = fixture(), read = f.rpc;
+    if (action === "refund") f.state = 5;
+    f.rpc = (method,params) => method === "eth_call" && params[1] === "pending" ? word(2) : read(method,params);
+    await assert.rejects(f.request(f.engine(),action), /status changed/);
+    assert.equal(f.sends.length,0);
+  }
+});
+test("draft link pins the ID, waits for cancellation, and requires a separate refund click", async () => {
+  const wrong = await pageFixture(()=>{}, false, "&bountyId="+TX);
+  assert.equal(wrong.node("recovery-send").disabled,true);
+  assert.match(wrong.node("recovery-status").textContent,/does not match/);
+  assert.equal(wrong.f.sends.length,0);
+  wrong.close();
+  const p = await pageFixture(()=>{}, false, "&bountyId="+ID);
+  try {
+    await p.click("connect"); await p.click("send");
+    assert.equal(p.f.sends.length,1);
+    assert.equal(p.node("recovery-send").disabled,true);
+    p.f.confirm(); await p.click("refresh");
+    assert.equal(p.f.sends.length,1);
+    assert.equal(p.node("recovery-send").textContent,"Return my funds");
+    assert.equal(p.node("recovery-send").disabled,false);
+    p.f.receipt = null;
+    await p.click("send");
+    assert.deepEqual(p.f.sends.map(tx=>tx.data),[core.selector("cancel()"),core.selector("withdrawRefund()")]);
+    assert.equal(p.node("recovery-next").hidden,true);
+    p.f.confirm("refund"); await p.click("refresh");
+    assert.equal(p.node("recovery-next").hidden,false);
+    assert.equal(p.node("recovery-send").disabled,true);
+  } finally { p.close(); }
 });

@@ -165,12 +165,12 @@
     return Number(value);
   }
   function create({ rpc, plan, storage, locks, now = () => Date.now(), walletReadTimeoutMs = 10000, expiryRpc = createExpiryRpc() }) {
-    async function snapshot(contract, account, tag = "safe") {
+    async function snapshot(contract, account, tag = "safe", readCreator = false) {
       contract = address(contract); account = account ? address(account) : null;
       if (await rpc("eth_chainId", []) !== CHAIN) throw new Error("The chain service is not Base.");
       const block = await rpc("eth_getBlockByNumber", [tag, false]);
       if (!block || !/^0x[0-9a-f]+$/i.test(block.number) || !/^0x[0-9a-f]{64}$/i.test(block.hash)) throw new Error("A confirmed Base block is unavailable.");
-      const at = block.number;
+      const at = blockIdentity(block, tag === "safe" ? 300 : 90).number;
       const call = (name, args = "", to = contract) => rpc("eth_call", [{ to, data: selector(name) + args }, at]);
       const [code, canonical, factory, token, creator, bountyId, status, funded, pool] = await Promise.all([
         rpc("eth_getCode", [contract, at]), call("isCanonicalBounty(address)", evm.addressWord(contract), FACTORY),
@@ -180,10 +180,39 @@
       if (code.toLowerCase() !== CODE || uint(canonical) !== 1n || readAddress(factory) !== FACTORY || readAddress(token) !== TOKEN) throw new Error("This is not a supported canonical project. No wallet request was sent.");
       const owner = readAddress(creator), state = Number(uint(status));
       if (state < 0 || state > 5) throw new Error("Unknown project state.");
+      if (readCreator) account = owner;
       const contribution = account ? uint(await call("contributions(address)", evm.addressWord(account))) : 0n;
+      // AgentBounty.cancel freezes the pool. The final contributor receives any rounding remainder.
+      let estimate = null;
+      const balance = uint(funded);
+      if ([0, 1, 5].includes(state) && contribution > 0n && contribution <= balance) {
+        let total = balance, bonus = uint(pool), remaining = bonus;
+        if (state === 5) {
+          [total, bonus, remaining] = (await Promise.all([
+            call("refundPrincipalTotal()"), call("refundBonusPool()"), call("refundBonusRemaining()"),
+          ])).map(uint);
+        }
+        if (total < balance || remaining > bonus) throw new Error("Refund balances are inconsistent. Refresh before continuing.");
+        const share = contribution === balance ? remaining : contribution * bonus / total;
+        if (share > remaining) throw new Error("Refund balances are inconsistent. Refresh before continuing.");
+        estimate = (contribution + share).toString();
+      }
       const checkedBlock = await rpc("eth_getBlockByNumber", [at, false]);
       if (checkedBlock?.hash?.toLowerCase() !== block.hash.toLowerCase()) throw new Error("The Base block changed. Refresh before continuing.");
-      return { contract, creator: owner, bountyId: hash(bountyId), state, funded: uint(funded).toString(), pool: uint(pool).toString(), contribution: contribution.toString(), block: at, blockHash: block.hash };
+      return { contract, estimate, creator: owner, bountyId: hash(bountyId), state, funded: uint(funded).toString(), pool: uint(pool).toString(), contribution: contribution.toString(), block: at, blockHash: block.hash };
+    }
+    function unchanged(a, b) {
+      return ["contract", "creator", "bountyId", "state", "funded", "pool", "contribution", "estimate"]
+        .every(field => a[field] === b[field]);
+    }
+    // Account discovery is read-only. Read the canonical creator's contribution,
+    // without passing the account's linked wallet list to an RPC endpoint.
+    async function creatorRecovery(contract, bountyId, wallets) {
+      const safe = await snapshot(contract, null, "safe", true);
+      if (safe.bountyId !== hash(bountyId) || !wallets.includes(safe.creator) || !safe.estimate) return null;
+      const latest = await snapshot(contract, null, "latest", true);
+      if (!unchanged(safe, latest) || BigInt(latest.block) < BigInt(safe.block)) return null;
+      return { contract: safe.contract, bountyId: safe.bountyId, estimate: safe.estimate, cancelled: safe.state === 5 };
     }
     function blockIdentity(value, maxAge) {
       if (!value || !/^0x(?:0|[1-9a-f][0-9a-f]*)$/i.test(value.number) || !/^0x(?:0|[1-9a-f][0-9a-f]*)$/i.test(value.timestamp)) throw new Error("A valid Base block is unavailable.");
@@ -343,7 +372,7 @@
         }
       });
     }
-    async function request({ contract, account, action, provider, onProgress = () => {} }) {
+    async function request({ contract, account, action, provider, reviewed, onProgress = () => {} }) {
       contract = address(contract); account = address(account);
       if (!["cancel", "refund"].includes(action)) throw new Error("Unsupported recovery action.");
       if (!locks?.request) throw new Error("This browser cannot safely coordinate wallet requests. Use a supported browser.");
@@ -355,15 +384,19 @@
         onProgress("bounty_check");
         const view = await snapshot(contract, account);
         eligible(view, account, action);
+        if (reviewed && !unchanged(view, reviewed)) throw new Error("The reviewed project changed. Refresh and check the estimate again.");
         const expected = selector(action === "cancel" ? "cancel()" : "withdrawRefund()");
         const intent = await plan(action, contract, account);
         if (address(intent.from) !== account || address(intent.to) !== contract || BigInt(intent.value_wei) !== 0n || intent.data?.toLowerCase() !== expected) throw new Error("The planned wallet call does not match the action you reviewed.");
         const latest = await snapshot(contract, account, "latest");
         eligible(latest, account, action);
-        if (latest.bountyId !== view.bountyId || latest.funded !== view.funded || latest.pool !== view.pool || latest.contribution !== view.contribution) throw new Error("The project balance changed. Refresh and review it again.");
+        if (!unchanged(view, latest) || BigInt(latest.block) < BigInt(view.block)) throw new Error("The project balance changed. Refresh and review it again.");
         const tx = { from: account, to: contract, value: "0x0", data: expected, chainId: CHAIN };
         await rpc("eth_estimateGas", [tx]);
         await walletContext(provider, account);
+        // A claim or submission can arrive while the wallet and fee checks run.
+        const pending = await rpc("eth_call", [{to: contract, data: selector("status()")}, "pending"]);
+        if (uint(pending) !== BigInt(latest.state)) throw new Error("Project status changed. Refresh before continuing.");
         const record = { contract, account, action, startBlock: view.block, bountyId: view.bountyId, createdAt: now(), txHash: null };
         save(record); // Before opening the wallet: a lost response must not cause a repeat.
         try {
@@ -430,7 +463,7 @@
       const result = { status: "confirmed", action: record.action, txHash: record.txHash, amount };
       return settle(result);
     }
-    return { snapshot, expirySnapshot, requestExpiry, request, reconcile, saved };
+    return { snapshot, creatorRecovery, expirySnapshot, requestExpiry, request, reconcile, saved };
   }
   return Object.freeze({ create, createRpc, createExpiryRpc, expiryRound, address, usdc, connectWallet, switchToBase, walletRead, CHAIN, FACTORY, IMPLEMENTATION, TOKEN, CODE, selector, topic });
 });
