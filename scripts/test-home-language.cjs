@@ -76,7 +76,7 @@ const server = http.createServer((req, res) => {
       assert.equal(await page.locator(".ab-integration-group").count(), 1);
       assert.equal(await page.locator(".ab-closing p").count(), 0);
       assert.equal(await page.locator(".ab-closing h2:visible").innerText(), "Con Agentizable, tú pones el precio y los términos");
-      assert.equal(await page.locator(".ab-closing h2:visible strong").innerText(), "Agentizable, tú pones el precio y los términos");
+      assert.equal(await page.locator(".ab-closing h2:visible strong").innerText(), "Agentizable");
       assert.deepEqual((await page.locator("#manifesto-title").innerText()).trim().split(/\n+/), ["si es verificable,", "es agentizable."]);
       assert.equal(await select.inputValue(), "es");
       assert.deepEqual(await select.locator("option").allTextContents(), ["English", "Español"], "each language keeps its own name");

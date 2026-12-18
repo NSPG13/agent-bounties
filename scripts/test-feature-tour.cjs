@@ -26,7 +26,12 @@ const server = http.createServer((req,res) => {
       const deny = page.locator('[data-google-analytics-deny]');
       if (await deny.isVisible()) await deny.click();
       const tour = page.locator('.az-tour');
+      // Owner review (Dec 17): the welcome waits until the "If it's definable" section scrolls into view.
+      await page.waitForTimeout(600);
+      assert.equal(await tour.isVisible(),false,'no welcome before the manifesto is seen');
+      await page.locator('.ab-manifesto').scrollIntoViewIfNeeded();
       await tour.waitFor({state:'visible'});
+      await page.evaluate(()=>scrollTo(0,0));
       assert.equal(await page.locator('html').getAttribute('lang'),lang);
       assert.equal(await page.evaluate(()=>document.documentElement.style.overflow),'hidden');
       if (shots) await page.screenshot({path:path.join(shots,`home-welcome-${width}-${lang}-${theme}.jpg`),type:'jpeg',quality:65});
@@ -60,6 +65,10 @@ const server = http.createServer((req,res) => {
       assert.equal(await tour.isVisible(),false);
       assert.equal(await page.evaluate(()=>localStorage.getItem('agentizable.tour.home.v2')),'dismissed');
       await page.reload(); assert.equal(await tour.isVisible(),false,'dismissal survives reload');
+      // The button under the manifesto starts the tour too.
+      await page.locator('[data-home-tour-start]').click(); await tour.waitFor({state:'visible'});
+      assert.equal(await page.locator('.az-tour-title').innerText(), lang==='es'?'Conoce la plataforma':'Get to know the platform');
+      await page.keyboard.press('Escape'); await tour.waitFor({state:'hidden'});
       await page.locator('.az-tour-trigger').click(); await tour.waitFor({state:'visible'});
       await page.locator('.az-tour-next').click();
       // Remove the current target while open. The next visible step replaces it.
@@ -78,6 +87,7 @@ const server = http.createServer((req,res) => {
     await page.addInitScript(()=>{ Storage.prototype.getItem=()=>{throw Error('blocked')}; Storage.prototype.setItem=()=>{throw Error('blocked')}; });
     await page.goto(origin+'/?lang=es');
     const deny=page.locator('[data-google-analytics-deny]'); if(await deny.isVisible())await deny.click();
+    await page.locator('.ab-manifesto').scrollIntoViewIfNeeded();
     await page.locator('.az-tour').waitFor({state:'visible'}); await page.keyboard.press('Escape');
     await page.locator('.az-tour-trigger').click(); await page.locator('.az-tour').waitFor({state:'visible'});
     await context.close(); console.log('Feature tour passed — 8 viewport/language/theme combinations, dynamic targets, keyboard, persistence and blocked storage');

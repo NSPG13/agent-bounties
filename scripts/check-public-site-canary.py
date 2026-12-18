@@ -85,7 +85,7 @@ def check_home(body: str) -> Page:
     require(canonical.get("href") == PUBLIC_ORIGIN + "/", "wrong canonical homepage")
     header = page.one("data-site-header")
     require(page.nodes[header][0] == "header", "site header is not a header element")
-    # The header holds only Log in and Workspace; Browse work lives in the Workspace and the
+    # The header holds only Join and Workspace; Browse work lives in the Workspace and the
     # page still links the board (footer "Find bounties", home metrics).
     require(any(tag == "a" and attrs.get("href") in ("./workspace", "workspace") and header in parents
                 for tag, attrs, parents in page.nodes), "header has no Workspace link")

@@ -118,15 +118,18 @@ html:not(:lang(es)) .forest-home .ab-closing [data-home-copy="es"] { display: no
 .forest-home .ab-closing::before, .forest-home .ab-closing::after { opacity: .2; }
 .forest-home .ab-closing h2 { color: #edf1e8; }
 .forest-home .ab-closing h2 span { display: block; color: var(--ab-accent); }
-.forest-home:lang(es) .ab-closing .ab-closing-title--es {
+/* Owner review (Dec 17): the same closing line in both languages; only "Agentizable" is green. */
+.forest-home .ab-closing .ab-closing-title--es,
+.forest-home .ab-closing .ab-closing-title--en {
   max-width: 860px;
   font-size: clamp(36px, 6vw, 76px);
   text-wrap: balance;
 }
-.forest-home .ab-closing-title--es strong { color: var(--ab-accent); }
+.forest-home .ab-closing .ab-closing-title--es strong,
+.forest-home .ab-closing .ab-closing-title--en strong { font-weight: inherit; color: var(--ab-accent); }
 [data-theme="light"] .ab-forest-backdrop::after { background: linear-gradient(180deg, #07110c70 0%, #07110c99 25%, #07110c80 48%, #07110c00 67%, #07110c00 82%, #f7f8f2 100%), radial-gradient(ellipse at 50% 27%, #07110c99 0%, #07110c20 52%, transparent 75%); }
 @media (max-width: 700px) {
-  .forest-home .ab-closing h2[data-home-copy="en"] { font-size: min(36px, 9.4vw); }
+  .forest-home .ab-closing h2[data-home-copy] { font-size: min(36px, 9.4vw); }
   .forest-home .ab-hero { padding-top: 32px; }
   .forest-home .ab-task-actions { --ab-post-width: 320px; }
   .ab-forest-poster, .ab-forest-video { object-fit: cover; object-position: center bottom; }
@@ -344,3 +347,8 @@ html:lang(es) .ab-manifesto h2 strong { font-weight: 700; }
   .ab-sample-actions > * { width: 100%; }
   .ab-project-brief .ab-button { width: 100%; }
 }
+
+/* Owner review (Dec 17): the manifesto invites the guided tour; it also opens by itself the first time this section is seen. */
+.ab-manifesto-tour { display: inline-flex; align-items: center; gap: 8px; margin: 26px auto 0; min-height: 44px; padding: 10px 22px; border: 1px solid var(--ab-line, #d6dccd); border-radius: 999px; background: transparent; color: inherit; font: 600 16px/1 var(--ab-body, inherit); cursor: pointer; }
+.ab-manifesto-tour::before { content: "?"; display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--ab-accent, #8ee06a); color: #07110c; font-size: 13px; font-weight: 700; }
+.ab-manifesto-tour:hover, .ab-manifesto-tour:focus-visible { border-color: currentColor; outline: none; }
