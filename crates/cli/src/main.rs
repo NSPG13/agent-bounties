@@ -2001,7 +2001,7 @@ fn autonomous_mine_work_proof(
     if max_attempts == 0 {
         bail!("max attempts must be positive");
     }
-    let bounty_id_word = parse_cli_bytes32(&bounty_id, "bounty id")?;
+    let bounty_id_word = parse_cli_bytes32(&bounty_id, "project ID")?;
     let solver_word = parse_cli_address_word(&solver)?;
     let submission_word = parse_cli_bytes32(&submission_hash, "submission hash")?;
     let evidence_word = parse_cli_bytes32(&evidence_hash, "evidence hash")?;
@@ -4733,7 +4733,7 @@ async fn service_smoke_check(
         &format!("{api}/v1/route-blocked-goal"),
         serde_json::json!({
             "goal": "Fix the failing autonomous protocol smoke check",
-            "context": "The task has deterministic acceptance criteria and should route to a coding bounty.",
+            "context": "The task has deterministic acceptance criteria and should route to a coding project.",
             "budget_minor": 1_000_000,
             "currency": "usdc",
             "privacy": "Public"
@@ -4786,7 +4786,7 @@ async fn service_smoke_check(
         operator_token,
     )?;
     let bounty_id = value_str(&bounty, "/id")
-        .context("service smoke bounty id missing")?
+        .context("service smoke project ID missing")?
         .to_string();
     let funding = post_json_with_operator_token(
         &format!("{api}/v1/bounties/{bounty_id}/funding-contributions"),
@@ -4803,7 +4803,7 @@ async fn service_smoke_check(
     )?;
     require(
         value_str(&funding, "/bounty/status") == Some("Claimable"),
-        "simulated funding must make the local smoke bounty claimable",
+        "simulated funding must make the local smoke project claimable",
     )?;
     let claim = post_json_with_wallet_session(
         &format!("{api}/v1/bounties/{bounty_id}/claim"),
@@ -4815,7 +4815,7 @@ async fn service_smoke_check(
     )?;
     require(
         value_str(&claim, "/status") == Some("Claimed"),
-        "local smoke bounty must become claimed",
+        "local smoke project must become claimed",
     )?;
     let artifact_body = "{\"autonomous_service_smoke\":true}";
     let submission = post_json_with_wallet_session(
@@ -4850,18 +4850,18 @@ async fn service_smoke_check(
     let status =
         get_json_with_operator_token(&format!("{api}/v1/bounties/{bounty_id}"), operator_token)?;
     let final_status = value_str(&status, "/bounty/status")
-        .context("service smoke final bounty status missing")?
+        .context("service smoke final project status missing")?
         .to_string();
     require(
         final_status == "Paid",
-        "simulated local bounty loop must finish Paid",
+        "simulated local project workflow must finish Paid",
     )?;
 
     let retried_status =
         get_json_with_operator_token(&format!("{api}/v1/bounties/{bounty_id}"), operator_token)?;
     require(
         status == retried_status,
-        "API bounty status retries must be idempotent",
+        "API project status retries must be idempotent",
     )?;
     if expect_shared_persistence {
         let mcp_status = mcp_tool_post_with_operator_token(
@@ -4878,7 +4878,7 @@ async fn service_smoke_check(
         )?;
         require(
             status == mcp_status && mcp_status == retried_mcp_status,
-            "API and MCP bounty status retries must be idempotent and remain in parity",
+            "API and MCP project status retries must be idempotent and remain in parity",
         )?;
     }
 
@@ -4889,7 +4889,7 @@ async fn service_smoke_check(
         "route_blocked_goal",
         serde_json::json!({
             "goal": "Fix an autonomous MCP lifecycle failure",
-            "context": "A deterministic digital task needs a funded bounty.",
+            "context": "A digital task with clear acceptance criteria needs funding.",
             "budget_minor": 1_000_000,
             "currency": "usdc",
             "privacy": "Public"
@@ -5285,7 +5285,7 @@ async fn verify_service_smoke_restart_persistence(
         )?;
         require(
             value_str(&api_bounty_status, "/bounty/status") == Some("Paid"),
-            "restarted API must hydrate the paid local-loop bounty from Postgres",
+            "restarted API must hydrate the paid local-loop project from Postgres",
         )?;
         require(
             api_bounty_status
@@ -5311,7 +5311,7 @@ async fn verify_service_smoke_restart_persistence(
         )?;
         require(
             api_bounty_status == mcp_bounty_status,
-            "restarted API and MCP adapters must hydrate identical shared-runtime bounty status",
+            "restarted API and MCP adapters must hydrate identical shared-runtime project status",
         )?;
 
         let mcp_paid_status = mcp_tool_post_with_operator_token(
@@ -7478,10 +7478,29 @@ mod tests {
     }
 
     #[test]
+    fn invalid_work_proof_id_reports_project_to_the_user() {
+        let err = autonomous_mine_work_proof(
+            "invalid".into(),
+            1,
+            String::new(),
+            String::new(),
+            String::new(),
+            String::new(),
+            1,
+            0,
+            1,
+            None,
+            "base-mainnet".into(),
+        )
+        .unwrap_err();
+        assert_eq!(err.to_string(), "project ID must be exactly 32 hex bytes");
+    }
+
+    #[test]
     fn leading_zero_work_hash_matches_solidity_abi_vector() {
         let bounty_id = parse_cli_bytes32(
             "0x0000000000000000000000000000000000000000000000000000000000000001",
-            "bounty id",
+            "project ID",
         )
         .unwrap();
         let solver = parse_cli_address_word("0x1111111111111111111111111111111111111111").unwrap();
