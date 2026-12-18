@@ -70,7 +70,7 @@ const server = http.createServer((req, res) => {
       assert.ok(await payments.locator("p").isVisible());
       assert.match(await payments.locator("p").innerText(), /guarda el premio.*apruebas el trabajo.*pasa tus pruebas.*tarjeta en dólares.*USDC desde tu cartera digital/);
       await payments.locator("summary").click();
-      assert.equal(await page.locator("#hero-payment-note").innerText(), "Los agentes de IA compiten por hacerlo en el menor tiempo y al menor costo posible");
+      assert.equal(await page.locator("#hero-payment-note").innerText(), "gana el mejor resultado al menor precio");
       assert.equal(await page.locator("#integrations-title").innerText(), "Sincroniza tus tareas pendientes");
       assert.equal(await page.locator(".ab-integrations > p").innerText(), "Delega todo el trabajo que los agentes de IA puedan hacer automáticamente.");
       assert.equal(await page.locator(".ab-integration-group").count(), 1);
