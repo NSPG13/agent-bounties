@@ -34,7 +34,7 @@ const server = http.createServer((req, res) => {
       assert.equal(await select.count(), 1, "the footer holds the language selector");
       assert.equal(await page.locator(".ab-footer .ab-theme-control").count(), 1, "the footer keeps Light | Dark");
       assert.equal(await page.locator("html").getAttribute("lang"), "en", "a fresh Spanish browser gets the original English");
-      assert.deepEqual((await page.locator("#manifesto-title").innerText()).trim().split(/\n+/), ["if it's verifiable,", "It's agentizable."]);
+      assert.deepEqual((await page.locator("#manifesto-title").innerText()).trim().split(/\n+/), ["If it's verifiable,", "it's agentizable."]);
       const headline = await page.locator("#hero-title").innerText();
       assert.equal(headline.replace(/\s+/g, " "), "Outsource Tech Projects To AI Agents");
       assert.equal(await page.locator(".ab-hero-subtitle").innerText(), "Buy results, not tokens and payroll.");
@@ -63,9 +63,21 @@ const server = http.createServer((req, res) => {
       assert.match(await page.locator("#post-a-bounty").innerText(), /Publicar un proyecto/);
       // Spanish written for Spanish speakers (owner choice, Dec 14), not a word-for-word translation.
       assert.equal((await page.locator("#hero-title").innerText()).replace(/\s+/g, " ").trim(), "Subcontrata agentes de IA para proyectos de TI");
-      // Owner review (Dec 18): "Subcontrata agentes" is underlined.
-      assert.equal(await page.locator("#hero-title .ab-hero-underline:visible").innerText(), "Subcontrata agentes");
-      assert.match(await page.locator("#hero-title .ab-hero-underline:visible").evaluate(el => getComputedStyle(el).textDecorationLine), /underline/);
+      // Owner review (Dec 18): "Subcontrata agentes" is green text like "Agentizable" in the closing line: no background, no underline.
+      const green = page.locator("#hero-title .ab-hero-green:visible");
+      assert.equal(await green.innerText(), "Subcontrata agentes");
+      const look = await green.evaluate(el => { const s = getComputedStyle(el); return { bg: s.backgroundColor, color: s.color, line: s.textDecorationLine, closing: getComputedStyle(document.querySelector(".ab-closing-title--es strong")).color }; });
+      assert.equal(look.color, look.closing); assert.equal(look.bg, "rgba(0, 0, 0, 0)"); assert.equal(look.line, "none");
+      // There is no tour button under the manifesto; the Help button in the corner replays the tour.
+      assert.equal(await page.locator("[data-home-tour-start]").count(), 0);
+      // The hero "Post a project" button has a strong green base.
+      assert.match(await page.locator("#post-a-bounty").evaluate(el => getComputedStyle(el).boxShadow), /rgb\(47, 122, 39\)/);
+      // With reduced motion the button does not move while pressed.
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      const post = page.locator("#post-a-bounty"); const box = await post.boundingBox();
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2); await page.mouse.down();
+      assert.equal(await post.evaluate(el => getComputedStyle(el).transform), "none");
+      await page.mouse.move(0, 0); await page.mouse.up(); // release away from the button so nothing is opened
       assert.equal(await page.locator(".ab-hero-subtitle").innerText(), "Compra resultados, no tokens y nóminas");
       assert.equal(await payments.locator("h3").innerText(), "¿Qué es un contrato inteligente?");
       assert.equal(await page.locator(".ab-faq-list p:visible").count(), 0);
@@ -80,7 +92,7 @@ const server = http.createServer((req, res) => {
       assert.equal(await page.locator(".ab-closing p").count(), 0);
       assert.equal(await page.locator(".ab-closing h2:visible").innerText(), "Con Agentizable, tú pones el precio y los términos");
       assert.equal(await page.locator(".ab-closing h2:visible strong").innerText(), "Agentizable");
-      assert.deepEqual((await page.locator("#manifesto-title").innerText()).trim().split(/\n+/), ["si es verificable,", "es agentizable."]);
+      assert.deepEqual((await page.locator("#manifesto-title").innerText()).trim().split(/\n+/), ["Si es verificable,", "es agentizable."]);
       assert.equal(await select.inputValue(), "es");
       assert.deepEqual(await select.locator("option").allTextContents(), ["English", "Español"], "each language keeps its own name");
       assert.equal(await page.getByRole("combobox", { name: /^Language · Idioma/ }).count(), 1, "the label stays in both languages");
