@@ -593,6 +593,10 @@ ${competitionChildBrief(item)}`;
         seen.add(item.id);
         const operationId = typeof item.operation_id === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(item.operation_id) ? item.operation_id.toLowerCase() : null;
         group.items.push({ id: item.id, title, status, href,
+          recovery: source === drafts && operationId && item.can_delete === false
+            && ["completed", "needs_action"].includes(item.group)
+            && /^0x[0-9a-f]{40}$/i.test(item.bounty_contract) && /^0x[0-9a-f]{64}$/i.test(item.bounty_id)
+            ? { contract: item.bounty_contract.toLowerCase(), bountyId: item.bounty_id.toLowerCase() } : null,
           // Only the draft endpoint can authorize Delete, including on Needs action rows.
           deletable: source === drafts && ["drafts", "needs_action"].includes(item.group) && item.can_delete === true && Boolean(operationId) && Number.isSafeInteger(item.revision) && item.revision > 0,
           operationId, revision: Number.isSafeInteger(item.revision) ? item.revision : null,
@@ -1432,9 +1436,46 @@ ${competitionChildBrief(item)}`;
         }
       };
       const accountInboxStatus = accountInbox && (() => { const output = doc.createElement("p"); output.className = "account-inbox-status"; output.setAttribute("role", "status"); return output; })();
+      // Check visible drafts only. A row or stale inbox status cannot authorize a wallet call.
+      let recoveryObserver, recoveryReader;
+      const showCreatorRecovery = async (row, draft, wallets, requestId) => {
+        try {
+          if (!win.AgentBountiesEvm) await import("./evm.js");
+          await import("./bounty-recovery.js?v=5");
+          const core = win.AgentBountiesRecovery;
+          recoveryReader ||= core.create({ rpc: core.createRpc() });
+          const result = await recoveryReader.creatorRecovery(draft.contract, draft.bountyId, wallets);
+          if (!result || !row.isConnected || requestId !== accountLoadId || !currentUser) return;
+          const url = new URL("/recover-bounty.html", win.location.origin);
+          url.searchParams.set("network", "base-mainnet");
+          url.searchParams.set("bountyContract", result.contract);
+          url.searchParams.set("bountyId", result.bountyId);
+          const link = doc.createElement("a"), note = doc.createElement("small");
+          const es = doc.documentElement.lang === "es";
+          link.className = "ab-button ab-button--compact";
+          link.href = url.href;
+          link.textContent = result.cancelled ? (es ? "Continuar con el reembolso" : "Continue refund")
+            : (es ? "Cancelar proyecto y obtener reembolso" : "Cancel project and get refund");
+          const amount = core.usdc(result.estimate);
+          note.textContent = es ? `Reembolso estimado de ${amount} USDC. El importe será definitivo cuando Base confirme el retiro. El gas se cobra aparte.`
+            : `Estimated refund of ${amount} USDC. The amount is final only after Base confirms the withdrawal. Gas is separate.`;
+          row.append(note, link);
+        } catch (_) { /* Missing or stale Base evidence leaves the original draft accessible. */ }
+      };
       const renderAccountInbox = (payload) => {
         if (!accountInbox) return;
         const view = accountInboxView(payload, win.location.origin);
+        recoveryObserver?.disconnect();
+        const wallets = (Array.isArray(payload?.wallets) ? payload.wallets : []).slice(0, 8)
+          .map(w => String(w?.address || "").toLowerCase()).filter(a => /^0x[0-9a-f]{40}$/.test(a));
+        const candidates = new WeakMap(), requestId = accountLoadId;
+        recoveryObserver = wallets.length && win.IntersectionObserver ? new win.IntersectionObserver((entries, observer) => {
+          for (const entry of entries) {
+            if (!entry.isIntersecting || !entry.target.isConnected || requestId !== accountLoadId) continue;
+            observer.unobserve(entry.target);
+            void showCreatorRecovery(entry.target, candidates.get(entry.target), wallets, requestId);
+          }
+        }) : null;
         accountInbox.replaceChildren(accountInboxStatus);
         accountInboxStatus.textContent = "";
         if (view.message) { const note = doc.createElement("p"); note.className = "account-evidence"; note.textContent = view.message; accountInbox.append(note); }
@@ -1467,6 +1508,10 @@ ${competitionChildBrief(item)}`;
               keep.addEventListener("click", () => { confirm.hidden = true; remove.hidden = false; remove.focus(); });
               yes.addEventListener("click", () => { confirm.hidden = true; void deleteDraft(payload, item, row, feedback); });
               confirm.append(question, yes, keep); head.append(remove); tools.append(confirm, feedback); row.append(tools);
+            }
+            if (item.recovery && recoveryObserver) {
+              candidates.set(row, item.recovery);
+              recoveryObserver.observe(row);
             }
             if (index >= 3) row.hidden = true;
             list.append(row);

@@ -43,7 +43,7 @@ function sorted(value) { return value && typeof value === "object" ? Array.isArr
       await context.route("**/*",async route=>{
         const req=route.request(), url=new URL(req.url());
         if (["/auth/session","/v1/site-auth/session"].includes(url.pathname)) return route.fulfill({json:session});
-        if (["/auth/account","/v1/site-auth/account"].includes(url.pathname)) return route.fulfill({json:{...session,...accountExtra,data_status:"unavailable",reason:"marketplace_identity_unlinked",wallets:[],saved_drafts:{status:"available",items:[saved,
+        if (["/auth/account","/v1/site-auth/account"].includes(url.pathname)) return route.fulfill({json:{...session,...accountExtra,data_status:"unavailable",reason:"marketplace_identity_unlinked",wallets:accountExtra.wallets || [],saved_drafts:{status:"available",items:[saved,
           {...saved,id:"unsafe",continuation_url:"https://outside.example/post.html"},
           {...saved,id:"false-paid",group:"paid",status:"Paid",payment_state:"paid"},...extraDrafts],next_offset:null}}});
         if (url.pathname.endsWith("/wallet/challenge")) return route.fulfill({status:503,json:{error:"unavailable"}});
@@ -64,6 +64,39 @@ function sorted(value) { return value && typeof value === "object" ? Array.isArr
         if (url.origin!==origin) return route.abort();
         return route.continue();
       });
+      // A funded, linked creator can open recovery, without even connecting a wallet here.
+      const creator = "0x"+"1".repeat(40), contract = "0x"+"2".repeat(40), project = "0x"+"3".repeat(64);
+      const scope = {window:{},TextEncoder};
+      require("node:vm").runInNewContext(fs.readFileSync(path.join(root,"site/evm.js"),"utf8"),scope);
+      const evm = scope.window.AgentBountiesEvm, core = require("../site/bounty-recovery.js")(evm);
+      const word = n => "0x"+evm.uint256Word(n), addr = a => "0x"+evm.addressWord(a);
+      const values = new Map(Object.entries({
+        "factory()":addr(core.FACTORY), "settlementToken()":addr(core.TOKEN), "creator()":addr(creator),
+        "bountyId()":project, "status()":word(1), "fundedAmount()":word(8000000),
+        "timeoutBondPool()":word(1000000), "isCanonicalBounty(address)":word(1), "contributions(address)":word(8000000)
+      }).map(([key,value])=>[core.selector(key),value]));
+      await page.route("https://base-rpc.publicnode.com/**", async route=>{
+        const {id,method,params}=route.request().postDataJSON();
+        const result = method==="eth_chainId" ? core.CHAIN : method==="eth_getCode" ? core.CODE :
+          method==="eth_getBlockByNumber" ? {number:"0x64",hash:project,timestamp:"0x"+Math.floor(Date.now()/1000).toString(16)} :
+          method==="eth_call" ? values.get(params[0].data.slice(0,10)) : undefined;
+        assert.notEqual(result,undefined,method);
+        await route.fulfill({json:{jsonrpc:"2.0",id,result}});
+      });
+      accountExtra={wallets:[{address:creator}]};
+      extraDrafts=[{...saved,id:"draft:"+removable,operation_id:removable,title:"Creator recovery",group:"completed",
+        bounty_contract:contract,bounty_id:project,can_delete:false,continuation_url:origin+"/post.html?operation_id="+removable}];
+      await page.goto(origin+"/?analytics=off#account");
+      const past = page.locator('[data-account-inbox] details[data-group="completed"]');
+      await past.locator("summary").click();
+      const recover = past.getByRole("link",{name:"Cancel project and get refund"});
+      await recover.waitFor({timeout:6500});
+      assert.equal(await recover.getAttribute("href"),origin+"/recover-bounty.html?network=base-mainnet&bountyContract="+contract+"&bountyId="+project);
+      assert.match(await past.innerText(),/Estimated refund of 9.000000 USDC/);
+      assert.equal(await past.locator("[data-draft-delete]").count(),0);
+      assert.ok(await recover.evaluate(a=>a.getBoundingClientRect().right<=innerWidth+1));
+      accountExtra={}; extraDrafts=[];
+      await page.goto("about:blank");
       if (width===1440) {
         extraDrafts=[removable,kept].map((id,index)=>({id:`draft:${id}`,operation_id:id,title:`Old draft ${index+1}`,group:"drafts",status:"Saved draft",next_actor:"you",next_action:"Continue reviewing this saved draft.",continuation_url:`${origin}/post.html?operation_id=${id}`,revision:3,can_delete:true}));
         await page.goto(`${origin}/?analytics=off#account`);
