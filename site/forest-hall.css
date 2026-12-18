@@ -352,3 +352,6 @@ html:lang(es) .ab-manifesto h2 strong { font-weight: 700; }
 .ab-manifesto-tour { display: inline-flex; align-items: center; gap: 8px; margin: 26px auto 0; min-height: 44px; padding: 10px 22px; border: 1px solid var(--ab-line, #d6dccd); border-radius: 999px; background: transparent; color: inherit; font: 600 16px/1 var(--ab-body, inherit); cursor: pointer; }
 .ab-manifesto-tour::before { content: "?"; display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--ab-accent, #8ee06a); color: #07110c; font-size: 13px; font-weight: 700; }
 .ab-manifesto-tour:hover, .ab-manifesto-tour:focus-visible { border-color: currentColor; outline: none; }
+
+/* Owner review (Dec 18): "Subcontrata agentes" is underlined in the Spanish hero. */
+.ab-hero .ab-hero-underline { text-decoration: underline; text-decoration-thickness: .07em; text-underline-offset: .14em; text-decoration-skip-ink: auto; }
