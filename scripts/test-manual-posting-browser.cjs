@@ -56,6 +56,13 @@ const server = http.createServer((req, res) => {
       if (width >= 1180) assert.ok(helpBox.x >= formBox.x + formBox.width && helpBox.y < formBox.y + formBox.height, "the help sits beside the form");
       else assert.ok(helpBox.y >= formBox.y + formBox.height - 1, "the help sits below the form");
       assert.equal(await page.locator("[data-brief-mode]").inputValue(), "manual");
+      // Owner review (Dec 17): two buttons instead of a dropdown; "Create it here" goes on to the form.
+      const choices = page.locator("[data-brief-mode-choice]");
+      assert.deepEqual(await choices.evaluateAll(els => els.map(el => [el.dataset.briefModeChoice, el.getAttribute("aria-pressed")])), [["manual", "true"], ["ai", "false"]]);
+      assert.equal(await page.locator("[data-brief-mode]").isVisible(), false, "the dropdown is gone");
+      await page.locator('[data-brief-mode-choice="manual"]').click();
+      assert.equal(await page.locator("[data-brief-mode]").inputValue(), "manual");
+      assert.equal(await page.locator("[data-brief-objective]").isVisible(), true, "Create it here goes on to the form");
       assert.equal(await page.locator('[name="title"]').count(), 0, "one field holds the title and the objective");
       const next = () => page.locator("[data-guided-next]").click();
       const visit = async selector => {
@@ -113,10 +120,20 @@ const server = http.createServer((req, res) => {
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "no horizontal overflow");
       fs.mkdirSync("target/manual-posting", {recursive:true});
       await page.screenshot({path:`target/manual-posting/review-${width}.png`,fullPage:true});
-      await page.locator("[data-brief-mode]").selectOption("ai");
+      await page.locator("[data-brief-mode]").evaluate(el => { el.value = "ai"; el.dispatchEvent(new Event("change", { bubbles: true })); });
       assert.equal(await page.locator("[data-brief-objective]").isVisible(), false, "AI mode hides the manual fields");
       await visit("[data-ai-options] > summary");assert.equal(await page.locator("[data-ai-options] > summary").isVisible(), true, "AI mode shows the AI handoff");
       assert.deepEqual(externalWrites, [], "preparation never calls a model, publishes or requests payment");
+      assert.deepEqual(errors, []);
+      // "Prepare with my AI" opens the AI app choices right away, in a fresh tab with no draft yet.
+      const fresh = await context.newPage(); fresh.on("pageerror", e => errors.push(e.message));
+      await fresh.goto(origin + "/post.html?mode=manual#project");
+      await fresh.locator('[data-brief-mode-choice="ai"]').click();
+      assert.equal(await fresh.locator("[data-brief-mode]").inputValue(), "ai");
+      assert.equal(await fresh.locator('[data-brief-mode-choice="ai"]').getAttribute("aria-pressed"), "true");
+      await fresh.locator('[data-ai-provider="chatgpt"]').waitFor({ state: "visible" });
+      for (const provider of ["chatgpt", "claude", "gemini"]) assert.equal(await fresh.locator(`[data-ai-provider="${provider}"]`).isVisible(), true, provider);
+      assert.match(await fresh.locator("[data-ai-prompt]").inputValue(), /Ask me what result I need/);
       assert.deepEqual(errors, []);
       await context.close(); console.log(`Manual entry, validation, native review, editing and recovery pass at ${width}px`);
     }

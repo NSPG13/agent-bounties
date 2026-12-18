@@ -332,7 +332,7 @@ async function recoveryRegressions(browser, origin) {
   try {
     const partialPage = await partialContext.newPage();
     await partialPage.goto(origin + "/post.html"); await awaitPosting(partialPage);
-    await partialPage.locator("[data-brief-mode]").selectOption("ai");
+    await partialPage.locator("[data-brief-mode]").evaluate(el => { el.value = "ai"; el.dispatchEvent(new Event("change", { bubbles: true })); });
     await partialPage.locator("[data-guided-next]").click();
     await partialPage.locator("#bounty-composer-input").fill("A short video of the homepage background");
     await partialPage.locator("[data-guided-next]").click();
@@ -801,7 +801,7 @@ async function main() {
       await page.keyboard.press("Tab");
       await page.locator("[data-revise-card]").click();
       assert.equal(await page.locator("#bounty-composer-input").inputValue(), fixture.goal);
-      assert.equal(await page.locator("[data-brief-mode]").evaluate(el => document.activeElement === el), true);
+      assert.equal(await page.locator('[data-brief-mode-choice="manual"]').evaluate(el => document.activeElement === el), true);
       await noHorizontalOverflow(page);
       assert.deepEqual(await page.evaluate(() => window.__walletWrites), []);
       assert.deepEqual(errors, [], "No browser runtime errors");

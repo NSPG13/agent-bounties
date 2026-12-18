@@ -24,14 +24,14 @@
     <link rel="stylesheet" href="posting-workspace.css?v=8">
     <link rel="stylesheet" href="marketplace-theme.css?v=5">
     <link rel="stylesheet" href="funding-guide.css?v=1">
-    <link rel="stylesheet" href="manual-posting.css?v=11">
+    <link rel="stylesheet" href="manual-posting.css?v=12">
     <script src="i18n/es-post.js?v=14" defer></script>
     <link rel="stylesheet" href="open-entry-default.css?v=2">
     <link rel="stylesheet" href="site-navigation.css?v=11">
     <link rel="stylesheet" href="forest-ui.css?v=11">
     <script src="forest-theme.js?v=2"></script>
     <script src="site-navigation.js?v=7" defer></script>
-    <script src="i18n.js?v=25" defer></script>
+    <script src="i18n.js?v=27" defer></script>
     <link rel="alternate" type="text/markdown" href="agent/post.md" title="How AI agents post a project">
   </head>
   <body class="composer-page posting-page">
@@ -53,17 +53,8 @@
         <p class="posting-receipt" data-recorded-posting hidden>A wallet step is recorded. <a data-posting-receipt-link>Check funding and return to the board →</a></p>
         <details class="saved-drafts" data-saved-drafts hidden>
           <summary>Your saved drafts (<span data-saved-drafts-count>0</span>)</summary>
-          <p class="saved-drafts-note">Saved to your account. Open one to continue it here, on any device.</p>
           <ul class="saved-drafts-list" data-saved-drafts-list></ul>
           <p class="saved-drafts-status" data-saved-drafts-status role="status"></p>
-          <fieldset data-agent-draft-grant hidden>
-            <legend>Let an agent save a draft</legend>
-            <p class="saved-drafts-note">The grant lasts 15 minutes and works for one private draft. Share the file only with the agent preparing that draft.</p>
-            <button type="button" class="ab-button ab-button--compact" data-download-draft-grant>Download agent grant</button>
-            <label>Operation ID <input data-revoke-draft-operation type="text" autocomplete="off" maxlength="36"></label>
-            <button type="button" class="ab-button ab-button--compact" data-revoke-draft-grant>Revoke grant</button>
-            <p class="saved-drafts-status" data-draft-grant-status role="status"></p>
-          </fieldset>
         </details>
 
         <ol class="ab-post-steps" aria-label="Create a project"><li><button type="button" data-stage-target="details" aria-current="step"><span>1</span>Details</button></li><li><button type="button" data-stage-target="review"><span>2</span>Review</button></li><li><button type="button" data-stage-target="fund" disabled><span>3</span>Fund</button></li></ol>
@@ -76,9 +67,14 @@
             <a data-open-post href="creator-open.html" hidden>Use a Base wallet for open human review</a>
           </div>
           <div class="guided-progress" data-guided-progress hidden><span data-question-count role="status"></span><progress aria-label="Posting progress" value="1" max="7"></progress></div>
-          <div class="brief-field brief-mode-field">
-            <label for="brief-mode">How would you like to prepare it?</label>
-            <select id="brief-mode" data-brief-mode><option value="manual">Create it here — no AI needed</option><option value="ai">Prepare with my AI</option></select>
+          <div class="brief-field brief-mode-field" role="group" aria-labelledby="brief-mode-title">
+            <span class="brief-mode-title" id="brief-mode-title">How would you like to prepare it?</span>
+            <div class="brief-mode-choices">
+              <button type="button" class="brief-mode-choice" data-brief-mode-choice="manual" aria-pressed="true"><strong>Create it here</strong><span>Fill in the form. No AI needed.</span></button>
+              <button type="button" class="brief-mode-choice" data-brief-mode-choice="ai" aria-pressed="false"><strong>Prepare with my AI</strong><span>Open your AI app with the instructions ready.</span></button>
+            </div>
+            <!-- The choice still lives in this select, which the posting scripts read; the buttons set it. -->
+            <select id="brief-mode" data-brief-mode hidden aria-hidden="true" tabindex="-1"><option value="manual">Create it here — no AI needed</option><option value="ai">Prepare with my AI</option></select>
           </div>
           <fieldset class="brief-details">
             <legend>Project details</legend>
@@ -422,7 +418,7 @@
     <script src="phone-wallet.js?v=9"></script>
     <script src="marketplace-workflow.js?v=18"></script>
     <script src="open-contest.js?v=5"></script>
-    <script src="posting-session.js?v=15"></script>
+    <script src="posting-session.js?v=16"></script>
     <script src="funding-readiness.js?v=4"></script>
     <script src="wallet-config.js?v=3"></script>
     <script src="wallet-link.js?v=16"></script>
@@ -435,7 +431,7 @@
     <script src="wallet-session.js?v=1"></script>
     <script src="terms-publication.js?v=2"></script>
     <script src="bounty-entry.js?v=1"></script>
-    <script src="posting-prompt.js?v=9"></script>
+    <script src="posting-prompt.js?v=10"></script>
     <script src="creator-review.js?v=5"></script>
     <script src="bounty-images.js?v=2"></script>
     <script src="posting-brief.js?v=10"></script>
@@ -446,7 +442,7 @@
     <script src="bounty-composer-v2.js?v=62"></script>
     <script src="posting-budget.js?v=3"></script>
     <script src="posting-workspace.js?v=19"></script>
-    <script src="posting-questions.js?v=3"></script>
+    <script src="posting-questions.js?v=5"></script>
     <script src="forest-posting.js?v=8"></script>
     <script src="posting-drafts.js?v=3"></script>
   <!-- shared-footer:start -->
