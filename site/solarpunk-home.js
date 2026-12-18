@@ -593,8 +593,8 @@ ${competitionChildBrief(item)}`;
         seen.add(item.id);
         const operationId = typeof item.operation_id === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(item.operation_id) ? item.operation_id.toLowerCase() : null;
         group.items.push({ id: item.id, title, status, href,
-          // Only saved drafts with no wallet step (the server's can_delete) offer Delete.
-          deletable: source === drafts && item.group === "drafts" && item.can_delete === true && Boolean(operationId) && Number.isSafeInteger(item.revision) && item.revision > 0,
+          // Only the draft endpoint can authorize Delete, including on Needs action rows.
+          deletable: source === drafts && ["drafts", "needs_action"].includes(item.group) && item.can_delete === true && Boolean(operationId) && Number.isSafeInteger(item.revision) && item.revision > 0,
           operationId, revision: Number.isSafeInteger(item.revision) ? item.revision : null,
           nextAction: String(item.next_action || "Review the current state.").slice(0, 500),
           nextActor: String(item.next_actor || "you").slice(0, 40),
@@ -1452,7 +1452,7 @@ ${competitionChildBrief(item)}`;
             link.href = item.href; link.textContent = item.title; status.textContent = item.status;
             action.textContent = `Next: ${item.nextAction}`;
             timing.textContent = [item.deadline ? `Deadline ${new Date(item.deadline).toLocaleString(globalThis.AgentBountiesI18n?.locale?.())}` : "", item.updatedAt ? `Updated ${relativeTime(item.updatedAt)}` : ""].filter(Boolean).join(" · ");
-            // A deletable saved draft shows Delete where the chip would be; the group heading already says "Saved drafts".
+            // Place the confirmed deletion control in the row header.
             head.append(link); if (!item.deletable) head.append(status); row.append(head, action);
             if (timing.textContent) row.append(timing);
             if (item.deletable) {

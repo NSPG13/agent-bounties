@@ -979,7 +979,7 @@ def check_analytics(site_dir: Path, repo_root: Path) -> None:
         [
             'data-post-auth-start',
             'posting-auth.js?v=4',
-            'solarpunk-home.js?v=54',
+            'solarpunk-home.js?v=55',
             'bounty-composer-v2.js?v=62',
             'label: "LOG IN TO POST"',
             'credentials: "include"',

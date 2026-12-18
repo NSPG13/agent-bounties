@@ -1,7 +1,7 @@
 // Saved drafts on the posting page: a signed-in person sees the drafts saved to their
 // account and opens any of them here, from any device. Listing and Delete use the same
-// account API and rules as the home page's "Your activity": only drafts the server marks
-// can_delete (no wallet step) can be deleted, and never the draft open in this tab.
+// account API and rules as the home page's "Your activity": the server decides eligibility.
+// The draft open in this tab is always protected.
 (function (root, factory) {
   const api = factory();
   if (typeof module === "object" && module.exports) module.exports = api;
@@ -32,7 +32,7 @@
       items.push({ operationId, title, href, open, revision,
         status: open ? "Open now" : String(item.status || "Saved draft").slice(0, 100),
         needsAction: item.group === "needs_action",
-        deletable: item.group === "drafts" && item.can_delete === true && revision !== null && !open,
+        deletable: item.can_delete === true && revision !== null && !open,
         updatedAt: Number.isFinite(Date.parse(item.updated_at)) ? new Date(item.updated_at).toISOString() : null });
     }
     return { available, items, nextOffset: available && Number.isSafeInteger(payload.next_offset) ? payload.next_offset : null };
