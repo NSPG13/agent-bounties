@@ -262,7 +262,7 @@
       else if (error.status === 401) { status = "local"; message = "Your sign-in expired. Sign in again to save this draft; this device still has your copy."; }
       else if (error.status === 403) { status = "local"; message = "This account could not save the draft. Open your account and sign in again, then return to this saved operation."; }
       else if (error.status === 410) { status = "local"; message = "This draft was deleted from your account. Start a new project to post this work."; }
-      else { status = "local"; message = "The account draft service could not be reached. Your draft is saved on this device. Keep this tab and retry saving."; }
+      else { status = "local"; message = ""; } // Owner review (Dec 17): no notice here; the copy on this device is kept.
       notify();
     }
     function flush(options = {}) {

@@ -108,18 +108,10 @@ const drafts = (origin) => ({ schema_version: "agent-bounties/account-drafts-v1"
     }
     {
       const { context, page, calls, errors } = await open({ width: 390 });
-      const grant = page.locator("[data-agent-draft-grant]");
-      const [download] = await Promise.all([page.waitForEvent("download"), grant.getByRole("button", { name: "Download agent grant" }).click()]);
-      assert.equal(download.suggestedFilename(), `draft-grant-${GRANT_OPERATION}.json`);
-      assert.deepEqual(JSON.parse(fs.readFileSync(await download.path(), "utf8")), GRANT);
-      assert.equal(await grant.getByLabel("Operation ID").inputValue(), GRANT_OPERATION);
-      assert.equal((await page.locator("body").innerText()).includes(GRANT.draft_grant), false, "the grant stays out of page text");
-      await grant.getByRole("button", { name: "Revoke grant" }).click();
-      await grant.getByText("The grant can no longer be used.").waitFor();
-      assert.deepEqual(calls.filter((call) => call.method === "POST").map((call) => [call.path, call.search, call.body]), [
-        ["/v1/site-auth/posting-draft-grants", "", null],
-        [`/v1/site-auth/posting-draft-grants/${GRANT_OPERATION}/revoke`, "", null],
-      ]);
+      // Owner review (Dec 17): no agent-grant block and no "Saved to your account" note in the list.
+      await page.locator("[data-saved-drafts]").getByRole("link", { name: "Research three competitors" }).waitFor();
+      assert.equal(await page.locator("[data-agent-draft-grant]").count(), 0);
+      assert.equal((await page.locator("[data-saved-drafts]").innerText()).includes("Open one to continue it here"), false);
       await page.goto(`${origin}/post.html?operation_id=${GRANT_OPERATION}`);
       await page.waitForFunction(() => document.querySelector("#brief-objective")?.value === "Publish reproducible benchmarks");
       assert.equal(await page.locator("#brief-criteria").inputValue(), "Pin the environment\nInclude the results");
@@ -131,7 +123,7 @@ const drafts = (origin) => ({ schema_version: "agent-bounties/account-drafts-v1"
       const { context, page, calls } = await open({ width: 390, grantsAvailable: false });
       const panel = page.locator("[data-saved-drafts]");
       await panel.getByRole("link", { name: "Research three competitors" }).waitFor();
-      assert.equal(await panel.locator("[data-agent-draft-grant]").isVisible(), false);
+      assert.equal(await panel.locator("[data-agent-draft-grant]").count(), 0);
       assert.equal(calls.some((call) => call.path.startsWith("/v1/site-auth/posting-draft-grants")), false);
       await context.close();
     }

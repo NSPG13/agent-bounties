@@ -100,3 +100,13 @@
 .posting-page .brief-choice-option small { color: var(--ab-muted); font-size: 13px; line-height: 1.4; }
 .posting-page .brief-code-tests[hidden] { display: none; }
 .posting-page .brief-code-tests textarea { font-family: var(--ab-mono, ui-monospace, monospace); font-size: 13px; }
+
+/* Owner review (Dec 17): "How would you like to prepare it?" is two buttons. */
+.posting-page .brief-mode-title { display: block; margin: 0 0 12px; font: 600 clamp(22px, 3vw, 30px)/1.2 var(--ab-display, inherit); color: var(--ab-ink); }
+.posting-page .brief-mode-choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+.posting-page .brief-mode-choice { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-height: 88px; padding: 16px 18px; border: 1px solid var(--ab-line); border-radius: 14px; background: var(--ab-bg); color: var(--ab-ink); font: inherit; text-align: left; cursor: pointer; }
+.posting-page .brief-mode-choice strong { font-size: 17px; }
+.posting-page .brief-mode-choice span { color: var(--ab-muted); font-size: 14px; }
+.posting-page .brief-mode-choice[aria-pressed="true"] { border-color: var(--ab-moss, #2f6b3a); box-shadow: 0 0 0 2px var(--ab-accent, #8ee06a); }
+.posting-page .brief-mode-choice:hover, .posting-page .brief-mode-choice:focus-visible { border-color: var(--ab-ink); outline: none; }
+.posting-page .brief-mode-choice:disabled { opacity: .55; cursor: not-allowed; }

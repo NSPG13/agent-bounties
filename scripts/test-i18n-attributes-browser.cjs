@@ -37,18 +37,18 @@ const ES = {
     await page.waitForFunction(() => document.documentElement.lang === "es");
     const placeholder = (name) => page.locator(`textarea[name="${name}"]`).getAttribute("placeholder");
     const mode = page.locator("[data-brief-mode]");
-    await mode.selectOption("manual");
+    await mode.evaluate(el => { el.value = "manual"; el.dispatchEvent(new Event("change", { bubbles: true })); });
     assert.ok((await placeholder("objective")).startsWith(ES.objective), "objective placeholder in Spanish");
     assert.equal(await placeholder("description"), ES.description, "description placeholder in Spanish");
     assert.equal(await placeholder("acceptance_criteria"), ES.acceptance_criteria, "criteria placeholder in Spanish, line breaks kept");
-    await mode.selectOption("ai");
+    await mode.evaluate(el => { el.value = "ai"; el.dispatchEvent(new Event("change", { bubbles: true })); });
     assert.equal(await placeholder("description"), "Describe el resultado que necesitas.", "the AI-mode placeholder a script sets is translated too");
-    await mode.selectOption("manual");
+    await mode.evaluate(el => { el.value = "manual"; el.dispatchEvent(new Event("change", { bubbles: true })); });
     assert.equal(await placeholder("description"), ES.description, "back in manual mode it is Spanish again");
 
     // The guided form shows one field at a time.
     if (!await page.locator('textarea[name="description"]').isVisible()) {
-      if (await mode.isVisible()) await page.locator("[data-guided-next]").click();
+      if (await page.locator('[data-brief-mode-choice="manual"]').isVisible()) await page.locator('[data-brief-mode-choice="manual"]').click();
       await page.locator('[data-brief-objective]').fill("Compare support options");
       await page.locator('[data-guided-next]').click();
     }

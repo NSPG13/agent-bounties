@@ -21,8 +21,10 @@
     for(const sec of f.querySelectorAll(".brief-group"))sec.toggleAttribute("data-question-off",!sec.contains(l[i][1]));
     q("[data-guided-progress]").hidden=false;bar.max=l.length;bar.value=i+1;count.textContent=document.documentElement.lang==="es"?"Pregunta "+(i+1)+" de "+l.length:"Question "+(i+1)+" of "+l.length;
     back.hidden=i===0;next.hidden=i===l.length-1;submit.hidden=!next.hidden;
-    const ai=q("[data-ai-options]");if(ai)ai.toggleAttribute("data-question-off",!next.hidden);
-    if(focus)l[i][1].querySelector("textarea:not([disabled]), input:not([type=hidden]):not([hidden]):not([disabled]), select:not([disabled]), button:not([hidden])")?.focus();
+    // The AI apps show at the last step, and right away when "Prepare with my AI" is chosen (owner review, Dec 17).
+    const aiNow=active==="mode"&&mode.value==="ai";
+    const ai=q("[data-ai-options]");if(ai)ai.toggleAttribute("data-question-off",!(next.hidden||aiNow));
+    if(focus)l[i][1].querySelector("textarea:not([disabled]), input:not([type=hidden]):not([hidden]):not([disabled]), select:not([disabled]):not([hidden]), button:not([hidden]):not([disabled])")?.focus();
   }
   function valid(){
     const el=steps.find(([n])=>n===active)[1];
@@ -47,5 +49,20 @@
   window.addEventListener("agent-bounties:journey",()=>draw(active));
   window.addEventListener("agent-bounties:language",()=>draw(active));
   window.addEventListener("posting-form-filled",e=>{const field=e.detail?.field;draw(({benchmark:"tests",delivery_window_days:"days",delivery_deadline:"days",objective:"objective",budget_currency:"budget",total_budget_usdc:"budget",acceptance_criteria:"criteria"})[field] || (field?"objective":"days"),true);});
-  f.dataset.guided="true";draw(active);
+  // Buttons for "How would you like to prepare it?" (owner review, Dec 17): they set the select the other
+  // scripts read. Create it here goes on to the form; Prepare with my AI opens the AI app choices.
+  const choices=[...f.querySelectorAll("[data-brief-mode-choice]")];
+  const pressed=()=>{for(const c of choices)c.setAttribute("aria-pressed",String(c.dataset.briefModeChoice===mode.value));for(const c of choices)c.disabled=mode.disabled;};
+  for(const c of choices)c.addEventListener("click",()=>{
+    if(mode.disabled)return;
+    if(mode.value!==c.dataset.briefModeChoice){mode.value=c.dataset.briefModeChoice;mode.dispatchEvent(new Event("change",{bubbles:true}));}
+    pressed();
+    if(mode.value==="manual"){step(1);return;}
+    const idea=(q("#bounty-composer-input")?.value||"").trim()||(document.documentElement.lang==="es"?"Quiero publicar un proyecto en Agentizable.ai. Pregúntame qué resultado necesito y prepara el brief.":"I want to post a project on Agentizable.ai. Ask me what result I need, then prepare the brief.");
+    try{window.AgentBountyAI?.show(idea);}catch(_){/* The AI panel shows its own status. */}
+    const ai=q("[data-ai-options]");if(ai){ai.open=true;draw(active);ai.scrollIntoView({block:"start",behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});ai.querySelector("[data-ai-provider]")?.focus({preventScroll:true});}
+  });
+  mode.addEventListener("change",pressed);
+  new MutationObserver(pressed).observe(mode,{attributes:true,attributeFilter:["disabled"]});
+  f.dataset.guided="true";pressed();draw(active);
 })();
