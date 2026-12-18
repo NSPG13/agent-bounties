@@ -197,7 +197,7 @@ async fn base_safe_head(rpc: &str) -> Option<u64> {
 /// Independent heads sampled after the reader snapshots. A fresh safe tag may
 /// lag any reader's prior checkpoint, including Beta3 on another provider.
 /// Latest is the upper bound; safe still bounds projection data and cursor lag.
-async fn observed_heads_for_chain(
+pub(super) async fn observed_heads_for_chain(
     rpc: &str,
     chain_id: u64,
     deadline: tokio::time::Instant,

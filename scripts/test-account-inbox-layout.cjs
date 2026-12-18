@@ -95,6 +95,15 @@ function sorted(value) { return value && typeof value === "object" ? Array.isArr
         await panel.locator("[data-draft-delete-confirm]:visible").click();
         await panel.getByText("This draft has a recorded wallet step, so it is kept.",{exact:false}).waitFor();
         assert.equal(await panel.getByRole("link",{name:"Old draft 2"}).count(),1);
+        extraDrafts=[{...saved,id:`draft:${removable}`,operation_id:removable,group:"needs_action",title:"Unfunded draft",
+          status:"Check posting status",continuation_url:`${origin}/post.html?operation_id=${removable}`,revision:7,can_delete:true}];
+        await page.reload();
+        const eligible=panel.locator('details[data-group="needs_action"] li').filter({hasText:"Unfunded draft"});
+        await eligible.locator("[data-draft-delete]").click();
+        assert.equal(deletes.length,2);
+        await eligible.locator("[data-draft-delete-confirm]").click();
+        await eligible.waitFor({state:"detached"});
+        assert.deepEqual(deletes.at(-1),{id:removable,body:{expected_revision:7}});
         extraDrafts=[];
         await page.goto("about:blank");
         // Sections: Needs action is open when it has items; Linked wallets, Bounty emails and
