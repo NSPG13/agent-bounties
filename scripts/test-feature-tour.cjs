@@ -65,10 +65,8 @@ const server = http.createServer((req,res) => {
       assert.equal(await tour.isVisible(),false);
       assert.equal(await page.evaluate(()=>localStorage.getItem('agentizable.tour.home.v2')),'dismissed');
       await page.reload(); assert.equal(await tour.isVisible(),false,'dismissal survives reload');
-      // The button under the manifesto starts the tour too.
-      await page.locator('[data-home-tour-start]').click(); await tour.waitFor({state:'visible'});
-      assert.equal(await page.locator('.az-tour-title').innerText(), lang==='es'?'Conoce la plataforma':'Get to know the platform');
-      await page.keyboard.press('Escape'); await tour.waitFor({state:'hidden'});
+      // No extra tour button sits under the manifesto (owner review, Dec 18); the Help button replays it.
+      assert.equal(await page.locator('[data-home-tour-start]').count(),0);
       await page.locator('.az-tour-trigger').click(); await tour.waitFor({state:'visible'});
       await page.locator('.az-tour-next').click();
       // Remove the current target while open. The next visible step replaces it.

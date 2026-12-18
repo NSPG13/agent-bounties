@@ -15,8 +15,8 @@ if (home) {
     ['help', '.az-tour-trigger', 'Vuelve cuando quieras', 'Come back anytime', 'Abre Ayuda para repetir este recorrido.', 'Open Help to replay this tour.'],
   ];
   const pair = (es, en) => es ? { es, en } : null;
-  // Owner review (Dec 17): the welcome appears the first time the "If it's definable" section scrolls into view,
-  // and the button there starts the tour at any time.
+  // Owner review (Dec 17-18): the welcome appears the first time the "If it's verifiable" section scrolls into view.
+  // The Help button in the corner replays it; there is no extra button under the section.
   const manifesto = document.querySelector('.ab-manifesto');
   const startWhen = manifesto && 'IntersectionObserver' in window ? start => {
     const seen = new IntersectionObserver(entries => {
@@ -28,5 +28,4 @@ if (home) {
     welcome: { title: { es: 'Conoce la plataforma', en: 'Get to know the platform' } },
     steps: () => specs.map(([id, selector, es, en, esBody, enBody]) => ({ id, target: document.querySelector(selector), title: pair(es, en), body: pair(esBody, enBody) })),
   });
-  document.querySelector('[data-home-tour-start]')?.addEventListener('click', () => tour.open());
 }
