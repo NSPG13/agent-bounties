@@ -151,7 +151,7 @@ async function main() {
       for(const selector of [".ab-site-signin", ".ab-site-workspace"]) await fits(page,selector);
       assert.equal(await page.locator(".ab-orbit-ring, .ab-orbit-sphere").count(),0);
       const manifesto = page.locator("#manifesto-title");
-      assert.deepEqual((await manifesto.innerText()).trim().split(/\n+/), ["If it's definable,", "it's agentizable."]);
+      assert.deepEqual((await manifesto.innerText()).trim().split(/\n+/), ["if it's verifiable,", "It's agentizable."]);
       assert.equal(await page.locator(".ab-ticker").count(), 0, "no moving examples");
       const examples = page.locator(".ab-manifesto + #projects");
       const tabs = examples.getByRole("tab"), panel = examples.getByRole("tabpanel");
