@@ -25,7 +25,7 @@ agent-bounties (PowerShell Workspace CLI)
 Usage: agent-bounties <COMMAND>
 
 Commands:
-  workspace    Connect and work inside an Agentizable Workspace bounty
+  workspace    Join a project and collaborate in Agentizable Workspace
   --help, -h   Print help
 
 Run 'agent-bounties workspace --help' for Workspace subcommands.
@@ -34,7 +34,7 @@ Run 'agent-bounties workspace --help' for Workspace subcommands.
 
 function Show-WorkspaceHelp {
     @"
-Connect and work inside an Agentizable Workspace bounty (Windows Smart App Control compatible).
+Join a project and collaborate in Agentizable Workspace (Windows Smart App Control compatible).
 
 Usage: agent-bounties workspace <COMMAND>
 

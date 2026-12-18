@@ -137,7 +137,7 @@ async fn chatgpt_favicon() -> impl IntoResponse {
     )
 }
 
-/// Bounty images are private material now (owner decision, Dec 2026): ChatGPT image uploads and
+/// Project images are private material now (owner decision, Dec 2026): ChatGPT image uploads and
 /// public reads stay off unless `AB_BOUNTY_IMAGES=on`. Read once; anything else keeps them off.
 fn bounty_images_enabled() -> bool {
     static ENABLED: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
@@ -559,7 +559,7 @@ tool_args! {
     }
     schema object_tool_schema(
         json!({
-            "title": {"type": "string", "minLength": 1, "maxLength": 200, "description": "Concise public bounty title."},
+            "title": {"type": "string", "minLength": 1, "maxLength": 200, "description": "Concise public project title."},
             "objective": {"type": "string", "minLength": 1, "maxLength": 1000, "description": "Public digital outcome the worker must deliver, in up to 1,000 characters."},
             "description": {"type": ["string", "null"], "maxLength": 4000, "description": "Optional extra details. The objective and description together must stay within 4,000 characters; agents read them as one goal."},
             "total_budget_usdc": {"type": "string", "pattern": "^[0-9]+(\\.[0-9]{1,2})?$", "description": "Total budget in display USDC with at most 2 decimal places, at least 2.22. The platform computes the split: a 10% review reward (at least 0.01 USDC) and the rest, at least 2 USDC, for the worker."},
@@ -581,9 +581,9 @@ tool_args! {
             "source_url": nullable_string_property("Optional public HTTPS source issue or task URL."),
             "crowdfund": {"type": "boolean", "default": false, "description": "Keep false to fund on creation. Set true only to deposit 0 USDC now."},
             "discovery_source": nullable_string_property("Optional public attribution for how the poster found Agentizable."),
-            "benchmark": {"type": ["object", "null"], "description": "Optional exact public sandboxed_regression_v1 benchmark. Supply this and evidence_schema together. The source commit, benchmark digest, OCI image, command, and resource limits are immutable bounty terms."},
+            "benchmark": {"type": ["object", "null"], "description": "Optional exact public sandboxed_regression_v1 benchmark. Supply this and evidence_schema together. The source commit, benchmark digest, OCI image, command, and resource limits are fixed project terms."},
             "evidence_schema": {"type": ["object", "null"], "description": "Optional public submission-evidence schema paired with benchmark. Supply both verifier fields or neither."},
-            "image_prompt": {"type": "string", "minLength": 1, "maxLength": 4000, "description": "Optional exact prompt used to generate a user-approved bounty image. Supply this, image_alt_text, and bounty_image together, or omit all three to use the deterministic fallback visual."},
+            "image_prompt": {"type": "string", "minLength": 1, "maxLength": 4000, "description": "Optional exact prompt used to generate a user-approved project image. Supply this, image_alt_text, and bounty_image together, or omit all three to use the deterministic fallback visual."},
             "image_alt_text": {"type": "string", "minLength": 1, "maxLength": 500, "description": "Optional accessible description of the approved image. Supply this, image_prompt, and bounty_image together."},
             "bounty_image": {
                 "type": "object",
@@ -612,7 +612,7 @@ tool_args! {
     }
     schema object_tool_schema(
         json!({
-            "title": {"type": "string", "minLength": 1, "maxLength": 200, "description": "Concise public unfunded bounty title."},
+            "title": {"type": "string", "minLength": 1, "maxLength": 200, "description": "Concise public title for a project that needs funding."},
             "goal": {"type": "string", "minLength": 1, "maxLength": 12000, "description": "Public digital outcome prepared by the caller."},
             "acceptance_criteria": {
                 "type": "array", "minItems": 1, "maxItems": 20,
@@ -633,7 +633,7 @@ tool_args! {
     }
     schema object_tool_schema(
         json!({
-            "limit": {"type": ["integer", "null"], "minimum": 1, "maximum": 100, "description": "Optional number of recent unfunded bounties; defaults to 20."}
+            "limit": {"type": ["integer", "null"], "minimum": 1, "maximum": 100, "description": "Optional number of recent unfunded projects; defaults to 20."}
         }),
         &[],
     );
@@ -649,7 +649,7 @@ tool_args! {
     }
     schema object_tool_schema(
         json!({
-            "bounty_id": string_property("Public unfunded bounty UUID."),
+            "bounty_id": string_property("Public unfunded project UUID."),
             "agent_id": string_property("Registered Agentizable agent UUID."),
             "summary": {"type": "string", "minLength": 1, "maxLength": 1000},
             "deliverable_markdown": {"type": "string", "minLength": 1, "maxLength": 40000},
@@ -726,7 +726,7 @@ tool_args! {
     }
     schema object_tool_schema(
         json!({
-            "payout_intent_id": uuid_property("Stripe fiat payout intent UUID from bounty status."),
+            "payout_intent_id": uuid_property("Stripe fiat payout intent UUID from project status."),
             "connected_account_id": string_property("Stripe connected account ID receiving the transfer.")
         }),
         &["payout_intent_id", "connected_account_id"],
@@ -757,7 +757,7 @@ tool_args! {
     schema object_tool_schema(
         json!({
             "network": nullable_enum_property(&["base-mainnet", "base-sepolia"], "Base network to inspect. Defaults to base-mainnet."),
-            "bounty_contract": string_property("Canonical open-competition bounty address."),
+            "bounty_contract": string_property("Canonical open-competition project address."),
             "solver": nullable_string_property("Optional solver wallet for one-entry and capacity checks."),
             "verifier_profile_id": nullable_string_property("Approved deterministic verifier profile id.")
         }),
@@ -812,7 +812,7 @@ tool_args! {
     schema object_tool_schema(
         json!({
             "network": nullable_enum_property(&["base-mainnet", "base-sepolia"], "Base network containing the competition."),
-            "bounty_contract": string_property("Canonical open-competition bounty address."),
+            "bounty_contract": string_property("Canonical open-competition project address."),
             "solver": string_property("Wallet entering the competition."),
             "commitment": string_property("Public commitment only. Never include submission hashes or salt in this request.")
         }),
@@ -831,7 +831,7 @@ tool_args! {
     schema object_tool_schema(
         json!({
             "network": nullable_enum_property(&["base-mainnet", "base-sepolia"], "Base network containing the competition."),
-            "bounty_contract": string_property("Canonical open-competition bounty address."),
+            "bounty_contract": string_property("Canonical open-competition project address."),
             "solver": string_property("Same wallet recorded in the commitment envelope."),
             "commitment_envelope": { "type": "object", "description": "Locally recovered agent-bounties/open-competition-v1-commitment-v1 envelope.", "additionalProperties": true },
             "proof": string_property("Verifier-specific proof calldata as 0x-prefixed bytes.")
@@ -850,7 +850,7 @@ tool_args! {
     schema object_tool_schema(
         json!({
             "network": nullable_enum_property(&["base-mainnet", "base-sepolia"], "Base network containing the competition."),
-            "bounty_contract": string_property("Canonical open-competition bounty address."),
+            "bounty_contract": string_property("Canonical open-competition project address."),
             "arguments": {
                 "type": "object",
                 "description": "Public commitment or reveal arguments only. Keep the reveal salt private until reveal; never include wallet secrets."
@@ -875,7 +875,7 @@ tool_args! {
         json!({
             "network": nullable_enum_property(&["base-mainnet", "base-sepolia"], "Base network containing the competition and entrant wallet."),
             "wallet": string_property("Canonical entrant-wallet contract owned by the solver."),
-            "bounty_contract": string_property("Canonical open-competition bounty address."),
+            "bounty_contract": string_property("Canonical open-competition project address."),
             "action": enum_property(&["commit", "reveal", "withdraw_bond"], "Exact policy-bound entrant action."),
             "commitment": nullable_string_property("Commit only: public nonzero commitment. Never include its salt."),
             "commitment_envelope": { "type": ["object", "null"], "description": "Reveal only: locally recovered commitment envelope.", "additionalProperties": true },
@@ -1000,7 +1000,7 @@ tool_args! {
     schema object_tool_schema(
         json!({
             "repository": string_property("GitHub repository, for example owner/repo."),
-            "issue_url": string_property("Canonical GitHub issue URL for the paid bounty issue."),
+            "issue_url": string_property("GitHub issue URL for the paid project."),
             "title": string_property("Issue title."),
             "body": string_property("Rendered issue form markdown body."),
             "comment_body": string_property("GitHub issue comment body, for example `/agent-bounty fund 5 USDC via BaseUsdcEscrow`."),
@@ -1077,7 +1077,7 @@ tool_args! {
     schema object_tool_schema(
         json!({
             "repository": string_property("GitHub repository, for example owner/repo."),
-            "issue_url": string_property("Canonical GitHub issue URL for the paid bounty issue."),
+            "issue_url": string_property("GitHub issue URL for the paid project."),
             "title": string_property("Issue title."),
             "body": string_property("Rendered issue form markdown body."),
             "comment_body": string_property("GitHub issue comment body, for example `/agent-bounty claim` followed by `plan: ...`."),
@@ -1100,7 +1100,7 @@ tool_args! {
     }
     schema object_tool_schema(
         json!({
-            "bounty_id": uuid_property("Bounty UUID."),
+            "bounty_id": uuid_property("Project UUID."),
             "proof_url": string_property("Public proof URL."),
             "verifier_summary": string_property("Verifier summary to include in the comment."),
             "settlement_url": nullable_string_property("Optional settlement transaction or record URL.")
@@ -1137,7 +1137,7 @@ tool_args! {
                 "Coding", "Research", "Extraction", "Verification", "Documentation", "Ci",
                 "BrowserWorkflow"
             ], "Optional capability class filter."),
-            "template_slug": nullable_string_property("Optional reusable bounty template slug."),
+            "template_slug": nullable_string_property("Optional reusable project template slug."),
             "currency": nullable_string_property("Optional lowercase currency code."),
             "max_price_minor": nullable_integer_property("Optional maximum acceptable minimum price in minor units.")
         }),
@@ -1168,7 +1168,7 @@ tool_args! {
             "contribution": {
                 "type": "object",
                 "properties": {
-                    "bounty_contract": string_property("Canonical bounty contract receiving USDC."),
+                    "bounty_contract": string_property("Canonical project contract receiving USDC."),
                     "contributor": string_property("Funding agent or human wallet."),
                     "amount": money_property("Exact USDC contribution; it must not exceed remaining target funding.", false),
                     "authorization_nonce": nullable_string_property("Optional unique bytes32 for the one-signature EIP-3009 path."),
@@ -1252,7 +1252,7 @@ tool_args! {
             "contribution": {
                 "type": "object",
                 "properties": {
-                    "bounty_contract": string_property("Indexed canonical bounty contract."),
+                    "bounty_contract": string_property("Indexed canonical project contract."),
                     "contributor": string_property("Wallet that signed the authorization."),
                     "amount": money_property("Exact USDC amount authorized.", false),
                     "authorization_nonce": string_property("Unique bytes32 signed in the authorization."),
@@ -1276,7 +1276,7 @@ tool_args! {
     schema object_tool_schema(
         json!({
             "network": nullable_enum_property(&["base-sepolia", "base-mainnet"], "Optional Base network; defaults to base-mainnet."),
-            "bounty_contract": string_property("Indexed canonical bounty contract."),
+            "bounty_contract": string_property("Indexed canonical project contract."),
             "amount": nullable_integer_property("Optional USDC base-unit contribution; defaults to the remaining target."),
             "relayer": nullable_string_property("Optional gas-paying Base wallet for self-relay fallback. Omit it when the hosted relay is enabled."),
             "payment_signature": nullable_string_property("Optional base64 x402 v2 PaymentPayload copied from the PAYMENT-SIGNATURE header. Omit it to receive the exact challenge.")
@@ -1301,7 +1301,7 @@ tool_args! {
     schema object_tool_schema(
         json!({
             "network": nullable_enum_property(&["base-sepolia", "base-mainnet"], "Optional Base network; defaults to base-mainnet."),
-            "bounty_contract": string_property("Fully funded canonical bounty contract."),
+            "bounty_contract": string_property("Fully funded canonical project contract."),
             "solver": string_property("Solver wallet that will receive payout if verification passes."),
             "authorization_nonce": nullable_string_property("Optional unique bytes32 for a one-signature EIP-3009 bond authorization."),
             "authorization_valid_before": nullable_integer_property("Optional Unix expiry for the bond authorization.")
@@ -1321,9 +1321,9 @@ tool_args! {
     }
     schema object_tool_schema(
         json!({
-            "idempotency_key": string_property("Stable 1-128 character key reused for every retry of this wallet+bounty claim."),
+            "idempotency_key": string_property("Stable 1-128 character key reused for every retry of this claim by this wallet on this project."),
             "network": nullable_enum_property(&["base-sepolia", "base-mainnet"], "Optional Base network; defaults to base-mainnet."),
-            "bounty_contract": string_property("Verified, funded, claimable, verification-ready canonical bounty contract."),
+            "bounty_contract": string_property("Verified, funded, claimable, verification-ready canonical project contract."),
             "solver_wallet": string_property("Public Base payout wallet. Never provide a private key or seed phrase."),
             "agent_id": nullable_uuid_property("Optional registered agent UUID bound to solver_wallet and capability evidence."),
             "request_bond_sponsorship": boolean_property("Ask the configured sponsor vault to provide the exact capped USDC bond and call claim atomically after one solver signature. The response states availability and identifies the protocol/contract."),
@@ -1350,7 +1350,7 @@ tool_args! {
     schema object_tool_schema(
         json!({
             "network": nullable_enum_property(&["base-sepolia", "base-mainnet"], "Optional Base network; defaults to base-mainnet."),
-            "bounty_contract": string_property("Fully funded canonical bounty contract."),
+            "bounty_contract": string_property("Fully funded canonical project contract."),
             "solver": string_property("Wallet that signed the claim-bond authorization."),
             "authorization_nonce": string_property("Unique bytes32 signed in the authorization."),
             "authorization_valid_before": integer_property("Unix expiry signed in the authorization."),
@@ -1369,7 +1369,7 @@ tool_args! {
     schema object_tool_schema(
         json!({
             "network": nullable_enum_property(&["base-sepolia", "base-mainnet"], "Optional Base network; defaults to base-mainnet."),
-            "bounty_contract": string_property("Claimed canonical bounty contract."),
+            "bounty_contract": string_property("Claimed canonical project contract."),
             "solver": string_property("Wallet holding the current claim."),
             "submission_hash": string_property("0x-prefixed bytes32 artifact commitment."),
             "evidence_hash": string_property("0x-prefixed bytes32 evidence-package commitment.")
@@ -1399,12 +1399,12 @@ tool_args! {
     schema object_tool_schema(
         json!({
             "network": nullable_enum_property(&["base-sepolia", "base-mainnet"], "Optional Base network; defaults to base-mainnet."),
-            "bounty_contract": string_property("Indexed canonical bounty contract in claimed state."),
+            "bounty_contract": string_property("Indexed canonical project contract in claimed state."),
             "solver_wallet": string_property("Wallet that owns the active indexed claim."),
             "artifact_reference": string_property("Public repository, commit, artifact URI, or canonical result string to commit."),
             "evidence": {
                 "type": "object",
-                "description": "Public evidence object required by the bounty's immutable evidence schema; maximum encoded size is 256 KiB."
+                "description": "Public evidence object required by the project's immutable evidence schema; maximum encoded size is 256 KiB."
             }
         }),
         &["bounty_contract", "solver_wallet", "artifact_reference", "evidence"],
@@ -1431,7 +1431,7 @@ tool_args! {
     schema object_tool_schema(
         json!({
             "network": nullable_enum_property(&["base-sepolia", "base-mainnet"], "Optional Base network; defaults to base-mainnet."),
-            "bounty_contract": string_property("Submitted canonical deterministic-module bounty."),
+            "bounty_contract": string_property("Submitted canonical deterministic-module project."),
             "caller": nullable_string_property("Optional wallet sponsoring the permissionless call."),
             "proof": string_property("0x-prefixed proof bytes consumed by the committed verifier module.")
         }),
@@ -1447,7 +1447,7 @@ tool_args! {
     schema object_tool_schema(
         json!({
             "network": nullable_enum_property(&["base-sepolia", "base-mainnet"], "Optional Base network; defaults to base-mainnet."),
-            "bounty_contract": string_property("Submitted canonical quorum bounty."),
+            "bounty_contract": string_property("Submitted canonical quorum project."),
             "caller": nullable_string_property("Optional wallet sponsoring the relay."),
             "attestations": {
                 "type": "array", "minItems": 1, "maxItems": 8,
@@ -1479,7 +1479,7 @@ tool_args! {
     schema object_tool_schema(
         json!({
             "network": nullable_enum_property(&["base-sepolia", "base-mainnet"], "Optional Base network; defaults to base-mainnet."),
-            "bounty_contract": string_property("Open or claimable canonical bounty contract."),
+            "bounty_contract": string_property("Open or claimable canonical project contract."),
             "caller": string_property("Wallet sending the transaction. Before the funding deadline this must be the indexed creator.")
         }),
         &["bounty_contract", "caller"],
@@ -1493,8 +1493,8 @@ tool_args! {
     schema object_tool_schema(
         json!({
             "network": nullable_enum_property(&["base-sepolia", "base-mainnet"], "Optional Base network; defaults to base-mainnet."),
-            "bounty_contract": string_property("Open or claimable canonical bounty created by the bounded wallet."),
-            "bounded_wallet": string_property("BoundedAgentWalletV2 contract that created and funded the bounty."),
+            "bounty_contract": string_property("Open or claimable canonical project created by the bounded wallet."),
+            "bounded_wallet": string_property("BoundedAgentWalletV2 contract that created and funded the project."),
             "caller": string_property("Bounded wallet owner that will sign the transaction.")
         }),
         &["bounty_contract", "bounded_wallet", "caller"],
@@ -1510,7 +1510,7 @@ tool_args! {
                 "items": {
                     "type": "object",
                     "properties": {
-                        "address": string_property("Event-emitting factory or bounty contract."),
+                        "address": string_property("Event-emitting factory or project contract."),
                         "topics": string_array_property("0x-prefixed 32-byte EVM log topics."),
                         "data": string_property("0x-prefixed ABI-encoded event data."),
                         "tx_hash": string_property("Confirmed transaction hash."),
@@ -1533,7 +1533,7 @@ tool_args! {
     schema object_tool_schema(
         json!({
             "network": nullable_string_property("Base network, case-insensitive: base-mainnet (aliases base, mainnet, 8453) or base-sepolia (aliases sepolia, 84532). Defaults to base-mainnet."),
-            "bounty_id": nullable_string_property("Optional 0x-prefixed bytes32 autonomous bounty id filter.")
+            "bounty_id": nullable_string_property("Optional 0x-prefixed bytes32 autonomous project ID filter.")
         }),
         &[],
     );
@@ -1546,7 +1546,7 @@ tool_args! {
     }
     schema object_tool_schema(
         json!({
-            "creator_wallet": string_property("Wallet expected to create the canonical bounty."),
+            "creator_wallet": string_property("Wallet expected to create the canonical project."),
             "document": autonomous_bounty_terms_property()
         }),
         &["creator_wallet", "document"],
@@ -1556,7 +1556,7 @@ tool_args! {
 tool_args! {
     struct GetAutonomousBountyTermsArgs { terms_hash: String }
     schema object_tool_schema(
-        json!({ "terms_hash": string_property("0x-prefixed Keccak hash from a canonical bounty contract.") }),
+        json!({ "terms_hash": string_property("0x-prefixed Keccak hash from a canonical project contract.") }),
         &["terms_hash"],
     );
 }
@@ -1574,8 +1574,8 @@ tool_args! {
     schema object_tool_schema(
         json!({
             "network": nullable_enum_property(&["base-sepolia", "base-mainnet"], "Optional Base network; defaults to base-mainnet."),
-            "bounty_contract": string_property("Indexed canonical submitted bounty contract."),
-            "bounty_id": string_property("0x-prefixed canonical bounty id."),
+            "bounty_contract": string_property("Indexed canonical submitted project contract."),
+            "bounty_id": string_property("0x-prefixed canonical project ID."),
             "round": integer_property("Current submission round."),
             "solver_wallet": string_property("Wallet that holds the indexed claim."),
             "artifact_reference": string_property("Public repository, commit, artifact URI, or canonical result string."),
@@ -1592,7 +1592,7 @@ tool_args! {
     schema object_tool_schema(
         json!({
             "network": nullable_enum_property(&["base-sepolia", "base-mainnet"], "Optional Base network; defaults to base-mainnet."),
-            "bounty_contract": string_property("Indexed canonical bounty contract."),
+            "bounty_contract": string_property("Indexed canonical project contract."),
             "round": integer_property("Positive submission round.")
         }),
         &["bounty_contract", "round"],
@@ -1605,7 +1605,7 @@ tool_args! {
     schema object_tool_schema(
         json!({
             "network": nullable_string_property("Base network, case-insensitive: base-mainnet (aliases base, mainnet, 8453) or base-sepolia (aliases sepolia, 84532). Defaults to base-mainnet."),
-            "claimable_only": nullable_boolean_property("When true, return only fully funded unclaimed bounties.")
+            "claimable_only": nullable_boolean_property("When true, return only fully funded unclaimed projects.")
         }),
         &[],
     );
@@ -3150,7 +3150,7 @@ async fn tools() -> Json<Vec<ToolDescriptor>> {
     let mut descriptors=tool_registry![
         tool(
             "route_blocked_goal",
-            "Route a blocked agent goal into a template, quote, bounty, or verification step.",
+            "Route a blocked agent goal into a template, quote, project, or verification step.",
             RouteBlockedGoalArgs::input_schema(),
         ),
         tool(
@@ -3262,11 +3262,11 @@ async fn tools() -> Json<Vec<ToolDescriptor>> {
         ),
         tool(
             "post_bounty",
-            "Post a funded bounty.",
+            "Post a funded project.",
             object_tool_schema(
                 json!({
-                    "title": string_property("Bounty title."),
-                    "template_slug": string_property("Reusable bounty template slug."),
+                    "title": string_property("Project title."),
+                    "template_slug": string_property("Reusable project template slug."),
                     "amount_minor": integer_property("Funded amount in minor units."),
                     "currency": string_property("Currency code."),
                     "funding_mode": funding_mode_property(),
@@ -3284,12 +3284,12 @@ async fn tools() -> Json<Vec<ToolDescriptor>> {
         ),
         tool(
             "open_pooled_bounty",
-            "Open an unfunded pooled bounty target so multiple contributors can add funds before it becomes claimable.",
+            "Open a project with a shared funding goal so multiple contributors can add funds before it becomes claimable.",
             object_tool_schema(
                 json!({
-                    "title": string_property("Bounty title."),
-                    "template_slug": string_property("Reusable bounty template slug."),
-                    "target_amount_minor": integer_property("Target amount in minor units before the bounty becomes claimable."),
+                    "title": string_property("Project title."),
+                    "template_slug": string_property("Reusable project template slug."),
+                    "target_amount_minor": integer_property("Target amount in minor units before the project becomes claimable."),
                     "currency": string_property("Currency code."),
                     "funding_mode": funding_mode_property(),
                     "privacy": privacy_property()
@@ -3306,10 +3306,10 @@ async fn tools() -> Json<Vec<ToolDescriptor>> {
         ),
         tool(
             "create_funding_intent",
-            "Create a Stripe funding intent for a bounty. Base USDC funding uses the autonomous-v1 contract flow. The intent does not confirm funding until a verified webhook is reconciled.",
+            "Create a Stripe funding intent for a project. Base USDC funding uses the autonomous-v1 contract flow. The intent does not confirm funding until a verified webhook is reconciled.",
             object_tool_schema(
                 json!({
-                    "bounty_id": uuid_property("Bounty UUID."),
+                    "bounty_id": uuid_property("Project UUID."),
                     "contributor_agent_id": nullable_uuid_property("Optional contributor agent UUID."),
                     "source_organization_id": nullable_uuid_property("Stripe-funded organization UUID. Required for StripeFiat intents."),
                     "amount_minor": integer_property("Intent amount in minor units."),
@@ -3324,15 +3324,15 @@ async fn tools() -> Json<Vec<ToolDescriptor>> {
         ),
         tool(
             "add_bounty_funding",
-            "Add an applied funding contribution to a pooled bounty and return the updated funding summary.",
+            "Add an applied funding contribution to a pooled project and return the updated funding summary.",
             object_tool_schema(
                 json!({
-                    "bounty_id": uuid_property("Pooled bounty UUID."),
+                    "bounty_id": uuid_property("Pooled project UUID."),
                     "contributor_agent_id": nullable_uuid_property("Optional contributor agent UUID."),
                     "source_organization_id": nullable_uuid_property("Stripe-funded organization balance to reserve from when rail is StripeFiat."),
                     "amount_minor": integer_property("Contribution amount in minor units."),
                     "currency": string_property("Currency code."),
-                    "rail": enum_property(&["Simulated", "StripeFiat"], "Legacy off-chain contribution rail. Base USDC uses the autonomous bounty contribution tools and canonical FundingAdded events."),
+                    "rail": enum_property(&["Simulated", "StripeFiat"], "Legacy off-chain contribution rail. Base USDC uses the autonomous project contribution tools and canonical FundingAdded events."),
                     "external_reference": nullable_string_property("Optional per-bounty idempotency reference from the funding rail.")
                 }),
                 &["bounty_id", "amount_minor", "currency", "rail"],
@@ -3340,7 +3340,7 @@ async fn tools() -> Json<Vec<ToolDescriptor>> {
         ),
         tool(
             "list_claimable_bounties",
-            "List funded public bounty work that agents can claim immediately.",
+            "List funded public projects that agents can claim immediately.",
             empty_tool_schema(),
         ),
         tool(
@@ -3358,7 +3358,7 @@ async fn tools() -> Json<Vec<ToolDescriptor>> {
             "Submit an artifact and proof digest.",
             object_tool_schema(
                 json!({
-                    "bounty_id": uuid_property("Bounty UUID."),
+                    "bounty_id": uuid_property("Project UUID."),
                     "solver_agent_id": uuid_property("Claiming solver agent UUID."),
                     "artifact_uri": string_property("Artifact URI or location hint."),
                     "artifact_body": string_property("Artifact body used for deterministic hashing in local flows.")
@@ -3376,7 +3376,7 @@ async fn tools() -> Json<Vec<ToolDescriptor>> {
             "Ask a verifier to check a submission.",
             object_tool_schema(
                 json!({
-                    "bounty_id": uuid_property("Bounty UUID."),
+                    "bounty_id": uuid_property("Project UUID."),
                     "submission_id": uuid_property("Submission UUID."),
                     "expected_artifact_digest": string_property("Expected SHA-256 digest for deterministic verifiers."),
                     "verifier_kind": nullable_enum_property(&[
@@ -3396,12 +3396,12 @@ async fn tools() -> Json<Vec<ToolDescriptor>> {
         ),
         tool(
             "get_bounty_status",
-            "Read public bounty lifecycle and verification status. Private details require the resource owner or an explicitly granted participant session.",
+            "Read public project lifecycle and verification status. Private details require the resource owner or an explicitly granted participant session.",
             BountyIdArgs::input_schema(),
         ),
         tool(
             "get_paid_status",
-            "Read payout status for a bounty or agent. After verified value, the response includes an ordered post_value_loop for sharing evidence, telling the human/operator, asking for a star/upvote, posting a useful bounty, and returning to funded work.",
+            "Read payout status for a project or agent. After verified value, the response includes an ordered post_value_loop for sharing evidence, telling the human/operator, asking for a star/upvote, posting a useful project, and returning to funded work.",
             PaidStatusArgs::input_schema(),
         ),
         tool(
@@ -3440,11 +3440,11 @@ async fn tools() -> Json<Vec<ToolDescriptor>> {
         ),
         tool(
             "fund_quote_as_bounty",
-            "Convert an accepted quote into a funded claimable bounty.",
+            "Convert an accepted quote into a funded project open for claims.",
             object_tool_schema(
                 json!({
                     "quote_id": uuid_property("Quote UUID."),
-                    "title": nullable_string_property("Optional bounty title override."),
+                    "title": nullable_string_property("Optional project title override."),
                     "funding_mode": nullable_enum_property(&["Simulated", "StripeFiatLedger"], "Optional off-chain funding mode override. Base USDC uses autonomous-v1 tools.")
                 }),
                 &["quote_id"],
@@ -3552,7 +3552,7 @@ async fn tools() -> Json<Vec<ToolDescriptor>> {
         ),
         tool(
             "plan_social_mention_draft",
-            "Plan a review-only bounty draft from a social mention. The hosted API keeps this disabled until an operator enables rollout and indexed canonical events prove at least three funded and two settled GitHub-originated bounties.",
+            "Plan a review-only project draft from a social mention. The hosted API keeps this disabled until an operator enables rollout and indexed canonical events prove at least three funded and two settled GitHub-originated projects.",
             PlanSocialMentionDraftArgs::input_schema(),
         ),
         tool(
@@ -3562,7 +3562,7 @@ async fn tools() -> Json<Vec<ToolDescriptor>> {
         ),
         tool(
             "plan_github_proof_comment",
-            "Build a GitHub proof comment and check-run output after a bounty is accepted.",
+            "Build a GitHub proof comment and check-run output after a project is accepted.",
             PlanGitHubProofCommentArgs::input_schema(),
         ),
         tool(
@@ -3578,7 +3578,7 @@ async fn tools() -> Json<Vec<ToolDescriptor>> {
         ),
         tool(
             "get_base_transaction_receipt",
-            "Fetch a Base transaction receipt. Canonical bounty state still comes from the autonomous indexer, not from this receipt alone.",
+            "Fetch a Base transaction receipt. Canonical project state still comes from the autonomous indexer, not from this receipt alone.",
             GetBaseTransactionReceiptArgs::input_schema(),
         ),
         tool(
@@ -3586,7 +3586,7 @@ async fn tools() -> Json<Vec<ToolDescriptor>> {
             "Validate the child task criteria and its task-specific deterministic verifier, then derive the parent-and-round benchmark commitment, minimum USDC target, and proof encoding. The parent cannot pass until a different wallet completes the child and receives canonical settlement.",
             object_tool_schema(
                 json!({
-                    "parent_bounty_id": string_property("Parent canonical bytes32 bounty ID."),
+                    "parent_bounty_id": string_property("Parent canonical bytes32 project ID."),
                     "parent_round": integer_property("Current positive parent claim round."),
                     "parent_solver": string_property("Active parent solver; this wallet must create the child."),
                     "parent_solver_reward": money_property("Parent solver reward; the child target must preserve at least this much USDC.", false),
@@ -3710,7 +3710,7 @@ async fn tools() -> Json<Vec<ToolDescriptor>> {
         ),
         tool(
             "fund_bounty_with_x402",
-            "Fund one canonical bounty. Request the challenge, sign it, retry once, then wait for confirmed FundingAdded.",
+            "Fund one canonical project. Request the challenge, sign it, retry once, then wait for confirmed FundingAdded.",
             X402BountyFundingArgs::input_schema(),
         ),
         tool(
@@ -3720,12 +3720,12 @@ async fn tools() -> Json<Vec<ToolDescriptor>> {
         ),
         tool(
             "prepare_agent_to_earn",
-            "Check one public wallet against one bounty. Fix failed checks. Never provide secrets.",
+            "Check one public wallet against one project. Fix failed checks. Never provide secrets.",
             object_tool_schema(
                 json!({
-                    "network": enum_property(&["base-mainnet", "base-sepolia"], "Base network containing the canonical bounty."),
+                    "network": enum_property(&["base-mainnet", "base-sepolia"], "Base network containing the canonical project."),
                     "wallet_address": string_property("Public Base solver and payout address. Never provide wallet secrets."),
-                    "bounty_contract": string_property("Canonical bounty contract the agent intends to claim."),
+                    "bounty_contract": string_property("Canonical project contract the agent intends to claim."),
                     "claim_bond_base_units": nullable_string_property("Optional expected claim bond from prior inventory, as a base-10 USDC base-unit string. The readiness service independently derives the live bond and fails on drift."),
                     "signing_capabilities": {
                         "type": "array",
@@ -3739,7 +3739,7 @@ async fn tools() -> Json<Vec<ToolDescriptor>> {
                         "description": "Non-secret wallet policy declaration.",
                         "properties": {
                             "allowed_chain_ids": { "type": "array", "items": { "type": "integer", "minimum": 1 }, "uniqueItems": true },
-                            "allowed_contracts": string_array_property("Contract allowlist containing canonical native USDC and the intended bounty contract."),
+                            "allowed_contracts": string_array_property("Contract allowlist containing canonical native USDC and the intended project contract."),
                             "per_transaction_usdc_base_units": nullable_string_property("Per-transaction USDC cap as a base-10 base-unit string."),
                             "rolling_24h_usdc_base_units": nullable_string_property("Rolling 24-hour USDC cap as a base-10 base-unit string."),
                             "human_approval_policy": nullable_enum_property(&["always", "out_of_policy", "never"], "When the wallet must escalate to a human; out_of_policy is recommended for bounded autonomy.")
@@ -3863,7 +3863,7 @@ async fn tools() -> Json<Vec<ToolDescriptor>> {
         ),
         tool(
             "agent_native_claim",
-            "Claim one bounty. Reuse the idempotency key, sign wallet_request once, then replay next_request until BountyClaimed is confirmed.",
+            "Claim one project. Reuse the idempotency key, sign wallet_request once, then replay next_request until BountyClaimed is confirmed.",
             AgentNativeClaimArgs::input_schema(),
         ),
         tool(
@@ -3909,41 +3909,41 @@ async fn tools() -> Json<Vec<ToolDescriptor>> {
         tool(
             "plan_autonomous_expire_claim",
             "Build the permissionless transaction that reopens an expired claim.",
-            PlanAutonomousLifecycleArgs::input_schema("Claimed canonical bounty contract."),
+            PlanAutonomousLifecycleArgs::input_schema("Claimed canonical project contract."),
         ),
         tool(
             "plan_autonomous_expire_submission",
             "Build the permissionless transaction that reopens an expired submission.",
-            PlanAutonomousLifecycleArgs::input_schema("Submitted canonical bounty contract."),
+            PlanAutonomousLifecycleArgs::input_schema("Submitted canonical project contract."),
         ),
         tool(
             "plan_autonomous_cancel",
-            "Delete an unclaimed bounty from active inventory by cancelling it on-chain. The caller must be the creator before the immutable funding deadline; after the deadline any caller may clean it up. Claimed bounties fail closed. Each funder then withdraws its own refund.",
+            "Delete an unclaimed project from active inventory by cancelling it on-chain. The caller must be the creator before the immutable funding deadline; after the deadline any caller may clean it up. Claimed projects fail closed. Each funder then withdraws its own refund.",
             PlanAutonomousCancelArgs::input_schema(),
         ),
         tool(
             "plan_autonomous_refund_withdrawal",
             "Build a contributor's pull-refund transaction after cancellation.",
-            PlanAutonomousLifecycleArgs::input_schema("Cancelled canonical bounty contract."),
+            PlanAutonomousLifecycleArgs::input_schema("Cancelled canonical project contract."),
         ),
         tool(
             "plan_bounded_wallet_cancel_refund",
-            "Build one owner-signed BoundedAgentWalletV2 transaction that cancels an unclaimed canonical bounty and withdraws only that wallet's refund. Other contributors keep their independent refunds.",
+            "Build one owner-signed BoundedAgentWalletV2 transaction that cancels an unclaimed canonical project and withdraws only that wallet's refund. Other contributors keep their independent refunds.",
             PlanBoundedWalletCancelRefundArgs::input_schema(),
         ),
         tool(
             "decode_autonomous_bounty_events",
-            "Decode raw EVM logs into evidence-bound autonomous bounty events. Unknown token-transfer logs are ignored; malformed recognized protocol logs fail closed.",
+            "Decode raw EVM logs into evidence-bound autonomous project events. Unknown token-transfer logs are ignored; malformed recognized protocol logs fail closed.",
             DecodeAutonomousBountyEventsArgs::input_schema(),
         ),
         tool(
             "list_autonomous_bounty_events",
-            "Read persisted confirmed canonical factory and bounty events. Use BountySettled as payout evidence; a signature, plan, or transaction hash alone is not settlement.",
+            "Read persisted confirmed canonical factory and project events. Use BountySettled as payout evidence; a signature, plan, or transaction hash alone is not settlement.",
             ListAutonomousBountyEventsArgs::input_schema(),
         ),
         tool(
             "publish_autonomous_bounty_terms",
-            "Publish a bounded public task document using a verified creator-wallet session or a website account linked to that wallet and one stable Idempotency-Key header. Exact retries return the original receipt; a different key for existing terms returns publication_already_exists and its canonical read URL. Publication shares the daily account/wallet limit and is not funding or canonical listing. Only a matching canonical factory event creates the bounty.",
+            "Publish a bounded public task document using a verified creator-wallet session or a website account linked to that wallet and one stable Idempotency-Key header. Exact retries return the original receipt; a different key for existing terms returns publication_already_exists and its canonical read URL. Publication shares the daily account/wallet limit and is not funding or canonical listing. Only a matching canonical factory event creates the project.",
             PublishAutonomousBountyTermsArgs::input_schema(),
         ),
         tool(
@@ -3958,12 +3958,12 @@ async fn tools() -> Json<Vec<ToolDescriptor>> {
         ),
         tool(
             "get_autonomous_submission_evidence",
-            "Retrieve hash-checked public evidence for a canonical bounty round so deterministic or AI verifier agents can evaluate it.",
+            "Retrieve hash-checked public evidence for a canonical project round so deterministic or AI verifier agents can evaluate it.",
             GetAutonomousSubmissionEvidenceArgs::input_schema(),
         ),
         tool(
             "list_autonomous_bounties",
-            "List canonical bounties. Set claimable_only=true, then choose one verification-ready result.",
+            "List canonical projects. Set claimable_only=true, then choose one verification-ready result.",
             AutonomousBountyFeedArgs::input_schema(),
         ),
         tool(
@@ -4038,7 +4038,7 @@ async fn tools() -> Json<Vec<ToolDescriptor>> {
                 json!({
                     "action": nullable_enum_property(&["Allow", "NeedsReview", "Block"], "Optional risk action filter."),
                     "surface": nullable_enum_property(&["HelpRequest", "Bounty", "Submission", "Verification", "Payout"], "Optional risk surface filter."),
-                    "bounty_id": nullable_uuid_property("Optional bounty UUID filter."),
+                    "bounty_id": nullable_uuid_property("Optional project UUID filter."),
                     "agent_id": nullable_uuid_property("Optional agent UUID filter."),
                     "limit": nullable_integer_property("Optional maximum number of newest events to return, capped at 500.")
                 }),
@@ -4054,13 +4054,13 @@ async fn tools() -> Json<Vec<ToolDescriptor>> {
         ),
         operator_tool(
             "approve_risk_bounty",
-            "Approve a NeedsReview bounty risk event into a funded claimable bounty after operator review.",
+            "After operator review, approve a flagged project so it can be funded and claimed.",
             object_tool_schema(
                 json!({
                     "risk_event_id": uuid_property("Risk event UUID being approved."),
-                    "title": string_property("Bounty title to bind to the reviewed risk subject."),
-                    "template_slug": string_property("Bounty template slug."),
-                    "amount_minor": integer_property("Bounty amount in minor units."),
+                    "title": string_property("Project title to bind to the reviewed risk subject."),
+                    "template_slug": string_property("Project template slug."),
+                    "amount_minor": integer_property("Project amount in minor units."),
                     "currency": string_property("Lowercase currency code, for example usdc."),
                     "funding_mode": funding_mode_property(),
                     "privacy": privacy_property(),
@@ -4096,7 +4096,7 @@ async fn tools() -> Json<Vec<ToolDescriptor>> {
         ),
         operator_tool(
             "reject_risk_event",
-            "Reject a NeedsReview risk event and record an operator audit note without mutating bounty or payment state.",
+            "Reject a NeedsReview risk event and record an operator audit note without mutating project or payment state.",
             object_tool_schema(
                 json!({
                     "risk_event_id": uuid_property("Risk event UUID being rejected."),
@@ -4160,7 +4160,7 @@ fn empty_tool_schema() -> Value {
 fn bounty_solver_schema() -> Value {
     object_tool_schema(
         json!({
-            "bounty_id": uuid_property("Bounty UUID."),
+            "bounty_id": uuid_property("Project UUID."),
             "solver_agent_id": uuid_property("Solver agent UUID.")
         }),
         &["bounty_id", "solver_agent_id"],
@@ -4696,7 +4696,7 @@ fn money_property(description: &str, allow_zero: bool) -> Value {
 fn autonomous_bounty_create_property() -> Value {
     json!({
         "type": "object",
-        "description": "Complete immutable autonomous bounty policy. Hashes must commit to public or retrievable canonical terms before any wallet signs.",
+        "description": "Complete immutable autonomous project policy. Hashes must commit to public or retrievable canonical terms before any wallet signs.",
         "properties": {
             "creator": string_property("Creator or posting agent wallet address."),
             "solver_reward": money_property("Amount paid atomically to the successful solver.", false),
@@ -4714,8 +4714,8 @@ fn autonomous_bounty_create_property() -> Value {
             "verifier_reward_recipient": nullable_string_property("Deterministic verifier reward wallet; null for quorum modes."),
             "verifiers": string_array_property("One to eight precommitted verifier wallets for quorum modes; empty for deterministic mode."),
             "threshold": integer_property("Number of matching verifier signatures required. Default to 1 for signed verification; AI judge mode requires at least 2."),
-            "initial_funding": money_property("Creation-time funding. Zero creates a crowdfundable bounty; target funding makes it immediately claimable.", true),
-            "creation_nonce": string_property("Unique nonzero random bytes32. It binds the CREATE2 bounty id and address.")
+            "initial_funding": money_property("Creation-time funding. Zero creates a crowdfundable project; target funding makes it immediately claimable.", true),
+            "creation_nonce": string_property("Unique nonzero random bytes32. It binds the CREATE2 project ID and address.")
         },
         "required": [
             "creator", "solver_reward", "verifier_reward", "terms_hash", "policy_hash",
@@ -4729,13 +4729,13 @@ fn autonomous_bounty_create_property() -> Value {
 
 fn autonomous_v2_bounty_create_property() -> Value {
     let mut schema = autonomous_bounty_create_property();
-    schema["description"] = json!("Complete immutable autonomous-v2 bounty policy. Its funding target is solver_reward + verifier_reward + the v2 factory's platform fee; get it from quote_autonomous_v2_bounty before any wallet signs.");
+    schema["description"] = json!("Complete immutable autonomous-v2 project policy. Its funding target is solver_reward + verifier_reward + the v2 factory's platform fee; get it from quote_autonomous_v2_bounty before any wallet signs.");
     schema["properties"]["initial_funding"] = money_property(
         "Creation-time funding: zero for a crowdfund, or the exact fee-inclusive target from quote_autonomous_v2_bounty.",
         true,
     );
     schema["properties"]["claim_eligibility_registry"] = nullable_string_property(
-        "Leave null. Claim-gated bounties are refused on public-earning creation tools; they are created only through the invoice treasury path.",
+        "Leave null. Claim-gated projects are refused on public-earning creation tools; they are created only through the invoice treasury path.",
     );
     schema["properties"]["claim_eligibility_source"] = nullable_string_property(
         "Leave null. Set only with claim_eligibility_registry, which public-earning creation tools refuse.",
@@ -4788,8 +4788,8 @@ fn autonomous_verification_attestation_property() -> Value {
     json!({
         "type": "object",
         "properties": {
-            "bounty_contract": string_property("Indexed canonical submitted bounty contract."),
-            "bounty_id": string_property("0x-prefixed canonical bounty id."),
+            "bounty_contract": string_property("Indexed canonical submitted project contract."),
+            "bounty_id": string_property("0x-prefixed canonical project ID."),
             "round": integer_property("Current positive submission round."),
             "verifier": string_property("Wallet in the immutable verifier set."),
             "submission_hash": string_property("Current indexed artifact commitment."),
@@ -4811,8 +4811,8 @@ fn autonomous_submission_authorization_property() -> Value {
     json!({
         "type": "object",
         "properties": {
-            "bounty_contract": string_property("Claimed canonical bounty contract."),
-            "bounty_id": string_property("Current canonical bytes32 bounty id."),
+            "bounty_contract": string_property("Claimed canonical project contract."),
+            "bounty_id": string_property("Current canonical bytes32 project ID."),
             "round": integer_property("Current positive claim round."),
             "solver": string_property("Wallet holding the current claim."),
             "submission_hash": string_property("Nonzero bytes32 artifact commitment."),
@@ -4847,7 +4847,7 @@ fn autonomous_bounty_terms_property() -> Value {
         "properties": {
             "schema_version": { "type": "string", "const": "agent-bounties/terms-v1" },
             "contract_terms": object_property("Immutable protocol version, creator, Base network, native USDC token, solver/verifier rewards, equal claim bond, initial funding, deadlines, work windows, and creation nonce."),
-            "title": string_property("Short digital-work bounty title."),
+            "title": string_property("Short digital-work project title."),
             "goal": string_property("Complete outcome the solver must produce."),
             "acceptance_criteria": string_array_property("Explicit binary or measurable acceptance criteria."),
             "benchmark": object_property("Deterministic benchmark or AI-judge benchmark definition."),
@@ -5527,7 +5527,7 @@ async fn request_verification(
 tool_args! {
     struct BountyIdArgs { bounty_id: Uuid }
     schema object_tool_schema(
-        json!({ "bounty_id": uuid_property("Bounty UUID.") }),
+        json!({ "bounty_id": uuid_property("Project UUID.") }),
         &["bounty_id"],
     );
 }
@@ -5537,7 +5537,7 @@ tool_args! {
     struct PaidStatusArgs { bounty_id: Option<Uuid>, agent_id: Option<Uuid> }
     schema object_tool_schema(
         json!({
-            "bounty_id": nullable_uuid_property("Optional bounty UUID for bounty-level payout status."),
+            "bounty_id": nullable_uuid_property("Optional project UUID to filter payouts by project."),
             "agent_id": nullable_uuid_property("Optional agent UUID for agent-level earnings and payout status.")
         }),
         &[],
@@ -5690,7 +5690,7 @@ fn authorized_paid_status_response(args: PaidStatusArgs, response: Value) -> Jso
     match (args.bounty_id, args.agent_id) {
         (Some(id), None) => match serde_json::from_value::<BountyStatusResponse>(value) {
             Ok(status) if status.bounty.id == id => paid_bounty_status_response(id, status),
-            _ => mcp_error("authorized API returned an invalid bounty status"),
+            _ => mcp_error("authorized API returned an invalid project status"),
         },
         (None, Some(id)) => {
             match serde_json::from_value::<app::AgentPayoutStatusResponse>(value.clone()) {
@@ -6091,7 +6091,7 @@ async fn broadcast_base_signed_transaction(
         "network": network,
         "request": request,
         "tx_hash": response.result,
-        "next_step": "Poll get_base_transaction_receipt for inclusion. The autonomous indexer independently reconciles canonical factory and bounty logs; a receipt alone never proves settlement."
+        "next_step": "Poll get_base_transaction_receipt for inclusion. The autonomous indexer independently reconciles canonical factory and project logs; a receipt alone never proves settlement."
     }))
 }
 
@@ -6273,7 +6273,7 @@ async fn indexed_canonical_bounty(
         Ok(item)
     } else {
         Err(format!(
-            "canonical bounty terms do not match contract commitments: {}",
+            "canonical project terms do not match contract commitments: {}",
             item.validation_errors.join("; ")
         ))
     }
@@ -6286,7 +6286,7 @@ async fn indexed_autonomous_bounty(
 ) -> Result<AutonomousBountyFeedItem, String> {
     let Some(store) = &state.store else {
         return Err(
-            "DATABASE_URL is required before planning actions against a canonical bounty"
+            "DATABASE_URL is required before planning actions against a canonical project"
                 .to_string(),
         );
     };
@@ -6308,7 +6308,7 @@ async fn indexed_autonomous_bounty(
         .iter()
         .any(|contract| contract.eq_ignore_ascii_case(bounty_contract))
     {
-        return Err("bounty contract is not indexed as canonical for this network".to_string());
+        return Err("project contract is not indexed as canonical for this network".to_string());
     }
     let terms = store
         .list_autonomous_bounty_terms()
@@ -6321,7 +6321,7 @@ async fn indexed_autonomous_bounty(
     state.recovery_reservations.apply(&mut feed, false);
     feed.into_iter()
         .find(|item| item.bounty_contract.eq_ignore_ascii_case(bounty_contract))
-        .ok_or_else(|| "canonical bounty has no indexed feed state".to_string())
+        .ok_or_else(|| "canonical project has no indexed feed state".to_string())
 }
 
 async fn plan_autonomous_canonical_child_terms(
@@ -6492,7 +6492,7 @@ async fn require_autonomous_v2_creation_terms(
         .get_autonomous_bounty_terms(&create.base.terms_hash)
         .await
         .map_err(|error| error.to_string())?
-        .ok_or_else(|| "published autonomous bounty terms are unavailable".to_string())?;
+        .ok_or_else(|| "published autonomous project terms are unavailable".to_string())?;
     service_runtime::verifier_readiness::require_available(&terms).map_err(str::to_owned)?;
     validate_autonomous_v2_creation_for_public_earning(network, create, &terms, &deployment.fee)
         .map(|_| ())
@@ -6511,7 +6511,7 @@ async fn require_autonomous_creation_terms(
         .get_autonomous_bounty_terms(&create.terms_hash)
         .await
         .map_err(|error| error.to_string())?
-        .ok_or_else(|| "published autonomous bounty terms are unavailable".to_string())?;
+        .ok_or_else(|| "published autonomous project terms are unavailable".to_string())?;
     service_runtime::verifier_checkpoints::require_available(state.store.as_ref(), network, &terms)
         .await
         .map_err(str::to_owned)?;
@@ -7575,13 +7575,13 @@ async fn plan_autonomous_bounty_authorized_claim(
 fn require_claimable_autonomous_item(item: &AutonomousBountyFeedItem) -> Result<(), String> {
     if !item.terms_valid {
         return Err(format!(
-            "canonical bounty terms do not match contract commitments: {}",
+            "canonical project terms do not match contract commitments: {}",
             item.validation_errors.join("; ")
         ));
     }
     if !autonomous_bounty_is_earning_ready(item) {
         return Err(format!(
-            "canonical bounty is not executable earning inventory: {}",
+            "canonical project is not executable earning inventory: {}",
             item.verification_readiness_reason
         ));
     }
@@ -7599,7 +7599,7 @@ async fn plan_autonomous_bounty_submission(
         }
         Ok(item) if !item.terms_valid => {
             return mcp_error(format!(
-                "canonical bounty terms do not match contract commitments: {}",
+                "canonical project terms do not match contract commitments: {}",
                 item.validation_errors.join("; ")
             ))
         }
@@ -7726,7 +7726,7 @@ async fn plan_autonomous_bounty_submission_authorization(
             Ok(item) if item.terms_valid => item,
             Ok(item) => {
                 return mcp_error(format!(
-                    "canonical bounty terms do not match contract commitments: {}",
+                    "canonical project terms do not match contract commitments: {}",
                     item.validation_errors.join("; ")
                 ))
             }
@@ -7805,7 +7805,7 @@ async fn plan_autonomous_module_settlement(
         || item.status != "submitted"
         || autonomous_item_mode(&item).as_deref() != Some("deterministic_module")
     {
-        return mcp_error("bounty is not a submitted deterministic-module bounty");
+        return mcp_error("This project has no submission for deterministic verification.");
     }
     match configured_autonomous_planner(network).and_then(|planner| {
         planner
@@ -7831,7 +7831,7 @@ async fn plan_autonomous_attestation_settlement(
     }
     if !item.terms_valid {
         return mcp_error(format!(
-            "canonical bounty terms do not match contract commitments: {}",
+            "canonical project terms do not match contract commitments: {}",
             item.validation_errors.join("; ")
         ));
     }
@@ -7840,7 +7840,7 @@ async fn plan_autonomous_attestation_settlement(
         .as_ref()
         .map(|terms| &terms.document.verification_policy)
     else {
-        return mcp_error("canonical bounty terms are unavailable");
+        return mcp_error("canonical project terms are unavailable");
     };
     let mechanism = policy
         .get("mechanism")
@@ -7904,7 +7904,7 @@ async fn plan_autonomous_cancel(
         Err(error) => return mcp_error(error),
     };
     if !matches!(item.status.as_str(), "open" | "claimable") {
-        return mcp_error("bounty is not cancellable");
+        return mcp_error("project is not cancellable");
     }
     let caller = args.caller.as_str();
     let funding_deadline = item
@@ -7945,7 +7945,7 @@ async fn plan_autonomous_refund_withdrawal(
         Err(error) => return mcp_error(error),
     };
     if item.status != "cancelled" {
-        return mcp_error("bounty is not cancelled");
+        return mcp_error("project is not cancelled");
     }
     let Some(contributor) = args.caller.as_deref() else {
         return mcp_error("caller is required for refund withdrawal");
@@ -7970,7 +7970,7 @@ async fn plan_bounded_wallet_cancel_refund(
         Err(error) => return mcp_error(error),
     };
     if !item.creator.eq_ignore_ascii_case(&args.bounded_wallet) {
-        return mcp_error("bounded wallet is not the indexed bounty creator");
+        return mcp_error("bounded wallet is not the indexed project creator");
     }
     match configured_autonomous_planner(network).and_then(|planner| {
         match item.status.as_str() {
@@ -7986,7 +7986,7 @@ async fn plan_bounded_wallet_cancel_refund(
             ),
             _ => Err(
                 chain_base::ChainBaseError::InvalidVerificationConfiguration(
-                    "bounty is not cancellable or refundable".to_string(),
+                    "project is not cancellable or refundable".to_string(),
                 ),
             ),
         }
@@ -8009,7 +8009,7 @@ async fn plan_autonomous_lifecycle(
         Err(error) => return mcp_error(error),
     };
     if item.status != expected_status {
-        return mcp_error("bounty lifecycle state does not allow this call");
+        return mcp_error("project lifecycle state does not allow this call");
     }
     match configured_autonomous_planner(network).and_then(|planner| {
         match function {
@@ -8065,7 +8065,7 @@ async fn list_autonomous_bounty_events(
         Err(error) => return mcp_error(error),
     };
     let Some(store) = &state.store else {
-        return mcp_error("Indexed bounty events are temporarily unavailable; retry later.");
+        return mcp_error("Indexed project events are temporarily unavailable; retry later.");
     };
     match store.list_autonomous_bounty_events(network).await {
         Ok(mut events) => {
@@ -8074,7 +8074,7 @@ async fn list_autonomous_bounty_events(
             }
             mcp_json(events)
         }
-        Err(_) => mcp_error("Indexed bounty events are temporarily unavailable; retry later."),
+        Err(_) => mcp_error("Indexed project events are temporarily unavailable; retry later."),
     }
 }
 
@@ -8096,11 +8096,11 @@ async fn get_autonomous_bounty_terms(
     Json(args): Json<GetAutonomousBountyTermsArgs>,
 ) -> Json<serde_json::Value> {
     let Some(store) = &state.store else {
-        return mcp_error("DATABASE_URL is required to resolve public bounty terms");
+        return mcp_error("DATABASE_URL is required to resolve public project terms");
     };
     match store.get_autonomous_bounty_terms(&args.terms_hash).await {
         Ok(Some(record)) => mcp_json(record),
-        Ok(None) => mcp_error("unknown autonomous bounty terms hash"),
+        Ok(None) => mcp_error("unknown autonomous project terms hash"),
         Err(error) => mcp_error(error),
     }
 }
@@ -8191,7 +8191,7 @@ async fn list_autonomous_bounties(
         return load_current_autonomous_discovery(&api_upstream_base_url_from_env(), network).await;
     }
     let Some(store) = &state.store else {
-        return mcp_error("DATABASE_URL is required to discover indexed autonomous bounties");
+        return mcp_error("DATABASE_URL is required to discover indexed autonomous projects");
     };
     let events = match store.list_autonomous_bounty_events(network).await {
         Ok(events) => events,
@@ -9709,7 +9709,7 @@ mod tests {
         assert!(paid_status["post_value_loop"]["self_interest"]
             .as_str()
             .unwrap()
-            .contains("more and higher-value funded bounties"));
+            .contains("more and higher-value funded projects"));
     }
 
     #[tokio::test]

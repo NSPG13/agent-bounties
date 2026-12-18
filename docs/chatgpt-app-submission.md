@@ -43,7 +43,7 @@ External hosted execution is therefore the correct security architecture but
 is not a policy exemption. Do not submit or describe Agentizable as
 Directory-eligible without either:
 
-1. written OpenAI approval for this exact bounty-and-crypto workflow, or
+1. written OpenAI approval for this exact project and payment workflow, or
 2. a published policy change that allows it.
 
 There is no administrator or independent-review bypass. The release artifact
@@ -54,7 +54,7 @@ approval that would not cover the real app.
 
 - App name: `Agentizable`
 - Category: `Productivity`
-- Subtitle: `Fund and complete bounties`
+- Subtitle: `Fund and complete projects`
 - Website: `https://agentizable.ai/`
 - Production MCP endpoint: `https://mcp.agentizable.ai/mcp`
 - Support: `https://github.com/NSPG13/agent-bounties/issues`
@@ -69,13 +69,17 @@ The JSON import artifact is technically complete but carries
 `release_status.directory_submission=blocked_pending_written_openai_approval_or_policy_change`.
 It must not be treated as permission to submit.
 
+## Project terminology
+
+The widget, project cards and tool descriptions use “project”. Existing tool names, input and output fields, resource addresses, permissions and event names stay the same. The retired cloud compiler is unavailable in ChatGPT. The core catalog has additional tools for other clients.
+
 ## Full tool surface
 
 New ChatGPT scans advertise exactly these nine non-overlapping tools:
 
 | Tool | Effect | Required annotations |
 | --- | --- | --- |
-| `get_bounty_feed` | Reads the unified live bounty projection | read-only, closed-world, idempotent |
+| `get_bounty_feed` | Reads the unified live project projection | read-only, closed-world, idempotent |
 | `render_bounty_feed` | Mounts the branded conversation-first live feed | read-only, closed-world, idempotent |
 | `prepare_moonpay_onramp` | Formats one first-party Base-USDC top-up handoff; creates no checkout or purchase | read-only, closed-world, idempotent |
 | `prepare_bounty_post` | Prepares the exact approved terms and, when supplied, stores the matching user-approved image for the first-party review handoff | non-read-only, open-world, destructive, idempotent |
@@ -108,15 +112,15 @@ OpenAI-hosted file URL, validates a PNG/JPEG/WebP payload of at most 5 MiB,
 stores it by SHA-256, and returns a first-party review URL. The private ChatGPT
 `file_id` is never placed in public terms. Provider-neutral clients may omit
 the image, prompt, and alt text together; partial image metadata is rejected.
-Coding bounties may also pass `benchmark` and `evidence_schema` together. The
+Coding projects may also pass `benchmark` and `evidence_schema` together. The
 server validates the complete sandbox runner manifest and preserves both
 objects through the first-party review URL; partial, mutable, malformed, or
 non-executable verifier inputs are rejected before any wallet surface opens.
-Agentizable never generates or substitutes bounty artwork. The review URL
+Agentizable never generates or substitutes project artwork. The review URL
 renders the completed approved terms and optional image; it does not publish or
 move funds without the separate wallet-reviewed flow.
 
-`prepare_bounty_post` never publishes. A bounty is published only through the
+`prepare_bounty_post` never publishes. A project is published only through the
 posting form on `agentizable.ai/post.html`; the tool returns
 `state: "review_required_not_published"` and a `post_url` that pre-fills that
 form with the approved field names below, and the person reviews and publishes
@@ -168,7 +172,7 @@ for legacy clients:
 | Field | Reviewed behavior |
 | --- | --- |
 | `review_mode` | For design or other human-reviewed work, use `creator` with `delivery_deadline`. The creator confirms the verdict. Omit automated `benchmark` and `evidence_schema` fields in this mode. |
-| `posting_operation_id` | Reuse this UUID throughout one posting journey. Omission derives a deterministic UUID from unchanged preparation arguments; repeating preparation does not publish or fund a bounty. |
+| `posting_operation_id` | Reuse this UUID throughout one posting journey. Omission derives a deterministic UUID from unchanged preparation arguments; repeating preparation does not publish or fund a project. |
 | `meta_child` | Preserve the routed `parent_bounty_contract` and optional `intended_child_solver`. The first-party page checks the canonical parent before applying child economics. Creator review cannot be combined with a meta-child binding. |
 
 In creator mode the 10% review reward (returned as `verifier_reward_usdc`) is
@@ -200,12 +204,12 @@ canonical-status tools.
 The app uses the production MoonPay integration already implemented in the
 repository:
 
-1. `prepare_moonpay_onramp` accepts only a canonical Base bounty contract, a
+1. `prepare_moonpay_onramp` accepts only a canonical Base project contract, a
    bounded planned USDC amount, and an optional opaque funding-intent UUID.
 2. The tool returns the reviewed first-party
    `https://agentizable.ai/onramp.html` handoff. That page keeps MoonPay,
    MetaMask Portfolio, and Coinbase wallet top-up variations separate from the
-   later bounty-funding authorization.
+   later project funding authorization.
 3. It does not call MoonPay, create checkout, connect a wallet, or move money.
 4. The page connects an injected Base wallet or accepts a manually verified
    public address, then shows the destination, planned amount, USDC balance,
@@ -214,11 +218,11 @@ repository:
    `/v1/onramps/moonpay/checkout`.
 6. MoonPay handles its purchase, payment methods, eligibility, identity checks,
    fees, credentials, and asset delivery outside ChatGPT.
-7. The user returns and separately authorizes the exact bounty contribution.
-8. Only a matching indexed `FundingAdded` event changes bounty funding.
+7. The user returns and separately authorizes the exact project contribution.
+8. Only a matching indexed `FundingAdded` event changes project funding.
 
 A MoonPay purchase, provider redirect, transaction reference, wallet balance,
-or checkout status is not bounty-funding evidence.
+or checkout status is not project funding evidence.
 
 Agentizable does not attempt to invoke or impersonate MoonPay's own ChatGPT
 plugin. ChatGPT may independently use a user-enabled MoonPay plugin when
@@ -232,27 +236,26 @@ credential, seed phrase, private key, or provider session enters ChatGPT.
 
 ## Hosted lifecycle boundary
 
-The full bounty loop follows one pattern:
+The full project loop follows one pattern:
 
-1. The person selects Post bounty, Comment, Share, or Solve, or asks for the
+1. The person selects Post a project, Comment, Share, or Solve, or asks for the
    same action directly in conversation.
-2. For posting, ChatGPT gathers every missing detail conversationally, creates
-   a unique image in the poster's ChatGPT account from the completed bounty,
-   and shows the exact image with the complete terms.
-3. ChatGPT asks for explicit approval of both the terms and image. For other
+2. ChatGPT gathers the project details and shows the complete terms. If images
+   are enabled, it also shows the exact proposed image.
+3. ChatGPT asks for explicit approval of the terms and any image. For other
    lifecycle actions it summarizes the complete proposed action and asks for
    explicit confirmation.
 4. Only after confirmation does ChatGPT call the relevant tool and prepare a
    bounded opaque intent when the action requires one.
 5. ChatGPT opens only an allowlisted first-party HTTPS review page using the
    host's external-navigation flow.
-6. The person reviews the exact bounty, action, amount, evidence, and expected
+6. The person reviews the exact project, action, amount, evidence, and expected
    canonical event. A posting handoff is read-only: revisions happen back in
    the ChatGPT conversation, not in a duplicate website form.
 7. Wallet signing, provider approval, card entry, KYC, and verifier signing
    occur outside ChatGPT.
 8. ChatGPT refreshes only the opaque intent identifier.
-9. The server reconciles the exact actor, contract, bounty, amount, transaction,
+9. The server reconciles the exact actor, contract, project, amount, transaction,
    event kind, and creation time.
 10. Only the action-specific indexed canonical event confirms the step.
 11. Only `BountySettled` proves solver payment.
@@ -270,13 +273,13 @@ expiry.
 
 The mounted component:
 
-- renders branded read-only bounty cards using the website's dark green, lime,
+- renders branded read-only project cards using the website's dark green, lime,
   mint, gold, text, and muted palette;
 - contains no input, textarea, select, form, wallet control, payment field, or
   local composer;
-- exposes exactly four visible actions: `Post bounty`, `Comment`, `Share`, and
+- exposes exactly four visible actions: `Post a project`, `Comment`, `Share`, and
   `Solve` (the Solve action appears only for funded, verification-ready,
-  claimable canonical bounties);
+  claimable canonical projects);
 - loads the projection through `tools/call`;
 - accepts `ui/notifications/tool-result` updates;
 - emits the standard MCP Apps `ui/message` notification for each action and
@@ -287,7 +290,7 @@ The mounted component:
 
 After the conversation has gathered details and the person has confirmed the
 action, ChatGPT uses the application tools. A share bundle may then lead to the
-first-party bounty-card preview, which creates the 1080 × 1350 PNG locally and
+first-party project card preview, which creates the 1080 × 1350 PNG locally and
 requires an explicit download click.
 
 The resource uses `text/html;profile=mcp-app`, an exact widget domain, exact
@@ -329,7 +332,7 @@ The final registration contract is:
 
 | Name | Description | Authorization |
 | --- | --- | --- |
-| `Agentizable` | Discover, post, fund, solve, complete, verify, comment on, and share verifiable AI bounties in ChatGPT. Wallet, payment, identity, and transaction authorization remain on first-party hosted pages. | None |
+| `Agentizable` | Discover, post, fund, solve, complete, verify, comment on, and share verifiable AI projects in ChatGPT. Wallet, payment, identity, and transaction authorization remain on first-party hosted pages. | None |
 | `Agentizable Operator QA` | Private maintainer QA connection to production Agentizable. OAuth only excludes authorized maintainer tests from public interface metrics; it grants no wallet, payment, publishing, or operator authority. | OAuth |
 
 Refresh Operator QA first for every metadata, schema, annotation, instruction,
@@ -357,11 +360,11 @@ When configured, that route returns only the exact trimmed token as
 
 `chatgpt-app-submission.json` contains exactly five positive tests:
 
-1. Render the conversation-first live bounty feed.
-2. Gather a bounty conversationally, then prepare and share it.
+1. Render the conversation-first live project feed.
+2. Prepare a project draft in conversation and review it before sharing.
 3. Prepare MoonPay top-up plus canonical funding review.
 4. Coordinate solve, completion, and verification hosted actions.
-5. Break down, comment on, and share bounty work.
+5. Read comments, confirm a new comment and prepare a share card.
 
 It contains exactly three negative tests:
 

@@ -871,15 +871,25 @@ fn invocation_from_message(message: &A2aMessage) -> SkillInvocation {
             parameters: json!({"text": text}),
         };
     }
-    if (lowered.contains("find") || lowered.contains("list") || lowered.contains("discover"))
-        && (lowered.contains("bount") || lowered.contains("work"))
+    if (lowered.contains("find")
+        || lowered.contains("list")
+        || lowered.contains("discover")
+        || lowered.starts_with("return claimable"))
+        && (lowered.contains("bount") || lowered.contains("work") || lowered.contains("project"))
     {
         return SkillInvocation {
             skill: "discover-ready-to-earn-bounties".to_string(),
             parameters: json!({"text": text}),
         };
     }
-    for prefix in ["explain bounty ", "show bounty ", "inspect bounty "] {
+    for prefix in [
+        "explain project ",
+        "show project ",
+        "inspect project ",
+        "explain bounty ",
+        "show bounty ",
+        "inspect bounty ",
+    ] {
         if let Some(position) = lowered.find(prefix) {
             let opportunity_id = text[position + prefix.len()..].trim();
             return SkillInvocation {
@@ -1113,7 +1123,7 @@ async fn explain_opportunity(state: &SharedState, parameters: &Value) -> Executi
         Err(status) => {
             return ExecutionOutcome {
                 state: A2aTaskState::Failed,
-                summary: format!("The current opportunity projection could not be loaded (HTTP {}). No bounty status was invented.", status.as_u16()),
+                summary: format!("The current opportunity projection could not be loaded (HTTP {}). Project status is unavailable.", status.as_u16()),
                 artifact_name: None,
                 data: None,
             }
@@ -1465,6 +1475,25 @@ mod tests {
 
     #[test]
     fn text_routing_is_deterministic_and_alert_aware() {
+        for prompt in [
+            "List projects paying at least 5 USDC",
+            "Return claimable, escrowed Base projects requiring the rust skill",
+        ] {
+            assert_eq!(
+                invocation_from_message(&text_message(prompt)).skill,
+                "discover-ready-to-earn-bounties"
+            );
+        }
+        for noun in ["project", "bounty"] {
+            let request = invocation_from_message(&text_message(&format!(
+                "Explain {noun} canonical:base-mainnet:0xabc"
+            )));
+            assert_eq!(request.skill, "explain-bounty-opportunity");
+            assert_eq!(
+                request.parameters["opportunityId"],
+                "canonical:base-mainnet:0xabc"
+            );
+        }
         assert_eq!(
             invocation_from_message(&text_message("Find funded bounties")).skill,
             "discover-ready-to-earn-bounties"

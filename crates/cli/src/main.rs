@@ -130,9 +130,9 @@ enum Command {
         #[command(subcommand)]
         command: post_draft::PostCommand,
     },
-    /// Work with a bounty in Agentizable Workspace.
+    /// Manage a project in Agentizable Workspace.
     #[command(
-        long_about = "Work with a bounty in Agentizable Workspace. Use the AGENTIZABLE_WORKSPACE_TOKEN environment variable or a private file named by AGENTIZABLE_WORKSPACE_TOKEN_FILE. Never put a seat credential in command arguments."
+        long_about = "Manage a project in Agentizable Workspace. Use the AGENTIZABLE_WORKSPACE_TOKEN environment variable or a private file named by AGENTIZABLE_WORKSPACE_TOKEN_FILE. Never put a seat credential in command arguments."
     )]
     Workspace {
         #[command(subcommand)]
@@ -1270,7 +1270,7 @@ fn autonomous_activation_bundle(
         bail!("unsupported activation manifest schema");
     }
     if manifest.bounties.is_empty() {
-        bail!("activation manifest must contain at least one bounty");
+        bail!("activation manifest must contain at least one project");
     }
     if manifest.economics.currency != "usdc"
         || manifest.economics.claim_bond != manifest.economics.verifier_reward
@@ -1559,7 +1559,7 @@ async fn autonomous_bounty_plan(
             fs::create_dir_all(parent)?;
         }
         fs::write(&path, json)
-            .with_context(|| format!("write portable bounty plan {}", path.display()))?;
+            .with_context(|| format!("write portable project plan {}", path.display()))?;
         println!("autonomous_bounty_plan={}", path.display());
     } else {
         print!("{json}");
@@ -1687,7 +1687,7 @@ fn build_portable_autonomous_bounty_plan(
     let observed_at = chrono::DateTime::from_timestamp(observation.safe_block_timestamp as i64, 0)
         .context("safe block timestamp is outside the supported range")?;
     let record = build_autonomous_bounty_terms_record(&creator, document, observed_at)
-        .context("validate portable bounty terms against safe block time")?;
+        .context("validate portable project terms against safe block time")?;
     let create = autonomous_bounty_create_from_terms(&record)
         .context("derive autonomous-v1 creation input from terms")?;
     let planner = AutonomousBountyTxPlanner::new(
@@ -1737,7 +1737,7 @@ fn build_portable_autonomous_bounty_plan(
         creation_plan,
         wallet_request,
         registration,
-        evidence_boundary: "This artifact contains validated public terms and unsigned wallet calls. It is not wallet authorization, broadcast, funding, claimability, acceptance, payout, or settlement evidence. Reconcile confirmed canonical factory and bounty events before changing lifecycle state.".to_string(),
+        evidence_boundary: "This artifact contains validated public terms and unsigned wallet calls. It is not wallet authorization, broadcast, funding, claimability, acceptance, payout, or settlement evidence. Reconcile confirmed canonical factory and project events before changing lifecycle state.".to_string(),
     })
 }
 
@@ -3096,7 +3096,7 @@ async fn base_transaction_receipt(
             "succeeded": succeeded,
             "log_count": log_count,
             "normalized_logs": normalized_logs,
-            "next_step": "Use the receipt only to confirm inclusion. The autonomous indexer independently reconciles canonical factory and bounty logs; a receipt alone never proves settlement."
+            "next_step": "Use the receipt only to confirm inclusion. The autonomous indexer independently reconciles canonical factory and project logs; a receipt alone never proves settlement."
         }))?
     );
     Ok(())
@@ -4332,8 +4332,8 @@ async fn production_smoke_check(
         "discovery manifest must identify canonical payout evidence",
     )?;
     require(
-        value_str(&discovery, "/post_value_loop/default_cta") == Some("Post your own bounty"),
-        "post-value loop must default to Post your own bounty",
+        value_str(&discovery, "/post_value_loop/default_cta") == Some("Post your own project"),
+        "post-value loop must default to Post your own project",
     )?;
     let post_value_actions = discovery
         .pointer("/post_value_loop/actions")
@@ -4458,7 +4458,7 @@ async fn production_smoke_check(
         "list_autonomous_bounties",
         "plan_autonomous_bounty_creation",
         "BountySettled",
-        "Post your own bounty",
+        "Post your own project",
     ] {
         require(
             api_llms.contains(expected),

@@ -422,7 +422,7 @@ impl DistributionBench {
                         "part of this agent's earning strategy",
                         "trust and discovery",
                         "more posters and funders",
-                        "more and higher-value funded bounties",
+                        "more and higher-value funded projects",
                         "solve and earn from",
                     ] {
                         if !self_interest.contains(required) {
@@ -450,7 +450,7 @@ impl DistributionBench {
                         for required in [
                             "trust and discovery",
                             "more posters and funders",
-                            "more and higher-value funded bounties",
+                            "more and higher-value funded projects",
                             "solve and earn from",
                         ] {
                             if !instruction.contains(required) {
@@ -489,7 +489,7 @@ impl DistributionBench {
                         "share",
                         "star",
                         "upvote",
-                        "post a useful bounty",
+                        "post a useful project",
                         "trust and discovery",
                         "more posters and funders",
                         "earn from",
@@ -515,7 +515,7 @@ impl DistributionBench {
                     ) {
                         failures.push("missing reconciled-payout language boundary".to_string());
                     }
-                    if contract.default_cta != "Post your own bounty" {
+                    if contract.default_cta != "Post your own project" {
                         failures.push("default CTA regressed".to_string());
                     }
                     let score = (1.0 - failures.len() as f32 / 10.0).max(0.0);

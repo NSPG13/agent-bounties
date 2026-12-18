@@ -27,7 +27,7 @@ pub enum ManagedServiceCommand {
         #[command(flatten)]
         options: Options,
     },
-    /// Price a posting draft (JSON file) for card payment, bound to one exact v2 bounty.
+    /// Price a posting draft (JSON file) for card payment, bound to one exact v2 project.
     BountyQuote {
         file: PathBuf,
         #[arg(long)]
@@ -61,7 +61,7 @@ pub enum ManagedServiceCommand {
         #[command(flatten)]
         options: Options,
     },
-    /// Show a funded card bounty's submission awaiting your review and its public evidence.
+    /// Show the submission and public evidence awaiting review for a project funded by card.
     Review {
         id: Uuid,
         #[command(flatten)]
@@ -86,7 +86,7 @@ pub enum ManagedServiceCommand {
         #[command(flatten)]
         options: Options,
     },
-    /// Public review state of a card bounty, with the typed data a rejected solver signs.
+    /// Public review state of a card-funded project, with the typed data a rejected solver signs.
     CardReview {
         network: String,
         contract: String,
@@ -164,7 +164,7 @@ fn card_bounty(network: &str, contract: &str) -> anyhow::Result<String> {
             && contract.len() == 42
             && contract.starts_with("0x")
             && contract[2..].bytes().all(|b| b.is_ascii_hexdigit()),
-        "card bounty needs base-mainnet or base-sepolia and a 0x contract address"
+        "card-funded project needs base-mainnet or base-sepolia and a 0x contract address"
     );
     Ok(format!("{network}/{}", contract.to_ascii_lowercase()))
 }
