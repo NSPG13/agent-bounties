@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Botón: opciones</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&display=swap">
+<style>
+@font-face{font-family:"Cal Sans";src:url("../../../site/assets/fonts/CalSans-Regular.ttf") format("truetype");font-display:swap}
+body{margin:0}
+a{color:inherit}a:hover{opacity:.85}
+.bt{font:700 20px/1 "DM Sans",system-ui,sans-serif;padding:18px 40px;border-radius:999px;cursor:pointer;color:#07110c;display:inline-flex;align-items:center;gap:10px;transition:transform .08s ease,box-shadow .08s ease,border-width .08s ease}
+.bt-relieve{background:#8ee46b;border:0;border-bottom:5px solid #3c8a34;box-shadow:0 6px 16px #0b2a1255}
+.bt-relieve:active{transform:translateY(4px);border-bottom-width:1px;box-shadow:0 2px 6px #0b2a1244}
+.bt-gema{background:linear-gradient(180deg,#b5f294,#7bd457);border:1px solid #4f9e3f;box-shadow:inset 0 2px 0 #ffffff80,inset 0 -3px 0 #3c8a3455,0 8px 22px #0b2a1255}
+.bt-gema:active{transform:scale(.96);box-shadow:inset 0 3px 8px #2a5c2280,0 2px 6px #0b2a1244}
+.bt-sello{background:#8ee46b;border:2px solid #07110c;box-shadow:5px 5px 0 #07110c}
+.bt-sello:active{transform:translate(5px,5px);box-shadow:0 0 0 #07110c}
+@media (prefers-reduced-motion: reduce){.bt{transition:none}}
+</style>
+
+</head>
+<body>
+
+
+<div style="width:100%;box-sizing:border-box;padding:48px;background:#fff;font-family:'DM Sans',system-ui,sans-serif">
+<h1 style="margin:0 0 8px;font-family:'Cal Sans',system-ui,sans-serif;font-weight:400;font-size:40px;color:#15281c">Botón «Publicar un proyecto»</h1><p style="margin:0 0 32px;font-size:16px;color:#53675a">Dale Play y aprieta cada botón para ver la animación.</p>
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px"><div style="display:flex;flex-direction:column;gap:16px">
+<div style="display:grid;place-items:center;height:170px;border-radius:18px;background:#07110c url(../../../site/assets/forest/agent-hall-loop-poster-v2.webp) center/cover;box-shadow:inset 0 0 0 999px #07110c99"><button type="button" class="bt bt-relieve"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#07110c"/><path d="M7 12h9m-4-4 4 4-4 4" stroke="#8ee46b" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Publicar un proyecto</button></div>
+<div style="display:grid;place-items:center;height:130px;border-radius:18px;background:#f7f8f2;border:1px solid #d2ddcf"><button type="button" class="bt bt-relieve"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#07110c"/><path d="M7 12h9m-4-4 4 4-4 4" stroke="#8ee46b" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Publicar un proyecto</button></div>
+<h2 style="margin:0;font-family:'Cal Sans',system-ui,sans-serif;font-weight:400;font-size:22px;color:#15281c">1 · Relieve</h2><p style="margin:0;font-size:15px;line-height:1.45;color:#53675a">Como el botón de GitHub seleccionado: borde inferior más oscuro que da volumen. Al apretar baja y el borde se aplana.</p></div><div style="display:flex;flex-direction:column;gap:16px">
+<div style="display:grid;place-items:center;height:170px;border-radius:18px;background:#07110c url(../../../site/assets/forest/agent-hall-loop-poster-v2.webp) center/cover;box-shadow:inset 0 0 0 999px #07110c99"><button type="button" class="bt bt-gema"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#07110c"/><path d="M7 12h9m-4-4 4 4-4 4" stroke="#8ee46b" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Publicar un proyecto</button></div>
+<div style="display:grid;place-items:center;height:130px;border-radius:18px;background:#f7f8f2;border:1px solid #d2ddcf"><button type="button" class="bt bt-gema"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#07110c"/><path d="M7 12h9m-4-4 4 4-4 4" stroke="#8ee46b" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Publicar un proyecto</button></div>
+<h2 style="margin:0;font-family:'Cal Sans',system-ui,sans-serif;font-weight:400;font-size:22px;color:#15281c">2 · Gema</h2><p style="margin:0;font-size:15px;line-height:1.45;color:#53675a">Brillo arriba y sombra abajo, como un botón físico redondo. Al apretar se hunde hacia adentro.</p></div><div style="display:flex;flex-direction:column;gap:16px">
+<div style="display:grid;place-items:center;height:170px;border-radius:18px;background:#07110c url(../../../site/assets/forest/agent-hall-loop-poster-v2.webp) center/cover;box-shadow:inset 0 0 0 999px #07110c99"><button type="button" class="bt bt-sello"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#07110c"/><path d="M7 12h9m-4-4 4 4-4 4" stroke="#8ee46b" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Publicar un proyecto</button></div>
+<div style="display:grid;place-items:center;height:130px;border-radius:18px;background:#f7f8f2;border:1px solid #d2ddcf"><button type="button" class="bt bt-sello"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#07110c"/><path d="M7 12h9m-4-4 4 4-4 4" stroke="#8ee46b" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Publicar un proyecto</button></div>
+<h2 style="margin:0;font-family:'Cal Sans',system-ui,sans-serif;font-weight:400;font-size:22px;color:#15281c">3 · Sello</h2><p style="margin:0;font-size:15px;line-height:1.45;color:#53675a">Sombra sólida desplazada, estilo ilustración. Al apretar se mueve hasta tapar su sombra.</p></div></div></div>
+
+</body>
+</html>
