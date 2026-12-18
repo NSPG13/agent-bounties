@@ -880,9 +880,39 @@ pub async fn bounty_image_response(
     (headers, asset.content).into_response()
 }
 
-/// Deletes the signed-in owner's saved draft from "Your activity". Only a draft that never
-/// reached a wallet step can be deleted; anything with recorded wallet progress is refused
-/// so its recovery path to a created or funded bounty is never lost.
+// Observe Base once per request, outside the owner lock. Failure leaves
+// contract-backed operations protected and ordinary drafts usable.
+async fn draft_chain_heads(
+    store: &PostgresStore,
+    owner: &str,
+    operation: Option<Uuid>,
+) -> Option<db::DraftChainHeads> {
+    if !store.needs_draft_chain_check(owner, operation).await.ok()? {
+        return None;
+    }
+    let factories = crate::configured_canonical_factories("base-mainnet").ok()?;
+    let (_, rpc) = chain_base::BaseRpcUrlConfig::from_env()
+        .resolve("base-mainnet")
+        .ok()?;
+    let deadline = tokio::time::Instant::now() + std::time::Duration::from_secs(5);
+    let (safe, timestamp, latest) = tokio::time::timeout_at(
+        deadline,
+        crate::marketplace_readiness::observed_heads_for_chain(&rpc, 8453, deadline),
+    )
+    .await
+    .ok()??;
+    Some(db::DraftChainHeads {
+        factories: factories
+            .into_iter()
+            .map(|f| f.to_ascii_lowercase())
+            .collect(),
+        safe,
+        latest,
+        expires_at: (DateTime::from_timestamp(timestamp, 0)? + ChronoDuration::seconds(300))
+            .min(Utc::now() + ChronoDuration::seconds(10)),
+    })
+}
+
 async fn delete_posting_draft(
     Extension(service): Extension<SiteAuthService>,
     headers: HeaderMap,
@@ -910,8 +940,14 @@ async fn delete_posting_draft(
     let Some(store) = service.inner.store.as_ref() else {
         return error_json(StatusCode::SERVICE_UNAVAILABLE, "draft_storage_unavailable");
     };
+    let heads = draft_chain_heads(store, &account_id, Some(operation_id)).await;
     match store
-        .delete_site_posting_draft(&account_id, operation_id, request.expected_revision)
+        .delete_site_posting_draft_with_heads(
+            &account_id,
+            operation_id,
+            request.expected_revision,
+            heads.as_ref(),
+        )
         .await
     {
         Ok(()) => no_store_json(
@@ -1263,6 +1299,7 @@ fn reconcile_draft_summaries(drafts: &mut Value, activity: &Value) {
                     .is_some_and(|value| value.eq_ignore_ascii_case(bounty))
         }) {
             item["group"] = json!("completed");
+            item["can_delete"] = json!(false);
             item["status"] = json!("Posting confirmed");
             item["next_action"] = json!("View this original posting operation and its canonical activity. Do not create or fund it again.");
             // Canonical funding completes posting, not the solver's work or payment.
@@ -1306,7 +1343,11 @@ async fn account_drafts(service: &SiteAuthService, account_id: &str, offset: u32
     let Some(store) = service.inner.store.as_ref() else {
         return json!({"status":"unavailable", "reason":"draft_storage_unavailable", "items":[]});
     };
-    match store.list_site_posting_drafts(account_id, offset).await {
+    let heads = draft_chain_heads(store, account_id, None).await;
+    match store
+        .list_site_posting_drafts_with_heads(account_id, offset, heads.as_ref())
+        .await
+    {
         Ok(drafts) => draft_list_payload(&service.inner.web_origin, drafts, offset),
         Err(_) => json!({"status":"unavailable", "reason":"draft_storage_unavailable", "items":[]}),
     }
@@ -1333,7 +1374,7 @@ fn draft_list_payload(
         "payment_state": "unverified",
         "bounty_contract": draft.bounty_contract,
         "bounty_id": draft.bounty_id,
-        "can_delete": draft.can_delete && !draft.needs_reconciliation,
+        "can_delete": draft.can_delete,
     })).collect::<Vec<_>>();
     json!({"schema_version":"agent-bounties/account-drafts-v1", "status":"available", "items":items,
         "next_offset":next_offset, "generated_at":Utc::now(),
@@ -4937,7 +4978,7 @@ mod tests {
     fn confirmed_posting_checkpoint_is_not_an_action_alert_or_payment_claim() {
         let contract = format!("0x{}", "11".repeat(20));
         let bounty = format!("0x{}", "22".repeat(32));
-        let mut drafts = json!({"items":[{"group":"needs_action","bounty_contract":contract,"bounty_id":bounty,"continuation_url":"/post.html?operation_id=original","payment_state":"unverified"}]});
+        let mut drafts = json!({"items":[{"group":"needs_action","can_delete":true,"bounty_contract":contract,"bounty_id":bounty,"continuation_url":"/post.html?operation_id=original","payment_state":"unverified"}]});
         let mut activity = json!({"status":"available","items":[{"account_role":"poster","network":"base-mainnet","funding_confirmed":true,"bounty_contract":contract,"bounty_id":"foreign"}]});
         reconcile_draft_summaries(&mut drafts, &activity);
         assert_eq!(drafts["items"][0]["group"], "needs_action");
@@ -4948,6 +4989,7 @@ mod tests {
         activity["items"][0]["funding_confirmed"] = json!(true);
         reconcile_draft_summaries(&mut drafts, &activity);
         assert_eq!(drafts["items"][0]["group"], "completed");
+        assert_eq!(drafts["items"][0]["can_delete"], false);
         assert_eq!(drafts["items"][0]["payment_state"], "unverified");
         assert_eq!(
             drafts["items"][0]["continuation_url"],
@@ -4981,13 +5023,15 @@ mod tests {
             needs_reconciliation: true,
             ..draft
         };
-        let payload = draft_list_payload("https://agentizable.ai", vec![pending; 51], 50);
+        let mut page = vec![pending; 51];
+        page[1].can_delete = false;
+        let payload = draft_list_payload("https://agentizable.ai", page, 50);
+        assert_eq!(payload["items"][1]["can_delete"], false);
         assert_eq!(payload["items"].as_array().unwrap().len(), 50);
         assert_eq!(payload["next_offset"], 100);
         assert_eq!(payload["items"][0]["group"], "needs_action");
         assert_eq!(payload["items"][0]["payment_state"], "unverified");
-        // An operation that needs reconciliation is never offered for deletion.
-        assert_eq!(payload["items"][0]["can_delete"], false);
+        assert_eq!(payload["items"][0]["can_delete"], true);
     }
 
     #[test]

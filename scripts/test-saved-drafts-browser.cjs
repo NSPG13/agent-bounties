@@ -63,10 +63,11 @@ const drafts = (origin) => ({ schema_version: "agent-bounties/account-drafts-v1"
             draft_hash: createHash("sha256").update(stable(AI_DRAFT)).digest("hex"), approved_draft_hash: null,
             revision: 1, updated_at: new Date().toISOString(), recovery_state: { display_context: { timezone: "America/Mexico_City" } } } });
         }
-        if (request.method() === "POST" && url.pathname === `/v1/site-auth/posting-drafts/${A}/delete`) return route.fulfill({ json: { deleted: true } });
+        if (request.method() === "POST" && [A, B].some(id => url.pathname === `/v1/site-auth/posting-drafts/${id}/delete`)) return route.fulfill({ json: { deleted: true } });
         if (url.pathname === "/v1/site-auth/posting-drafts") {
           const all = drafts(origin);
           if (grantsAvailable) all.agent_draft_grants_available = true;
+          if (list === "eligible") { all.items[1].can_delete = true; return route.fulfill({ json: all }); }
           if (list === "paged") {
             return route.fulfill({ json: url.search === "?offset=49" ? { ...all, items: [{ ...all.items[1], id: "draft:older", title: "An older draft" }], next_offset: null } : { ...all, items: [all.items[0]], next_offset: 50 } });
           }
@@ -141,6 +142,17 @@ const drafts = (origin) => ({ schema_version: "agent-bounties/account-drafts-v1"
       await panel.getByRole("link", { name: "Research three competitors" }).waitFor();
       assert.equal(await panel.locator("[data-agent-draft-grant]").count(), 0);
       assert.equal(calls.some((call) => call.path.startsWith("/v1/site-auth/posting-draft-grants")), false);
+      await context.close();
+    }
+    {
+      const { context, page, calls } = await open({ width: 390, list: "eligible" });
+      const row = page.locator(`[data-saved-drafts] [data-operation-id="${B}"]`);
+      await row.locator("[data-saved-draft-delete]").click();
+      assert.equal(calls.some(call => call.method === "POST"), false);
+      await row.locator("[data-saved-draft-delete-confirm]").click();
+      await row.waitFor({ state: "detached" });
+      assert.deepEqual(calls.filter(call => call.method === "POST").map(call => [call.path, JSON.parse(call.body)]),
+        [[`/v1/site-auth/posting-drafts/${B}/delete`, { expected_revision: 5 }]]);
       await context.close();
     }
     {

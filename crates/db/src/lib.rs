@@ -71,6 +71,8 @@ pub use review_notifications::{
     ReviewNotificationRound, ReviewNotificationSync, WorkspaceDeliveryAdmission,
     WorkspaceDeliveryAttempt,
 };
+mod site_posting_draft_deletion;
+pub use site_posting_draft_deletion::DraftChainHeads;
 mod site_posting_drafts;
 pub mod site_posting_materials;
 mod wallet_funding;
