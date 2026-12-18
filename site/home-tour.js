@@ -1,4 +1,4 @@
-import { createFeatureTour } from './feature-tour.js?v=2';
+import { createFeatureTour } from './feature-tour.js?v=3';
 
 const home = document.querySelector('.forest-home');
 if (home) {
@@ -15,8 +15,18 @@ if (home) {
     ['help', '.az-tour-trigger', 'Vuelve cuando quieras', 'Come back anytime', 'Abre Ayuda para repetir este recorrido.', 'Open Help to replay this tour.'],
   ];
   const pair = (es, en) => es ? { es, en } : null;
-  createFeatureTour({ trigger, storageKey: 'agentizable.tour.home.v2',
+  // Owner review (Dec 17): the welcome appears the first time the "If it's definable" section scrolls into view,
+  // and the button there starts the tour at any time.
+  const manifesto = document.querySelector('.ab-manifesto');
+  const startWhen = manifesto && 'IntersectionObserver' in window ? start => {
+    const seen = new IntersectionObserver(entries => {
+      if (entries.some(entry => entry.isIntersecting)) { seen.disconnect(); start(); }
+    }, { threshold: 0.6 });
+    seen.observe(manifesto);
+  } : undefined;
+  const tour = createFeatureTour({ trigger, storageKey: 'agentizable.tour.home.v2', startWhen,
     welcome: { title: { es: 'Conoce la plataforma', en: 'Get to know the platform' } },
     steps: () => specs.map(([id, selector, es, en, esBody, enBody]) => ({ id, target: document.querySelector(selector), title: pair(es, en), body: pair(esBody, enBody) })),
   });
+  document.querySelector('[data-home-tour-start]')?.addEventListener('click', () => tour.open());
 }

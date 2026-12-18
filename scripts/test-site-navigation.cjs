@@ -132,10 +132,10 @@ async function main() {
           const url = new URL(el.href);
           return { text: el.textContent.trim(), href: url.pathname + url.search + url.hash };
         }));
-        assert.deepEqual(links, [{ text: "Log in", href: file === "post.html" ? "/?postReturn=1#login" : "/#login" }, { text: "Workspace", href: "/workspace" }], file);
-        // Signed out, Log in is the one primary (accent) button; Workspace is secondary.
+        assert.deepEqual(links, [{ text: "Join", href: file === "post.html" ? "/?postReturn=1#login" : "/#login" }, { text: "Workspace", href: "/workspace" }], file);
+        // Signed out, Join is the one primary (accent) button; Workspace is secondary.
         const looks = await page.locator(".ab-site-nav a").evaluateAll(els => els.map(el => getComputedStyle(el).backgroundColor));
-        assert.ok(looks[0] !== "rgba(0, 0, 0, 0)" && looks[1] === "rgba(0, 0, 0, 0)", `signed-out primary is Log in: ${file} ${JSON.stringify(looks)}`);
+        assert.ok(looks[0] !== "rgba(0, 0, 0, 0)" && looks[1] === "rgba(0, 0, 0, 0)", `signed-out primary is Join: ${file} ${JSON.stringify(looks)}`);
         const appearance = await page.locator("[data-site-header]").evaluate(el => {
           const css = getComputedStyle(el), brand = getComputedStyle(el.querySelector("strong"));
           return { height: el.getBoundingClientRect().height, background: css.backgroundImage, padding: css.padding, brand: brand.font, color: brand.color };
@@ -234,7 +234,7 @@ async function main() {
         assert.ok(nav[0].background === "rgba(0, 0, 0, 0)" && nav[1].background !== "rgba(0, 0, 0, 0)", `signed-in primary is Workspace: ${file} ${JSON.stringify(nav)}`);
         for (const n of [1, 2]) await assertFits(page, `.ab-site-nav a:nth-of-type(${n})`);
       }
-      console.log(`Header: Log in primary when signed out, Workspace primary when signed in, ${width}px`);
+      console.log(`Header: Join primary when signed out, Workspace primary when signed in, ${width}px`);
       await ctx.close();
     }
     // The optional analytics choice is one thin bar at the top of the page, in the normal flow:

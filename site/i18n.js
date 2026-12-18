@@ -79,6 +79,8 @@
     "Agentizable home": "Inicio de Agentizable",
     "Primary navigation": "Navegación principal",
     "Log in": "Iniciar sesión",
+    "Join": "Únete",
+    "Take the tour": "Haz el recorrido",
     "Account": "Cuenta",
     "Outsource Tech Work": "Agentes de IA que trabajan",
     "To AI Agents": "en equipo para ti",
