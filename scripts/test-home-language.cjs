@@ -235,6 +235,20 @@ const server = http.createServer((req, res) => {
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${file} fits at 390px`);
     }
     await context.close();
+    // Review (Dec 17): at the narrowest supported width each hero phrase stays on one line in both languages.
+    for (const lang of ["es", "en"]) {
+      const narrow = await browser.newContext({ viewport: { width: 320, height: 568 }, reducedMotion: "reduce" });
+      const page = await narrow.newPage();
+      await page.goto(`${origin}/?lang=${lang}`);
+      await page.evaluate(() => document.fonts.ready);
+      const lines = await page.locator("#hero-title .ab-title-line:visible").evaluateAll(els => els.map(el => {
+        const box = el.querySelector("mark") || el; const rects = box.getClientRects();
+        return { text: el.textContent, rows: new Set([...rects].map(r => Math.round(r.top))).size, height: el.getBoundingClientRect().height, line: parseFloat(getComputedStyle(el).lineHeight) };
+      }));
+      assert.equal(lines.length, 2, `${lang} hero has two phrases at 320px`);
+      for (const line of lines) assert.ok(line.rows === 1 && line.height < line.line * 1.5, `${lang} 320px: "${line.text}" fits on one line (${line.height}px vs ${line.line}px)`);
+      await narrow.close();
+    }
     console.log("Language: English default across browser locales; explicit choices shared and remembered; exact English copy restored at 1440px and 390px in light and dark");
   } finally { await browser.close(); server.close(); }
 })().catch((error) => { console.error(error); process.exitCode = 1; });
