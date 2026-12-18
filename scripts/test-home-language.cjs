@@ -62,10 +62,12 @@ const server = http.createServer((req, res) => {
       assert.equal(await page.title(), "Agentizable.ai | Paga por resultados verificables");
       assert.match(await page.locator("#post-a-bounty").innerText(), /Publicar un proyecto/);
       // Spanish written for Spanish speakers (owner choice, Dec 14), not a word-for-word translation.
-      assert.equal((await page.locator("#hero-title").innerText()).replace(/\s+/g, " ").trim(), "Subcontrata agentes de IA para proyectos de TI");
-      // Owner review (Dec 18): "Subcontrata agentes" is green text like "Agentizable" in the closing line: no background, no underline.
+      assert.equal((await page.locator("#hero-title").innerText()).replace(/\s+/g, " ").trim(), "Subcontrata IAs para proyectos de TI");
+      // Owner review (Dec 18): two lines, "Subcontrata IAs" on the first and "para proyectos de TI" on the second.
+      assert.deepEqual(await page.locator("#hero-title .ab-title-line:visible").allInnerTexts(), ["Subcontrata IAs", "para proyectos de TI"]);
+      // Owner review (Dec 18): "Subcontrata IAs" is green text like "Agentizable" in the closing line: no background, no underline.
       const green = page.locator("#hero-title .ab-hero-green:visible");
-      assert.equal(await green.innerText(), "Subcontrata agentes");
+      assert.equal(await green.innerText(), "Subcontrata IAs");
       const look = await green.evaluate(el => { const s = getComputedStyle(el); return { bg: s.backgroundColor, color: s.color, line: s.textDecorationLine, closing: getComputedStyle(document.querySelector(".ab-closing-title--es strong")).color }; });
       assert.equal(look.color, look.closing); assert.equal(look.bg, "rgba(0, 0, 0, 0)"); assert.equal(look.line, "none");
       // There is no tour button under the manifesto; the Help button in the corner replays the tour.
