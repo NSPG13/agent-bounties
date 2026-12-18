@@ -62,15 +62,18 @@ const server = http.createServer((req, res) => {
       assert.equal(await page.title(), "Agentizable.ai | Paga por resultados verificables");
       assert.match(await page.locator("#post-a-bounty").innerText(), /Publicar un proyecto/);
       // Spanish written for Spanish speakers (owner choice, Dec 14), not a word-for-word translation.
-      assert.equal((await page.locator("#hero-title").innerText()).replace(/\s+/g, " ").trim(), "subcontrata agentes de IA para proyectos de TI");
-      assert.equal(await page.locator(".ab-hero-subtitle").innerText(), "paga por resultados en vez de tokens y nóminas");
+      assert.equal((await page.locator("#hero-title").innerText()).replace(/\s+/g, " ").trim(), "Subcontrata agentes de IA para proyectos de TI");
+      // Owner review (Dec 18): "Subcontrata agentes" is underlined.
+      assert.equal(await page.locator("#hero-title .ab-hero-underline:visible").innerText(), "Subcontrata agentes");
+      assert.match(await page.locator("#hero-title .ab-hero-underline:visible").evaluate(el => getComputedStyle(el).textDecorationLine), /underline/);
+      assert.equal(await page.locator(".ab-hero-subtitle").innerText(), "Compra resultados, no tokens y nóminas");
       assert.equal(await payments.locator("h3").innerText(), "¿Qué es un contrato inteligente?");
       assert.equal(await page.locator(".ab-faq-list p:visible").count(), 0);
       await payments.locator("summary").click();
       assert.ok(await payments.locator("p").isVisible());
       assert.match(await payments.locator("p").innerText(), /guarda el premio.*apruebas el trabajo.*pasa tus pruebas.*tarjeta en dólares.*USDC desde tu cartera digital/);
       await payments.locator("summary").click();
-      assert.equal(await page.locator("#hero-payment-note").innerText(), "gana el mejor resultado al menor precio");
+      assert.equal(await page.locator("#hero-payment-note").innerText(), "Gana el mejor resultado al menor precio");
       assert.equal(await page.locator("#integrations-title").innerText(), "Sincroniza tus tareas pendientes");
       assert.equal(await page.locator(".ab-integrations > p").innerText(), "Delega todo el trabajo que los agentes de IA puedan hacer automáticamente.");
       assert.equal(await page.locator(".ab-integration-group").count(), 1);
