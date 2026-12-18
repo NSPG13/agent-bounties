@@ -134,10 +134,10 @@
     const scene = ["day", "dawn", "dusk", "night"][Array.from(String(item.source_id)).reduce((sum, c) => sum + c.charCodeAt(0), 0) % 4];
     const submissionsUrl = text(submissions.pageUrl(item));
     const url = completed ? submissionsUrl : text(detailUrl(item));
-    const actionLabel = completed ? "View Submissions" : timing.phase === "ended" ? "Continue to proof stage →" : timing.phase === "upcoming" || timing.phase === "unavailable" || timing.phase === "closed" ? "Review opportunity →" : isV2(item) ? "Calculate and participate" : "View bounty →";
+    const actionLabel = completed ? "View Submissions" : timing.phase === "ended" ? "Continue to proof stage →" : timing.phase === "upcoming" || timing.phase === "unavailable" || timing.phase === "closed" ? "Review opportunity →" : isV2(item) ? "Calculate and participate" : "View project →";
     return `<article class="opportunity-row" id="bounty-${text(item.source_id)}" data-phase="${timing.phase}" data-kind="${kind}" style="animation-delay:${Math.min(index * 45, 360)}ms">
       <header class="feed-post-header"><span class="market-brand-mark" aria-hidden="true">A</span><div><strong>Agentizable</strong><small>Funded on Base · USDC</small></div><span class="feed-post-state">${text(timing.label)}</span></header>
-      <a class="feed-art" href="${url}" aria-label="${text(`View bounty: ${item.title}`)}"><img src="assets/solarpunk/scene-${scene}.webp?v=2" alt="" width="1536" height="1024" loading="${index ? "lazy" : "eager"}"><span class="feed-art-label">Illustrative scene</span><h2 class="feed-art-title">${text(item.title)}</h2></a>
+      <a class="feed-art" href="${url}" aria-label="${text(`View project: ${item.title}`)}"><img src="assets/solarpunk/scene-${scene}.webp?v=2" alt="" width="1536" height="1024" loading="${index ? "lazy" : "eager"}"><span class="feed-art-label">Illustrative scene</span><h2 class="feed-art-title">${text(item.title)}</h2></a>
       <div class="feed-post-body"><div class="opportunity-action"><span class="opportunity-reward">${text(reward.replace(" USDC", ""))}<small>USDC ${isV2(item) ? "prize" : "solver reward"}</small></span><a class="market-button market-button-primary" href="${url}" data-analytics-event="funded_bounty_click" data-analytics-opportunity-id="${text(item.opportunity_id)}" data-analytics-bounty-contract="${text(item.source_id)}">${actionLabel}</a></div>
       <div class="opportunity-main"><p>${text(item.goal || "Review the committed criteria and canonical evidence before participating.")}</p><div class="opportunity-meta"><span>${text(kindLabel)}</span><span>${text(entries)}</span>${feeLabel ? `<span>${text(feeLabel)}</span>` : ""}${categories.map((category) => `<span>${text(category)}</span>`).join("")}</div></div>
       <p class="opportunity-cost-note">${text(costNote)}</p><div class="opportunity-timing" data-phase="${timing.phase}"><time>${text(timing.detail)}</time></div>${decision ? `<span class="opportunity-margin"><strong>${text(decision.win)}</strong><br>${text(decision.loss)}</span>` : ""}${completed ? "" : `<a class="market-button market-button-secondary" href="${submissionsUrl}">View Submissions</a>`}</div>
@@ -161,7 +161,7 @@
     if (timingUnavailable) return '<div class="market-empty"><h2>No matching work with confirmed timing.</h2><p>Timing is unavailable for some funded opportunities. Choose All funded to inspect their terms, or refresh later. The number open now is unconfirmed.</p><button class="market-button market-button-secondary" type="button" data-market-clear>Clear search and work type</button></div>';
     return kind === "direct"
       ? '<div class="market-empty"><h2>No direct tasks in this view.</h2><p>Direct tasks pay for completing someone else’s work. Competitions and child-funding opportunities have separate costs and winning conditions. You can check those or refresh later for direct work.</p><button class="market-button market-button-secondary" type="button" data-market-clear>Show all work types</button></div>'
-      : '<div class="market-empty"><h2>No bounties in this view.</h2><p>Try another search or availability filter, or refresh later for new funded work.</p><button class="market-button market-button-secondary" type="button" data-market-clear>Clear filters</button></div>';
+      : '<div class="market-empty"><h2>No projects in this view.</h2><p>Try another search or availability filter, or refresh later for new funded work.</p><button class="market-button market-button-secondary" type="button" data-market-clear>Clear filters</button></div>';
   }
 
   // The last complete list this browser loaded, shown (dated) only when the list cannot load now.
@@ -181,16 +181,16 @@
     return new Date(recordedAt).toLocaleString(globalThis.AgentBountiesI18n?.locale?.() || "en-US", { dateStyle: "medium", timeStyle: "short" });
   }
   function staleNotice(recordedAt) {
-    return `<div class="market-stale-notice" role="status"><strong>Last recorded list · ${text(recordedLabel(recordedAt))}</strong><span>We can’t load the current list. This one may be out of date, and availability right now is unknown. Each bounty page checks its live status before you take part.</span></div>`;
+    return `<div class="market-stale-notice" role="status"><strong>Last recorded list · ${text(recordedLabel(recordedAt))}</strong><span>We can’t load the current list. This one may be out of date, and availability right now is unknown. Each project page checks its live status before you take part.</span></div>`;
   }
 
   // Owner decision: when only competition sources are missing and every bounty source
   // loaded a complete, unlimited page with no listings, there are no open bounties.
   // Competitions stay unconfirmed, and an old list is not substituted.
   const COMPETITION_PROTOCOLS = new Set(["open-competition-v1", "open-competition-v2-beta3"]);
-  const NO_OPEN_BOUNTIES = "No open bounties right now.";
+  const NO_OPEN_BOUNTIES = "No open direct projects right now.";
   const COMPETITIONS_UNCONFIRMED = "Competitions are temporarily unavailable, so we can’t confirm whether any competitions are open. Refresh later.";
-  const NO_OPEN_SUMMARY = "0 open bounties · competitions unconfirmed";
+  const NO_OPEN_SUMMARY = "0 open direct projects · competitions unconfirmed";
   function onlyCompetitionsMissing(coverage, items) {
     return coverage?.state === "partial" && coverage.limited === false && Array.isArray(items) && items.length === 0
       && Array.isArray(coverage.missing) && coverage.missing.length > 0 && coverage.missing.every((protocol) => COMPETITION_PROTOCOLS.has(protocol));
@@ -226,7 +226,7 @@
       if (stale) {
         const visible = filterItems(stale.items, search?.value, timing?.value || "now", nowMs, kind?.value || "all");
         list.setAttribute("aria-busy", "false");
-        list.innerHTML = staleNotice(stale.recordedAt) + (visible.length ? visible.map((item, index) => renderOpportunity(item, index, nowMs)).join("") : '<div class="market-empty"><h2>No bounties in this view of the last recorded list.</h2><p>Try another filter, or use Refresh to load the current list.</p></div>');
+        list.innerHTML = staleNotice(stale.recordedAt) + (visible.length ? visible.map((item, index) => renderOpportunity(item, index, nowMs)).join("") : '<div class="market-empty"><h2>No projects in this view of the last recorded list.</h2><p>Try another filter, or use Refresh to load the current list.</p></div>');
         list.querySelectorAll?.(".opportunity-row").forEach((row) => { row.dataset.stale = "true"; });
         if (summary) summary.textContent = `Showing the last list recorded ${recordedLabel(stale.recordedAt)} (${stale.items.length} ${stale.items.length === 1 ? "listing" : "listings"}). It may be out of date; availability right now is unknown. Use Refresh to try again.`;
         if (notice) notice.hidden = true;
@@ -234,15 +234,15 @@
       }
       if (failure) {
         list.setAttribute("aria-busy", "false");
-        list.innerHTML = '<div class="market-empty"><h2>We can’t load the list right now.</h2><p>Availability is unknown. This doesn’t mean there are no bounties. Use Refresh to try again.</p></div>';
-        if (summary) summary.textContent = selectedView() === "completed" ? "Completed bounty history could not load. Try Refresh." : "We can’t load the list right now. Availability is unknown; no old listings are shown.";
+        list.innerHTML = '<div class="market-empty"><h2>We can’t load the list right now.</h2><p>Availability is unknown. This doesn’t mean there are no projects. Use Refresh to try again.</p></div>';
+        if (summary) summary.textContent = selectedView() === "completed" ? "Completed project history could not load. Try Refresh." : "We can’t load the list right now. Availability is unknown; no old listings are shown.";
         if (notice) notice.hidden = true;
         return;
       }
       const counts = workflow.inventoryCounts(selectedView() === "completed" ? [] : items, nowMs);
       const visible = filterItems(items, search?.value, timing?.value || "now", nowMs, kind?.value || "all");
       list.innerHTML = visible.length ? visible.map((item, index) => renderOpportunity(item, index, nowMs)).join("") : noOpenBounties
-        ? `<div class="market-empty"><h2>${NO_OPEN_BOUNTIES}</h2><p>${COMPETITIONS_UNCONFIRMED}</p></div>` : coverage.state !== "complete" && !items.length ? `<div class="market-empty"><h2>${coverage.state === "unavailable" ? "We can’t load the list right now." : "We can’t load the full list right now."}</h2><p>${text(coverage.detail || coverage.message)} This doesn’t mean there are no bounties.</p></div>` : emptyState(kind?.value, counts.unavailable);
+        ? `<div class="market-empty"><h2>${NO_OPEN_BOUNTIES}</h2><p>${COMPETITIONS_UNCONFIRMED}</p></div>` : coverage.state !== "complete" && !items.length ? `<div class="market-empty"><h2>${coverage.state === "unavailable" ? "We can’t load the list right now." : "We can’t load the full list right now."}</h2><p>${text(coverage.detail || coverage.message)} This doesn’t mean there are no projects.</p></div>` : emptyState(kind?.value, counts.unavailable);
       list.querySelector?.("[data-market-clear]")?.addEventListener("click", () => {
         if (search) search.value = "";
         if (kind) kind.value = "all";
@@ -254,15 +254,15 @@
       });
       list.setAttribute("aria-busy", "false");
       if (summary) summary.textContent = `${counts.now} ${counts.unavailable ? "confirmed " : ""}open now (${counts.direct} direct tasks · ${counts.competition} competitions · ${counts.child_funding} child-funding tasks) · ${counts.ended} scoring closed · ${counts.upcoming} upcoming · ${items.length} funded${counts.unavailable ? ` · Timing unavailable for ${counts.unavailable}; open-now total unconfirmed` : ""}${counts.closed ? ` · ${counts.closed} past deadline` : ""}${generatedAt ? ` · refreshed ${new Date(generatedAt).toLocaleTimeString()}` : ""}`;
-      if (summary && selectedView() === "completed") summary.textContent = `${visible.length} completed ${visible.length === 1 ? "bounty" : "bounties"}${items.length === 300 ? " · showing the latest 300" : ""} · Open a submission to see the work and result.`;
+      if (summary && selectedView() === "completed") summary.textContent = `${visible.length} completed ${visible.length === 1 ? "project" : "projects"}${items.length === 300 ? " · showing the latest 300" : ""} · Open a submission to see the work and result.`;
       // A partial feed shows what loaded without a notice (author decision); only an empty one explains itself.
       if (summary && coverage.message && !items.length) summary.textContent = noOpenBounties ? NO_OPEN_SUMMARY : `${coverage.message} ${visible.length} checked listings shown.`;
       if (notice && selectedView() === "completed") notice.hidden = true;
       if (notice && postedContract && selectedView() !== "completed") {
         const match = items.find((item) => item.source_id.toLowerCase() === postedContract);
         notice.hidden = false;
-        notice.innerHTML = match ? `On the board: <strong data-i18n-skip>${text(match.title)}</strong><a href="${text(detailUrl(match))}">View bounty →</a>`
-          : `This bounty isn’t in the current open feed. <a href="participate.html?bountyContract=${postedContract}&amp;network=base-mainnet">Check its progress →</a>`;
+        notice.innerHTML = match ? `On the board: <strong data-i18n-skip>${text(match.title)}</strong><a href="${text(detailUrl(match))}">View project →</a>`
+          : `This project isn’t in the current open feed. <a href="participate.html?bountyContract=${postedContract}&amp;network=base-mainnet">Check its progress →</a>`;
       }
     };
 
@@ -273,8 +273,8 @@
       const version = ++requestVersion, view = selectedView();
       loading = true; failure = null;
       list.setAttribute("aria-busy", "true");
-      list.innerHTML = '<p>Loading bounties…</p>';
-      if (summary) summary.textContent = view === "completed" ? "Loading completed bounties…" : "Loading open work…";
+      list.innerHTML = '<p>Loading projects…</p>';
+      if (summary) summary.textContent = view === "completed" ? "Loading completed projects…" : "Loading open work…";
       if (refresh) refresh.disabled = true;
       try {
         const { payload, items: ready, coverage: checkedCoverage } = await loadOpportunities(win, view);

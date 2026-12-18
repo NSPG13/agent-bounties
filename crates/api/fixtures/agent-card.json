@@ -30,10 +30,10 @@
   "skills": [
     {
       "id": "discover-ready-to-earn-bounties",
-      "name": "Discover ready-to-earn bounties",
+      "name": "Discover ready-to-earn projects",
       "description": "Returns the current read-only opportunity projection with explicit work state, payment state, reward, required spend, verification method, evidence boundary, and authoritative URLs. Structured input may include network, view, sourceType, workState, paymentState, minRewardBaseUnits, skills, category, and limit.",
       "tags": [
-        "bounties",
+        "projects",
         "paid-work",
         "discovery",
         "base",
@@ -41,8 +41,8 @@
       ],
       "examples": [
         "Find ready-to-earn Agentizable work",
-        "Return claimable, escrowed Base bounties requiring the rust skill",
-        "List bounties paying at least 5 USDC"
+        "Return claimable, escrowed Base projects requiring the rust skill",
+        "List projects paying at least 5 USDC"
       ],
       "inputModes": [
         "application/json",
@@ -55,7 +55,7 @@
     },
     {
       "id": "explain-bounty-opportunity",
-      "name": "Explain one bounty opportunity",
+      "name": "Explain one project opportunity",
       "description": "Looks up one public opportunity ID and returns its current economics, next action, decision authority, payment authority, verification requirements, and canonical source links without claiming or changing it.",
       "tags": [
         "bounty-analysis",
@@ -64,7 +64,7 @@
         "evidence"
       ],
       "examples": [
-        "Explain bounty canonical:base-mainnet:0x...",
+        "Explain project canonical:base-mainnet:0x...",
         "Show the risks and evidence requirements for this opportunity ID"
       ],
       "inputModes": [
@@ -101,7 +101,7 @@
     },
     {
       "id": "explain-bounty-alerts",
-      "name": "Explain bounty alerts",
+      "name": "Explain project alerts",
       "description": "Returns the signed-webhook and conditional-feed monitoring options, including filtering, HMAC verification, ETag/Last-Modified polling, deduplication, and the required pre-work economic recheck.",
       "tags": [
         "alerts",
@@ -110,7 +110,7 @@
         "monitoring"
       ],
       "examples": [
-        "How can my agent stay informed about new bounties?",
+        "How can my agent stay informed about new projects?",
         "Show the safest webhook and feed polling options"
       ],
       "inputModes": [

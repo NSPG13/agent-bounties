@@ -39,7 +39,7 @@ test("confirmed funding reconciles without asking the relayer again", async () =
 });
 test("a reply for another bounty cannot be recorded as this bounty's transaction", async () => {
   const h = harness(async () => ({ status: 202, json: async () => ({ schema: "agent-bounties/sponsored-creation-v1", customer_gas_wei: "0", relay: { network: "base-mainnet", transaction: hash, bountyContract: "0x" + "99".repeat(20) } }) }));
-  await assert.rejects(h.relay(), /different bounty/); assert.equal(h.journal.load().transactions.length, 0);
+  await assert.rejects(h.relay(), /different project/); assert.equal(h.journal.load().transactions.length, 0);
 });
 test("capacity or unavailable sponsorship preserves the signature and never changes payer", async () => {
   for (const status of [429, 503]) {

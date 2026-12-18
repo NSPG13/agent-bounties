@@ -320,7 +320,7 @@ def main() -> None:
     require("MoonPay handles the purchase" in privacy, "MoonPay provider boundary is missing")
     require(
         "Agentizable does not use its own OpenAI API key" in privacy
-        and "ChatGPT-generated bounty images" in privacy,
+        and "ChatGPT-generated project images" in privacy,
         "ChatGPT-account image privacy disclosure is missing",
     )
 

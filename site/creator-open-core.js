@@ -55,7 +55,7 @@
   function predict(release, request, evm) {
     if (release?.protocol !== PROTOCOL || release.network !== request.original_terms.network || !ADDRESS.test(release.factory) || !ADDRESS.test(release.implementation)
       || !HASH.test(release.factory_code_hash) || !HASH.test(release.implementation_code_hash) || !integer(release.deployment_block, 1)) fail("The reviewed release is unavailable.");
-    if (!HASH.test(request.user_salt)) fail("The bounty salt is invalid.");
+    if (!HASH.test(request.user_salt)) fail("The project creation salt is invalid.");
     const salt = evm.keccak256Hex(`0x${config(request.original_terms, evm)}${lower(request.user_salt).slice(2)}`);
     const code = evm.keccak256Hex(`0x3d602d80600a3d3981f3363d3d373d3d3d363d73${lower(release.implementation).slice(2)}5af43d82803e903d91602b57fd5bf3`);
     return `0x${evm.keccak256Hex(`0xff${lower(release.factory).slice(2)}${salt.slice(2)}${code.slice(2)}`).slice(-40)}`;
@@ -119,13 +119,13 @@
     return local;
   }
   function actionBlocker(item, kind, wallet, now = Math.floor(Date.now() / 1000)) {
-    if (!item) return "Refresh the canonical bounty before preparing an action.";
+    if (!item) return "Refresh the canonical project before preparing an action.";
     if (!ADDRESS.test(wallet)) return "Connect the wallet that will authorize this action.";
     const creator = lower(item.terms.creator) === lower(wallet), open = item.status === "open", entries = item.entries || [];
     const pending = entries.filter(v => v.entry.status === "pending");
     if (["review", "increase", "cancel"].includes(kind) && !creator) return "Connect the creator wallet for this action.";
     if (kind === "submit") {
-      if (creator) return "The creator cannot submit to their own bounty. Connect a separate solver wallet.";
+      if (creator) return "The creator cannot submit to their own project. Connect a separate solver wallet.";
       if (!open || now >= item.terms.submission_deadline) return "Submissions are closed.";
       if (pending.some(v => lower(v.entry.solver) === lower(wallet))) return "Your existing submission is awaiting review. Finish or recover it before submitting again.";
       if (pending.length >= item.terms.max_pending_entries) return "The review queue is full. Wait for a review or eligible bond refund.";
@@ -134,7 +134,7 @@
     if (["cancel", "increase"].includes(kind) && (!open || item.entry_count !== 0)) return "This action is available only before the first submission.";
     if (kind === "increase" && now >= item.terms.submission_deadline) return "The reward cannot increase after the submission deadline.";
     if (kind === "expire" && (!open || now <= item.terms.submission_deadline + item.terms.review_window_seconds)) return "Closing becomes available after the submission deadline plus the full review window.";
-    if (kind === "refund_principal" && (item.status !== "cancelled" || !/^[1-9][0-9]*$/.test(item.principal_micro_usdc))) return "Close the bounty first; only remaining creator funds can be returned.";
+    if (kind === "refund_principal" && (item.status !== "cancelled" || !/^[1-9][0-9]*$/.test(item.principal_micro_usdc))) return "Close the project first; only remaining creator funds can be returned.";
     if (kind === "refund_bond" && !pending.some(v => !open || now > v.entry.review_deadline)) return "No pending bond is refundable yet. Wait until its review deadline or a different winner.";
     return null;
   }

@@ -92,7 +92,7 @@
     ui('details').hidden = false;
     const b = await request('/bounties/'+id);
     const brief = b.terms.brief;
-    if (id.toLowerCase() !== b.bounty_id.toLowerCase() || !workflow.ADDRESS.test(b.contract)) throw Error('Check the bounty link.');
+    if (id.toLowerCase() !== b.bounty_id.toLowerCase() || !workflow.ADDRESS.test(b.contract)) throw Error('Check the project link.');
     ui('title').textContent = brief.objective;
     ui('prize').textContent = Number(b.funded_units)/1e6 + ' USDC';
     ui('rule').textContent = brief.winner_rule === 'best_score' ? 'Highest qualifying score at close. '+brief.metric : rules(brief.verification.kind === 'tests');
@@ -256,7 +256,7 @@
             approval.data.toLowerCase()!=='0x095ea7b3'+factory.slice(2).padStart(64,'0')+brief.reward_units.toString(16).padStart(64,'0'))
           throw Error('The network, allowance or destination changed.');
         prepared={brief,result};
-        status('Review your criteria and deadline. The wallet will approve exactly '+rewardText(brief)+' USDC for this bounty.');
+        status('Review your criteria and deadline. The wallet will approve exactly '+rewardText(brief)+' USDC for this project.');
       } catch(e) {status(e.message);} finally {busy=false;sync();}
     };
     const rewardText = brief => (brief.reward_units/1e6).toFixed(2);
@@ -293,7 +293,7 @@
       link.hidden=false;
       if (release.default_posting && release.card) {
         const info=link.closest('[data-posting-funding-info]');
-        info.querySelector('span').textContent='New bounties are open competitions. Copy your objective and criteria, then review the prize and deadline before funding.';
+        info.querySelector('span').textContent='New projects are open competitions. Copy your objective and criteria, then review the prize and deadline before funding.';
         const warning=document.querySelector('[data-card-entry-warning]');
         if (warning) warning.textContent='Anyone can submit while another entry is under review. The first passing entry wins.';
         link.textContent='Continue to open competition';

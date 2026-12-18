@@ -45,7 +45,7 @@
     if (!saved || saved === task.trim()) { useTask(task); return; }
     document.querySelector("[data-incoming-task]")?.remove();
     const notice = document.createElement("section"); notice.className = "ab-review-placeholder"; notice.dataset.incomingTask = "true";
-    const label = document.createElement("p"); label.textContent = "You have a saved bounty brief. Keep it, or replace its task description with this new idea. Replacing it requires a fresh proposal and approval.";
+    const label = document.createElement("p"); label.textContent = "You have a saved project brief. Keep it, or replace its task description with this new idea. Replacing it requires a fresh proposal and approval.";
     const text = document.createElement("p"); text.textContent = task.slice(0, 4000);
     const use = document.createElement("button"); use.type = "button"; use.className = "ab-button ab-button--primary"; use.textContent = "Use this new idea";
     const keep = document.createElement("button"); keep.type = "button"; keep.className = "ab-button"; keep.textContent = "Keep saved brief";

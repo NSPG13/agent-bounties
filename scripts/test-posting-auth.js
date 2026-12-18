@@ -93,7 +93,7 @@ test("posting action is driven by server account state", () => {
   assert.deepEqual(composer.postingPrimaryAction("signed_out", true), { action: "login", disabled: false, label: "LOG IN TO POST" });
   assert.deepEqual(composer.postingPrimaryAction("checking", true), { action: "wait", disabled: true, label: "Checking login…" });
   assert.deepEqual(composer.postingPrimaryAction("unavailable", true), { action: "login", disabled: false, label: "CHECK ACCOUNT TO POST" });
-  assert.deepEqual(composer.postingPrimaryAction("ready", true), { action: "approve", disabled: false, label: "FUND BOUNTY" });
+  assert.deepEqual(composer.postingPrimaryAction("ready", true), { action: "approve", disabled: false, label: "FUND PROJECT" });
 });
 
 test("a signed-in poster without a wallet can approve and pay by card", () => {
@@ -163,7 +163,7 @@ test('restored stale proposal replaces Checking login with its real blocker', as
   assert.match(c.context.message, /brief changed/i);
   c.state.reviewStale = false;
   c.syncPrimaryAction();
-  assert.equal(c.ui.approve.textContent, 'FUND BOUNTY');
+  assert.equal(c.ui.approve.textContent, 'FUND PROJECT');
   assert.equal(c.ui.approve.disabled, false);
   assert.equal(c.state.approved, false);
 });
@@ -205,14 +205,14 @@ for (const phase of ['headers', 'body']) test(`hung session ${phase} times out a
   assert.equal(c.ui.fund.disabled, true);
   assert.equal(c.timers.size, 0);
   recover = true; await c.loadPostingAccount();
-  assert.equal(c.ui.approve.textContent, 'FUND BOUNTY');
+  assert.equal(c.ui.approve.textContent, 'FUND PROJECT');
   assert.equal(c.state.approved, false);
 });
 
 test('optional wallet discovery cannot hide a completed login or hang initialization', async () => {
   const c = postingController(async url => url.endsWith('/session') ? jsonResponse(readySession) : new Promise(() => {}));
   const pending = c.loadPostingAccount(); await drain();
-  assert.equal(c.ui.approve.textContent, 'FUND BOUNTY');
+  assert.equal(c.ui.approve.textContent, 'FUND PROJECT');
   assert.equal(c.ui.approve.disabled, false);
   for (const timer of [...c.timers.values()]) timer();
   await pending;
@@ -226,9 +226,9 @@ test('missing and loading proposals do not retain login labels', () => {
   c.state.draft = null; c.syncPrimaryAction();
   assert.equal(c.ui.approve.textContent, 'Prepare a proposal first');
   c.state.draft = {}; c.state.imageReady = false; c.syncPrimaryAction();
-  assert.equal(c.ui.approve.textContent, 'Loading bounty image…');
+  assert.equal(c.ui.approve.textContent, 'Loading project image…');
   c.state.imageError = 'failed'; c.syncPrimaryAction();
-  assert.equal(c.ui.approve.textContent, 'Fix bounty image');
+  assert.equal(c.ui.approve.textContent, 'Fix project image');
 });
 
 
@@ -242,7 +242,7 @@ test('a ready account cannot approve while its saved draft is still hydrating', 
   assert.equal(c.ui.approve.disabled, true);
   assert.equal(c.ui.fundNow.disabled, true);
   finish(); await pending;
-  assert.equal(c.ui.approve.textContent, 'FUND BOUNTY');
+  assert.equal(c.ui.approve.textContent, 'FUND PROJECT');
   assert.equal(c.ui.approve.disabled, false);
   assert.equal(c.state.approved, false);
 });

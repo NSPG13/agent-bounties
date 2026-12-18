@@ -328,7 +328,7 @@
     const exactUsdc = `${baseUnits / 1000000n}.${String(baseUnits % 1000000n).padStart(6, "0")}`;
     const money = baseUnits > 0n
       ? `${formatUsdc(exactUsdc, { maximumFractionDigits: 6 })} of completed-work payments came from controlled tests. Their payments stay recorded; these exact tests are excluded from wallet growth and funding share.`
-      : "No controlled-test payments in this window. Declared test bounties are excluded from wallet growth and funding share.";
+      : "No controlled-test payments in this window. Declared test projects are excluded from wallet growth and funding share.";
     const funding = growth.funding_attribution_complete_28d
       ? "Funding share uses non-test settlements with checked contributions. Wallets are not verified customers."
       : "The funding share is unavailable because some non-test settlements lack checked contributions.";
@@ -672,7 +672,7 @@
         contractCode.textContent = shortHash(row.contract_address);
         contractCode.title = row.contract_address;
         const bountyCode = doc.createElement("span");
-        bountyCode.textContent = `Bounty ${shortHash(row.bounty_id)}`;
+        bountyCode.textContent = `Project ${shortHash(row.bounty_id)}`;
         bountyCode.title = row.bounty_id;
         contract.append(contractCode, bountyCode);
 

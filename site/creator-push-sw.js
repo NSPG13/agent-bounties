@@ -33,7 +33,7 @@ self.addEventListener("push",event=>{
   if(!["initial","remaining_24h","remaining_6h","remaining_1h","overdue"].includes(stage)||(data.kind==="claim"&&stage!=="initial"))return;
   if((data.schema==="agent-bounties/creator-push-v1")!==(stage==="initial"))return;
   if(stage!=="initial"&&(!Number.isSafeInteger(data.expires_at)||data.expires_at*1000<=Date.now()))return;
-  const title=stage==="overdue"?"A review deadline was missed":stage!=="initial"?"Your review deadline is approaching":data.kind==="claim"?"Work has started on your bounty":"A solution is ready for your review";
+  const title=stage==="overdue"?"A review deadline was missed":stage!=="initial"?"Your review deadline is approaching":data.kind==="claim"?"Work has started on your project":"A solution is ready for your review";
   const deadline=typeof data.deadline==="string"&&/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} UTC$/.test(data.deadline)?data.deadline:null;
   if(stage!=="initial"&&!deadline)return;
   const body=stage==="overdue"?`Review deadline passed: ${deadline}. Open the site for current status and recovery steps.`:deadline?`${data.kind==="claim"?"Claim expires":"Review by"} ${deadline}. Open the site for current status.`:"Open Agentizable to check the latest work and deadline.";

@@ -24,20 +24,20 @@ if (new URL(base).hostname !== '127.0.0.1') throw new Error('Requires loopback s
   });
   const page = await context.newPage(); page.on('pageerror', e => errors.push(e.message));
   await page.goto(base + '/install/github/');
-  await page.getByRole('link', { name: 'Review this bounty draft' }).waitFor();
+  await page.getByRole('link', { name: 'Review this project draft' }).waitFor();
   assert.equal(await page.locator('[data-github-origin-items] img').count(), 0);
   // The issue's own title and goal are never translated by the language switch.
   assert.equal(await page.locator('[data-github-origin-items] h3[data-i18n-skip], [data-github-origin-items] h3 + p[data-i18n-skip]').count(), 2);
   assert.equal(await page.locator('[data-github-origin-install]').getAttribute('href'), 'https://github.com/apps/agent-bounties-fixture/installations/new');
-  await page.getByRole('link', { name: 'Review this bounty draft' }).click();
-  await page.waitForFunction(() => !document.querySelector('#open-origin-notice').hidden);
+  await page.getByRole('link', { name: 'Review this project draft' }).click();
+  await page.locator('#open-origin-notice').waitFor({ state: 'visible' });
   assert.equal(await page.locator('[name=title]').inputValue(), draft.title);
   assert.equal(await page.locator('[name=goal]').inputValue(), draft.goal);
   assert.equal(await page.locator('[name=criteria]').inputValue(), draft.acceptance_criteria[0]);
   assert.equal(await page.locator('#open-create-prepare').isDisabled(), true);
   assert.deepEqual(await page.evaluate(() => walletCalls), []);
   await page.locator('[name=goal]').fill('My explicitly edited goal.'); await page.reload();
-  await page.waitForFunction(() => !document.querySelector('#open-origin-notice').hidden);
+  await page.locator('#open-origin-notice').waitFor({ state: 'visible' });
   assert.equal(await page.locator('[name=goal]').inputValue(), 'My explicitly edited goal.');
   authenticated = false; const loggedOut = await context.newPage(); loggedOut.on('pageerror', e => errors.push(e.message));
   await loggedOut.goto(base + '/creator-open.html?github_origin=' + id);

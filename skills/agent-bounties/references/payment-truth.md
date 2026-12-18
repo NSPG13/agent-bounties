@@ -5,15 +5,15 @@ stronger.
 
 | Evidence | Allowed statement | Not allowed |
 | --- | --- | --- |
-| Published terms | A bounty specification exists | Contract exists, funded |
+| Published terms | The project has written terms | Contract exists, funded |
 | Wallet prompt or signature | A wallet was asked or authorized | USDC moved |
 | Transaction hash | A transaction was submitted | Confirmed funding or payout |
-| Four factory creation events | Canonical bounty configuration exists | Fully funded |
+| Four factory creation events | The project contract is registered | Fully funded |
 | `FundingAdded` | Canonical contribution was recorded | Claimable unless target reached |
-| `BountyBecameClaimable` with matching indexed feed state, or exact code/config/commitment/economic/funding checks at a Base `safe` block | Bounty is fully funded and claimable at the observed state | Solver paid or claim still available at a later block |
+| `BountyBecameClaimable` with matching indexed feed state, or exact code/config/commitment/economic/funding checks at a Base `safe` block | The project is fully funded and claimable at the observed state | Solver paid or claim still available at a later block |
 | `SubmissionAdded` plus matching evidence preimages | Work was submitted for verification | Accepted or paid |
-| `SubmissionRejected` | Verifiers rejected and were paid; bounty reopened | Solver paid |
-| `BountySettled` | Exact solver and verifier amounts were paid | Any other bounty paid |
+| `SubmissionRejected` | Verifiers rejected and were paid. The project reopened | Solver paid |
+| `BountySettled` | Exact solver and verifier amounts were paid | Payment for another project |
 | `RefundWithdrawn` | Named contributor refund was transferred | All contributors refunded |
 
 For claimable work require:

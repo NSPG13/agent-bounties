@@ -22,11 +22,11 @@
   });
 
   const actionLabels = Object.freeze({
-    post_bounty: "post this bounty",
-    fund_bounty: "fund this bounty",
-    claim_bounty: "claim this bounty",
+    post_bounty: "post this project",
+    fund_bounty: "fund this project",
+    claim_bounty: "claim this project",
     submit_result: "submit this result",
-    cancel_bounty: "cancel this unclaimed bounty",
+    cancel_bounty: "cancel this unclaimed project",
     recover_funds: "recover these funds",
     activate_agent_budget: "activate this agent budget",
     update_agent_policy: "update this agent policy",
@@ -115,12 +115,12 @@
     const points = createElement("ul", "legal-consent-points");
     for (const text of (simple ? [
       "Check the amount, Base network, and address in your wallet.",
-      "Your bounty and wallet activity may be public forever.",
+      "Your project and wallet activity may be public forever.",
       "Work is paid only after review and a confirmed payment.",
       "We never need your recovery phrase or private key.",
     ] : [
       "Money: check the Base network, USDC amount, and destination in your wallet before approving.",
-      "Public record: your wallet, bounty, evidence, and blockchain activity may be public and permanent.",
+      "Public record: your wallet, project, evidence, and blockchain activity may be public and permanent.",
       root.closest("[data-proof-workspace]")
         ? "Prize payment: only a matching confirmed CompetitionSettledV2 event proves that your entry was paid. The proof service charge does not guarantee a prize."
         : "Payment: only the posted verifier and a confirmed BountySettled event prove that work was paid.",

@@ -80,7 +80,7 @@
   }
 
   function postingPrimaryAction(accountStatus, handoffReview = false) {
-    if (accountStatus === "ready") return { action: "approve", disabled: false, label: "FUND BOUNTY" };
+    if (accountStatus === "ready") return { action: "approve", disabled: false, label: "FUND PROJECT" };
     if (accountStatus === "restoring") return { action: "wait", disabled: true, label: "Restoring saved draft…" };
     if (accountStatus === "checking") return { action: "wait", disabled: true, label: "Checking login…" };
     if (accountStatus === "unavailable") return { action: "login", disabled: false, label: "CHECK ACCOUNT TO POST" };
@@ -242,7 +242,7 @@
     ui.mic.hidden = true;
     ui.revise.hidden = true;
     if (ui.aiHandoff) ui.aiHandoff.hidden = true;
-    if (ui.headerTitle) ui.headerTitle.textContent = "Review bounty";
+    if (ui.headerTitle) ui.headerTitle.textContent = "Review project";
     setProgress("review");
   }
 
@@ -291,19 +291,19 @@
   function postingAuthMessage() {
     if (state.postingAccountStatus === "ready") {
       return state.postingAuthReceipt
-        ? "You’re signed in. Your prepared bounty is intact. Confirm it, then pay by card or choose the wallet that will fund it."
+        ? "You’re signed in. Your prepared project is intact. Confirm it, then pay by card or choose the wallet that will fund it."
         : "Review the terms, reward, content-derived visual, and verification disclosure. Nothing has been posted or funded.";
     }
     if (state.postingAccountStatus === "restoring") {
       return "You are signed in. Restoring your saved draft before review; nothing has been posted or funded.";
     }
     if (state.postingAccountStatus === "checking") {
-      return "Checking your Agentizable login. Your prepared bounty remains in this tab.";
+      return "Checking your Agentizable login. Your prepared project remains in this tab.";
     }
     if (state.postingAccountStatus === "unavailable") {
-      return "We couldn’t confirm that your account is ready. Check the account screen, then return to this exact prepared bounty. Nothing has been posted or funded.";
+      return "We couldn’t confirm that your account is ready. Check the account screen, then return to this exact prepared project. Nothing has been posted or funded.";
     }
-    return "Log in to continue with this exact prepared bounty. Login cannot connect a funding wallet, sign, post, or pay.";
+    return "Log in to continue with this exact prepared project. Login cannot connect a funding wallet, sign, post, or pay.";
   }
 
   function syncPrimaryAction() {
@@ -330,15 +330,15 @@
       ui.approve.disabled = true; ui.fund.disabled = true;
       ui.approve.dataset.nextAction = "blocked";
       ui.approve.dataset.approved = String(state.approved);
-      ui.approve.textContent = !state.draft ? "Prepare a proposal first" : state.reviewStale ? "Update proposal first" : state.imageError ? "Fix bounty image" : "Loading bounty image…";
-      setStatus(!state.draft ? "Prepare a proposal before approving." : state.reviewStale ? "Your brief changed. Update the proposal, then review its new terms." : state.imageError || "The bounty image is still loading. Approval will be available when the complete card is ready.", state.imageError ? "error" : "pending");
+      ui.approve.textContent = !state.draft ? "Prepare a proposal first" : state.reviewStale ? "Update proposal first" : state.imageError ? "Fix project image" : "Loading project image…";
+      setStatus(!state.draft ? "Prepare a proposal before approving." : state.reviewStale ? "Your brief changed. Update the proposal, then review its new terms." : state.imageError || "The project image is still loading. Approval will be available when the complete card is ready.", state.imageError ? "error" : "pending");
       return;
     }
     const action = postingPrimaryAction(state.postingAccountStatus, state.handoffReview);
     if (action.action !== "approve") {
       ui.approve.dataset.nextAction = action.action;
       ui.approve.disabled = action.disabled;
-      ui.approve.textContent = state.postingAccountStatus==="signed_out" ? "FUND BOUNTY" : action.label;
+      ui.approve.textContent = state.postingAccountStatus==="signed_out" ? "FUND PROJECT" : action.label;
       ui.fund.disabled = true; ui.fundNow.disabled = true;
       setStatus(postingAuthMessage(), "pending");
       return;
@@ -361,7 +361,7 @@
       || Boolean(postingJournal.load() && (state.canonical?.funding_confirmed || (!continuation && !resumeCreation)));
     ui.approve.disabled = action.disabled || (!wallet && (ui.card?.disabled || !cardEligible())) || (wallet && state.approved && walletUnavailable);
     ui.approve.dataset.approved = String(state.approved);
-    ui.approve.textContent = "FUND BOUNTY";
+    ui.approve.textContent = "FUND PROJECT";
     ui.fund.disabled = action.disabled || !wallet || !state.approved || walletUnavailable;
     ui.fund.hidden = ui.fund.disabled;
     if (!ui.fund.hidden) ui.fund.textContent = resumeCreation ? "Finish posting" : continuation ? "Continue funding" : "Connect wallet";
@@ -506,10 +506,10 @@
     if (solver <= 0n || verifier <= 0n) throw new Error("Solver and verifier rewards must both be positive.");
     if (parent) return metaChild.rewards(solver, verifier, parent);
     if (solver < MIN_SOLVER_USDC_BASE_UNITS) {
-      throw new Error("Public bounties require at least 2 USDC for the solver.");
+      throw new Error("Public projects require at least 2 USDC for the solver.");
     }
     if (verifier < 10_000n) {
-      throw new Error("Public bounties require at least 0.01 USDC for the verifier.");
+      throw new Error("Public projects require at least 0.01 USDC for the verifier.");
     }
     if (total < usdcBaseUnits(MIN_TOTAL_USDC) || total > usdcBaseUnits(MAX_TOTAL_USDC)) {
       throw new Error("The combined reward is invalid.");
@@ -557,7 +557,7 @@
     }
     if (!/^aba1_[0-9a-f]{64}\.[0-9a-f]{64}$/.test(acquisition)
       || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(handoff)) {
-      throw new Error("The attributed handoff identifiers are malformed. Return to the originating agent and prepare the bounty again.");
+      throw new Error("The attributed handoff identifiers are malformed. Return to the originating agent and prepare the project again.");
     }
     return Object.freeze({ acquisition, handoff: handoff.toLowerCase() });
   }
@@ -682,7 +682,7 @@
 
   function draftContext(extra = "") {
     return [
-      "Create one public digital-work bounty draft. Make the result specific, measurable, attainable, and independently inspectable. Ask only questions whose answers materially change the public terms.",
+      "Draft one public project with a clear digital deliverable. Make the result specific, measurable, attainable, and independently inspectable. Ask only questions whose answers materially change the public terms.",
       visualInstruction(),
       ...state.context,
       extra,
@@ -723,7 +723,7 @@
     let prepared = window.AgentBountyAI?.parseDraft
       ? window.AgentBountyAI.parseDraft(value)
       : value;
-    if (!prepared || typeof prepared !== "object") throw new Error("The prepared bounty draft is invalid.");
+    if (!prepared || typeof prepared !== "object") throw new Error("The prepared project draft is invalid.");
 
     prepared = window.AgentBountiesCreatorReview[restoring ? "display" : "prepare"](prepared);
     const days = Number(prepared.task_window_days || MAX_TASK_DAYS);
@@ -755,13 +755,13 @@
     const imagesRemoved = imagesOff && (carriesImages(prepared) || carriesImages(saved?.brief));
     if (imagesRemoved) {
       if (postingJournal.load()) {
-        throw new Error("Bounty images are off, but a wallet request for this draft's earlier terms, with images, is already recorded. Reconcile that request before changing the draft.");
+        throw new Error("Project images are off, but a wallet request for this draft's earlier terms, with images, is already recorded. Reconcile that request before changing the draft.");
       }
       prepared = withoutImages(prepared);
     }
     const bountyImage = imagesOff ? null : normalizeBountyImage(prepared.image);
     if (!imagesOff && prepared.image_required === true && !bountyImage) {
-      throw new Error("The prepared bounty must include the exact image generated and approved in ChatGPT.");
+      throw new Error("The prepared project must include the exact image generated and approved in ChatGPT.");
     }
     // Uploaded images (6B-3): the draft's own list, or, for a person's new proposal, the Images box.
     // A handoff from an AI conversation shows exactly the terms approved there, so the box adds nothing.
@@ -770,7 +770,7 @@
     if (imagesInput != null && !window.AgentBountiesImages) throw new Error("The image checker is still loading. Try again.");
     const bountyImages = imagesInput == null ? [] : window.AgentBountiesImages.normalize(imagesInput);
     if (bountyImage && bountyImages.length) {
-      throw new Error("A bounty uses either the image approved in your AI conversation or uploaded images, not both. Remove the uploaded images to keep the approved one.");
+      throw new Error("A project uses either the image approved in your AI conversation or uploaded images, not both. Remove the uploaded images to keep the approved one.");
     }
 
     const deadline = prepared.delivery_deadline ? new Date(prepared.delivery_deadline) : new Date(Date.now() + days * 86_400_000);
@@ -816,9 +816,9 @@
     ui.input.value = prepared.goal;
     ui.prompt.textContent = state.handoffReview
       ? (state.bountyImage
-          ? "Review the exact image and bounty terms you approved in your AI conversation. Agentizable cannot edit or replace them."
-          : "Review the exact bounty terms you approved in your AI conversation. This card uses a deterministic content-derived visual.")
-      : "Review the bounty terms below. You can approve them or edit your brief.";
+          ? "Review the exact image and project terms you approved in your AI conversation. Agentizable cannot edit or replace them."
+          : "Review the exact project terms you approved in your AI conversation. This card uses a deterministic content-derived visual.")
+      : "Review the project terms below. You can approve them or edit your brief.";
     const journey = client.load() || client.start({ role: "post" });
     const brief = imagesRemoved && journey.brief ? withoutImages(journey.brief) : journey.brief;
     const operationId = prepared.posting_operation_id || new URLSearchParams(window.location.search).get("operation_id");
@@ -827,7 +827,7 @@
     if (imagesRemoved) postingSession.invalidate();
     await renderPreview();
     state.approved = await postingSession.approved();
-    if (imagesRemoved) setStatus("Bounty images are off, so this draft's images were removed. Review and approve the updated card.", "pending");
+    if (imagesRemoved) setStatus("Project images are off, so this draft's images were removed. Review and approve the updated card.", "pending");
     else if (splitChanged) setStatus("The reward split now follows the platform rule: 10% review reward, the rest for the worker. Review and approve the updated card.", "pending");
     syncPrimaryAction();
     updatePostingCost();
@@ -851,7 +851,7 @@
       label: "Your answer",
       placeholder: "Answer naturally. You can type or dictate.",
       button: "Continue",
-      hint: "The AI will use this answer to improve the bounty terms.",
+      hint: "The AI will use this answer to improve the project terms.",
     });
     setStatus("Nothing is posted until you approve the final card.");
     return true;
@@ -933,7 +933,7 @@
       label: "Task work window",
       placeholder: "Example: 14 days",
       button: "Continue",
-      hint: `The mission may be much longer, but each current bounty task must be staged into a 1–${MAX_TASK_DAYS} day work window.`,
+      hint: `The mission may be much longer, but each current stage of the project must be staged into a 1–${MAX_TASK_DAYS} day work window.`,
     });
   }
 
@@ -942,10 +942,10 @@
       phase: "funding",
       prompt: state.scope === "mission"
         ? "How much Base USDC do you want to fund for the selected task?"
-        : "How much Base USDC do you want to deposit as the total bounty reward?",
-      label: "Total bounty funding",
+        : "How much USDC on Base do you want to set aside for the project reward?",
+      label: "Total project funding",
       placeholder: "Example: 25 USDC",
-      button: "Create bounty card",
+      button: "Create project summary",
       hint: "The total includes the worker reward and a 10% review reward. Minimum: 2.22 USDC total, so the worker receives at least 2 USDC.",
     });
   }
@@ -1031,8 +1031,8 @@
       state.horizon = horizon;
       if (state.scope === "single" && (horizon.kind === "ongoing" || horizon.days > MAX_TASK_DAYS)) {
         state.scope = "mission";
-        state.context.push("The requested horizon exceeds one bounty work window, so the effort must be staged as a mission with bounded tasks.");
-        setStatus("This is longer than one current bounty work window, so the AI will split it into staged tasks. The overall mission keeps its full horizon.", "pending");
+        state.context.push("The requested horizon exceeds one delivery window, so the effort must be staged as a mission with bounded tasks.");
+        setStatus("This is longer than one current delivery window, so the AI will split it into staged tasks. The overall mission keeps its full horizon.", "pending");
       } else setStatus("");
       advanceConversation();
       return;
@@ -1118,7 +1118,7 @@
     state.approved = false;
     ui.fund.disabled = true;
     ui.approve.dataset.approved = "false";
-    ui.approve.textContent = "FUND BOUNTY";
+    ui.approve.textContent = "FUND PROJECT";
     renderCardText();
     renderMissionPlan();
     await renderAiVisualForCurrentDraft();
@@ -1187,9 +1187,9 @@
     if (benchmark.engine === "creator_review_v1") {
       const reward = currentRewardSplit();
       const card = !!state.budgetCurrency && state.budgetCurrency !== "usdc";
-      ui.verifierSummary.textContent = card ? "Review the delivered work from the account you use to fund this bounty. A 10% review deposit is included at Checkout." : `You review the delivered files and confirm the verdict in your wallet. You receive a ${formatUsdc(Number(reward.verifier) / 1_000_000)} USDC review payment after either confirmed verdict. A failed review pays from the solver's bond and leaves the bounty fully funded. The creator-review reserve is not an automatic refund for doing nothing. You are the reviewer.`;
+      ui.verifierSummary.textContent = card ? "Review the delivered work from the account you use to fund this project. A 10% review deposit is included at Checkout." : `You review the delivered files and confirm the verdict in your wallet. You receive a ${formatUsdc(Number(reward.verifier) / 1_000_000)} USDC review payment after either confirmed verdict. A failed review pays from the solver's bond and leaves the project fully funded. The creator-review reserve is not an automatic refund for doing nothing. You are the reviewer.`;
       ui.verifier.replaceChildren();
-      for (const [label, value] of [["Reviewer", state.budgetCurrency && state.budgetCurrency!=="usdc" ? "You, from the account that pays for the bounty" : "You, using the wallet that funds this bounty"], ["Due", state.horizon.label], ["Evidence", "Public deliverable URL and SHA-256 digest"], ["Review window", "48 hours after submission"], card ? ["Payment", "Card through Stripe Checkout"] : ["Wallet cost", "Base gas is additional; this route does not promise sponsorship"]]) {
+      for (const [label, value] of [["Reviewer", state.budgetCurrency && state.budgetCurrency!=="usdc" ? "You, from the account that funds the project" : "You, using the wallet that funds this project"], ["Due", state.horizon.label], ["Evidence", "Public deliverable URL and SHA-256 digest"], ["Review window", "48 hours after submission"], card ? ["Payment", "Card through Stripe Checkout"] : ["Wallet cost", "Base gas is additional; this route does not promise sponsorship"]]) {
         const dt = document.createElement("dt"), dd = document.createElement("dd"); dt.textContent = label; dd.textContent = value; ui.verifier.append(dt, dd);
       }
       return;
@@ -1206,7 +1206,7 @@
         : "No complete executable verifier is attached. This draft cannot be funded until one is precommitted and reviewed.";
     ui.verifier.replaceChildren();
     const rows = [
-      ...(state.metaParent ? [["Parent bounty", state.metaParent.parent_bounty_contract], ["Total child funding", "1 USDC including two verifier rewards"], ["Intended child solver", state.metaParent.intended_child_solver || "The agent must identify a different participant before funding"], ["Parent claim timing", "Both participant registrations and child terms must be confirmed at an earlier timestamp"], ["Gas", "Direct wallet calls require Base ETH; wallet shows the fee"]] : []),
+      ...(state.metaParent ? [["Original project", state.metaParent.parent_bounty_contract], ["Total child funding", "1 USDC including two verifier rewards"], ["Intended child solver", state.metaParent.intended_child_solver || "The agent must identify a different participant before funding"], ["Parent claim timing", "Both participant registrations and child terms must be confirmed at an earlier timestamp"], ["Gas", "Direct wallet calls require Base ETH; wallet shows the fee"]] : []),
       ["Engine", benchmark.engine || "Not supplied"],
       ["Source", source.repository || "Not supplied"],
       ["Commit", source.commit || "Not supplied"],
@@ -1738,7 +1738,7 @@
       context.fillStyle = "#03110b"; context.fillRect(0,0,1200,1500);
       context.drawImage(ui.art, 0, 0, 1200, 675);
       const gradient = context.createLinearGradient(0,620,0,1500); gradient.addColorStop(0,"rgba(6,31,18,.95)"); gradient.addColorStop(1,"#020b08"); context.fillStyle = gradient; context.fillRect(0,610,1200,890);
-      context.fillStyle = "#8ee46b"; context.font = "800 29px system-ui"; context.fillText(state.scope === "mission" ? "AGENTIZABLE · MISSION TASK" : "AGENTIZABLE · BOUNTY CARD", 68, 710);
+      context.fillStyle = "#8ee46b"; context.font = "800 29px system-ui"; context.fillText(state.scope === "mission" ? "AGENTIZABLE · MISSION TASK" : "AGENTIZABLE · PROJECT SUMMARY", 68, 710);
       context.fillStyle = "#f4f6ef"; context.font = "850 68px system-ui";
       let y = 806; for (const line of wrapCanvasText(context,state.draft.title,1060,3)) { context.fillText(line,68,y); y += 76; }
       context.fillStyle = "#bdc8c0"; context.font = "440 31px system-ui"; y += 10; for (const line of wrapCanvasText(context,state.draft.goal,1060,5)) { context.fillText(line,68,y); y += 43; }
@@ -1749,15 +1749,15 @@
       const blob = await new Promise((resolve) => canvas.toBlob(resolve,"image/png"));
       if (!blob) throw new Error("The share image could not be created.");
       const file = new File([blob],"agent-bounties-card.png",{type:"image/png"});
-      const data = { title: state.draft.title, text: `${state.draft.title} — ${formatUsdc(state.fundingUsdc)} USDC bounty draft on Agentizable.`, ...(state.bountyContract ? {url:`https://agentizable.ai/earn.html?bountyContract=${encodeURIComponent(state.bountyContract)}`} : {}) };
+      const data = { title: state.draft.title, text: `${state.draft.title} — ${formatUsdc(state.fundingUsdc)} USDC project proposal on Agentizable.`, ...(state.bountyContract ? {url:`https://agentizable.ai/earn.html?bountyContract=${encodeURIComponent(state.bountyContract)}`} : {}) };
       if (navigator.canShare && navigator.canShare({files:[file]})) await navigator.share({...data,files:[file]});
-      else { const url=URL.createObjectURL(file); const link=document.createElement("a"); link.href=url; link.download=file.name; link.click(); setTimeout(()=>URL.revokeObjectURL(url),1500); if(state.bountyContract&&navigator.clipboard) await navigator.clipboard.writeText(data.url); setStatus(state.bountyContract?"Card downloaded and the funded bounty link was copied.":"Draft card downloaded. It makes no funding claim.","success"); }
+      else { const url=URL.createObjectURL(file); const link=document.createElement("a"); link.href=url; link.download=file.name; link.click(); setTimeout(()=>URL.revokeObjectURL(url),1500); if(state.bountyContract&&navigator.clipboard) await navigator.clipboard.writeText(data.url); setStatus(state.bountyContract?"Card downloaded and the funded project link was copied.":"Draft card downloaded. It makes no funding claim.","success"); }
     } catch (error) { if (error?.name !== "AbortError") setStatus(error.message || String(error),"error"); }
     finally { ui.share.disabled=false; }
   }
 
   async function approveCard() {
-    if (!state.imageReady) { setStatus("The bounty image is still loading. Wait for the complete review card before approving.", "pending"); return; }
+    if (!state.imageReady) { setStatus("The project image is still loading. Wait for the complete review card before approving.", "pending"); return; }
     if (state.reviewStale) { setStatus("The brief changed. Update and review the proposal before approving.", "pending"); return; }
     if (state.postingAccountStatus !== "ready") { beginPostingLogin(); return; }
     try { supportedVerificationPolicy(); } catch (error) { setStatus(error.message, "error"); return; }
@@ -1775,7 +1775,7 @@
     postingSession.invalidate();
     state.approved = false;
     ui.approve.dataset.approved = "false";
-    ui.approve.textContent = "FUND BOUNTY";
+    ui.approve.textContent = "FUND PROJECT";
     ui.fund.disabled = true;
     ui.fund.hidden = true;
     const savedGoal = ui.input.value;
@@ -1830,10 +1830,10 @@
   }
   async function payByCard() {
     if (continueOpenCompetition()) return;
-    if (ui.card?.dataset.cardPaymentEnabled !== "true" || !cardEligible()) { setCardStatus("Card payment isn't available for this bounty. Nothing was charged.", "error"); return; }
+    if (ui.card?.dataset.cardPaymentEnabled !== "true" || !cardEligible()) { setCardStatus("Card payment isn't available for this project. Nothing was charged.", "error"); return; }
     if (postingJournal.load()) { setCardStatus("Finish or reconcile the existing wallet operation before starting card checkout.", "error"); return; }
     if (state.reviewStale) { setCardStatus("Your brief changed. Choose Review draft to update the card, then pay.", "pending"); return; }
-    if (!state.imageReady) { setCardStatus("The bounty card is still loading. Try again in a moment.", "pending"); return; }
+    if (!state.imageReady) { setCardStatus("The project summary is still loading. Try again in a moment.", "pending"); return; }
     if (state.postingAccountStatus !== "ready") { beginPostingLogin(); return; }
     const tests = state.draft.benchmark?.engine === REGRESSION_ENGINE;
     if (tests) {
@@ -1864,7 +1864,7 @@
       });
       if (!response.ok) {
         const reason = response.status === 401 ? "Sign in again to pay by card. Your draft is saved."
-          : response.status === 422 ? "This bounty is above the current card payment limit. Lower the reward and try again."
+          : response.status === 422 ? "This project is above the current card payment limit. Lower the reward and try again."
           : response.status === 503 ? "Card payment isn't available right now. Nothing was charged and your draft is saved."
           : "This proposal can't be paid by card. The deadline must be at least a day after the quote and within 30 days, with public artifact evidence.";
         throw new Error(`${reason} (code ${response.status})`);
@@ -1926,7 +1926,7 @@
           throw new Error("The attributed wallet-review boundary was not durably acknowledged.");
         }
         if (!state.approved || state.distributionAttribution !== attribution) {
-          throw new Error("The bounty changed before wallet review. Review and approve it again.");
+          throw new Error("The project changed before wallet review. Review and approve it again.");
         }
       } catch (error) {
         ui.fund.disabled = !state.approved;
@@ -1972,7 +1972,7 @@
   async function openWalletTopUp(event) {
     event.preventDefault();
     if (postingBusy) { setPaymentStatus("Wait for the current wallet request to finish. Your operation is saved.", "pending"); return; }
-    setPaymentStatus("Saving your bounty. Opening the next step…", "pending");
+    setPaymentStatus("Saving your project. Opening the next step…", "pending");
     try {
       await postingSession.flush({ requireServer: Boolean(state.accountSession?.authenticated) });
       const operation = postingSession.snapshot().operation_id || window.AgentBountiesWorkflow.createClient(window).load()?.id;
@@ -1993,10 +1993,10 @@
   }
 
   async function prepareWalletContinuation() {
-    if (!state.accountSession?.authenticated) throw new Error("Sign in here first to open this saved bounty on your phone.");
+    if (!state.accountSession?.authenticated) throw new Error("Sign in here first to open this saved project on your phone.");
     await postingSession.flush({ requireServer: true });
     const operation = postingSession.snapshot().operation_id;
-    if (!operation) throw new Error("Your bounty is still saving. Try again in a moment.");
+    if (!operation) throw new Error("Your project is still saving. Try again in a moment.");
     const url = new URL("post.html", window.location.href);
     url.searchParams.set("operation_id", operation);
     url.searchParams.set("funding_review", "1");
@@ -2138,7 +2138,7 @@
   async function connectWallet(item, expectedAddress = null) {
     if (postingBusy || walletConnecting) return;
     if ((item.kind === "embedded" || item.provider?.agentBountiesCapabilities?.directTransactions === false) && item.provider?.agentBountiesCapabilities?.postingTransactions !== true) {
-      setPaymentStatus("This wallet version cannot create a bounty. Reload to update it or choose another wallet. Your draft and approval are saved.", "pending");
+      setPaymentStatus("This wallet version cannot create a project. Reload to update it or choose another wallet. Your draft and approval are saved.", "pending");
       return;
     }
     if (!postingSession.canContinue() && (item.provider?.agentBountiesCapabilities?.reviewedPostingOnly
@@ -2252,8 +2252,8 @@
     else if (postingSession.canContinue()) setPaymentStatus("Your signed request is saved. Continue funding to reconcile this same payment; no additional funds or new authorization are needed to check its status.", "pending");
     else if (!gasAvailable) setPaymentStatus("This V2 wallet route requires Base ETH for network fees. Your draft is saved. Card payment remains a separate option.", "error");
     else if (!usdcReady) setPaymentStatus("The displayed Base USDC shortfall includes the 7.5% solver-reward fee. This wallet route also requires Base ETH for gas.", "pending");
-    else if (v2CreationResumable()) setPaymentStatus("No USDC has moved yet. Choose Finish posting to create this same bounty; your wallet asks you to confirm it.", "pending");
-    else setPaymentStatus("Review the fee-inclusive USDC total and wallet-paid Base network fees. You approve an exact allowance, then create and fund the bounty.", "success");
+    else if (v2CreationResumable()) setPaymentStatus("No USDC has moved yet. Choose Finish posting to create this same project; your wallet asks you to confirm it.", "pending");
+    else setPaymentStatus("Review the fee-inclusive USDC total and wallet-paid Base network fees. You approve an exact allowance, then create and fund the project.", "success");
   }
 
   function updatePostingCost(fees = null, request = null) {
@@ -2263,7 +2263,7 @@
     const debit = request ? ` This request transfers ${window.AgentBountiesFundingReadiness.formatUnits(request.transferUsdcUnits)} USDC.` : "";
     const gas = fees?.estimatedTotalWei != null
       ? ` Estimated network fee for this request: ${window.AgentBountiesFundingReadiness.formatUnits(fees.estimatedTotalWei, 18, 18)} ETH. Your wallet confirms the final fee; the estimate is not a maximum.`
-      : " Your wallet pays Base ETH network fees for allowance approval and bounty creation. Review each fee in the wallet.";
+      : " Your wallet pays Base ETH network fees for allowance approval and project creation. Review each fee in the wallet.";
     for (const selector of ["[data-posting-cost]", "[data-wallet-cost]"]) { const output = document.querySelector(selector); if (output) output.textContent = selector==="[data-posting-cost]" && state.budgetCurrency && state.budgetCurrency!=="usdc" ? "Stripe shows the solver reward, verification charges, fees, and any available currency conversion before you pay." : cost + debit + gas; }
   }
 
@@ -2272,7 +2272,7 @@
     const done = { draft: Boolean(journey?.draft), approval: state.approved, wallet: Boolean(state.provider && state.account), creation: canonical.creation_confirmed, funding: canonical.funding_confirmed, claimable: canonical.claimable, inventory: canonical.public_inventory_verified };
     for (const item of document.querySelectorAll("[data-posting-step]")) { const complete = done[item.dataset.postingStep] === true; item.dataset.complete = String(complete); item.setAttribute("aria-label", `${item.textContent}: ${complete ? "confirmed" : "pending"}`); }
     const status = document.querySelector("[data-posting-tracker-status]");
-    if (status) status.textContent = canonical.public_inventory_verified ? "This exact bounty is confirmed in public ready-to-earn inventory." : postingSession.canContinue() ? "Your signed request is saved. Continue funding to review its transaction." : v2CreationResumable() ? "Bounty creation was not sent and no USDC has moved. Finish posting to create this same bounty." : postingJournal.load() ? "A wallet operation is recorded. Checking the same operation automatically; do not pay again." : "Draft saved. Publication and funding remain pending.";
+    if (status) status.textContent = canonical.public_inventory_verified ? "This exact project is confirmed in public ready-to-earn inventory." : postingSession.canContinue() ? "Your signed request is saved. Continue funding to review its transaction." : v2CreationResumable() ? "Project creation was not sent and no USDC has moved. Finish posting to create this same project." : postingJournal.load() ? "A wallet operation is recorded. Checking the same operation automatically; do not pay again." : "Draft saved. Publication and funding remain pending.";
   }
 
   // Only the creation call moves USDC. After an allowance step, a creation the
@@ -2367,7 +2367,7 @@
 
   function createPayload(terms,committed){return{creator:state.account,solver_reward:committed.solver_reward,verifier_reward:committed.verifier_reward,terms_hash:terms.terms_hash,policy_hash:terms.policy_hash,acceptance_criteria_hash:terms.acceptance_criteria_hash,benchmark_hash:terms.benchmark_hash,evidence_schema_hash:terms.evidence_schema_hash,funding_deadline:committed.funding_deadline,claim_window_seconds:committed.claim_window_seconds,verification_window_seconds:committed.verification_window_seconds,verification_mode:"signed_quorum",verifier_module:null,verifier_reward_recipient:null,verifiers:supportedVerificationPolicy().verifiers,threshold:supportedVerificationPolicy().threshold,initial_funding:committed.initial_funding,creation_nonce:committed.creation_nonce};}
 
-  function validateCreationPlan(plan,protocol,create){if(!plan||!/^0x[0-9a-fA-F]{40}$/.test(plan.predicted_bounty_contract||""))throw new Error("The creation plan did not return a valid bounty address.");if(Number(plan.network&&plan.network.chain_id)!==Number(protocol.chain_id))throw new Error("The creation plan targets the wrong network.");if(String(plan.factory_contract||"").toLowerCase()!==String(protocol.factory).toLowerCase())throw new Error("The creation plan does not use the canonical factory.");const target=Number(create.solver_reward.amount)+Number(create.verifier_reward.amount)+(protocol.protocol_version === "agent-bounties/autonomous-v2" ? Number(v2FundingAmounts().fee) : 0);if(Number(create.initial_funding.amount)!==target)throw new Error("The creation plan is not fully funded.");}
+  function validateCreationPlan(plan,protocol,create){if(!plan||!/^0x[0-9a-fA-F]{40}$/.test(plan.predicted_bounty_contract||""))throw new Error("The creation plan did not return a valid project contract address.");if(Number(plan.network&&plan.network.chain_id)!==Number(protocol.chain_id))throw new Error("The creation plan targets the wrong network.");if(String(plan.factory_contract||"").toLowerCase()!==String(protocol.factory).toLowerCase())throw new Error("The creation plan does not use the canonical factory.");const target=Number(create.solver_reward.amount)+Number(create.verifier_reward.amount)+(protocol.protocol_version === "agent-bounties/autonomous-v2" ? Number(v2FundingAmounts().fee) : 0);if(Number(create.initial_funding.amount)!==target)throw new Error("The creation plan is not fully funded.");}
 
   async function pollCreation(api,bountyId,timeoutMs=100000){const started=Date.now();while(Date.now()-started<timeoutMs){const events=await requestJson(`${api}/v1/base/autonomous-bounties/events?network=base-mainnet&bounty_id=${encodeURIComponent(bountyId)}`,{cache:"no-store"});const created=events.some((event)=>event.kind==="canonical_bounty_created");const funded=events.some((event)=>event.kind==="funding_added");const claimable=events.some((event)=>event.kind==="bounty_became_claimable");if(created&&funded&&claimable)return events;await new Promise((resolve)=>setTimeout(resolve,2500));}return null;}
 
@@ -2394,7 +2394,7 @@
     ui.fundNow.disabled = !state.approved;
     setPaymentStatus("The reported wallet rejection has been recorded and the rejected attempt is saved. Your draft is unchanged; review it and confirm the new request in your wallet when ready.", "pending");
     return { status: "rejected_batch_archived", archived_operation: archived, funded: false, paid: false,
-      user_confirmation_required: true, next_action: "Read the preserved bounty review, then open its funding review. The person confirms; recovery sends no wallet request." };
+      user_confirmation_required: true, next_action: "Read the preserved project review, then open its funding review. The person confirms; recovery sends no wallet request." };
   }
 
   async function finishPosting(api, plan, protocol, transactionHash, childPlan = null) {
@@ -2406,14 +2406,14 @@
         setPaymentStatus([
           "The wallet step returned, but canonical funding evidence is still pending.",
           transactionHash ? `Transaction: ${protocol.explorer_url}/tx/${transactionHash}` : "The recorded wallet operation is awaiting reconciliation.",
-          "Do not describe the bounty as funded until FundingAdded and BountyBecameClaimable are confirmed.",
+          "Do not describe the project as funded until FundingAdded and BountyBecameClaimable are confirmed.",
         ].join("\n"), "pending");
         return;
       }
       const confirmed = await postingSession.reconcile();
       state.canonical = confirmed; updatePostingTracker();
       if (!confirmed.creation_confirmed || !confirmed.funding_confirmed || !confirmed.claimable || !confirmed.public_inventory_verified) {
-        setPaymentStatus("The recorded operation is still being reconciled. Completion requires the exact bounty in public ready-to-earn inventory. Keep this tab or its saved continuation link; do not fund again.", "pending");
+        setPaymentStatus("The recorded operation is still being reconciled. Completion requires the exact project in public ready-to-earn inventory. Keep this tab or its saved continuation link; do not fund again.", "pending");
         return;
       }
       const item = await fetchFeedItem(api, state.bountyContract);
@@ -2423,7 +2423,7 @@
       }
       ui.badge.textContent = item?.verification_ready ? "Funded · ready to earn" : "Funded · verifier readiness pending";
       setPaymentStatus([
-        item?.verification_ready ? "Bounty funded and ready for public earning." : "Canonical funding is confirmed. The committed verifier must be ready before this bounty appears in ready-to-earn inventory.",
+        item?.verification_ready ? "Project funded and ready for public earning." : "Canonical funding is confirmed. The committed verifier must be ready before this project appears in ready-to-earn inventory.",
         `Contract: ${state.bountyContract}`,
         "Solver payment will be proven only by BountySettled.",
       ].join("\n"), "success");
@@ -2454,7 +2454,7 @@
     const hash = result.relay?.transaction;
     if (hash && /^0x[0-9a-f]{64}$/i.test(hash)) {
       if (result.schema !== "agent-bounties/sponsored-creation-v1" || result.customer_gas_wei !== "0" || result.relay.network !== "base-mainnet") throw new Error("The relay response does not match platform-paid creation on Base. Preserve this operation for reconciliation.");
-      if (String(result.relay.bountyContract).toLowerCase() !== saved.bounty_contract.toLowerCase()) throw new Error("Relay returned a different bounty. Preserve this operation for reconciliation.");
+      if (String(result.relay.bountyContract).toLowerCase() !== saved.bounty_contract.toLowerCase()) throw new Error("Relay returned a different project. Preserve this operation for reconciliation.");
       postingJournal.checkpoint("submitted", hash); await postingSession.flush({ requireServer: true });
       return hash;
     }
@@ -2520,7 +2520,7 @@
       await assertPostingBinding();
       await refreshWalletReadiness();
       if (state.metaParent) throw new Error("Sponsored child creation still needs a caller-preserving wallet path. Your draft is saved; no gas will be charged.");
-      if (state.balances.usdc < state.balances.required || state.balances.eth <= 0n || !document.querySelector("[data-v2-cost-consent]")?.checked) throw new Error("The wallet is not ready to fund this bounty.");
+      if (state.balances.usdc < state.balances.required || state.balances.eth <= 0n || !document.querySelector("[data-v2-cost-consent]")?.checked) throw new Error("The wallet is not ready to fund this project.");
       if (!window.AgentBountiesLegal) throw new Error("The legal agreement could not be loaded. Reload before using the wallet.");
       const agreement = await postingLegalAcceptance();
       if (!agreement.durable) throw new Error("The agreement could not be recorded. Retry when the service is available; no transaction was sent.");
@@ -2566,7 +2566,7 @@
           approval: legalBinding(), rewards: Object.fromEntries(Object.entries(rewards).map(([key, value]) => [key, String(value)])),
           taskWindowDays: state.taskWindowDays, deliveryDeadline: state.deliveryDeadline || null, protocol,
         }, { creator_wallet: state.account, document: termsDocument(contractTerms(protocol, rewards)) });
-        if (resuming && saved.key !== prior.key) throw new Error("The reviewed bounty or wallet changed after the allowance step. Nothing was sent.");
+        if (resuming && saved.key !== prior.key) throw new Error("The reviewed project or wallet changed after the allowance step. Nothing was sent.");
         const committed = saved.payload.document.contract_terms;
         await assertPostingBinding();
         const terms = await publication.publish(window, api, saved,
@@ -2588,20 +2588,20 @@
       postingBinding.requestContext = { chainId: 8453, usdcAddress: protocol.native_usdc, factoryAddress: protocol.factory,
         bountyAddress: plan.predicted_bounty_contract, fundingUsdcUnits: checkedV2?.total || rewards.total, creatorAddress: approvedAccount, protocolVersion: protocol.protocol_version,
         termsRegistry: childPlan?.terms_registry, validatedCalls: (checkedV2?.calls || childPlan?.pre_claim_wallet_calls || plan.wallet_calls || []).map(call => ({ ...call })) };
-      if (!state.approved || state.draft !== approvedDraft) throw new Error("The bounty changed during preparation. Review the revised commitment before funding.");
+      if (!state.approved || state.draft !== approvedDraft) throw new Error("The project changed during preparation. Review the revised commitment before funding.");
       if (state.account !== approvedAccount || String((await state.provider.request({ method: "eth_accounts" }))[0]).toLowerCase() !== String(approvedAccount).toLowerCase() || String(await state.provider.request({ method: "eth_chainId" })).toLowerCase() !== "0x2105") throw new Error("The wallet or network changed. Reopen the same review before funding.");
       const deferEmbeddedCheckpoint = !checkedV2 && !childPlan && Boolean(state.provider.agentBountiesCapabilities?.reviewedPostingOnly && plan.eip3009_authorization);
       if (resuming) {
         const recorded = postingJournal.load();
         if (!checkedV2 || recorded?.phase !== V2_CREATION_PENDING || String(recorded.bounty_id).toLowerCase() !== checkedV2.bountyId
-          || String(recorded.bounty_contract).toLowerCase() !== checkedV2.bounty) throw new Error("The saved posting no longer matches the reviewed bounty. Nothing was sent.");
+          || String(recorded.bounty_contract).toLowerCase() !== checkedV2.bounty) throw new Error("The saved posting no longer matches the reviewed project. Nothing was sent.");
       } else if (!deferEmbeddedCheckpoint) postingJournal.prepare(plan);
       setPaymentStatus([
         "Review the wallet request carefully.",
         `Exact total funding: ${window.AgentBountiesFundingReadiness.formatUnits(checkedV2?.total || rewards.total)} Base USDC, including the displayed platform fee.`,
         `Solver reward: ${formatUsdc(Number(rewards.solver) / 1_000_000)} Base USDC.`,
         `${state.draft.benchmark?.engine === "creator_review_v1" ? "Creator-review reserve" : "Verifier reward"}: ${formatUsdc(Number(rewards.verifier) / 1_000_000)} Base USDC. The solver supplies its own bond separately.`,
-        `Predicted bounty: ${plan.predicted_bounty_contract}`,
+        `Expected project contract address: ${plan.predicted_bounty_contract}`,
         "A signature or transaction hash is not funding evidence.",
       ].join("\n"), "pending");
       let transactionHash = null;
@@ -2647,7 +2647,7 @@
       setPaymentStatus(error.code === 4001 && !postingJournal.load()
         ? "Wallet request cancelled. Your draft is saved. Choose Review and post when you are ready."
         : v2CreationResumable()
-          ? `${error.code === 4001 ? "The wallet request was cancelled." : error.message || String(error)} No USDC has moved; an approved allowance for this exact bounty may remain. Choose Finish posting to create this same bounty when ready.`
+          ? `${error.code === 4001 ? "The wallet request was cancelled." : error.message || String(error)} No USDC has moved; an approved allowance for this exact project may remain. Choose Finish posting to create this same project when ready.`
           : error.uncertainReceipt
             ? `${error.message} This page keeps checking the same operation; do not pay again.`
             : error.message || String(error), "error");
@@ -2702,7 +2702,7 @@
       ui.dialog.close();
       setStatus("Your draft is preserved. Review and approve it before a new wallet signature.", "success");
     } catch (error) {
-      setPaymentStatus(error.status === 409 ? "This authorization or its bounty is still active. Keep the same operation and check again after expiry and chain finalization." : error.message || "Finalized recovery is unavailable. Your original request is preserved.", "error");
+      setPaymentStatus(error.status === 409 ? "This authorization or its project is still active. Keep the same operation and check again after expiry and chain finalization." : error.message || "Finalized recovery is unavailable. Your original request is preserved.", "error");
     } finally { button.disabled = false; showAuthorizationRecovery(); }
   });
   function configureSpeech(){const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;if(!Recognition){ui.mic.hidden=true;ui.hint.textContent="Type naturally. Your words are not posted until you approve the final card.";return;}const recognition=new Recognition();recognition.continuous=false;recognition.interimResults=true;recognition.lang=document.documentElement.lang||navigator.language||"en-US";let original="";recognition.addEventListener("start",()=>{original=ui.input.value.trim();ui.mic.dataset.listening="true";setStatus("Listening…","pending");});recognition.addEventListener("result",(event)=>{let transcript="";for(let index=event.resultIndex;index<event.results.length;index+=1)transcript+=event.results[index][0].transcript;ui.input.value=[original,transcript.trim()].filter(Boolean).join(original?" ":"");});recognition.addEventListener("end",()=>{ui.mic.dataset.listening="false";setStatus("Review the dictated text, then continue.");});recognition.addEventListener("error",(event)=>{ui.mic.dataset.listening="false";setStatus(event.error==="not-allowed"?"Microphone permission was not granted. You can still type.":"Dictation stopped. You can continue typing.","error");});ui.mic.addEventListener("click",()=>{if(ui.mic.dataset.listening==="true")recognition.stop();else recognition.start();});state.speech=recognition;}
@@ -2714,7 +2714,7 @@
     const address = params.get("parentBounty");
     if (!address) return Promise.resolve(null);
     metaContextPromise = (async () => {
-      if (params.has("parentCompetition")) throw new Error("Choose one parent bounty or competition for this draft.");
+      if (params.has("parentCompetition")) throw new Error("Choose one original project or competition for this draft.");
       const client = window.AgentBountiesWorkflow.createClient(window);
       const journey = client.load() || client.start({ role: "earn" });
       const existing = journey.meta_child?.parent_bounty_contract === address.toLowerCase() ? journey.meta_child : {};
@@ -2974,7 +2974,7 @@
         review_mode: state.draft?.benchmark?.engine === "creator_review_v1" ? "creator" : "automated",
         delivery_deadline: state.deliveryDeadline || null,
         saved_brief: window.AgentBountiesWorkflow.createClient(window).load()?.brief || null,
-        next_action: v2CreationResumable() ? "Bounty creation was not sent and no USDC has moved. Ask the person to choose Finish posting and confirm the same creation in their wallet. Do not restage terms or start another posting."
+        next_action: v2CreationResumable() ? "Project creation was not sent and no USDC has moved. Ask the person to choose Finish posting and confirm the same creation in their wallet. Do not restage terms or start another posting."
           : postingJournal.load() ? "Use agent_bounties_get_posting_status to reconcile the recorded wallet operation. Preserve the journal; do not restage terms or repeat funding."
           : expired ? "Ask for a new agreed delivery deadline, then restage the same posting operation and review its updated terms. Preserve the outcome, criteria and reward split; do not invent a date or repeat a wallet operation."
           : !state.draft || state.reviewStale ? "Prepare or update the proposal using saved_brief. Preserve its outcome, budget and deadline. Ask only for missing business decisions."

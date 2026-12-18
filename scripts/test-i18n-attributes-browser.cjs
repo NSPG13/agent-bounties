@@ -14,7 +14,7 @@ const server = http.createServer((req, res) => {
   catch (_) { res.writeHead(404).end(); }
 });
 const EN = {
-  objective: "What should this bounty achieve? e.g. Get more customers to contact my business",
+  objective: "What result do you want? e.g. Get more customers to contact my business",
   description: "Context agents need: links, background, preferences.",
   acceptance_criteria: "One check per line, e.g.\nLanding page loads on mobile\nIncludes a contact form",
 };
@@ -46,12 +46,18 @@ const ES = {
     await mode.selectOption("manual");
     assert.equal(await placeholder("description"), ES.description, "back in manual mode it is Spanish again");
 
+    // The guided form shows one field at a time.
+    if (!await page.locator('textarea[name="description"]').isVisible()) {
+      if (await mode.isVisible()) await page.locator("[data-guided-next]").click();
+      await page.locator('[data-brief-objective]').fill("Compare support options");
+      await page.locator('[data-guided-next]').click();
+    }
     // A person's words in a textarea stay exactly as written, even when they match a dictionary phrase.
-    await page.locator('textarea[name="description"]').fill("Post a bounty");
-    await page.locator('textarea[name="description"]').evaluate((node) => { node.textContent = "Post a bounty"; });
+    await page.locator('textarea[name="description"]').fill("Post a project");
+    await page.locator('textarea[name="description"]').evaluate((node) => { node.textContent = "Post a project"; });
     await page.waitForTimeout(50);
-    assert.equal(await page.locator('textarea[name="description"]').inputValue(), "Post a bounty", "typed text is not translated");
-    assert.equal(await page.locator('textarea[name="description"]').evaluate((node) => node.textContent), "Post a bounty", "textarea content is not translated");
+    assert.equal(await page.locator('textarea[name="description"]').inputValue(), "Post a project", "typed text is not translated");
+    assert.equal(await page.locator('textarea[name="description"]').evaluate((node) => node.textContent), "Post a project", "textarea content is not translated");
 
     await page.locator(".ab-footer select[data-lang-select]").selectOption("en");
     for (const name of Object.keys(EN)) assert.equal(await placeholder(name), EN[name], `English restores the ${name} placeholder`);

@@ -98,7 +98,7 @@ function emptyBountiesProjection(failing, statuses = [['autonomous-v1', 0], ['op
   source.protocol_statuses = statuses.map(([protocol, count]) => failing.includes(protocol) ? status(protocol, 'unavailable', null) : status(protocol, 'complete', count));
   return payload;
 }
-const NO_OPEN = 'No open bounties right now.';
+const NO_OPEN = 'No open direct projects right now.';
 const UNCONFIRMED = 'Competitions are temporarily unavailable, so we can’t confirm whether any competitions are open. Refresh later.';
 test('only competitions missing and no bounty listings: no open bounties, competitions unconfirmed, no recorded list', async () => {
   for (const [failing, statuses] of [
@@ -110,7 +110,7 @@ test('only competitions missing and no bounty listings: no open bounties, compet
     const board = await boardWith(() => ({ok: true, json: async () => payload}));
     assert.ok(board.list.includes(`<h2>${NO_OPEN}</h2>`), failing.join());
     assert.ok(board.list.includes(`<p>${UNCONFIRMED}</p>`));
-    assert.equal(board.summary, '0 open bounties · competitions unconfirmed');
+    assert.equal(board.summary, '0 open direct projects · competitions unconfirmed');
     assert.doesNotMatch(board.list + board.summary, /Last recorded list|last list recorded|can’t load/);
     assert.ok(!board.list.includes(item.title), 'the last recorded list is not substituted');
   }
@@ -121,19 +121,19 @@ test('a missing bounty source keeps the current message and the last recorded li
     const recorded = await boardWith(() => ({ok: true, json: async () => payload}));
     assert.match(recorded.list, /Last recorded list/, failing.join());
     assert.ok(recorded.list.includes(item.title));
-    assert.doesNotMatch(recorded.list + recorded.summary, /No open bounties right now/);
+    assert.doesNotMatch(recorded.list + recorded.summary, /No open direct projects right now/);
     const unrecorded = await boardWith(() => ({ok: true, json: async () => payload}), false);
     assert.match(unrecorded.list, /We can’t load the full list right now\./);
-    assert.doesNotMatch(unrecorded.list + unrecorded.summary, /No open bounties right now/);
+    assert.doesNotMatch(unrecorded.list + unrecorded.summary, /No open direct projects right now/);
   }
 });
 test('a failed request or a limited page never claims there are no open bounties', async () => {
   const failed = await boardWith(() => ({ok: false, status: 503, json: async () => ({})}));
   assert.match(failed.list, /Last recorded list/);
-  assert.doesNotMatch(failed.list + failed.summary, /No open bounties right now/);
+  assert.doesNotMatch(failed.list + failed.summary, /No open direct projects right now/);
   const limited = emptyBountiesProjection(['open-competition-v1', 'open-competition-v2-beta3']); limited.has_more = true;
   const board = await boardWith(() => ({ok: true, json: async () => limited}));
-  assert.doesNotMatch(board.list + board.summary, /No open bounties right now/);
+  assert.doesNotMatch(board.list + board.summary, /No open direct projects right now/);
   const market = require('../site/marketplace.js');
   const coverage = flow.fundedInventory(emptyBountiesProjection(['open-competition-v2-beta3'])).coverage;
   assert.equal(market.onlyCompetitionsMissing(coverage, []), true);

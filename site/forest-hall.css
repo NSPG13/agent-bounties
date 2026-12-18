@@ -28,7 +28,10 @@
   margin: 0;
   padding: 0;
 }
-.ab-integration-grid li {
+.ab-integration-grid a {
+  position: relative;
+  text-decoration: none;
+  color: var(--ab-ink);
   display: grid;
   justify-items: center;
   align-content: start;
@@ -40,6 +43,10 @@
   font-weight: 700;
   text-align: center;
 }
+.ab-integration-grid a::after {
+  content: "→"; position: absolute; top: 8px; right: 12px; color: var(--ab-moss);
+}
+.ab-integration-grid a:is(:hover,:focus-visible) { border-color: var(--ab-moss); background: var(--ab-soft); }
 .ab-integration-grid img {
   display: block;
   background: #fff;

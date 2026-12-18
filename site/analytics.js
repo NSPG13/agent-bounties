@@ -206,7 +206,7 @@
     notice.dataset.googleAnalyticsConsent = "";
     notice.setAttribute("aria-label", "Optional analytics choice");
     notice.innerHTML =
-      '<p><strong>Optional:</strong> allow anonymous Google Analytics? No wallet, bounty or payment data is sent.</p>' +
+      '<p><strong>Optional:</strong> allow anonymous Google Analytics? No wallet, project or payment data is sent.</p>' +
       '<div class="actions"><button class="button primary" type="button" data-google-analytics-allow>Allow</button><button class="button secondary" type="button" data-google-analytics-deny>No thanks</button></div>';
     // A thin bar at the very top of the page, in the normal flow: it never covers a button.
     document.body.prepend(notice);

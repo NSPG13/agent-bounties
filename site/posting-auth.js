@@ -67,7 +67,7 @@
 
   function begin(win, candidate = win?.location?.href) {
     const target = remember(win, candidate);
-    if (!target) throw new Error("This browser could not preserve the prepared bounty. Keep this tab open and retry.");
+    if (!target) throw new Error("This browser could not preserve the prepared project. Keep this tab open and retry.");
     win.location.assign(loginUrl(win));
     return target;
   }

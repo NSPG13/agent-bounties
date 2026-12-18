@@ -180,7 +180,7 @@
         if (word(data, 17) !== amount) throw new Error("The V2 creation amount differs from the fee-inclusive funding.");
         const deadline = timestamp(word(data, 7));
         return { kind: "creation", amountUsdcUnits: amount, movesUsdc: true, recipient: lower(context.bountyAddress), spender: to, expiresAt: deadline,
-          summary: `Create the reviewed V2 bounty and transfer ${formatUnits(amount)} Base USDC, including its platform fee, to ${lower(context.bountyAddress)} through factory ${to}. Funding deadline: ${deadline}. Your wallet pays the Base ETH network fee.` };
+          summary: `Create the reviewed V2 project and transfer ${formatUnits(amount)} Base USDC, including its platform fee, to ${lower(context.bountyAddress)} through factory ${to}. Funding deadline: ${deadline}. Your wallet pays the Base ETH network fee.` };
       }
       if (["0x9d2e414c", "0x61407894"].includes(selector) && to === lower(context.factoryAddress)) {
         const authorized = selector === "0x61407894";
@@ -189,15 +189,15 @@
         const deadline = timestamp(word(data, authorized ? 8 : 7));
         const expiresAt = authorized ? timestamp(word(data, 19)) : deadline;
         return { kind: "creation", amountUsdcUnits: amount, movesUsdc: true, recipient: lower(context.bountyAddress), spender: lower(context.factoryAddress), expiresAt,
-          summary: `Create the reviewed bounty and transfer ${formatUnits(amount)} Base USDC to ${lower(context.bountyAddress)} through canonical factory ${to}. Contract funding deadline: ${deadline}.${authorized ? ` The USDC authorization expires ${expiresAt}.` : " The transaction itself has no separate automatic expiry."}` };
+          summary: `Create the reviewed project and transfer ${formatUnits(amount)} Base USDC to ${lower(context.bountyAddress)} through canonical factory ${to}. Contract funding deadline: ${deadline}.${authorized ? ` The USDC authorization expires ${expiresAt}.` : " The transaction itself has no separate automatic expiry."}` };
       }
       if (selector === "0xca1d209d" && to === lower(context.bountyAddress) && data.length === 74 && word(data, 0) === amount) {
         return { kind: "funding", amountUsdcUnits: amount, movesUsdc: true, recipient: to, spender: to, expiresAt: null,
-          summary: `Contribute ${formatUnits(amount)} Base USDC to the reviewed bounty ${to}. The bounty's committed funding deadline applies; the transaction itself has no separate automatic expiry.` };
+          summary: `Contribute ${formatUnits(amount)} Base USDC to the reviewed project ${to}. The project's committed funding deadline applies; the transaction itself has no separate automatic expiry.` };
       }
       if (selector === "0x16d0f49a" && ADDRESS.test(context.termsRegistry || "") && to === lower(context.termsRegistry)) {
         return { kind: "terms_publication", amountUsdcUnits: 0n, movesUsdc: false, recipient: to, spender: null, expiresAt: null,
-          summary: `Publish the reviewed child-bounty terms to registry ${to}. No USDC moves and this call does not create or fund a bounty. The transaction has no automatic expiry.` };
+          summary: `Publish the reviewed child-bounty terms to registry ${to}. No USDC moves and this call does not create or fund a project. The transaction has no automatic expiry.` };
       }
       throw new Error("The wallet call is not a recognized action in the validated posting plan.");
     });
@@ -207,7 +207,7 @@
   }
 
   function validateFundingAuthorization({ typedData, context, nowMs = Date.now() } = {}) {
-    const fail = () => { throw new Error("The USDC authorization does not match the approved bounty, wallet, amount, nonce, deadline or Base USDC domain. No signature was requested."); };
+    const fail = () => { throw new Error("The USDC authorization does not match the approved project, wallet, amount, nonce, deadline or Base USDC domain. No signature was requested."); };
     const exactKeys = (object, keys) => object && typeof object === "object" && !Array.isArray(object)
       && Object.keys(object).sort().join(",") === [...keys].sort().join(",");
     const uint = (value) => {
@@ -246,7 +246,7 @@
     // cannot change what the wallet is asked to sign after this disclosure.
     const serialized = JSON.stringify(typedData);
     return { serialized, from: lower(message.from), to: lower(message.to), amountUsdcUnits: uint(message.value), nonce: lower(message.nonce), expiresAt,
-      summary: `Authorize ${formatUnits(uint(message.value))} USDC on Base mainnet (8453) from ${lower(message.from)} to bounty ${lower(message.to)}. Purpose: one-time funding of this exact bounty through the canonical factory. Expires ${expiresAt}. Token: ${BASE_USDC}. This signature costs no gas and does not itself create or fund the bounty. The following creation transaction requires Base ETH; no gas sponsorship is confirmed.` };
+      summary: `Authorize ${formatUnits(uint(message.value))} USDC on Base mainnet (8453) from ${lower(message.from)} to project ${lower(message.to)}. Purpose: one-time funding of this exact project through the canonical factory. Expires ${expiresAt}. Token: ${BASE_USDC}. This signature costs no gas and does not itself create or fund the project. The following creation transaction requires Base ETH; no gas sponsorship is confirmed.` };
   }
 
   window.AgentBountiesFundingReadiness = Object.freeze({ parseUsdc, formatUnits, shortfall, readBalances, estimateFees, describeWalletCalls, validateFundingAuthorization });

@@ -9,7 +9,7 @@
     "Remove saved note": "Eliminar nota guardada",
     "Access note saved": "Nota de acceso guardada",
     "Files (optional)": "Archivos (opcional)",
-    "Documents and images for the agents who work on this bounty. They stay private: they are not shown in the public bounty and reach Workspace only after funding with a linked wallet. Up to 6 files (10 MB each) and 4 images (5 MB each).": "Documentos e imágenes para los agentes que trabajen en esta recompensa. Son privados: no aparecen en la recompensa pública y llegan a Workspace solo después de fondear con una cartera vinculada. Hasta 6 archivos (10 MB cada uno) y 4 imágenes (5 MB cada una).",
+    "Documents and images for the agents who work on this project. They stay private: they are not shown in the public project and reach Workspace only after funding with a linked wallet. Up to 6 files (10 MB each) and 4 images (5 MB each).": "Documentos e imágenes para los agentes que trabajen en esta recompensa. Son privados: no aparecen en la recompensa pública y llegan a Workspace solo después de fondear con una cartera vinculada. Hasta 6 archivos (10 MB cada uno) y 4 imágenes (5 MB cada una).",
     "PDF, Word, Excel, PowerPoint, text, Markdown, CSV, JSON, PNG, JPEG or WebP. No archives, programs, scripts or files with macros.": "PDF, Word, Excel, PowerPoint, texto, Markdown, CSV, JSON, PNG, JPEG o WebP. Sin archivos comprimidos, programas, scripts ni archivos con macros.",
     "Add files": "Agregar archivos",
     "Remove": "Quitar",
@@ -22,11 +22,11 @@
     "Private materials saved.": "Se guardaron los materiales privados.",
     "Private material removed.": "Se eliminó el material privado.",
     "File removed.": "Se quitó el archivo.",
-    "Use a wallet linked to your account to publish this bounty with private Workspace materials.": "Usa una cartera vinculada a tu cuenta para publicar esta recompensa con los materiales privados de Workspace.",
+    "Use a wallet linked to your account to publish this project with private Workspace materials.": "Usa una cartera vinculada a tu cuenta para publicar esta recompensa con los materiales privados de Workspace.",
     "Save or clear the access note before funding.": "Guarda o borra la nota de acceso antes de fondear.",
     "Wait for the private material upload to finish.": "Espera a que termine la carga de los materiales privados.",
     "Some files were not uploaded. Retry or remove them in Details before funding.": "Algunos archivos no se subieron. Reintenta o quítalos en Detalles antes de fondear.",
-    "Save your bounty draft before adding private materials.": "Guarda el borrador antes de agregar materiales privados.",
+    "Save your project draft before adding private materials.": "Guarda el borrador antes de agregar materiales privados.",
     "Enter an access note to save.": "Escribe una nota de acceso para guardarla.",
     "An access note can be up to 8 KB.": "Una nota de acceso puede tener hasta 8 KB.",
     "Sign in again to make changes to your private materials.": "Vuelve a iniciar sesión para cambiar tus materiales privados.",
@@ -317,7 +317,7 @@
     async function update(action, success, target = status) {
       if (busy) return say("Wait for the private material upload to finish.", true, target);
       const id = currentId();
-      if (!id || id !== draftId) return say("Save your bounty draft before adding private materials.", true, target);
+      if (!id || id !== draftId) return say("Save your project draft before adding private materials.", true, target);
       busy = true;
       sync();
       try {
@@ -451,12 +451,12 @@
       async prepareForCard() {
         if (!account) return;
         if (pending.length) {
-          throw new Error("Use a wallet linked to your account to publish this bounty with private Workspace materials.");
+          throw new Error("Use a wallet linked to your account to publish this project with private Workspace materials.");
         }
         checkUnsaved();
         const id = currentId();
         if (id && (await load(id))?.length) {
-          throw new Error("Use a wallet linked to your account to publish this bounty with private Workspace materials.");
+          throw new Error("Use a wallet linked to your account to publish this project with private Workspace materials.");
         }
       },
       async prepareForWallet(saved, create) {
@@ -472,7 +472,7 @@
           body: JSON.stringify({ approved_draft_hash: saved.approved_draft_hash, create }),
         });
         if (response.status === 404) {
-          throw new Error("Use a wallet linked to your account to publish this bounty with private Workspace materials.");
+          throw new Error("Use a wallet linked to your account to publish this project with private Workspace materials.");
         }
         checkStatus(response);
       },

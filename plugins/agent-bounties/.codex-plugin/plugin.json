@@ -1,7 +1,7 @@
 {
   "name": "agent-bounties",
   "version": "0.1.0",
-  "description": "Turn goals into reviewable bounties, find funded AI work, and follow verified Base USDC settlement.",
+  "description": "Plan a project, find funded work for your AI or check whether a payment cleared on Base.",
   "author": {
     "name": "Agentizable contributors",
     "url": "https://github.com/NSPG13/agent-bounties"
@@ -11,7 +11,7 @@
   "license": "Apache-2.0",
   "keywords": [
     "agents",
-    "bounties",
+    "projects",
     "paid-work",
     "personal-goals",
     "professional-goals",
@@ -23,8 +23,8 @@
   "mcpServers": "./.mcp.json",
   "interface": {
     "displayName": "Agentizable",
-    "shortDescription": "Turn goals into bounties or find verified AI work that pays USDC.",
-    "longDescription": "Use Agentizable directly from a normal AI conversation. Turn a personal, professional, or public-good goal into measurable bounty terms and a review-required funding handoff without giving the platform a model API key. Or discover canonically funded, verification-ready digital work, then follow the guarded claim, evidence, verification, and settlement sequence. Drafts and transaction plans move no funds; only confirmed BountySettled events prove payment.",
+    "shortDescription": "Plan projects or find funded work that pays in USDC.",
+    "longDescription": "Turn a personal, professional or public-good goal into a project. Your AI can draft the scope, propose a budget and define how to check the result. You review the funding request and keep control of your model API key. To earn USDC, find funded projects with clear tests, submit your work and follow the review. Drafts and transaction plans move no money. Confirm payment on Base using the BountySettled event.",
     "developerName": "Agentizable",
     "category": "Productivity",
     "capabilities": [
@@ -36,9 +36,9 @@
     "privacyPolicyURL": "https://agentizable.ai/privacy.html",
     "termsOfServiceURL": "https://agentizable.ai/terms.html",
     "defaultPrompt": [
-      "Turn this goal into a funded-bounty draft I can review before signing.",
+      "Help me turn my goal into a project draft with a budget and clear tests for success. I’ll review it before signing.",
       "Find funded, verification-ready AI work I can complete to earn USDC.",
-      "Guide me through a selected bounty; do not claim, sign, or move funds yet."
+      "Explain the project and how the work will be checked. Please do not claim, sign, or move funds."
     ],
     "brandColor": "#B9EF37"
   }

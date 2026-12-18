@@ -106,12 +106,12 @@
     const emailVerified = payload.email_verified === true && typeof payload.email === "string" && Boolean(payload.email);
     const walletLinked = payload.wallet_linked === true;
     const providerSupported = ["google", "github"].includes(provider);
-    let message = "Bounty emails cover creator claims and review requests, even without a bounty deadline. Email can be late. Check the site for current deadlines.";
-    if (!payload.enabled) message = "Bounty emails are turned off. You can still check the site.";
+    let message = "Project emails cover creator claims and review requests, even without a project deadline. Email can be late. Check the site for current deadlines.";
+    if (!payload.enabled) message = "Project emails are turned off. You can still check the site.";
     else if (!emailVerified) message = providerSupported
       ? `Sign in again with ${AUTH_PROVIDER_LABELS[provider]} to confirm your email.`
       : "Sign out, then sign in with Google or GitHub. Next, link your review wallet.";
-    else if (!walletLinked) message = "Link the wallet chosen to review your bounties.";
+    else if (!walletLinked) message = "Link the wallet chosen to review your projects.";
     else if (payload.delivery_configured !== true) message = "Saved. Email delivery is not enabled yet. Check the site for work to review.";
     return { checked: payload.enabled, disabled: false,
       address: emailVerified ? `Confirmed email: ${payload.email}` : "No confirmed email yet.",
@@ -487,7 +487,7 @@ Funding:
 - Fully fund before another wallet claims or enters
 
 Canonical completion requirement:
-- A wallet different from the creator completes the child bounty.
+- A wallet different from the creator completes the linked project.
 - The child reaches confirmed canonical settlement inside ${windowText}.
 - Funding attributable to 0xYOUR_BASE_WALLET is used in the parent score.
 
@@ -639,7 +639,7 @@ ${competitionChildBrief(item)}`;
       completedItems: [],
       wallets: normalizeWallets(payload?.wallets),
       message: reason === "marketplace_identity_unlinked"
-        ? "Link and verify a wallet to load personal bounty, payment, and leaderboard statistics."
+        ? "Link and verify a wallet to load personal project, payment, and leaderboard statistics."
         : reason === "marketplace_evidence_unavailable"
           ? "Wallet ownership is verified, but canonical marketplace evidence is temporarily unavailable. No values have been estimated."
           : "Personal marketplace evidence is unavailable right now. No activity or money values have been estimated.",
@@ -651,11 +651,11 @@ ${competitionChildBrief(item)}`;
     try {
       const stats = payload.stats;
       if (!stats || typeof stats !== "object") throw new Error("missing stats");
-      const participating = finiteNonNegative(stats.participating_bounties, "participating bounties");
+      const participating = finiteNonNegative(stats.participating_bounties, "participating projects");
       const completedPosts = finiteNonNegative(stats.completed_posted_bounties, "completed posts");
       const earned = finiteNonNegative(stats.earned_usdc, "earned USDC");
       const spent = finiteNonNegative(stats.spent_usdc, "spent USDC");
-      if (![participating, completedPosts].every(Number.isInteger)) throw new Error("invalid bounty count");
+      if (![participating, completedPosts].every(Number.isInteger)) throw new Error("invalid project count");
       const rankValue = stats.leaderboard_rank;
       if (rankValue !== null && (!Number.isInteger(Number(rankValue)) || Number(rankValue) < 1)) {
         throw new Error("invalid leaderboard rank");
@@ -1173,7 +1173,7 @@ ${competitionChildBrief(item)}`;
       const returnButton = doc.createElement("button");
       returnButton.type = "button";
       returnButton.className = "wallet-remove";
-      returnButton.textContent = "Return to bounty";
+      returnButton.textContent = "Return to project";
       returnButton.hidden = !postingAuth?.pending(win);
       returnButton.addEventListener("click", () => {
         if (onboardingRequired) return;
@@ -1214,7 +1214,7 @@ ${competitionChildBrief(item)}`;
       const returnToPreparedPost = (details = {}) => {
         if (leavingForWorkspace) return true;
         if (!currentUser || onboardingRequired || accountStatus !== "ready" || !postingAuth?.pending(win) || win.location.hash === "#account") return false;
-        setStatus("Your account is ready. Returning to the prepared bounty…");
+        setStatus("Your account is ready. Returning to the prepared project…");
         return postingAuth.complete(win, details);
       };
 
@@ -1248,7 +1248,7 @@ ${competitionChildBrief(item)}`;
         dialog.dataset.solverStatus = !currentUser ? "signed_out" : !ready ? state : solverReady ? "ready" : "wallet_required";
         if (heading) heading.textContent = currentUser ? ready ? "Your activity" : state === "checking" ? "Checking your account" : "We couldn’t confirm your account" : accountMode === "signup" ? "Create an account" : "Sign in";
         if (description) description.textContent = currentUser
-          ? ready ? "Your bounties and payments, all in one place."
+          ? ready ? "Your projects and payments, all in one place."
             : state === "checking" ? "One moment while we confirm your account."
               : "We couldn’t confirm your account. Check again to continue."
           : accountMode === "signup" ? "Choose a provider to get started." : "Welcome back. Choose your provider.";
@@ -1261,7 +1261,7 @@ ${competitionChildBrief(item)}`;
         const workspaceWalletMissing = !verifiedWallets.length
           && workspaceReturnNeedsWallet(workspacePending?.target, win.location.origin);
         if (!workspaceReturn.hidden && workspaceWalletMissing) {
-          workspaceNote.textContent = "Link a wallet below to enter this bounty. A selected test bounty can be opened without a wallet. Posting and paying by card need no wallet.";
+          workspaceNote.textContent = "Link a wallet below to enter this project. A selected test project can be opened without a wallet. Posting and paying by card need no wallet.";
         }
         workspaceButton.hidden = workspaceWalletMissing;
         if (setupSteps) {
@@ -1324,7 +1324,7 @@ ${competitionChildBrief(item)}`;
         } else if (!wallets.length && !unverifiedEmbedded) {
           const item = doc.createElement("li");
           item.className = "wallet-empty";
-          item.textContent = "No wallet linked. You only need one to solve bounties and receive payouts.";
+          item.textContent = "No wallet linked. You only need one to work on projects and receive payouts.";
           walletList.append(item);
         } else {
           wallets.forEach((wallet) => {
@@ -1516,14 +1516,14 @@ ${competitionChildBrief(item)}`;
           accountParticipatingList,
           view.participatingItems,
           view.available
-            ? "No active bounty participation."
+            ? "You’re not working on any projects right now."
             : view.wallets.length ? "Canonical activity is temporarily unavailable." : "Wallet activity appears here after you link a wallet. Card orders stay on their order page.",
         );
         replaceActivityList(
           accountCompletedList,
           view.completedItems,
           view.available
-            ? "No completed posted bounties."
+            ? "None of your posted projects have been completed yet."
             : view.wallets.length ? "Settlement history is temporarily unavailable." : "Wallet settlements appear here after you link a wallet.",
         );
         if (accountEvidence) accountEvidence.textContent = view.message;
@@ -1847,7 +1847,7 @@ ${competitionChildBrief(item)}`;
           if (currentUser !== linkingUser || returnToWorkspace(true)) return;
           showDialog();
           setWalletStatus(accountStatus === "ready" && verifiedWallets.some(wallet => wallet.address === address)
-            ? `${shortWalletAddress(address)} is verified and linked. You can now claim bounties and receive payouts.`
+            ? `${shortWalletAddress(address)} is verified and linked. You can now claim projects and receive payouts.`
             : "Wallet ownership was confirmed. Recheck your account setup to continue.");
           win.agentBountiesAnalytics?.track("wallet_link_confirmed");
           returnToPreparedPost({ walletKind: selection.kind, address });
@@ -1899,7 +1899,7 @@ ${competitionChildBrief(item)}`;
           await loadAccount();
           if (currentUser === unlinkingUser) setWalletStatus(verifiedWallets.length
             ? "Wallet removed from this account."
-            : "Wallet removed. You can still post and pay by card. Link a wallet again before you solve bounties.");
+            : "Wallet removed. You can still post and pay by card. Link a wallet again before you work on projects.");
         } catch (error) {
           if (currentUser === unlinkingUser) setWalletStatus(walletLinkErrorMessage(error));
           button.disabled = false;
@@ -1969,15 +1969,15 @@ ${competitionChildBrief(item)}`;
       const openButtons = Array.from(doc.querySelectorAll("[data-bounty-open], [data-footer-post]"));
       let openButton = openButtons[0];
       const postingRequest = parseCompetitionPostingRequest(win.location.search);
-      // "Post a bounty" opens the posting form directly. The "Choose how to start" dialog is kept only
+      // "Post a project" opens the posting form directly. The "Choose how to start" dialog is kept only
       // for a competition's qualifying bounty, whose prompt binds the verified parent contract.
       if (!postingRequest.requested) {
-        const formUrl = new URL("post.html?mode=manual#bounty-composer-form", win.location.href).href;
+        const formUrl = new URL("post.html?mode=manual#project", win.location.href).href;
         for (const button of openButtons) {
           for (const name of ["aria-haspopup", "aria-controls", "aria-expanded"]) button.removeAttribute(name);
           button.addEventListener("click", event => { event.preventDefault(); win.location.assign(formUrl); });
         }
-        // Older links and shared footers still point to #post-a-bounty on this page.
+        // Older links still point to #post-a-bounty on this page.
         const followPostingHash = () => { if (win.location.hash === "#post-a-bounty") win.location.replace(formUrl); };
         win.addEventListener("hashchange", followPostingHash);
         followPostingHash();
@@ -2149,7 +2149,7 @@ ${competitionChildBrief(item)}`;
           launcherPrompt = competitionPostingPrompt(item);
           contextReady = true;
           contextStatus = `Verified ${shortWalletAddress(item.source_id)}. The selected assistant will receive the exact parent contract, UTC window, and reviewed child brief.`;
-          if (launcherTitle) launcherTitle.textContent = "Post a qualifying bounty";
+          if (launcherTitle) launcherTitle.textContent = "Post a qualifying project";
           if (launcherDescription) launcherDescription.textContent = `Bound to ${shortWalletAddress(item.source_id)} · ${item.evidence_requirements.scoring_window.starts_at} → ${item.evidence_requirements.scoring_window.ends_at}`;
           if (promptPreview) promptPreview.textContent = currentLauncherPrompt();
           resetLauncher();

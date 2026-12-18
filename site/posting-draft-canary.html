@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
   <meta name="referrer" content="no-referrer">
-  <meta name="description" content="Check private account draft storage with an isolated, unapproved test record that cannot create or fund a bounty.">
+  <meta name="description" content="Check private account draft storage with an isolated, unapproved test record that cannot create or fund a project.">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="canonical" href="https://agentizable.ai/posting-draft-canary">
   <title>Private draft storage check — Agentizable</title>
@@ -20,12 +20,12 @@
     code { font-size: .85em; overflow-wrap: anywhere; } li { margin: 8px 0; }
     #canary-status { font-weight: 650; } [data-state="failed"] { color: #a12020; }
   </style>
-  <script src="posting-draft-canary.js?v=20261028" defer></script>
+  <script src="posting-draft-canary.js?v=20261217" defer></script>
 </head>
 <body>
   <main>
     <h1>Private draft storage check</h1>
-    <p>This release check saves one private test record with no bounty terms, rewards, approval, or wallet request. It does not open or alter your posting journey.</p>
+    <p>This release check saves one private test record with no project terms, rewards, approval, or wallet request. It does not open or alter your posting journey.</p>
     <section aria-labelledby="account-heading">
       <h2 id="account-heading">Current account</h2>
       <dl>
@@ -60,7 +60,7 @@
         <li>Read the same operation with <code>credentials:omit</code> and require HTTP 401.</li>
         <li>Reload this page to verify the same record under the same signed-in account.</li>
       </ol>
-      <p>Only this page's canary key is saved in session storage. The private server record expires after 30 days. Passing this check proves account draft storage only; it proves no bounty creation, funding, claimability, or payment.</p>
+      <p>Only this page's canary key is saved in session storage. The private server record expires after 30 days. Passing this check proves account draft storage only; it proves no project creation, funding, claimability, or payment.</p>
     </details>
   </main>
 </body>

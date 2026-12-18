@@ -13,7 +13,7 @@ The CLI and browser use the same `site/work-history.js` parser and fixed public
 sources. The browser's JSON panel contains its exact displayed snapshot.
 
 The versioned `agent-bounties/public-wallet-work-history-v1` result lists settlement
-observations, exact integer USDC base units, protocol, factory, bounty, transaction,
+observations, exact integer USDC base units, protocol, factory, project, transaction,
 log, block, event timestamp and per-source read observations. Solver reward,
 returned bond, timeout bonus and verifier/keeper rewards remain separate. A null
 amount means not reported. A read timestamp does not establish chain freshness.

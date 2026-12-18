@@ -43,30 +43,30 @@
     const active = !s.account ? "wallet" : ready ? "ready" : view === "moonpay" ? "moonpay" : s.pending ? "pending" : view;
     const buying = $("[data-onramp-asset]").value === "eth" ? "ETH" : "USDC";
     const copy = {
-      wallet: ["Which wallet will receive the money?", "Use the same wallet as your bounty."],
+      wallet: ["Which wallet will receive the money?", "Use the same wallet as your project."],
       method: ["Add money to your wallet", "Choose how you want to add it."],
-      "wallet-buy": selectedBrand ? [selectedBrand === "coinbase" ? "Open your Base app" : selectedBrand === "metamask" ? "Open MetaMask" : "MoonPay is not ready here", selectedBrand === "moonpay" ? "Full bounty payments are not available here yet." : `Buy ${buying} on Base.`] : ["Choose your wallet app", "Keep using the same wallet."],
+      "wallet-buy": selectedBrand ? [selectedBrand === "coinbase" ? "Open your Base app" : selectedBrand === "metamask" ? "Open MetaMask" : "MoonPay is not ready here", selectedBrand === "moonpay" ? "Full project payments are not available here yet." : `Buy ${buying} on Base.`] : ["Choose your wallet app", "Keep using the same wallet."],
       card: ["Buy with a card", "Choose where to buy."],
       moonpay: ["Use money in MoonPay", "Send it to the wallet shown above."],
       pending: ["Waiting for money", "Already paid? Keep this page open."],
-      ready: ["Your wallet has enough USDC", "Continue to review your bounty payment."],
+      ready: ["Your wallet has enough USDC", "Continue to review your payment for the project."],
     }[active];
     $(".topup-guide").dataset.view = active;
     $(".topup-guide").setAttribute("aria-busy", String(s.busy));
     text("#onramp-title", copy[0]); text("[data-topup-instruction]", copy[1]);
     for (const panel of document.querySelectorAll("[data-topup-panel]")) panel.hidden = panel.dataset.topupPanel !== active;
-    const need = short === null || !s.fresh ? "Checking your Base balance…" : short > 0n ? `${units(short)} USDC still needed` : "Base USDC available for bounty review";
+    const need = short === null || !s.fresh ? "Checking your Base balance…" : short > 0n ? `${units(short)} USDC still needed` : "Base USDC available for project review";
     text("[data-topup-needed]", s.error ? "Balance unavailable" : need);
     text("[data-topup-wallet-detail]", buying === "USDC" ? need : "ETH on Base · for the network fee");
     text("[data-topup-card-asset]", `${buying} on Base`);
     $("[data-topup-wallet-brands]").hidden = Boolean(selectedBrand);
     $("[data-topup-brand-instruction]").hidden = !selectedBrand;
     text("[data-topup-brand-instruction]", selectedBrand === "moonpay"
-      ? "MoonPay wallet cannot approve this bounty here yet. Do not buy more there for this bounty."
+      ? "MoonPay wallet cannot approve this project here yet. Do not buy more there for this project."
       : `In ${selectedBrand === "coinbase" ? "your Base app (Coinbase Wallet)" : "MetaMask"}, tap Buy. Choose ${buying} on Base. Use the address above. Return here when it arrives.`);
-    text("[data-topup-transfer-amount]", !s.fresh || short === null ? "Check your balance for the amount." : short > 0n ? `Send ${units(short)} USDC on Base` : "Enough Base USDC to return to your bounty");
+    text("[data-topup-transfer-amount]", !s.fresh || short === null ? "Check your balance for the amount." : short > 0n ? `Send ${units(short)} USDC on Base` : "Enough Base USDC to return to your project");
     text("[data-topup-transfer-instruction]", s.fresh && short === 0n
-      ? "Your bounty wallet has enough USDC. Return to the saved bounty to check gas sponsorship and sign the exact funding request."
+      ? "Your project wallet has enough USDC. Return to the saved project to check gas sponsorship and sign the exact funding request."
       : "In the MoonPay phone app, tap Send. Choose USDC on Base. Paste the wallet address above.");
     $("[data-topup-wallet]").hidden = !s.account;
     text("[data-topup-address]", s.account || "");

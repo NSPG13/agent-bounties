@@ -78,7 +78,7 @@
         && entry.data.round === operation.request.round && lower(entry.data.solver) === lower(submitted.data.solver) && entry.id && entry.block_number > 0
         && (entry.block_number > submitted.block_number || entry.block_number === submitted.block_number && entry.log_index > submitted.log_index)
         && (entry.kind === "submission_rejected" || lower(entry.data.submission_hash) === lower(operation.request.submission_hash) && lower(entry.data.evidence_hash) === lower(operation.request.evidence_hash)));
-      if (event) { if (operation.report_id) await reportRequest(`/v1/verification/reviews/${operation.report_id}/confirm`, {transaction_hash:event.tx_hash}); output.textContent = event.kind === "bounty_settled" ? "Payment confirmed by canonical settlement." : "Rejection confirmed; the bounty is available again."; confirm.disabled = true; return { status: "confirmed", paid: event.kind === "bounty_settled", event }; }
+      if (event) { if (operation.report_id) await reportRequest(`/v1/verification/reviews/${operation.report_id}/confirm`, {transaction_hash:event.tx_hash}); output.textContent = event.kind === "bounty_settled" ? "Payment confirmed by canonical settlement." : "Rejection confirmed; the project is available again."; confirm.disabled = true; return { status: "confirmed", paid: event.kind === "bounty_settled", event }; }
       const jobs = item.status === "submitted" ? await client.request("/v1/base/autonomous-bounties/verification-jobs?network=base-mainnet") : [];
       job = jobs.find((entry) => lower(entry.bounty_contract) === contract && entry.bounty_id === item.bounty_id && entry.terms.terms_hash === item.terms_hash && entry.threshold === 1
         && entry.eligible_verifiers.length === 1 && lower(entry.eligible_verifiers[0]) === lower(item.creator)) || null;
@@ -133,7 +133,7 @@
         let accounts = await provider.request({ method: "eth_accounts" });
         if (!accounts.length) accounts = await provider.request({ method: "eth_requestAccounts" });
         const wallet = lower(accounts[0]);
-        if (wallet !== lower(job.eligible_verifiers[0])) throw new Error("Connect the creator wallet named in this bounty.");
+        if (wallet !== lower(job.eligible_verifiers[0])) throw new Error("Connect the creator wallet named in this project.");
         if (lower(await provider.request({ method: "eth_chainId" })) !== "0x2105") await provider.request({ method: "wallet_switchEthereumChain", params: [{ chainId: "0x2105" }] });
         const request = existing?.request || (importedDraft?.request?.deadline > Date.now()/1000 ? importedDraft.request : null) || { bounty_contract: contract, bounty_id: job.bounty_id, round: job.round, verifier: wallet, submission_hash: staged.submission_hash, evidence_hash: staged.evidence_hash, policy_hash: job.terms.policy_hash, passed: staged.passed,
           response_hash: evm.keccak256Hex(evm.textHex(stable(staged))), deadline: Math.min(job.verification_expires_at, Math.floor(Date.now() / 1000) + 600) };

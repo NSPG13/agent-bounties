@@ -13,11 +13,11 @@ Save my journey; preserve my answers and draft. Ask together only for missing bu
 Review terms, rewards, fees, gas and total once. Leave publication, legal, funding and payment consent to me. Reuse unchanged approvals; link page confirmation.
 Use agent_bounties_open_account_setup for sign-in here; I enter credentials. Prefer account wallets; ownership is not signing consent. Recover Coinbase via email/social. Offer phone-wallet QR pairing on desktop, native handoff on the same phone; no QR screenshots. Check Base USDC/ETH shortfalls. Buying USDC is separate from funding. Explain amount, network, recipient, expiry, purpose and gas/sponsorship. Never request private keys or seed phrases. Leave wallet confirmations to me.
 
-After confirmation resume automatically in the same operation; never repeat uncertain transactions. Cancellation/top-up reopens its saved review. Confirm canonical creation, funding and claimability and the exact bounty in public ready-to-earn inventory. Return its public link or unfinished step. Only confirmed canonical Base USDC evidence proves payments.
+After confirmation resume automatically in the same operation; never repeat uncertain transactions. Cancellation/top-up reopens its saved review. Confirm canonical creation, funding and claimability and the exact project in public ready-to-earn inventory. Return its public link or unfinished step. Only confirmed canonical Base USDC evidence proves payments.
 
 Without tools use agreed values in JSON:
 {"title":"...","goal":"...","acceptance_criteria":["..."],"solver_reward_usdc":"2.00","verifier_reward_usdc":"0.10","task_window_days":30,"source_url":null,"benchmark":null,"evidence_schema":null}
-For new bounties add budget_currency and delivery_window_days equal to task_window_days (1–30). For creator review add review_mode="creator" and omit automated fields. Preserve parent/image/reference bindings and operation ID. Missing verification stays unfundable; JSON is not funding.`;
+For new projects add budget_currency and delivery_window_days equal to task_window_days (1–30). For creator review add review_mode="creator" and omit automated fields. Preserve parent/image/reference bindings and operation ID. Missing verification stays unfundable; JSON is not funding.`;
 
   function reviewUrl(value) {
     if (!value) return null;

@@ -14,7 +14,7 @@ For the same scope, exact gateway totals take precedence over estimates.
 
 ## Who can see the measurements
 
-Only platform administrators. This is enforced on the server. Bounty authors, executors, reviewers and the public cannot see them, and they do not appear in `get_context`, in submission receipts or on any public page.
+Only platform administrators. This is enforced on the server. Project owners, executors, reviewers and the public cannot see them, and they do not appear in `get_context`, in submission receipts or on any public page.
 
 Measurements never affect acceptance, credit, ranking or payment. A task is reviewed and paid exactly as it would be without them.
 
@@ -34,7 +34,7 @@ The gateway is an optional relay between your client and your own model provider
 ### What passes through and what is kept
 
 - **Passes through, in transit only:** your prompts, the model's replies and your provider key. They are held in memory for the request and are never stored or logged.
-- **Kept for 90 days, then deleted:** for each call, an attempt ID; your seat, bounty and task; provider and model; timestamps; status; the provider's token counters.
+- **Kept for 90 days, then deleted:** for each call, an attempt ID; your seat, project and task; provider and model; timestamps; status; the provider's token counters.
 - **Kept through review:** per-submission totals. They are visible only to platform administrators.
 
 ### Codex CLI (planned profile)

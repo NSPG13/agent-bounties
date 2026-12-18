@@ -21,7 +21,7 @@ a hook receives the **OpenHands event payload** on stdin:
 {"event_type": "Stop", "tool_name": null, "session_id": "abc-123", "working_dir": "/workspace"}
 ```
 
-That payload says nothing about bounties, so the guard must not read bounty state
+That payload says nothing about projects, so the guard must not read project state
 from stdin. It shells out to a configured producer instead, appending the session
 id so state is resolved per session.
 
@@ -32,7 +32,7 @@ different levels of trust. This is the core of the design.
 
 | Fact | Source | Can it *allow* a stop? |
 |---|---|---|
-| **Claim identity** — which network, bounty, contract, round, solver | operator binding file, outside the session-writable area | only by explicitly declaring `"claim": "none"` |
+| **Claim identity** — which network, project, contract, round and solver | operator binding file, outside the session-writable area | only by explicitly declaring `"claim": "none"` |
 | **Claim occupancy / settlement** | canonical Base events, fetched **live**, validated against the bound identity | yes — this is the only thing that can say *paid* |
 | **Local work facts** — acceptance command, pass/fail, evidence, submission | session workfile | no — they can only ever *block* |
 
@@ -51,14 +51,14 @@ Paid language requires a settlement receipt that is **all** of the following:
 - carrying real chain identity: `tx_hash`, `log_key`, and a positive `block_number`.
 - stamped with a sane `occurred_at` (not in the future beyond a small clock-skew
   tolerance).
-- **bound** to the same network, bounty id, bounty contract, round and solver as
+- **bound** to the same network, project ID, project contract, round and solver as
   the session's operator-declared claim.
 - on a canonical settlement network — one with an `AgentBountyFactory` deployment
   and its immutable USDC settlement token. A testnet settlement is not payment,
   however internally consistent it looks.
 
 Anything else — a local `bounty_settled: true`, a hand-written
-`settlement.canonical_event`, a real settlement for a different bounty or round,
+`settlement.canonical_event`, a real settlement for a different project or round,
 a settlement paid to a different solver — is rejected, and the guard falls through
 to "payment is NOT confirmed, report $0.00". The producer strips settlement-shaped
 keys from the workfile *and* the hook independently re-validates the receipt, so
@@ -217,7 +217,7 @@ hook is also never registered `async`, because async hooks can never block.
 
 | Situation | Exit |
 |---|---|
-| no state source configured (repo not doing bounty work) | 0 |
+| no state source configured (repository with no paid projects) | 0 |
 | operator binding declares `"claim": "none"` for this session | 0 |
 | session not declared in the operator binding | 2 |
 | no operator binding configured at all | 2 |

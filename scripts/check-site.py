@@ -13,6 +13,7 @@ from urllib.parse import urldefrag, urlparse
 
 
 CANONICAL_PAGES = {
+    "integrations.html": "https://agentizable.ai/integrations",
     "blog/check-agent-work-before-committing-funds.html": "https://agentizable.ai/blog/check-agent-work-before-committing-funds",
     "account.html": "https://agentizable.ai/account",
     "check-work.html": "https://agentizable.ai/check-work",
@@ -53,7 +54,7 @@ CANONICAL_PAGES = {
     "cancel.html": "https://agentizable.ai/cancel",
     "workspace/index.html": "https://agentizable.ai/workspace/",
     "earn-money-using-ai.html": "https://agentizable.ai/earn-money-using-ai",
-    "post-a-bounty-with-chatgpt-claude-gemini.html": "https://agentizable.ai/post-a-bounty-with-chatgpt-claude-gemini",
+    "post-a-project-with-chatgpt-claude-gemini.html": "https://agentizable.ai/post-a-project-with-chatgpt-claude-gemini",
     "metrics.html": "https://agentizable.ai/metrics",
     "onramp.html": "https://agentizable.ai/onramp",
     "post.html": "https://agentizable.ai/post",
@@ -63,6 +64,7 @@ CANONICAL_PAGES = {
     "terms.html": "https://agentizable.ai/terms",
 }
 INDEXABLE_PAGES = {
+    "integrations.html",
     "blog/check-agent-work-before-committing-funds.html",
     "collaborate/index.html",
     "leaderboard.html",
@@ -88,11 +90,12 @@ INDEXABLE_PAGES = {
     "install/openclaw/index.html",
     "install/vscode/index.html",
     "metrics.html",
-    "post-a-bounty-with-chatgpt-claude-gemini.html",
+    "post-a-project-with-chatgpt-claude-gemini.html",
     "privacy.html",
     "terms.html",
 }
 REQUIRED_FILES = {
+    "_redirects",
     "collaborate/index.html",
     "collaborate/assessment.js",
     "collaborate/collaborate.js",
@@ -106,6 +109,8 @@ REQUIRED_FILES = {
     "collaborate/recognition.js",
     "collaborate/recognition.md",
     "collaborate/task-brief.md",
+    "integrations.css",
+    "integrations.js",
     "check-work.js",
     "check-work.css",
     "project-tests.css",
@@ -228,7 +233,7 @@ REQUIRED_FILES = {
     "how-to-earn-money-with-my-ai-agent.html",
     "legal-consent.js",
     "earn-money-using-ai.html",
-    "post-a-bounty-with-chatgpt-claude-gemini.html",
+    "post-a-project-with-chatgpt-claude-gemini.html",
     "llms.txt",
     "pack-project-entry.cjs.txt",
     "metrics.css",
@@ -292,6 +297,8 @@ ALLOWED_UI_CODE = {
     "bounty-recovery.js",
     "bounty-recovery-page.js",
     "bounty-recovery.css",
+    "integrations.css",
+    "integrations.js",
     "check-work.js",
     "check-work.css",
     "project-tests.css",
@@ -439,9 +446,24 @@ class PageParser(HTMLParser):
         self.links: list[str] = []
         self.ids: set[str] = set()
         self.h1_count = 0
+        self.copy: list[str] = []
+        self._in_script_or_style = False
+
+    def handle_data(self, data: str) -> None:
+        if not self._in_script_or_style:
+            self.copy.append(data)
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag in {"script", "style"}:
+            self._in_script_or_style = False
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         values = dict(attrs)
+        if tag in {"script", "style"}:
+            self._in_script_or_style = True
+        for key in ("aria-label", "aria-description", "alt", "title", "placeholder", "content", "data-i18n-es"):
+            if values.get(key):
+                self.copy.append(values[key] or "")
         if values.get("id"):
             self.ids.add(values["id"] or "")
         if tag.lower() == "h1":
@@ -671,7 +693,7 @@ def check_discovery(site_dir: Path, repo_root: Path, protocol: dict) -> None:
         "title_required", "objective_required", "description_too_long", "criteria_required", "min_total_budget",
         "deadline_required", "deadline_in_past", "deadline_too_far", "invalid_benchmark", "invalid_evidence_schema",
         # Step 0 of private bounty materials: images are documented as turned off.
-        "`images`", "Turned off for now", "bounty images are turned off for now", "it is not saved",
+        "`images`", "Turned off for now", "project images are turned off for now", "it is not saved",
     ])
     post_form_images = (site_dir / "post.html").read_text(encoding="utf-8")
     for marker in ("data-bounty-images", "data-bounty-image-file", "data-bounty-image-add", "data-card-images", "bounty-images.js"):
@@ -777,7 +799,7 @@ def check_blog(site_dir: Path) -> None:
     archive = (site_dir / "blog" / "index.html").read_text(encoding="utf-8")
     guide = (site_dir / "how-to-earn-money-with-my-ai-agent.html").read_text(encoding="utf-8")
     bounty_guide = (site_dir / "earn-money-using-ai.html").read_text(encoding="utf-8")
-    posting_guide = (site_dir / "post-a-bounty-with-chatgpt-claude-gemini.html").read_text(encoding="utf-8")
+    posting_guide = (site_dir / "post-a-project-with-chatgpt-claude-gemini.html").read_text(encoding="utf-8")
     essay = (site_dir / "blog" / "agentic-economy-needs-a-market-for-work.html").read_text(encoding="utf-8")
     for label, text in (("about.html", about), ("blog/index.html", archive)):
         require_phrases(
@@ -787,7 +809,7 @@ def check_blog(site_dir: Path) -> None:
                 "how-to-earn-money-with-my-ai-agent.html",
                 "agentic-economy-needs-a-market-for-work.html",
                 "earn-money-using-ai.html",
-                "post-a-bounty-with-chatgpt-claude-gemini.html",
+                "post-a-project-with-chatgpt-claude-gemini.html",
             ],
         )
     require_phrases(
@@ -821,7 +843,7 @@ def check_blog(site_dir: Path) -> None:
             '"@type":"BlogPosting"',
             '"@type":"HowTo"',
             '"@type":"FAQPage"',
-            'href="./#post-a-bounty"',
+            'href="post.html?mode=manual#project"',
             "prepare_bounty_post",
             "Only a confirmed canonical <code>BountySettled</code> or <code>CompetitionSettledV2</code> event",
         ],
@@ -846,7 +868,7 @@ def check_blog(site_dir: Path) -> None:
         "https://agentizable.ai/how-to-earn-money-with-my-ai-agent.html",
         "https://agentizable.ai/blog/agentic-economy-needs-a-market-for-work.html",
         "https://agentizable.ai/earn-money-using-ai.html",
-        "https://agentizable.ai/post-a-bounty-with-chatgpt-claude-gemini.html",
+        "https://agentizable.ai/post-a-project-with-chatgpt-claude-gemini.html",
     }
     if posts.get("version") != "https://jsonfeed.org/version/1.1":
         fail("blog JSON index must use JSON Feed 1.1")
@@ -920,7 +942,7 @@ def check_analytics(site_dir: Path, repo_root: Path) -> None:
             "data-card-verifier",
             "function renderVerifierTerms",
             "if (!ui.verifierSummary || !ui.verifier) return;",
-            'bounty-composer-v2.js?v=61',
+            'bounty-composer-v2.js?v=62',
             "function verificationReadiness",
             "verificationReadiness(benchmark, state.draft?.evidence_schema)",
             'sourceSnapshotDigest.pattern === "^sha256:[0-9a-f]{64}$"',
@@ -956,16 +978,16 @@ def check_analytics(site_dir: Path, repo_root: Path) -> None:
         post + homepage + composer + posting_auth + home_javascript,
         [
             'data-post-auth-start',
-            'posting-auth.js?v=3',
-            'solarpunk-home.js?v=53',
-            'bounty-composer-v2.js?v=61',
+            'posting-auth.js?v=4',
+            'solarpunk-home.js?v=54',
+            'bounty-composer-v2.js?v=62',
             'label: "LOG IN TO POST"',
             'credentials: "include"',
             'account_status === "ready" && payload.account_complete === true',
             '!["/post", "/post.html"].includes(target.pathname)',
             'win.sessionStorage.setItem(INTENT_KEY',
             'win.location.replace(target)',
-            'Returning to the prepared bounty',
+            'Returning to the prepared project',
             'approval received. Verifying the account link',
         ],
     )
@@ -1085,7 +1107,7 @@ def check_homepage(site_dir: Path) -> None:
         page,
         [
             '<a href="about.html">About us</a>',
-            '<a href="earn.html">Find bounties</a>',
+            '<a href="earn.html">Find projects</a>',
         ],
     )
     hero_start = page.find('<section class="ab-hero"')
@@ -1237,7 +1259,7 @@ def check_marketplace(site_dir: Path) -> None:
         "earn.html",
         board,
         [
-            "Bounty board",
+            "Project board",
             "data-posted-notice",
             "data-new-bounty",
             "data-opportunity-list",
@@ -1256,10 +1278,10 @@ def check_marketplace(site_dir: Path) -> None:
         [
             "data-competition-app",
             "Decision-grade economics",
-            "Your child-bounty funding",
+            "Your linked project funding",
             "If you lose",
             "Expected cash result",
-            "Copy prefilled child-bounty brief",
+            "Copy prefilled linked project brief",
             "One contract-bound machine handoff.",
             "Not entering?",
             "data-abandonment-form",
@@ -1332,7 +1354,7 @@ def check_transactional_handoffs(site_dir: Path) -> None:
             "funding-readiness.js",
             "topup-guide.js",
             "topup-guide.css",
-            "Buying crypto does not fund the bounty.",
+            "Buying crypto does not fund the project.",
             "ETH on Base for network fees",
             "V2 wallet posting requires Base ETH for network fees",
         ],
@@ -1743,6 +1765,10 @@ def main() -> int:
     html_files = {path.relative_to(site_dir).as_posix() for path in site_dir.rglob("*.html")}
     if html_files != set(CANONICAL_PAGES) | {"404.html"}:
         fail(f"site HTML inventory does not match canonical page policy; found {sorted(html_files)}")
+    redirects = (site_dir / "_redirects").read_text(encoding="utf-8").splitlines()
+    for suffix in ("", ".html"):
+        if f"/post-a-bounty-with-chatgpt-claude-gemini{suffix} /post-a-project-with-chatgpt-claude-gemini 301" not in redirects:
+            fail("existing links to the AI posting guide must reach its new public URL")
     check_missing_page(site_dir)
     check_ended_builder_sprint(site_dir)
     ui_code = {path.relative_to(site_dir).as_posix() for pattern in ("*.js", "*.css") for path in site_dir.rglob(pattern)}
@@ -1771,9 +1797,16 @@ def main() -> int:
         if re.search(r"Agent Bounties|AgentBounties\.app|agentbounties\.app", text, re.I):
             fail(f"{relative} contains retired public branding or an active legacy URL")
         prefix = "../" * (len(PurePosixPath(relative).parts) - 1)
-        analytics_version = 8
+        analytics_version = 9
         parser = PageParser()
         parser.feed(text)
+        # Stable protocol identifiers and URLs must still work. Check authored
+        # text, accessible names and descriptions independently of those values.
+        for phrase in parser.copy:
+            prose = re.sub(r"https?://\S+", "", phrase)
+            prose = prose.replace("copilot mcp add --transport http agent-bounties ", "")
+            if re.search(r"\bbount(?:y|ies)\b", prose, re.I):
+                fail(f"{relative}: describe the project or the prize in plain language: {phrase[:140]}")
         # Match the clean URL that Cloudflare Pages serves after redirecting
         # .html aliases; do not declare a redirecting alias as canonical.
         route = relative.removesuffix("index.html") if relative.endswith("index.html") else relative.removesuffix(".html")
@@ -1798,7 +1831,7 @@ def main() -> int:
             # A private storage diagnostic must not load the production journey,
             # shared navigation/account handlers, or analytics dependencies.
             scripts = re.findall(r"<script\b[^>]*>.*?</script\s*>", text, re.IGNORECASE | re.DOTALL)
-            if scripts != ['<script src="posting-draft-canary.js?v=20261028" defer></script>']:
+            if scripts != ['<script src="posting-draft-canary.js?v=20261217" defer></script>']:
                 fail(f"{relative}: only the isolated canary script may load")
             if re.search(r"<(?:header|nav|form)\b|shared-navigation:|\bon\w+\s*=", text, re.IGNORECASE):
                 fail(f"{relative}: shared navigation, forms, and inline handlers are forbidden")
@@ -1814,9 +1847,9 @@ def main() -> int:
             # The theme script runs blocking, before first paint, and only reads the theme key.
             # The language scripts (owner request, Dec 3) only read the language choice and
             # translate interface text; the agreed terms are marked data-i18n-skip.
-            if scripts != ['<script src="managed-service-theme.js?v=20261123"></script>', '<script src="i18n/es-account.js?v=6" defer></script>',
-                           '<script src="i18n.js?v=16" defer></script>', '<script src="managed-service-core.js?v=20261215c" defer></script>',
-                           '<script src="managed-service-page.js?v=20261215c" defer></script>']:
+            if scripts != ['<script src="managed-service-theme.js?v=20261123"></script>', '<script src="i18n/es-account.js?v=7" defer></script>',
+                           '<script src="i18n.js?v=24" defer></script>', '<script src="managed-service-core.js?v=20261215c" defer></script>',
+                           '<script src="managed-service-page.js?v=20261217" defer></script>']:
                 fail(f"{relative}: only the private managed-service scripts may load")
             if re.search(r"\bon\w+\s*=|shared-navigation:|<(?:iframe|form)\b", text, re.IGNORECASE):
                 fail(f"{relative}: inline handlers, shared journey handlers, forms and frames are forbidden")
@@ -1825,7 +1858,7 @@ def main() -> int:
                 '<meta http-equiv="Content-Security-Policy"',
                 "default-src 'none'", "base-uri 'none'", "form-action 'none'",
                 'id="managed-private" hidden', 'id="managed-consent-note"',
-                "Continuing saves these bounty terms and opens Stripe Checkout. You decide whether to pay there.",
+                "Continuing saves these project terms and opens Stripe Checkout. You decide whether to pay there.",
                 'id="managed-deposit-note"',
                 "Stripe may offer your local currency with a conversion fee. Stripe shows the rate and total before you pay.",
             ])

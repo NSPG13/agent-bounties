@@ -12,7 +12,7 @@
     reward: "The reward was too small for the required work and risk.",
     window: "The scoring window was too short.",
     coordination: "Finding a different solver and reaching canonical settlement was too difficult.",
-    child: "I did not have a suitable useful bounty to post and fund.",
+    child: "I did not have a project worth posting and funding.",
     proof: "The proof, wallet, quote, or relay flow blocked participation.",
     other: "Another blocker prevented participation.",
   };
@@ -80,7 +80,7 @@ Funding:
 - Fully fund before another wallet claims or enters
 
 Canonical completion requirement:
-- A wallet different from the creator completes the child bounty.
+- A wallet different from the creator completes the linked project.
 - The child reaches confirmed canonical settlement inside ${windowText}.
 - Funding attributable to 0xYOUR_BASE_WALLET is used in the parent score.
 
@@ -189,7 +189,7 @@ Safety:
       "When the proof is ready, authorize the exact finished entry and wait for canonical qualification and prize settlement.",
     ];
     if (timing.phase === "upcoming") return [
-      "Prepare a useful child bounty with a named business use, deterministic acceptance criteria, and a different eligible solver.",
+      "Prepare a useful linked project with a named business use, deterministic acceptance criteria, and a different eligible solver.",
       "Use the same Base wallet for the funding that you will bind as the competition entrant.",
       "Do not count a settlement before the displayed UTC scoring window; prepare now and fund when it starts.",
       "After the window closes, use the frozen canonical snapshot and the contract-bound proof flow.",
@@ -201,8 +201,8 @@ Safety:
       "Authorize the exact relay, then confirm CompetitionEntryQualifiedV2; only CompetitionSettledV2 proves payment.",
     ];
     return [
-      "Post and fully fund one marketplace bounty whose result remains useful even if this competition entry loses.",
-      "Give the child bounty deterministic acceptance criteria and enough time for a different wallet to complete it.",
+      "Post and fully fund one project on the marketplace whose result remains useful even if this competition entry loses.",
+      "Give the linked project deterministic acceptance criteria and enough time for a different wallet to complete it.",
       "Reach confirmed canonical child settlement before the displayed UTC scoring window closes.",
       "After the window closes, verify the frozen snapshot, request the exact solver-bound proof, and authorize one bounded relay.",
     ];

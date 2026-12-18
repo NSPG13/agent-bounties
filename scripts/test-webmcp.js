@@ -560,7 +560,7 @@ test("email review visit opens evidence, refreshes deadlines and never starts a 
   env.state.feed.status = "paid";
   poll();
   await new Promise(setImmediate);
-  assert.equal(env.elements.get("[data-step-title]").textContent, "Check the current bounty");
+  assert.equal(env.elements.get("[data-step-title]").textContent, "Check the current project");
   assert.equal(env.elements.get("[data-work-deadline]").textContent, "");
   assert.deepEqual(env.sent, []);
 });
@@ -1104,7 +1104,7 @@ test("relative delivery shows the earlier claim limit and the independent bounty
   const start=1800000000, day=86400, item={status:"claimed",published_at:start,delivery_deadline:start+30*day};
   const terms={benchmark:{delivery_window_days:30},contract_terms:{claim_window_seconds:7*day}};
   const fmt=t=>new Date(t*1000).toLocaleString();
-  for(const end of [start+7*day,start+31*day])assert.equal(relativeDeadline(item,terms,{data:{claim_expires_at:end}}),"Deliver by "+fmt(Math.min(end,item.delivery_deadline))+". The bounty closes "+fmt(item.delivery_deadline)+".");
+  for(const end of [start+7*day,start+31*day])assert.equal(relativeDeadline(item,terms,{data:{claim_expires_at:end}}),"Deliver by "+fmt(Math.min(end,item.delivery_deadline))+". The project closes "+fmt(item.delivery_deadline)+".");
   assert.match(relativeDeadline(item,terms,null),/Refresh/);
   assert.match(relativeDeadline({...item,status:"claimable"},terms,null),/7 days/);
   assert.match(relativeDeadline({...item,published_at:null},terms,null),/Waiting/);

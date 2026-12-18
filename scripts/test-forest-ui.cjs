@@ -81,8 +81,10 @@ async function main() {
       assert.equal(await page.locator("#hero-payment-note").innerText(), "AI's compete to get it done as fast and as cheap as possible");
       assert.equal(await page.locator("#integrations-title").innerText(), "Sync your backlog");
       assert.equal(await page.locator(".ab-integrations > p").innerText(), "Offload all the work you have that AI agents can do automatically.");
-      assert.deepEqual(await page.locator(".ab-integration-group h3").allTextContents(), ["Available integrations"]);
+      assert.deepEqual(await page.locator(".ab-integration-group h3").allTextContents(), ["Choose a tool to see how to connect it and plan your budget."]);
       assert.deepEqual(await page.locator(".ab-integration-grid li").allTextContents(), ["GitHub", "Jira", "Linear", "Slack"]);
+      assert.deepEqual(await page.locator(".ab-integration-grid a:has(img)").evaluateAll(links => links.map(a => a.getAttribute("href"))),
+        ["github", "jira", "linear", "slack"].map(name => "integrations.html#" + name));
       const closingTitle = page.locator(".ab-closing h2:visible");
       assert.deepEqual((await closingTitle.innerText()).trim().split(/\n+/), ["You set the price", "you set the terms"]);
       assert.ok(await closingTitle.evaluate(el => el.clientHeight <= 2 * parseFloat(getComputedStyle(el).lineHeight) + 1),
@@ -205,20 +207,20 @@ async function main() {
       await page.emulateMedia({colorScheme:"light"});
       await page.locator('button[data-theme-choice="dark"]').click();
       await page.locator("#post-a-bounty").click();
-      await page.waitForURL("**/post.html?mode=manual#bounty-composer-form");
+      await page.waitForURL("**/post.html?mode=manual#project");
       assert.equal(await page.locator("[data-bounty-launcher][open]").count(), 0, "posting opens the form directly, without a chooser");
       await page.goto(origin);
       const task = "Check the delivery schedule against our order list.";
       await page.locator("#home-task").evaluate((el, text) => { el.value = text; el.dispatchEvent(new Event("input", {bubbles:true})); }, task);
       await page.locator("#how-it-works [data-bounty-open]").click();
-      await page.waitForURL("**/post.html?mode=manual#bounty-composer-form");
+      await page.waitForURL("**/post.html?mode=manual#project");
       assert.equal(await page.locator("#bounty-composer-input").inputValue(),task,"first task survives synchronous journey creation");
       await page.reload();assert.equal(await page.locator("#bounty-composer-input").inputValue(),task,"saved after reload");
       assert.equal(await page.locator('[data-stage-target="fund"]').isDisabled(),true);
       await page.goto(origin);
       await page.locator("#home-task").evaluate(el => { el.value = "Compare two price lists."; el.dispatchEvent(new Event("input", {bubbles:true})); });
       await page.locator("#how-it-works [data-bounty-open]").click();
-      await page.waitForURL("**/post.html?mode=manual#bounty-composer-form");
+      await page.waitForURL("**/post.html?mode=manual#project");
       await page.getByRole("button",{name:"Keep saved brief",exact:true}).click();assert.equal(await page.locator("#bounty-composer-input").inputValue(),task);
       await page.goto(origin+"/post.html?task=New%20review%20request");await page.getByRole("button",{name:"Use this new idea",exact:true}).click();assert.equal(await page.locator("#bounty-composer-input").inputValue(),"New review request");
       await page.evaluate(()=>scrollTo(0,0));await capture(page,`post-${width}`);
@@ -356,7 +358,7 @@ async function main() {
     const fallbackTask = "Keep this project when the video is unavailable.";
     await fallback.locator("#home-task").evaluate((el,text) => { el.value = text; el.dispatchEvent(new Event("input", {bubbles:true})); },fallbackTask);
     await fallback.locator("#how-it-works [data-bounty-open]").click();
-    await fallback.waitForURL("**/post.html?mode=manual#bounty-composer-form");
+    await fallback.waitForURL("**/post.html?mode=manual#project");
     assert.equal(await fallback.locator("#bounty-composer-input").inputValue(),fallbackTask);
     await broken.close();
     const blocked = await browser.newContext({ viewport: { width: 1280, height: 900 }, reducedMotion: "no-preference" });

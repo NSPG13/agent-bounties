@@ -49,7 +49,7 @@ test('confirmed review expiry belongs to the exact round and displays its bond r
   const html = history.renderHistory(data);
   assert.match(html, /2 USDC of claim bond was returned to the solver/);
   assert.match(html, /did not pay a solver reward/);
-  assert.match(html, /bounty reopened for another attempt/);
+  assert.match(html, /project reopened for another attempt/);
   // The bounty's own title is the creator's words: the language switch never translates it.
   assert.match(html, /<h1 data-i18n-skip>/);
   assert.match(html, /View confirmed round outcome/);
@@ -135,9 +135,9 @@ test('submission links use exact identity lookup before the API limit', async ()
   responseItems = [];
   await assert.rejects(history.loadOpportunity(win, item.opportunity_id), /not available in the public history/);
   responseItems = [item, item];
-  await assert.rejects(history.loadOpportunity(win, item.opportunity_id), /lookup is unavailable/);
+  await assert.rejects(history.loadOpportunity(win, item.opportunity_id), /We couldn’t look up this project/);
   responseItems = [{ ...item, source_id: wallet, opportunity_id: `canonical:base-mainnet:${wallet}` }];
-  await assert.rejects(history.loadOpportunity(win, item.opportunity_id), /lookup is unavailable/);
+  await assert.rejects(history.loadOpportunity(win, item.opportunity_id), /We couldn’t look up this project/);
 });
 
 test('detail requests are contract-scoped and reject a server that ignores the filter', async () => {

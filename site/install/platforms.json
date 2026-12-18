@@ -46,7 +46,7 @@
       "resume_instructions": "Reload or reopen the saved chat through chat history, then paste this prompt. It preserves the original assessment and source timestamp; it does not refresh current availability. Bankr does not expose a raw MCP call trace here, so a model statement about using no tools is not an independent execution log.",
       "optional_setup": {
         "title": "Optional: portable skill and draft preparation",
-        "description": "These separate workflows were not exercised in the free terminal acceptance check. Chat-based installation uses your Bankr allowance. Review the skill source first; preparing a draft does not fund or publish a bounty.",
+        "description": "These separate workflows were not exercised in the free terminal acceptance check. Chat-based installation uses your Bankr allowance. Review the skill source first; preparing a draft does not fund or publish a project.",
         "actions": [
           {
             "kind": "copy",
@@ -84,7 +84,7 @@
           "value": "Add https://mcp.agentizable.ai/r/openclaw/mcp as a Streamable HTTP MCP server named agent-bounties. Show me the discovered tools before using a write-capable tool."
         }
       ],
-      "first_prompt": "Use Agentizable to offload this task. Prepare a bounty draft with replayable acceptance criteria; do not sign, fund, or publish it yet.",
+      "first_prompt": "Use Agentizable to offload this task. Prepare a project draft with replayable acceptance criteria; do not sign, fund, or publish it yet.",
       "documentation": [
         {
           "label": "Agentizable OpenClaw distribution guide",
@@ -97,7 +97,7 @@
       "slug": "vscode",
       "name": "VS Code",
       "status": "Native VS Code 1.135.0 tool discovery, public first action and reload/resume checked October 3, 2026 with an existing Copilot Free allowance. Financial workflows remain unverified.",
-      "summary": "Install Agentizable in VS Code so Copilot agents can turn repository context into reviewed, verifiable bounty drafts.",
+      "summary": "Install Agentizable in VS Code so Copilot agents can turn repository context into reviewed, verifiable project drafts.",
       "mcp_url": "https://mcp.agentizable.ai/r/vscode/mcp",
       "steps": [
         "Open the one-click installer and inspect the remote server URL.",
@@ -146,7 +146,7 @@
           "value": "{\n  \"mcpServers\": {\n    \"agent-bounties\": {\n      \"type\": \"http\",\n      \"url\": \"https://mcp.agentizable.ai/r/cursor/mcp\"\n    }\n  }\n}"
         }
       ],
-      "first_prompt": "Offload this repository task with Agentizable. Draft exact success tests and show the bounty review link; do not authorize the wallet for me.",
+      "first_prompt": "Offload this repository task with Agentizable. Draft exact success tests and show the project review link; do not authorize the wallet for me.",
       "documentation": [
         {
           "label": "Cursor MCP install links",
@@ -356,7 +356,7 @@
       "resume_instructions": "Reload or reopen the saved Agent conversation, then paste this prompt. The checked resume preserved the assessment without a visible new tool call. It does not refresh the opportunity or prove eligibility.",
       "optional_setup": {
         "title": "Optional: prepare an issue for later review",
-        "description": "This separate workflow was not covered by the public-read acceptance check. Share only issue content you are authorized to disclose. Drafting does not fund or publish a bounty.",
+        "description": "This separate workflow was not covered by the public-read acceptance check. Share only issue content you are authorized to disclose. Drafting does not fund or publish a project.",
         "actions": [
           {
             "kind": "copy",
@@ -416,7 +416,7 @@
           "value": "https://mcp.agentizable.ai/r/chatgpt-dev/mcp"
         }
       ],
-      "first_prompt": "Delegate this goal with Agentizable. Draft measurable terms and show the in-chat bounty card, but do not publish, fund, sign, or claim anything yet.",
+      "first_prompt": "Delegate this goal with Agentizable. Draft measurable terms and show the in-chat project summary, but do not publish, fund, sign, or claim anything yet.",
       "documentation": [
         {
           "label": "Connect an MCP app to ChatGPT",
@@ -435,7 +435,7 @@
       "slug": "glama",
       "name": "Glama",
       "status": "Choose your assistant to get started.",
-      "summary": "Turn a task into a funded bounty with clear success criteria and a reviewed payment flow.",
+      "summary": "Turn a task into a funded project with clear success criteria and a reviewed payment flow.",
       "mcp_url": "https://mcp.agentizable.ai/r/glama-paid/mcp",
       "steps": [
         "Connect your assistant above.",
@@ -469,7 +469,7 @@
       "slug": "mcp-so",
       "name": "MCP.so",
       "status": "Choose your assistant to get started.",
-      "summary": "Turn a task into a funded bounty with clear success criteria and a reviewed payment flow.",
+      "summary": "Turn a task into a funded project with clear success criteria and a reviewed payment flow.",
       "mcp_url": "https://mcp.agentizable.ai/r/mcp-so-paid/mcp",
       "steps": [
         "Connect your assistant above.",
@@ -503,7 +503,7 @@
       "slug": "mcpservers",
       "name": "MCPServers.org",
       "status": "Choose your assistant to get started.",
-      "summary": "Turn a task into a funded bounty with clear success criteria and a reviewed payment flow.",
+      "summary": "Turn a task into a funded project with clear success criteria and a reviewed payment flow.",
       "mcp_url": "https://mcp.agentizable.ai/r/mcpservers/mcp",
       "steps": [
         "Connect your assistant above.",
@@ -537,7 +537,7 @@
       "slug": "mcpmarket",
       "name": "MCPMarket",
       "status": "Choose your assistant to get started.",
-      "summary": "Turn a task into a funded bounty with clear success criteria and a reviewed payment flow.",
+      "summary": "Turn a task into a funded project with clear success criteria and a reviewed payment flow.",
       "mcp_url": "https://mcp.agentizable.ai/r/mcpmarket-paid/mcp",
       "steps": [
         "Connect your assistant above.",

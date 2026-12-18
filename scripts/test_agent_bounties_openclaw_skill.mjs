@@ -332,7 +332,7 @@ test("portable skill metadata and install contracts remain publishable", async (
   assert.match(skill, /\r?\n  openclaw:\r?\n/);
   assert.match(skill, /\r?\n      bins: \[node\]\r?\n/);
 
-  const workspace = skill.split("## Work Inside A Bounty Workspace")[1]?.split("## Machine Interfaces")[0];
+  const workspace = skill.split("## Work in a Project Workspace")[1]?.split("## Machine Interfaces")[0];
   assert.ok(workspace, "Workspace guidance must be present");
   const guidance = workspace.replace(/\s+/g, " ");
   assert.ok(

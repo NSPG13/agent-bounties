@@ -80,7 +80,7 @@ encourage a signup.
 Every substantive review should say what was observed, what remains untested,
 the exact repair or next experiment, and who acts next. Distinguish received,
 reproduced, changes requested and reviewed. None of those states means deployed,
-accepted for a funded bounty, or paid. A failed check should have a usable repair
+accepted for a funded project, or paid. A failed check should have a usable repair
 path; a repeated message does not create another contributor.
 
 If a collaboration stalls, leave a short handoff with the question, last artifact,
@@ -96,6 +96,6 @@ discussion does not grant partnership, endorsement or logo permission.
 
 Only share public, licensed or explicitly approved research inputs. Record actual
 contributions and returns separately from views, requests and internal tests.
-This collaboration route does not settle bounties or change existing contract
+This collaboration route does not settle projects or change existing contract
 rules. A GitHub reply, reviewed mock, popularity score or merged PR is not payment
 evidence.

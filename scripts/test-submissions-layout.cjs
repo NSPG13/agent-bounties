@@ -25,6 +25,13 @@ async function journey(browser, origin, width) {
   await context.route('**/*', route => {
     const request = route.request(), url = new URL(request.url());
     if (request.method() !== 'GET') mutations.push(request.url());
+    // The public projects page also reads the two open competition sources.
+    if (url.href === 'http://127.0.0.1:3000/v1/base/creator-open/bounties?network=base-mainnet') {
+      return route.fulfill({ json: { protocol: 'agent-bounties/creator-open-v1', items: [] } });
+    }
+    if (url.href === 'http://127.0.0.1:3000/v1/base/open-competition-v4/release') {
+      return route.fulfill({ json: { available: false } });
+    }
     if (url.href === 'https://files.example.test/work.png') {
       previewReads++;
       return route.fulfill({ status: 404 });
@@ -94,7 +101,7 @@ async function journey(browser, origin, width) {
   await page.getByRole('link', { name: 'View Submissions', exact: true }).waitFor();
   await page.locator('[data-market-timing]').selectOption('completed');
   await page.locator('.opportunity-row[data-phase="completed"]').waitFor();
-  assert.match(await page.locator('[data-market-summary]').innerText(), /1 completed bounty/);
+  assert.match(await page.locator('[data-market-summary]').innerText(), /1 completed project/);
   assert.doesNotMatch(await page.locator('.opportunity-row').innerText(), /Open participation|before claiming|If you win/);
   await page.locator('[data-opportunity-list]').getByRole('link', { name: 'View Submissions', exact: true }).click();
   await page.getByRole('link', { name: 'View Winning Submission', exact: true }).waitFor();
@@ -137,7 +144,7 @@ async function journey(browser, origin, width) {
   const before = feedReads;
   const savedBefore = savedHistoryReads;
   await page.goto(`${origin}/submissions.html?opportunity=canonical:base-mainnet:0x${'f'.repeat(40)}`);
-  await page.getByText('This bounty is not available in the public history.').waitFor();
+  await page.getByText('This project is not available in the public history.').waitFor();
   assert.equal(feedReads, before, 'unlisted identities cannot trigger artifact or event reads');
   assert.equal(savedHistoryReads, savedBefore, 'unlisted identities cannot trigger saved-file reads');
   assert.equal(await page.locator('[data-durable-evidence]').count(), 0, 'unavailable work has one authoritative message');
@@ -146,7 +153,7 @@ async function journey(browser, origin, width) {
   await page.locator('.opportunity-row[data-phase="completed"]').waitFor();
   mode = 'offline';
   await page.getByRole('button', { name: 'Refresh', exact: true }).click();
-  await page.getByText('Completed bounty history could not load. Try Refresh.').waitFor();
+  await page.getByText('Completed project history could not load. Try Refresh.').waitFor();
   assert.equal(await page.locator('.opportunity-row').count(), 0, 'failed refresh hides stale results');
   mode = 'ready';
   await page.locator('[data-market-timing]').selectOption('now');
@@ -166,7 +173,7 @@ async function journey(browser, origin, width) {
   // A reviewed direct award stays separate even when canonical history is offline.
   mode = 'offline';
   await page.goto(origin + '/earn.html?view=completed');
-  await page.getByText('Completed bounty history could not load. Try Refresh.').waitFor();
+  await page.getByText('Completed project history could not load. Try Refresh.').waitFor();
   const separate = page.locator('[data-direct-awards="board"]');
   await separate.getByRole('link', { name: 'View Submissions', exact: true }).waitFor();
   // Summaries show USD at $1 per USDC face value; the exact transfer amount is asserted on the payment record below.
@@ -200,7 +207,7 @@ async function journey(browser, origin, width) {
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'award and receipt fit the screen');
   const reviewFeedReads = feedReads;
   await page.goto(origin + '/submissions.html?opportunity=canonical:base-mainnet:0xe11965e2c68f6f4da4b97c8e62fda5015ae0137b');
-  await page.getByText('This bounty is not available in the public history.').waitFor();
+  await page.getByText('This project is not available in the public history.').waitFor();
   await page.locator('[data-direct-awards="related"]').getByRole('link', { name: 'View Submissions', exact: true }).waitFor();
   assert.equal(feedReads, reviewFeedReads, 'direct award does not fabricate canonical event reads');
   assert.deepEqual(mutations, []); assert.deepEqual(unexpected, []); assert.deepEqual(errors, []);

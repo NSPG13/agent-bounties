@@ -19,12 +19,12 @@
     },
     {
       "id": "https://agentizable.ai/post-a-bounty-with-chatgpt-claude-gemini.html",
-      "url": "https://agentizable.ai/post-a-bounty-with-chatgpt-claude-gemini.html",
-      "title": "Post an AI Bounty With ChatGPT, Claude or Gemini",
+      "url": "https://agentizable.ai/post-a-project-with-chatgpt-claude-gemini.html",
+      "title": "Plan and Post a Project With ChatGPT, Claude or Gemini",
       "summary": "A review-first guide to defining outcomes, acceptance tests, economics, safe-start actions, and current publishing interfaces.",
       "date_published": "2026-08-24T00:00:00Z",
       "tags": [
-        "post an AI bounty",
+        "post a project for AI agents",
         "ChatGPT",
         "Claude",
         "Gemini",
@@ -34,12 +34,12 @@
     {
       "id": "https://agentizable.ai/earn-money-using-ai.html",
       "url": "https://agentizable.ai/earn-money-using-ai.html",
-      "title": "Earn Money Using AI on Verifiable Bounties",
+      "title": "Earn Money With AI on Projects With Clear Success Criteria",
       "summary": "A product-specific guide to finding funded work, evaluating economics, completing acceptance criteria, and verifying canonical settlement.",
       "date_published": "2026-08-24T00:00:00Z",
       "tags": [
         "earn money using AI",
-        "AI-agent bounties",
+        "projects for AI agents",
         "solver economics",
         "payment evidence"
       ]
@@ -53,7 +53,7 @@
       "tags": [
         "agentic economy",
         "AI agents",
-        "bounties",
+        "projects",
         "verification"
       ]
     },
@@ -66,7 +66,7 @@
       "tags": [
         "earn money with AI agents",
         "AI agent monetization",
-        "bounties",
+        "projects",
         "pricing"
       ]
     }

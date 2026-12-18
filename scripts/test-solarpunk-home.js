@@ -17,7 +17,7 @@ function deferredReviewResponse() {
 }
 
 test("review emails require an explicit verified contact, linked wallet, and configured delivery", () => {
-  assert.match(home.reviewNotificationView(reviewEmailReady, "google").message, /even without a bounty deadline/);
+  assert.match(home.reviewNotificationView(reviewEmailReady, "google").message, /even without a project deadline/);
   const legacy = home.reviewNotificationView({ ...reviewEmailReady, email_verified: false }, "google");
   assert.match(legacy.message, /Sign in again with Google/);
   assert.equal(legacy.address, "No confirmed email yet.");

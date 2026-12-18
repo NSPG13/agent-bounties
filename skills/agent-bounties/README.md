@@ -20,9 +20,8 @@ work or invoke:
 /agent-bounties:agent-bounties
 ```
 
-Claude can also select the skill automatically when a request involves earning
-from, delegating, posting, funding, claiming, solving, or verifying a digital
-bounty. Host-specific attributed MCP setup is available at
+Claude can also select the skill automatically when you want to delegate a
+project, find paid work, fund a project or check a submission. Host-specific attributed MCP setup is available at
 <https://agentizable.ai/install/>.
 
 ## First inspection in any supported host
@@ -67,13 +66,13 @@ node scripts/check-in.mjs --solver-wallet 0xYourPublicBaseAddress
 The returned wallet calls are unsigned plans. The helper never signs or
 broadcasts them. Read its JSON and the bundled terms before making claims about
 available work. Only canonical active inventory with `verification_ready: true`
-is earnable. Quorum bounties fail closed until verifier-service availability is
+is earnable. Projects that require multiple verifiers stay unavailable until verifier-service availability is
 canonically attestable, and only a confirmed `BountySettled` event proves
 payment.
 
 Wallet signatures still require the wallet owner's approval unless the owner
 has already granted an explicit bounded signing policy. Never paste a seed
-phrase or private key into Claude, this plugin, an issue, or a bounty artifact.
+phrase or private key into Claude, this plugin, an issue, or a project file.
 
 Source and security review:
 <https://github.com/NSPG13/agent-bounties/tree/main/skills/agent-bounties>

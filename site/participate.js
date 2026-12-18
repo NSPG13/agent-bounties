@@ -10,7 +10,7 @@
   const stable = (value) => value && typeof value === "object" ? Array.isArray(value) ? `[${value.map(stable).join(",")}]` : `{${Object.keys(value).sort().map((key) => `${JSON.stringify(key)}:${stable(value[key])}`).join(",")}}` : JSON.stringify(value);
   // A URL selects presentation only; it never establishes verifier authority.
   function verifierReviewState(item, now = Math.floor(Date.now() / 1000)) {
-    if (item.status !== "submitted") return { title: "Check the current bounty", summary: "There is no work to review right now. Check the latest status below.", deadline: "" };
+    if (item.status !== "submitted") return { title: "Check the current project", summary: "There is no work to review right now. Check the latest status below.", deadline: "" };
     const submission = (item.events || []).filter((event) => event.kind === "submission_added"
       && lower(event.contract_address) === lower(item.bounty_contract) && event.bounty_id === item.bounty_id
       && event.id && Number.isSafeInteger(event.block_number) && event.block_number > 0
@@ -23,7 +23,7 @@
     };
     const date = new Date(deadline * 1000).toLocaleString(globalThis.AgentBountiesI18n?.locale?.());
     if (now >= deadline) return { title: "The review deadline has passed", summary: "The time to review this work has ended. Refresh to see what happened next.", deadline: `Review deadline: ${date} (your local time).` };
-    return { title: "Review the solution", summary: "Read the work below and check it against the bounty’s rules. Your AI can help. Only the chosen review wallet can sign your decision.", deadline: `Review by ${date} (your local time). This date is for your review.` };
+    return { title: "Review the solution", summary: "Read the work below and check it against the project’s rules. Your AI can help. Only the chosen review wallet can sign your decision.", deadline: `Review by ${date} (your local time). This date is for your review.` };
   }
   function relativeDeadline(item, terms, claim) {
     const days = terms.benchmark.delivery_window_days;
@@ -33,10 +33,10 @@
     if (item.status === "claimed") {
       const claimEnd = claim?.data?.claim_expires_at;
       if (!Number.isSafeInteger(claimEnd) || claimEnd <= 0) return "Refresh to see the deadline for your claim.";
-      return "Deliver by " + date(Math.min(claimEnd,item.delivery_deadline)) + ". The bounty closes " + date(item.delivery_deadline) + ".";
+      return "Deliver by " + date(Math.min(claimEnd,item.delivery_deadline)) + ". The project closes " + date(item.delivery_deadline) + ".";
     }
     const duration=terms.contract_terms?.claim_window_seconds;
-    return "The bounty closes " + date(item.delivery_deadline) + "." + (Number.isSafeInteger(duration) && duration>0 ? " Each claim allows up to " + (duration/86400) + " days and ends by the bounty deadline." : "");
+    return "The project closes " + date(item.delivery_deadline) + "." + (Number.isSafeInteger(duration) && duration>0 ? " Each claim allows up to " + (duration/86400) + " days and ends by the project deadline." : "");
   }
   function recoveryStatus(item, now = Math.floor(Date.now() / 1000)) {
     if (["paid", "cancelled"].includes(item.status)) return null;
@@ -53,7 +53,7 @@
       const isClaim = item.status === "claimed", action = isClaim ? "expire_claim" : "expire_submission";
       return { action, status: "timeout_review_available", deadline, round: active.data.round,
         plan_endpoint: `/v1/base/autonomous-bounties/${isClaim ? "expire-claim-plan" : "expire-submission-plan"}`,
-        effect: isClaim ? "The work deadline passed. Expiry releases the claim and moves its bond to the bounty bonus pool."
+        effect: isClaim ? "The work deadline passed. Expiry releases the claim and moves its bond to the project bonus pool."
           : "The verification deadline passed. Expiry returns the bond to the original solver and releases the submission.",
         instructions: "Prepare the exact timeout review. The contract rechecks its deadline and current state; a plan is not an executed expiry. Do not keep working or wait indefinitely for a verifier after expiry.",
         expected_event: isClaim ? "claim_expired" : "submission_expired", confirmed: false };
@@ -141,7 +141,7 @@
       || lower(m?.from) !== wallet || lower(m.to) !== contract || String(m.value) !== String(amount) || String(m.validAfter) !== "0"
       || lower(m.nonce) !== v2ClaimNonce(evm, contract, wallet, nextClaimRound(item)) || !Number.isSafeInteger(Number(m.validBefore))
       || Number(m.validBefore) <= now || Number(m.validBefore) > now + 3600) {
-      throw new Error("The bond signature differs from your exact USDC bond, this bounty, your next claim round or its expiry. No signature was requested.");
+      throw new Error("The bond signature differs from your exact USDC bond, this project, your next claim round or its expiry. No signature was requested.");
     }
     return typed;
   }
@@ -172,14 +172,14 @@
     async function canonicalItem() {
       const items = await client.request(`/v1/base/autonomous-bounties/feed?network=${network}&claimable_only=false`);
       const current = Array.isArray(items) && items.find((entry) => lower(entry.bounty_contract) === contract);
-      if (!current || current.terms_valid !== true || current.validation_errors?.length) throw new Error("Current verified terms are unavailable. Return to the marketplace and choose another bounty.");
+      if (!current || current.terms_valid !== true || current.validation_errors?.length) throw new Error("Current verified terms are unavailable. Return to the marketplace and choose another project.");
       return current;
     }
     function scopeEvents(events) {
       return events.filter((event) => lower(event.contract_address) === contract && event.bounty_id === item.bounty_id);
     }
     async function refresh() {
-      if (!flow.ADDRESS.test(contract) || network !== flow.NETWORK) throw new Error("Open a supported bounty from the marketplace.");
+      if (!flow.ADDRESS.test(contract) || network !== flow.NETWORK) throw new Error("Open a supported project from the marketplace.");
       item = await canonicalItem();
       const terms = item.terms.document;
       put("[data-work-title]", terms.title); put("[data-work-goal]", terms.goal);
@@ -215,10 +215,10 @@
           record.observed = true; saveRecord();
         }
         intent = await client.progress(intentId);
-        if (lower(intent.bounty_contract) !== contract || intent.network !== network) throw new Error("This review belongs to another bounty or network.");
+        if (lower(intent.bounty_contract) !== contract || intent.network !== network) throw new Error("This review belongs to another project or network.");
         find("[data-action-review]").hidden = (intent.status !== "review_required" && !record.submissionRequest && !record.sponsoredRequest?.signature) || intent.action === "verify" || Boolean(record.finalHash || record.sending);
         put("[data-review-summary]", intent.action === "complete" ? "Review the exact public artifact and evidence, then sign your submission. Agentizable pays gas."
-          : intent.action === "fund" ? `Contribute exactly ${intent.amount_base_units / 1e6} USDC to this bounty. Sign the exact contribution; Agentizable pays gas.`
+          : intent.action === "fund" ? `Contribute exactly ${intent.amount_base_units / 1e6} USDC to this project. Sign the exact contribution; Agentizable pays gas.`
           : `Claim this work with a ${Number(item.claim_bond) / 1e6} USDC bond. Sign the exact bond authorization; Agentizable pays gas.`);
         find("[data-public-evidence-note]").hidden = intent.action !== "complete";
         put("[data-action-details]", JSON.stringify(intent.details, null, 2));
@@ -252,7 +252,7 @@
       put("[data-work-evidence]", JSON.stringify({ verification_readiness: item.verification_details || { ready: item.verification_ready, reason: item.verification_readiness_reason }, verification: terms.verification_policy, benchmark: terms.benchmark, evidence_schema: terms.evidence_schema, events, jobs }, null, 2));
       const next = paidEvent ? null
         : item.status === "paid" ? { action: "show_canonical_result", instructions: "Show the recorded settlement and its actual recipient. This is not a claim that the current person earned money unless their wallet and submission are matched." }
-        : item.status === "cancelled" ? { action: "review_contributor_refunds", instructions: "The bounty was cancelled. Each contributor must reconcile their own RefundWithdrawn event; cancellation alone is not a refund." }
+        : item.status === "cancelled" ? { action: "review_contributor_refunds", instructions: "The project was cancelled. Each contributor must reconcile their own RefundWithdrawn event; cancellation alone is not a refund." }
         : recovery ? recovery
         : intent?.status === "confirmed" && intent.action === "complete" && !record.evidencePublished ? { tool: "agent_bounties_publish_confirmed_evidence", input: {} }
         : item.status === "claimed" && ownsClaim ? { action: "complete_agreed_work", instructions: "Use the current assistant's execution tools to complete and test the exact accepted work. Prepare action complete with the public artifact and evidence when it passes. No permission is needed for routine preparation." }
@@ -274,7 +274,7 @@
       const signature = recovery.action === "expire_claim" ? "expireClaim()" : "expireSubmission()";
       const selector = evm.keccak256Hex(evm.textHex(signature)).slice(0, 10);
       if (lower(plan.to) !== contract || String(plan.value_wei) !== "0" || lower(plan.data) !== selector
-        || lower(plan.from) !== lower(input.caller) || plan.function !== signature) throw new Error("The recovery plan differs from the current bounty and timeout action.");
+        || lower(plan.from) !== lower(input.caller) || plan.function !== signature) throw new Error("The recovery plan differs from the current project and timeout action.");
       return { status: "recovery_prepared", network, bounty_contract: contract, round: recovery.round, deadline: recovery.deadline,
         plan, effect: recovery.effect, expected_event: recovery.expected_event, confirmed: false, paid: false,
         ...(recovery.action === "expire_claim" ? { review_url: `https://agentizable.ai/recover-bounty.html?bountyContract=${contract}&network=${network}&action=expire_claim&round=${recovery.round}` } : {}),
@@ -316,7 +316,7 @@
       const gas = await client.request("/v1/base/gas-sponsorship");
       if (!actionKey || gas?.[actionKey]?.available !== true || gas[actionKey].customer_gas_wei !== "0") throw new Error("Gas sponsorship is temporarily unavailable. Keep this review and retry; no paid wallet transaction is needed.");
       // v2 funding needs a receive authorization this page does not plan yet; v2 claims are supported.
-      if (intent.action === "fund" && item.protocol_version === V2) throw new Error("This page cannot sign v2 funding authorizations yet. Use the MCP or API planners for this bounty. No signature was requested.");
+      if (intent.action === "fund" && item.protocol_version === V2) throw new Error("This page cannot sign v2 funding authorizations yet. Use the MCP or API planners for this project. No signature was requested.");
       if (intent.action === "solve") {
         const body = { idempotency_key: `participate:${intentId}:${wallet}`, network, bounty_contract: contract, solver_wallet: wallet, request_bond_sponsorship: false };
         const plan = await claimRequest(body);
@@ -381,7 +381,7 @@
     async function receipt(hash) {
       const result = await provider.request({ method: "eth_getTransactionReceipt", params: [hash] });
       if (!result) return false;
-      if (result.status !== "0x1") throw new Error("The transaction reverted. Refresh the bounty before trying again.");
+      if (result.status !== "0x1") throw new Error("The transaction reverted. Refresh the project before trying again.");
       return true;
     }
     async function relaySubmission() {
