@@ -13,6 +13,9 @@ const AGENT_DRAFT = { schema: "agent-bounties/posting-draft-v1", id: GRANT_OPERA
   brief: { preparation_mode: "manual", title: "Benchmark report", objective: "Publish reproducible benchmarks", description: "Include local test setup", goal: "Publish reproducible benchmarks",
     criteria: "Pin the environment\nInclude the results", budget_usdc: "3.05", review_reward_usdc: "0.30", deadline_at: new Date(Date.now() + 2 * 86400e3).toISOString(),
     evaluation_mode: "human_review", review_consent: false }, draft: null, draft_stale: false, reference_attachment: null };
+// A draft prepared with AI: restoring it must select the "Prepare with my AI" button (review of 65317ff4).
+const AI_OPERATION = "42345678-1234-4234-8234-123456789abc";
+const AI_DRAFT = { ...AGENT_DRAFT, id: AI_OPERATION, brief: { ...AGENT_DRAFT.brief, preparation_mode: "ai" } };
 const server = http.createServer((req, res) => {
   const pathname = new URL(req.url, "http://localhost").pathname;
   const file = path.resolve(site, "." + (pathname === "/" ? "/index.html" : pathname));
@@ -53,6 +56,11 @@ const drafts = (origin) => ({ schema_version: "agent-bounties/account-drafts-v1"
         if (request.method() === "GET" && url.pathname === `/v1/site-auth/posting-drafts/${GRANT_OPERATION}`) {
           return route.fulfill({ json: { operation_id: GRANT_OPERATION, draft: AGENT_DRAFT,
             draft_hash: createHash("sha256").update(stable(AGENT_DRAFT)).digest("hex"), approved_draft_hash: null,
+            revision: 1, updated_at: new Date().toISOString(), recovery_state: { display_context: { timezone: "America/Mexico_City" } } } });
+        }
+        if (request.method() === "GET" && url.pathname === `/v1/site-auth/posting-drafts/${AI_OPERATION}`) {
+          return route.fulfill({ json: { operation_id: AI_OPERATION, draft: AI_DRAFT,
+            draft_hash: createHash("sha256").update(stable(AI_DRAFT)).digest("hex"), approved_draft_hash: null,
             revision: 1, updated_at: new Date().toISOString(), recovery_state: { display_context: { timezone: "America/Mexico_City" } } } });
         }
         if (request.method() === "POST" && url.pathname === `/v1/site-auth/posting-drafts/${A}/delete`) return route.fulfill({ json: { deleted: true } });
@@ -115,6 +123,14 @@ const drafts = (origin) => ({ schema_version: "agent-bounties/account-drafts-v1"
       await page.goto(`${origin}/post.html?operation_id=${GRANT_OPERATION}`);
       await page.waitForFunction(() => document.querySelector("#brief-objective")?.value === "Publish reproducible benchmarks");
       assert.equal(await page.locator("#brief-criteria").inputValue(), "Pin the environment\nInclude the results");
+      const pressedModes = () => page.locator("[data-brief-mode-choice]").evaluateAll(els => els.map(el => [el.dataset.briefModeChoice, el.getAttribute("aria-pressed")]));
+      assert.deepEqual(await pressedModes(), [["manual", "true"], ["ai", "false"]], "a manual draft selects Create it here");
+      const aiPage = await context.newPage();
+      await aiPage.goto(`${origin}/post.html?operation_id=${AI_OPERATION}`);
+      await aiPage.waitForFunction(() => document.querySelector("[data-brief-mode]")?.value === "ai");
+      assert.deepEqual(await aiPage.locator("[data-brief-mode-choice]").evaluateAll(els => els.map(el => [el.dataset.briefModeChoice, el.getAttribute("aria-pressed")])),
+        [["manual", "false"], ["ai", "true"]], "an AI draft selects Prepare with my AI");
+      await aiPage.close();
       assert.equal(await page.evaluate(() => sessionStorage.getItem("agent-bounties.posting-approval.v1")), null);
       assert.deepEqual(errors, []);
       await context.close();

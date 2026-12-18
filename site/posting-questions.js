@@ -14,7 +14,10 @@
   function fundingOptions(){
     q("[data-evaluation-funding-note]").hidden=!(mode.value==="manual" && isTests());
   }
+  // The buttons mirror the select, also when a saved draft restores it without a change event (review of 65317ff4).
+  function pressed(){for(const c of f.querySelectorAll("[data-brief-mode-choice]")){c.setAttribute("aria-pressed",String(c.dataset.briefModeChoice===mode.value));c.disabled=mode.disabled;}}
   function draw(key,focus=false){
+    pressed();
     const l=list();let i=l.findIndex(s=>s[0]===key);if(i<0)i=0; active=l[i][0];
     if(active==="budget")fundingOptions();
     for(const [n,el] of steps)el.toggleAttribute("data-question-off",n!==active);
@@ -52,7 +55,6 @@
   // Buttons for "How would you like to prepare it?" (owner review, Dec 17): they set the select the other
   // scripts read. Create it here goes on to the form; Prepare with my AI opens the AI app choices.
   const choices=[...f.querySelectorAll("[data-brief-mode-choice]")];
-  const pressed=()=>{for(const c of choices)c.setAttribute("aria-pressed",String(c.dataset.briefModeChoice===mode.value));for(const c of choices)c.disabled=mode.disabled;};
   for(const c of choices)c.addEventListener("click",()=>{
     if(mode.disabled)return;
     if(mode.value!==c.dataset.briefModeChoice){mode.value=c.dataset.briefModeChoice;mode.dispatchEvent(new Event("change",{bubbles:true}));}
