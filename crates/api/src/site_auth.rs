@@ -880,17 +880,54 @@ pub async fn bounty_image_response(
     (headers, asset.content).into_response()
 }
 
+// Require an explicit empty byte string at the pinned head. Batch replies may
+// arrive out of order. An ambiguous request ID invalidates the batch.
+fn vacant_draft_contracts(targets: &[String], replies: &[Value]) -> Option<BTreeSet<String>> {
+    if replies.len() != targets.len() {
+        return None;
+    }
+    let mut seen = BTreeSet::new();
+    let mut vacant = BTreeSet::new();
+    for reply in replies {
+        let index = usize::try_from(reply["id"].as_u64()?.checked_sub(1)?).ok()?;
+        let contract = targets.get(index)?;
+        if reply["jsonrpc"] != "2.0" || !seen.insert(index) {
+            return None;
+        }
+        if reply.get("error").is_none() && reply["result"] == "0x" {
+            vacant.insert(contract.clone());
+        }
+    }
+    Some(vacant)
+}
+
 // Observe Base once per request, outside the owner lock. Failure leaves
 // contract-backed operations protected and ordinary drafts usable.
 async fn draft_chain_heads(
     store: &PostgresStore,
     owner: &str,
     operation: Option<Uuid>,
+    offset: u32,
 ) -> Option<db::DraftChainHeads> {
-    if !store.needs_draft_chain_check(owner, operation).await.ok()? {
+    use chain_base::JsonRpcTransport;
+    let targets: Vec<_> = store
+        .draft_chain_check_targets(owner, operation, offset)
+        .await
+        .ok()?
+        .into_iter()
+        .collect();
+    if targets.is_empty() {
         return None;
     }
     let factories = crate::configured_canonical_factories("base-mainnet").ok()?;
+    for expected in [
+        service_runtime::CANONICAL_BASE_MAINNET_BOUNTY_FACTORY,
+        service_runtime::CANONICAL_BASE_MAINNET_BOUNTY_V2_FACTORY,
+    ] {
+        if !factories.iter().any(|f| f.eq_ignore_ascii_case(expected)) {
+            return None;
+        }
+    }
     let (_, rpc) = chain_base::BaseRpcUrlConfig::from_env()
         .resolve("base-mainnet")
         .ok()?;
@@ -901,7 +938,37 @@ async fn draft_chain_heads(
     )
     .await
     .ok()??;
+    let transport =
+        chain_base::ReqwestJsonRpcTransport::default().with_read_observation_deadline(deadline);
+    let mut vacant_contracts = BTreeSet::new();
+    for batch in targets.chunks(10) {
+        let requests: Vec<_> = batch
+            .iter()
+            .enumerate()
+            .map(|(i, address)| {
+                json!({
+                    "jsonrpc": "2.0", "id": i + 1, "method": "eth_getCode",
+                    "params": [address, format!("0x{latest:x}")]
+                })
+            })
+            .collect();
+        let replies = if requests.len() == 1 {
+            vec![
+                tokio::time::timeout_at(deadline, transport.post_json_value(&rpc, &requests[0]))
+                    .await
+                    .ok()?
+                    .ok()?,
+            ]
+        } else {
+            tokio::time::timeout_at(deadline, transport.post_json_values(&rpc, &requests))
+                .await
+                .ok()?
+                .ok()?
+        };
+        vacant_contracts.extend(vacant_draft_contracts(batch, &replies)?);
+    }
     Some(db::DraftChainHeads {
+        vacant_contracts,
         factories: factories
             .into_iter()
             .map(|f| f.to_ascii_lowercase())
@@ -940,7 +1007,7 @@ async fn delete_posting_draft(
     let Some(store) = service.inner.store.as_ref() else {
         return error_json(StatusCode::SERVICE_UNAVAILABLE, "draft_storage_unavailable");
     };
-    let heads = draft_chain_heads(store, &account_id, Some(operation_id)).await;
+    let heads = draft_chain_heads(store, &account_id, Some(operation_id), 0).await;
     match store
         .delete_site_posting_draft_with_heads(
             &account_id,
@@ -1343,7 +1410,7 @@ async fn account_drafts(service: &SiteAuthService, account_id: &str, offset: u32
     let Some(store) = service.inner.store.as_ref() else {
         return json!({"status":"unavailable", "reason":"draft_storage_unavailable", "items":[]});
     };
-    let heads = draft_chain_heads(store, account_id, None).await;
+    let heads = draft_chain_heads(store, account_id, None, offset).await;
     match store
         .list_site_posting_drafts_with_heads(account_id, offset, heads.as_ref())
         .await
@@ -3700,6 +3767,36 @@ pub(crate) fn posting_material_account_fixture(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn draft_code_requires_unambiguous_empty_rpc_result() {
+        let targets = ["a".to_owned(), "b".to_owned()];
+        let empty = json!({"jsonrpc":"2.0","id":1,"result":"0x"});
+        let code = json!({"jsonrpc":"2.0","id":2,"result":"0x00"});
+        assert_eq!(
+            vacant_draft_contracts(&targets, &[code, empty.clone()]),
+            Some(BTreeSet::from(["a".to_owned()]))
+        );
+        assert!(vacant_draft_contracts(&targets, std::slice::from_ref(&empty)).is_none());
+        for other in [
+            empty.clone(),
+            json!({"jsonrpc":"2.0","id":3,"result":"0x"}),
+            json!({"jsonrpc":"2.0","id":0,"result":"0x"}),
+            json!({"id":2,"result":"0x"}),
+        ] {
+            assert!(vacant_draft_contracts(&targets, &[empty.clone(), other]).is_none());
+        }
+        for bad in [
+            json!({"jsonrpc":"2.0","id":1,"result":"0x","error":{}}),
+            json!({"jsonrpc":"2.0","id":1,"result":""}),
+            json!({"jsonrpc":"2.0","id":1}),
+        ] {
+            assert_eq!(
+                vacant_draft_contracts(&targets[..1], &[bad]),
+                Some(BTreeSet::new())
+            );
+        }
+    }
 
     #[test]
     fn posting_material_wallet_checkpoints_pass_recovery_validation() {
