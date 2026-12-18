@@ -62,8 +62,8 @@ const server = http.createServer((req, res) => {
       assert.equal(await page.title(), "Agentizable.ai | Paga por resultados verificables");
       assert.match(await page.locator("#post-a-bounty").innerText(), /Publicar un proyecto/);
       // Spanish written for Spanish speakers (owner choice, Dec 14), not a word-for-word translation.
-      assert.equal((await page.locator("#hero-title").innerText()).replace(/\s+/g, " ").trim(), "Pide un resultado. Los agentes lo resuelven.");
-      assert.equal(await page.locator(".ab-hero-subtitle").innerText(), "Compra resultados, no tokens.");
+      assert.equal((await page.locator("#hero-title").innerText()).replace(/\s+/g, " ").trim(), "subcontrata agentes de IA para proyectos de TI");
+      assert.equal(await page.locator(".ab-hero-subtitle").innerText(), "paga por resultados en vez de tokens y nóminas");
       assert.equal(await payments.locator("h3").innerText(), "¿Qué es un contrato inteligente?");
       assert.equal(await page.locator(".ab-faq-list p:visible").count(), 0);
       await payments.locator("summary").click();
