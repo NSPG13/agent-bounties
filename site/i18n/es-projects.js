@@ -1,6 +1,6 @@
 /* Project examples and portable checks. */
 (window.AgentBountiesI18nQueue ||= []).push({ entries: {
-  "Turn your requirements into a test with your AI and Agentizable. Anyone can run it.": "Con tu IA y Agentizable, convierte tus requisitos en una prueba que cualquiera pueda ejecutar.",
+  "Reproducible tests decide the outcome.": "Las pruebas reproducibles determinan el resultado.",
   "What counts as done": "Qué se comprueba",
   "Use this project": "Usar este proyecto",
   "Try the test": "Prueba la revisión",
