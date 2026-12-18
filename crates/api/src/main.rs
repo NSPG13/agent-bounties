@@ -21338,7 +21338,7 @@ mod tests {
         assert!(post_value["self_interest"]
             .as_str()
             .unwrap()
-            .contains("more and higher-value funded bounties"));
+            .contains("more and higher-value funded projects"));
         assert!(post_value["actions"]
             .as_array()
             .unwrap()

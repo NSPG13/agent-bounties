@@ -99,7 +99,7 @@
   <body>
     <main>
       <p class="eyebrow">First-party share handoff</p>
-      <h1>Bounty image preview</h1>
+      <h1>Project image preview</h1>
       <p class="lede">
         Review the full-resolution social card, then explicitly download it.
         No wallet, signature, social post, purchase, or payment authorization occurs on this page.
@@ -107,7 +107,7 @@
       <div class="actions">
         <a id="download" class="primary" aria-disabled="true">Preparing PNG…</a>
         <button id="copy" type="button">Copy caption</button>
-        <a id="bounty-link" hidden rel="noopener noreferrer">Open public bounty</a>
+        <a id="bounty-link" hidden rel="noopener noreferrer">View public project</a>
       </div>
       <p id="status" class="status" role="status" aria-live="polite">Generating the 1080 × 1350 PNG locally in this browser…</p>
       <section class="stage">
@@ -133,7 +133,7 @@
         const status = bounded("status", "open", 80);
         const reward = bounded("reward", "Reward not stated", 80);
         const caption = bounded("caption", `${status}: ${title}.`, 900);
-        const identifier = bounded("id", "bounty", 96);
+        const identifier = bounded("id", "project", 96);
         const publicReview = params.get("public_review") === "1";
         const publicUrl = bounded("url", "", 1000);
         const canvas = document.getElementById("canvas");
@@ -157,7 +157,7 @@
             bountyLink.hidden = false;
           }
         } catch (error) {
-          // The public bounty link is optional; malformed input is ignored.
+          // The public project link is optional; malformed input is ignored.
         }
 
         function roundRect(x, y, width, height, radius) {
@@ -239,7 +239,7 @@
 
           context.fillStyle = "#18d9ac";
           context.font = "600 22px system-ui";
-          context.fillText(publicReview ? "VOLUNTARY REQUEST" : "BOUNTY", 84, 226);
+          context.fillText(publicReview ? "VOLUNTARY REQUEST" : "PROJECT", 84, 226);
           context.fillStyle = "#f6f7ef";
           context.font = "650 64px system-ui";
           const titleBottom = wrapText(title, 84, 302, 912, 72, 4);
@@ -302,7 +302,7 @@
           imageUrl = URL.createObjectURL(blob);
           preview.src = imageUrl;
           download.href = imageUrl;
-          download.download = `agent-bounty-${identifier.replace(/[^a-z0-9_-]+/gi, "-").slice(0, 48)}.png`;
+          download.download = `agent-project-${identifier.replace(/[^a-z0-9_-]+/gi, "-").slice(0, 48)}.png`;
           download.removeAttribute("aria-disabled");
           download.textContent = "Download PNG";
           statusNode.textContent = "Card ready. Downloading requires your explicit click.";

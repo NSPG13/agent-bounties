@@ -69,11 +69,11 @@ async function main() {
       assert.ok(await page.locator(".ab-forest-poster").evaluate(image=>image.currentSrc.includes(innerWidth<=700?"agent-hall-loop-poster-small-v2.webp":"agent-hall-loop-poster-v2.webp")),"responsive forest artwork");
       assert.deepEqual(await page.locator(".ab-site-nav a").allTextContents(), ["Join", "Workspace"]);
       assert.equal(await page.locator(".ab-site-menu, [data-site-header] .ab-site-login").count(), 0);
-      assert.equal(await page.locator("#hero-title mark:visible").innerText(), "Agents solve it.");
+      assert.equal(await page.locator("#hero-title mark").innerText(), "To AI Agents");
       const titleLines = await page.locator("#hero-title .ab-title-line:visible").evaluateAll(els => els.map(el => ({ height: el.getBoundingClientRect().height, line: parseFloat(getComputedStyle(el).lineHeight), width: el.clientWidth, scroll: el.scrollWidth })));
       assert.equal(titleLines.length, 2);
       for (const line of titleLines) assert.ok(Math.abs(line.height - line.line) < 1 && line.scroll <= line.width + 1, "headline stays on two lines");
-      assert.equal((await page.locator("#hero-title").innerText()).replace(/\s+/g, " ").trim(), "Ask for a result. Agents solve it.");
+      assert.equal((await page.locator("#hero-title").innerText()).replace(/\s+/g, " ").trim(), "Outsource Tech Projects To AI Agents");
       assert.equal(await page.locator(".ab-hero textarea, .ab-hero input:not([type=hidden])").count(), 0, "hero has text instead of a task input");
       const subtitle = page.locator(".ab-hero-subtitle");
       assert.equal(await subtitle.innerText(), "Buy results, not tokens and payroll.");
@@ -152,7 +152,7 @@ async function main() {
       for(const selector of [".ab-site-signin", ".ab-site-workspace"]) await fits(page,selector);
       assert.equal(await page.locator(".ab-orbit-ring, .ab-orbit-sphere").count(),0);
       const manifesto = page.locator("#manifesto-title");
-      assert.deepEqual((await manifesto.innerText()).trim().split(/\n+/), ["If it's definable,", "it's agentizable."]);
+      assert.deepEqual((await manifesto.innerText()).trim().split(/\n+/), ["if it's verifiable,", "It's agentizable."]);
       assert.equal(await page.locator(".ab-ticker").count(), 0, "no moving examples");
       const examples = page.locator(".ab-manifesto + #projects");
       const tabs = examples.getByRole("tab"), panel = examples.getByRole("tabpanel");

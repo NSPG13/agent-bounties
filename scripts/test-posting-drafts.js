@@ -13,9 +13,15 @@ test("lists the account's drafts with their first-party links and marks the one 
   assert.equal(view.items[0].open, true); assert.equal(view.items[0].status, "Open now");
   assert.equal(view.items[0].deletable, false, "the draft open in this tab is never deleted from the list");
   assert.equal(view.items[1].deletable, true);
-  assert.equal(view.items[2].deletable, false, "a draft with a wallet step needs its status checked, not deleted");
+  assert.equal(view.items[2].deletable, false, "a server-protected operation cannot be deleted");
   assert.equal(view.items[2].needsAction, true);
   assert.equal(view.items[1].href, `${ORIGIN}/post.html?operation_id=${B}#bounty-preview`);
+});
+
+test("an eligible Needs action item still protects the current operation", () => {
+  const payload = { status: "available", items: [row(A, { group: "needs_action" })] };
+  assert.equal(parse(payload, ORIGIN, null).items[0].deletable, true);
+  assert.equal(parse(payload, ORIGIN, A).items[0].deletable, false);
 });
 
 test("drops foreign links, malformed identifiers, duplicates and unknown groups; Delete needs a server revision", () => {

@@ -24,7 +24,7 @@ fn coverage_notice(value: &Value) -> Option<&'static str> {
     match value.get("coverage").and_then(Value::as_str) {
         Some("complete") => None,
         Some("partial") => Some("Showing checked listings. Coverage is partial; the full count is unknown."),
-        Some("unavailable") => Some("Listings are unavailable. The number of bounties is unknown, not zero."),
+        Some("unavailable") => Some("Listings are unavailable. The number of open projects is unknown, not zero."),
         _ => Some("Coverage is unspecified. Inspect source_statuses before acting; do not infer a market total."),
     }
 }

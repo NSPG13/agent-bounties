@@ -147,8 +147,9 @@ test('ChatGPT widget distinguishes missing coverage from an empty checked page',
   const source = html.slice(html.indexOf('        function coverageNotice('), html.indexOf('        function render()'));
   const context = {}; vm.runInNewContext(source, context);
   assert.match(context.coverageNotice({coverage:'partial'}), /full count is unknown/);
-  assert.match(context.coverageNotice({coverage:'unavailable'}), /number of bounties is unknown/);
-  assert.match(context.coverageNotice({degraded:true}), /unknown/);
+  const missing = 'Listings are unavailable or incomplete. We can’t confirm how many projects are open. Refresh later.';
+  assert.equal(context.coverageNotice({coverage:'unavailable'}), missing);
+  assert.equal(context.coverageNotice({degraded:true}), missing);
   assert.equal(context.coverageNotice({coverage:'complete'}), '');
 });
 test('capped pages never become a full homepage inventory total', () => {

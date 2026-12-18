@@ -24,14 +24,15 @@ CHATGPT_TOOLS = {
     "prepare_bounty_post",
     "prepare_bounty_action",
     "get_bounty_action_status",
-    "compile_objective_with_cloud_agent",
     "list_bounty_comments",
     "add_bounty_comment",
     "create_share_bundle",
 }
 CORE_COMPATIBILITY_TOOLS = {"list_autonomous_bounties"}
-CORE_EXTENSION_TOOLS = {"inspect_open_competition_v2", "prepare_open_competition_v2"}
-CORE_TOOLS = CHATGPT_TOOLS | CORE_COMPATIBILITY_TOOLS | CORE_EXTENSION_TOOLS
+CORE_CONTRACT = json.loads(
+    (ROOT / "crates/mcp-server/fixtures/public-mcp-contract-v1.json").read_text(encoding="utf-8")
+)["catalogs"]["core"]
+CORE_TOOLS = set(CORE_CONTRACT["tools"])
 FEED_WIDGET_URI = "ui://agent-bounties/live-feed-v4.html"
 MODERN_PROTOCOL_VERSION = "2026-07-28"
 LEGACY_PROTOCOL_VERSION = "2025-06-18"
@@ -275,7 +276,7 @@ def main() -> int:
                 branch["properties"]["operation"]["const"]
                 for branch in v2_inspect_descriptor["inputSchema"]["oneOf"]
             ]
-            == ["guide", "release", "profiles", "inventory", "events", "proof_job"]
+            == ["guide", "schema", "release", "profiles", "inventory", "events", "proof_job"]
             and all(
                 branch["additionalProperties"] is False
                 for branch in v2_inspect_descriptor["inputSchema"]["oneOf"]
@@ -285,9 +286,34 @@ def main() -> int:
         require(
             v2_descriptor["inputSchema"]["properties"]["operation"]["enum"]
             == v2_operations
-            and set(v2_descriptor["inputSchema"]["$defs"]) == set(v2_operations),
-            "V2 MCP operations lost exact argument schemas",
+            and "$defs" not in v2_descriptor["inputSchema"]
+            and "allOf" not in v2_descriptor["inputSchema"]
+            and v2_inspect_descriptor["inputSchema"]["properties"]["for_operation"]["enum"]
+            == v2_operations,
+            "V2 compact catalog or schema selectors drifted",
         )
+        for operation in v2_operations:
+            discovered = rpc(
+                "tools/call",
+                {
+                    "name": "inspect_open_competition_v2",
+                    "arguments": {"operation": "schema", "for_operation": operation},
+                },
+            )["structuredContent"]
+            schema = discovered["arguments_schema"]
+            branches = schema["oneOf"] if operation == "prepare_profile" else [schema]
+            require(
+                discovered["operation"] == operation
+                and discovered["tool"] == "prepare_open_competition_v2"
+                and len(branches) == (2 if operation == "prepare_profile" else 1)
+                and all(
+                    branch["type"] == "object"
+                    and branch["additionalProperties"] is False
+                    and branch["properties"]
+                    for branch in branches
+                ),
+                f"Missing or unbounded server schema for {operation}",
+            )
         require(
             v2_descriptor["annotations"]
             == {
@@ -376,7 +402,8 @@ def main() -> int:
             f"ChatGPT-advertised tool set drifted: {sorted(tool_names)}",
         )
         require(
-            not CORE_COMPATIBILITY_TOOLS.intersection(tool_names),
+            not CORE_COMPATIBILITY_TOOLS.intersection(tool_names)
+            and "compile_objective_with_cloud_agent" not in tool_names,
             "compatibility alias leaked into ChatGPT discovery",
         )
         legacy_tools = rpc(
@@ -449,7 +476,7 @@ def main() -> int:
             all(
                 label in resource["text"]
                 for label in (
-                    ">Post bounty<",
+                    ">Post a project<",
                     ">Comment<",
                     ">Share<",
                     ">Solve<",
@@ -508,9 +535,14 @@ def main() -> int:
             },
             chatgpt=True,
         )
+        unavailable = cached_alias["structuredContent"]
         require(
-            "unknown or unavailable" not in json.dumps(cached_alias)
-            and "DATABASE_URL" in json.dumps(cached_alias),
+            cached_alias["isError"] is True
+            and unavailable["error_code"] == "upstream_unavailable"
+            and unavailable["coverage"] == "unavailable"
+            and unavailable["degraded"] is True
+            and unavailable["retry_policy"]["maximum_retries"] == 1
+            and "DATABASE_URL" not in json.dumps(cached_alias),
             "cached ChatGPT alias is no longer callable or did not fail closed",
         )
         rpc(

@@ -8,7 +8,7 @@ $ErrorActionPreference = 'Stop'
 $Repo = 'NSPG13/agent-bounties'
 $Asset = 'agent-bounties-windows-x86_64.zip'
 $PsCliUrl = 'https://agentizable.ai/agent-bounties.ps1'
-$PsCliSha256 = '9f8f75b7df38628bb93d774f158eb3757d9c01468e4e1ed8004f6a4944d726d2'
+$PsCliSha256 = 'a7888210e29eab3628e43b015856fbef0efe6694530847564f8d77cf15c93ce5'
 $TagPattern = '^cli-v[0-9]+\.[0-9]+\.[0-9]+([-.][0-9A-Za-z]+)?$'
 
 function Test-IsWindowsPlatform {

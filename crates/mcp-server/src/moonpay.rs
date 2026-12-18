@@ -69,7 +69,7 @@ impl OnrampAsset {
             _ => Err(ApiError::bad_request(
                 "unsupported_asset",
                 "asset must be usdc or eth",
-                "Choose Base USDC for bounty funding or Base ETH for transaction gas.",
+                "Choose Base USDC for project funding or Base ETH for transaction gas.",
             )),
         }
     }
@@ -503,8 +503,8 @@ fn build_checkout_plan(
         checkout_url: checkout.to_string(),
         bounty_funded: false,
         canonical_funding_event: None,
-        next_action: "Complete the MoonPay checkout, return to Agentizable, verify the wallet balance on Base, and separately approve the exact canonical bounty contribution.",
-        evidence_boundary: "MoonPay checkout status and wallet top-up evidence are not bounty-funding evidence. Only the matching indexed canonical FundingAdded event changes the bounty's funded state.",
+        next_action: "Complete the MoonPay checkout, return to Agentizable, verify the wallet balance on Base, and separately approve the exact canonical project contribution.",
+        evidence_boundary: "MoonPay checkout status and wallet top-up evidence are not project funding evidence. Only the matching indexed canonical FundingAdded event changes the project's funded state.",
         sandbox_notice: is_sandbox.then_some(
             "MoonPay sandbox uses simulated payments and test assets. It validates checkout integration but does not top up Base mainnet.",
         ),

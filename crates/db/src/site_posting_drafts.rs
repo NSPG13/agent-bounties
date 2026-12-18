@@ -1,4 +1,4 @@
-use super::PostgresStore;
+use super::{site_posting_draft_deletion::deletable, DraftChainHeads, PostgresStore};
 use chrono::{DateTime, Utc};
 use serde::Serialize;
 use serde_json::Value;
@@ -28,7 +28,7 @@ pub struct SitePostingDraftSummary {
     pub needs_reconciliation: bool,
     pub bounty_contract: Option<String>,
     pub bounty_id: Option<String>,
-    /// The same rule as `delete_site_posting_draft`: no wallet step recorded.
+    /// Server decision for this revision. Deletion checks again under the owner lock.
     pub can_delete: bool,
 }
 
@@ -54,9 +54,7 @@ pub enum PostingDraftError {
     GrantInvalid,
 }
 
-/// A saved draft may be deleted only while its recovery state records no wallet step at all:
-/// no signed continuation, submission, transaction, creation or funding. The only key a
-/// draft carries before any wallet step is its display time zone.
+/// Wallet activity requires additional checks before deletion.
 pub fn draft_has_wallet_activity(recovery_state: &Value) -> bool {
     match recovery_state.as_object() {
         Some(object) => object.keys().any(|key| key != "display_context"),
@@ -193,16 +191,22 @@ impl PostgresStore {
         account_id: &str,
         offset: u32,
     ) -> Result<Vec<SitePostingDraftSummary>, PostingDraftError> {
+        self.list_site_posting_drafts_with_heads(account_id, offset, None)
+            .await
+    }
+
+    pub async fn list_site_posting_drafts_with_heads(
+        &self,
+        account_id: &str,
+        offset: u32,
+        heads: Option<&DraftChainHeads>,
+    ) -> Result<Vec<SitePostingDraftSummary>, PostingDraftError> {
         let rows = sqlx::query(
             "SELECT d.operation_id,
                 left(COALESCE(NULLIF(d.draft->'draft'->>'title', ''), NULLIF(d.draft->>'goal', ''), 'Untitled bounty'), 160) AS title,
                 d.updated_at, d.expires_at, d.revision, d.recovery_state ? 'bounty_id' AS needs_reconciliation,
                 d.recovery_state->>'bounty_contract' AS bounty_contract,
-                d.recovery_state->>'bounty_id' AS bounty_id,
-                (d.recovery_state - 'display_context') = '{}'::jsonb AND NOT EXISTS (
-                    SELECT 1 FROM site_posting_material_destinations m
-                    WHERE m.account_id = d.account_id AND m.operation_id = d.operation_id
-                ) AS can_delete
+                d.recovery_state->>'bounty_id' AS bounty_id
              FROM site_posting_drafts d WHERE d.account_id = $1
                AND NOT EXISTS (SELECT 1 FROM posting_authorization_retirements r
                    WHERE r.account_id = d.account_id AND r.operation_id = d.operation_id)
@@ -210,6 +214,17 @@ impl PostgresStore {
              ORDER BY d.updated_at DESC, d.operation_id DESC LIMIT 51 OFFSET $2",
         )
             .bind(account_id).bind(i64::from(offset)).fetch_all(&self.pool).await?;
+        let revisions = rows
+            .iter()
+            .map(|row| Ok((row.try_get("operation_id")?, row.try_get("revision")?)))
+            .collect::<Result<Vec<_>, sqlx::Error>>()?;
+        let allowed = deletable(
+            &mut *self.pool.acquire().await?,
+            account_id,
+            &revisions,
+            heads,
+        )
+        .await?;
         rows.into_iter()
             .map(|row| {
                 Ok(SitePostingDraftSummary {
@@ -221,14 +236,14 @@ impl PostgresStore {
                     needs_reconciliation: row.try_get("needs_reconciliation")?,
                     bounty_contract: row.try_get("bounty_contract")?,
                     bounty_id: row.try_get("bounty_id")?,
-                    can_delete: row.try_get("can_delete")?,
+                    can_delete: allowed.contains(&row.try_get::<Uuid, _>("operation_id")?),
                 })
             })
             .collect::<Result<Vec<_>, sqlx::Error>>()
             .map_err(Into::into)
     }
 
-    /// Deletes a saved draft that never reached a wallet step, at the revision the person saw,
+    /// Deletes an eligible draft at the revision the person saw,
     /// and records a tombstone in the same transaction so no device can recreate it.
     /// Repeating a completed delete succeeds without another change.
     pub async fn delete_site_posting_draft(
@@ -236,6 +251,17 @@ impl PostgresStore {
         account_id: &str,
         operation_id: Uuid,
         expected_revision: i64,
+    ) -> Result<(), PostingDraftError> {
+        self.delete_site_posting_draft_with_heads(account_id, operation_id, expected_revision, None)
+            .await
+    }
+
+    pub async fn delete_site_posting_draft_with_heads(
+        &self,
+        account_id: &str,
+        operation_id: Uuid,
+        expected_revision: i64,
+        heads: Option<&DraftChainHeads>,
     ) -> Result<(), PostingDraftError> {
         let mut tx = self.pool.begin().await?;
         // Same per-owner lock as saving, so a save and a delete cannot interleave.
@@ -255,16 +281,19 @@ impl PostgresStore {
                 Err(PostingDraftError::NotFound)
             };
         };
-        let retired_or_bound: bool = sqlx::query_scalar(
-            "SELECT EXISTS(SELECT 1 FROM posting_authorization_retirements WHERE account_id=$1 AND operation_id=$2)
-             OR EXISTS(SELECT 1 FROM site_posting_material_destinations WHERE account_id=$1 AND operation_id=$2)",
-        )
-            .bind(account_id).bind(operation_id).fetch_one(&mut *tx).await?;
-        if retired_or_bound || draft_has_wallet_activity(&existing.recovery_state) {
-            return Err(PostingDraftError::WalletActivity);
-        }
         if existing.revision != expected_revision {
             return Err(PostingDraftError::Conflict);
+        }
+        if !deletable(
+            &mut tx,
+            account_id,
+            &[(operation_id, expected_revision)],
+            heads,
+        )
+        .await?
+        .contains(&operation_id)
+        {
+            return Err(PostingDraftError::WalletActivity);
         }
         sqlx::query("DELETE FROM site_posting_drafts WHERE account_id = $1 AND operation_id = $2")
             .bind(account_id)
@@ -626,7 +655,7 @@ mod tests {
     }
 
     #[test]
-    fn only_drafts_without_any_wallet_step_can_be_deleted() {
+    fn only_empty_or_display_only_state_bypasses_wallet_checks() {
         assert!(!draft_has_wallet_activity(&json!({})));
         assert!(!draft_has_wallet_activity(
             &json!({"display_context": {"timezone": "America/Mexico_City"}})
@@ -758,7 +787,7 @@ mod tests {
                 .await,
             Err(PostingDraftError::Deleted)
         ));
-        // A draft with any recorded wallet step is never deleted.
+        // A funded draft must keep its recovery state.
         let funded = Uuid::new_v4();
         let funded_draft = json!({"id":funded,"schema":"agent-bounties/posting-draft-v1","draft":{"title":"Funded"}});
         let recovery = json!({"bounty_id":format!("0x{}", "22".repeat(32)),"bounty_contract":format!("0x{}", "11".repeat(20)),"phase":"funding_confirmed"});

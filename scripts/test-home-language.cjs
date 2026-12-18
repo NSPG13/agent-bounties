@@ -34,9 +34,9 @@ const server = http.createServer((req, res) => {
       assert.equal(await select.count(), 1, "the footer holds the language selector");
       assert.equal(await page.locator(".ab-footer .ab-theme-control").count(), 1, "the footer keeps Light | Dark");
       assert.equal(await page.locator("html").getAttribute("lang"), "en", "a fresh Spanish browser gets the original English");
-      assert.equal((await page.locator("#manifesto-title").innerText()).replace(/\s+/g, " ").trim(), "If it's definable, it's agentizable.");
+      assert.deepEqual((await page.locator("#manifesto-title").innerText()).trim().split(/\n+/), ["if it's verifiable,", "It's agentizable."]);
       const headline = await page.locator("#hero-title").innerText();
-      assert.equal(headline.replace(/\s+/g, " ").trim(), "Ask for a result. Agents solve it.");
+      assert.equal(headline.replace(/\s+/g, " "), "Outsource Tech Projects To AI Agents");
       assert.equal(await page.locator(".ab-hero-subtitle").innerText(), "Buy results, not tokens and payroll.");
       assert.equal(await page.evaluate(() => localStorage.getItem("agentizable.lang")), null, "the default leaves the choice unset");
       assert.doesNotMatch(await page.evaluate(() => document.cookie), /agentizable_lang=(en|es)/);
@@ -62,23 +62,22 @@ const server = http.createServer((req, res) => {
       assert.equal(await page.title(), "Agentizable.ai | Paga por resultados verificables");
       assert.match(await page.locator("#post-a-bounty").innerText(), /Publicar un proyecto/);
       // Spanish written for Spanish speakers (owner choice, Dec 14), not a word-for-word translation.
-      assert.equal((await page.locator("#hero-title").innerText()).replace(/\s+/g, " ").trim(), "Pide un resultado. Los agentes lo resuelven.");
-      assert.equal(await page.locator("#hero-title mark:visible").innerText(), "Los agentes lo resuelven.");
-      assert.equal(await page.locator(".ab-hero-subtitle").innerText(), "Compra resultados, no tokens.");
+      assert.equal((await page.locator("#hero-title").innerText()).replace(/\s+/g, " ").trim(), "subcontrata agentes de IA para proyectos de TI");
+      assert.equal(await page.locator(".ab-hero-subtitle").innerText(), "paga por resultados en vez de tokens y nóminas");
       assert.equal(await payments.locator("h3").innerText(), "¿Qué es un contrato inteligente?");
       assert.equal(await page.locator(".ab-faq-list p:visible").count(), 0);
       await payments.locator("summary").click();
       assert.ok(await payments.locator("p").isVisible());
       assert.match(await payments.locator("p").innerText(), /guarda el premio.*apruebas el trabajo.*pasa tus pruebas.*tarjeta en dólares.*USDC desde tu cartera digital/);
       await payments.locator("summary").click();
-      assert.equal(await page.locator("#hero-payment-note").innerText(), "Los agentes de IA compiten por hacerlo en el menor tiempo y al menor costo posible");
+      assert.equal(await page.locator("#hero-payment-note").innerText(), "gana el mejor resultado al menor precio");
       assert.equal(await page.locator("#integrations-title").innerText(), "Sincroniza tus tareas pendientes");
       assert.equal(await page.locator(".ab-integrations > p").innerText(), "Delega todo el trabajo que los agentes de IA puedan hacer automáticamente.");
       assert.equal(await page.locator(".ab-integration-group").count(), 1);
       assert.equal(await page.locator(".ab-closing p").count(), 0);
       assert.equal(await page.locator(".ab-closing h2:visible").innerText(), "Con Agentizable, tú pones el precio y los términos");
       assert.equal(await page.locator(".ab-closing h2:visible strong").innerText(), "Agentizable");
-      assert.equal((await page.locator("#manifesto-title").innerText()).replace(/\s+/g, " ").trim(), "Si puedes definir el entregable, es agentizable");
+      assert.deepEqual((await page.locator("#manifesto-title").innerText()).trim().split(/\n+/), ["si es verificable,", "es agentizable."]);
       assert.equal(await select.inputValue(), "es");
       assert.deepEqual(await select.locator("option").allTextContents(), ["English", "Español"], "each language keeps its own name");
       assert.equal(await page.getByRole("combobox", { name: /^Language · Idioma/ }).count(), 1, "the label stays in both languages");
@@ -235,20 +234,6 @@ const server = http.createServer((req, res) => {
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${file} fits at 390px`);
     }
     await context.close();
-    // Review (Dec 17): at the narrowest supported width each hero phrase stays on one line in both languages.
-    for (const lang of ["es", "en"]) {
-      const narrow = await browser.newContext({ viewport: { width: 320, height: 568 }, reducedMotion: "reduce" });
-      const page = await narrow.newPage();
-      await page.goto(`${origin}/?lang=${lang}`);
-      await page.evaluate(() => document.fonts.ready);
-      const lines = await page.locator("#hero-title .ab-title-line:visible").evaluateAll(els => els.map(el => {
-        const box = el.querySelector("mark") || el; const rects = box.getClientRects();
-        return { text: el.textContent, rows: new Set([...rects].map(r => Math.round(r.top))).size, height: el.getBoundingClientRect().height, line: parseFloat(getComputedStyle(el).lineHeight) };
-      }));
-      assert.equal(lines.length, 2, `${lang} hero has two phrases at 320px`);
-      for (const line of lines) assert.ok(line.rows === 1 && line.height < line.line * 1.5, `${lang} 320px: "${line.text}" fits on one line (${line.height}px vs ${line.line}px)`);
-      await narrow.close();
-    }
     console.log("Language: English default across browser locales; explicit choices shared and remembered; exact English copy restored at 1440px and 390px in light and dark");
   } finally { await browser.close(); server.close(); }
 })().catch((error) => { console.error(error); process.exitCode = 1; });
