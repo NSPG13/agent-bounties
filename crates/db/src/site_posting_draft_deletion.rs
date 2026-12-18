@@ -1,18 +1,16 @@
-//! A journal is never evidence of zero funding. Contract-backed drafts require
-//! a current, certified Base projection, independently of the client's status.
-use super::{autonomous_event_from_row, PostgresStore};
-use chain_base::{
-    build_autonomous_bounty_feed, AutonomousBountyEvent, AutonomousBountyEventKind as Kind,
-};
+//! A wallet journal cannot prove a project was never created. Require both a
+//! fresh index and an empty address at the observed Base head for legacy sends.
+use super::PostgresStore;
 use chrono::{DateTime, Utc};
 use serde_json::Value;
 use sqlx::{PgConnection, Row};
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeSet, HashSet};
 use uuid::Uuid;
 
 /// Server-observed heads and configured factories. Never accepted from a client.
 pub struct DraftChainHeads {
     pub factories: Vec<String>,
+    pub vacant_contracts: BTreeSet<String>,
     pub safe: u64,
     pub latest: u64,
     pub expires_at: DateTime<Utc>,
@@ -21,91 +19,96 @@ pub struct DraftChainHeads {
 impl PostgresStore {
     // Avoid an RPC read on the normal saved-draft path. This is only a hint:
     // the actual decision is repeated from the locked row before deletion.
-    pub async fn needs_draft_chain_check(
+    pub async fn draft_chain_check_targets(
         &self,
         owner: &str,
         operation: Option<Uuid>,
-    ) -> Result<bool, sqlx::Error> {
-        sqlx::query_scalar(
-            "SELECT EXISTS (SELECT 1 FROM site_posting_drafts
-            WHERE account_id=$1 AND ($2::uuid IS NULL OR operation_id=$2)
-              AND updated_at <= now() - interval '7 days'
-              AND recovery_state ? 'bounty_contract'
-              AND recovery_state->>'phase' IN ('prepared','creation_confirmed'))",
+        offset: u32,
+    ) -> Result<BTreeSet<String>, sqlx::Error> {
+        // Page before filtering so offsets match list_site_posting_drafts_with_heads.
+        let rows = sqlx::query_scalar::<_, Value>(
+            "SELECT recovery_state FROM (
+                SELECT recovery_state, updated_at FROM site_posting_drafts d
+                WHERE account_id=$1 AND ($2::uuid IS NULL OR operation_id=$2)
+                  AND NOT EXISTS (SELECT 1 FROM posting_authorization_retirements r
+                     WHERE r.account_id=d.account_id AND r.operation_id=d.operation_id)
+                  AND (expires_at > now() OR recovery_state ? 'bounty_id')
+                ORDER BY updated_at DESC, operation_id DESC LIMIT 51 OFFSET $3
+            ) page WHERE updated_at <= now() - interval '7 days'
+              AND recovery_state->>'phase'='sending'",
         )
         .bind(owner)
         .bind(operation)
-        .fetch_one(&self.pool)
-        .await
+        .bind(i64::from(offset))
+        .fetch_all(&self.pool)
+        .await?;
+        Ok(rows
+            .iter()
+            .filter_map(|state| match candidate(state) {
+                Some(Candidate::LegacySend { contract, .. }) => Some(contract),
+                _ => None,
+            })
+            .collect())
     }
 }
 
-fn candidate(state: &Value) -> bool {
-    let Some(fields) = state.as_object() else {
-        return false;
-    };
-    if fields.keys().any(|k| {
-        !matches!(
-            k.as_str(),
-            "phase"
-                | "transactions"
-                | "bounty_contract"
-                | "bounty_id"
-                | "display_context"
-                | "error_capture_version"
-                | "terms_hash"
-                | "authorizationIssued"
-                | "wallet_method"
-        )
-    }) || fields
-        .get("authorizationIssued")
-        .is_some_and(|v| v != false)
-    {
-        return false;
-    }
-    let Some(txs) = state["transactions"].as_array() else {
-        return false;
-    };
-    match state["phase"].as_str() {
-        Some("prepared") => txs.is_empty() && !fields.contains_key("wallet_method"),
-        Some("creation_confirmed") => fields.contains_key("bounty_contract") && txs.len() <= 1,
-        _ => false,
-    }
+#[derive(Debug, PartialEq)]
+enum Candidate {
+    Prepared,
+    LegacySend { contract: String, bounty: String },
 }
 
-fn zero_funding(state: &Value, events: Vec<AutonomousBountyEvent>) -> bool {
-    // A creation receipt can explain a recorded transaction. Any other hash,
-    // batch ID, funding log (even zero), or later lifecycle step keeps recovery.
-    let Some(created) = events
-        .iter()
-        .find(|e| e.kind == Kind::CanonicalBountyCreated)
-    else {
-        return false;
-    };
-    if events.iter().any(|e| {
-        !matches!(
-            e.kind,
-            Kind::CanonicalBountyCreated
-                | Kind::CanonicalBountyTermsCommitted
-                | Kind::CanonicalBountyEconomicsConfigured
-                | Kind::CanonicalBountyVerificationConfigured
-                | Kind::CanonicalBountyPlatformFeeConfigured
-                | Kind::CanonicalBountyClaimEligibilityConfigured
-        )
-    }) || state["transactions"].as_array().is_none_or(|txs| {
-        txs.iter().any(|tx| {
-            tx.as_str()
-                .is_none_or(|hash| !hash.eq_ignore_ascii_case(&created.tx_hash))
+fn nonzero_hex(value: &Value, bytes: usize) -> Option<String> {
+    let hex = value.as_str()?.strip_prefix("0x")?;
+    (hex.len() == 2 * bytes
+        && hex.bytes().all(|b| b.is_ascii_hexdigit())
+        && hex.bytes().any(|b| b != b'0'))
+    .then(|| format!("0x{}", hex.to_ascii_lowercase()))
+}
+
+fn candidate(state: &Value) -> Option<Candidate> {
+    let fields = state.as_object()?;
+    if !state["transactions"].as_array()?.is_empty()
+        || fields.keys().any(|k| {
+            !matches!(
+                k.as_str(),
+                "phase"
+                    | "transactions"
+                    | "bounty_contract"
+                    | "bounty_id"
+                    | "display_context"
+                    | "error_capture_version"
+                    | "terms_hash"
+                    | "authorizationIssued"
+                    | "wallet_method"
+            )
         })
-    }) {
-        return false;
+    {
+        return None;
     }
-    let Ok(feed) = build_autonomous_bounty_feed(events, [], false) else {
-        return false;
-    };
-    matches!(feed.as_slice(), [item] if item.funded_amount == "0" && item.status == "open"
-        && state["bounty_id"].as_str().is_some_and(|id| id.eq_ignore_ascii_case(&item.bounty_id))
-        && state["bounty_contract"].as_str().is_some_and(|addr| addr.eq_ignore_ascii_case(&item.bounty_contract)))
+    match state["phase"].as_str()? {
+        "prepared"
+            if !fields.contains_key("wallet_method")
+                && !fields.contains_key("bounty_id")
+                && !fields.contains_key("bounty_contract")
+                && fields.get("authorizationIssued").is_none_or(|v| v == false) =>
+        {
+            Some(Candidate::Prepared)
+        }
+        "sending"
+            if state["authorizationIssued"] == true
+                && matches!(
+                    state["wallet_method"].as_str(),
+                    Some("wallet_sendCalls" | "eth_sendTransaction")
+                ) =>
+        {
+            Some(Candidate::LegacySend {
+                contract: nonzero_hex(&state["bounty_contract"], 20)?,
+                bounty: nonzero_hex(&state["bounty_id"], 32)?,
+            })
+        }
+        _ => None,
+    }
 }
 
 /// One batched read for the whole page. Re-read the same revisions, bindings
@@ -130,23 +133,37 @@ pub(super) async fn deletable(
                   WHERE p.account_id=$1 AND p.operation_id=d.operation_id)")
         .bind(owner).bind(ids).bind(versions).fetch_all(&mut *conn).await?;
     let mut allowed = HashSet::new();
-    let mut pending = HashMap::new();
+    let mut pending = Vec::new();
+    let mut contracts = Vec::new();
+    let mut bounties = Vec::new();
     for row in rows {
         let id: Uuid = row.try_get("operation_id")?;
         let state: Value = row.try_get("recovery_state")?;
         if !super::site_posting_draft_has_wallet_activity(&state) {
             allowed.insert(id);
-        } else if row.try_get::<bool, _>("idle")? && candidate(&state) {
-            if state.get("bounty_contract").is_none() {
-                allowed.insert(id);
-            } else if state["bounty_contract"].is_string() && state["bounty_id"].is_string() {
-                pending.insert(id, state);
+        } else if row.try_get::<bool, _>("idle")? {
+            match candidate(&state) {
+                Some(Candidate::Prepared) => {
+                    allowed.insert(id);
+                }
+                Some(Candidate::LegacySend { contract, bounty })
+                    if heads.is_some_and(|h| h.vacant_contracts.contains(&contract)) =>
+                {
+                    pending.push(id);
+                    contracts.push(contract);
+                    bounties.push(bounty);
+                }
+                _ => {}
             }
         }
     }
-    let Some(heads) =
-        heads.filter(|h| !pending.is_empty() && h.safe <= h.latest && h.expires_at > Utc::now())
-    else {
+    let Some(heads) = heads.filter(|h| {
+        !pending.is_empty()
+            && !h.factories.is_empty()
+            && h.safe > 0
+            && h.safe <= h.latest
+            && h.expires_at > Utc::now()
+    }) else {
         return Ok(allowed);
     };
     let (Ok(safe), Ok(latest)) = (i64::try_from(heads.safe), i64::try_from(heads.latest)) else {
@@ -154,55 +171,33 @@ pub(super) async fn deletable(
     };
     // Require the reader, checkpoint and event set in one statement snapshot.
     // A missing/failed reader or a cursor even one safe block behind is insufficient.
-    let rows = sqlx::query("SELECT d.operation_id, e.id, e.log_key, e.tx_hash, e.block_number,
-               e.log_index, e.contract_address, e.bounty_id, e.kind, e.data, e.occurred_at,
-               c.block_number AS certified_through
-        FROM site_posting_drafts d
-        JOIN autonomous_bounty_events a ON a.network='base-mainnet'
-          AND a.kind='canonical_bounty_created' AND a.contract_address=ANY($3)
-          AND lower(a.data->>'bounty_contract')=lower(d.recovery_state->>'bounty_contract')
-          AND a.bounty_id=lower(d.recovery_state->>'bounty_id')
-        JOIN autonomous_canonical_checkpoints c ON c.network=a.network AND c.factory_contract=a.contract_address
-        JOIN base_indexer_heartbeats h ON h.network=a.network AND h.escrow_contract=a.contract_address
-        JOIN base_log_cursors l ON l.network=h.network AND l.escrow_contract=h.escrow_contract
-        JOIN autonomous_bounty_events e ON e.network=a.network AND e.bounty_id=a.bounty_id
-          AND e.contract_address IN (a.contract_address, lower(a.data->>'bounty_contract'))
-        WHERE d.account_id=$1 AND d.operation_id=ANY($2)
-          AND NOT c.invalidated AND c.block_number=l.last_scanned_block
-          AND a.block_number <= $4
-          AND NOT EXISTS (
-              SELECT 1 FROM autonomous_bounty_events other
-              WHERE other.network=a.network AND other.kind='canonical_bounty_created'
-                AND other.id<>a.id AND lower(other.data->>'bounty_contract')=lower(a.data->>'bounty_contract')
-          )
-          AND l.last_scanned_block BETWEEN $4 AND $5
-          AND h.persisted_cursor_block BETWEEN $4 AND l.last_scanned_block
-          AND h.latest_block BETWEEN h.persisted_cursor_block AND $5
-          AND h.confirmed_to_block BETWEEN $4 AND h.persisted_cursor_block
-          AND h.completed_at BETWEEN clock_timestamp()-interval '90 seconds' AND clock_timestamp()
-          AND h.error_message IS NULL AND (h.status='success' OR
-            (h.status='skipped' AND h.skipped_reason='no confirmed blocks are ready to scan'))")
-        .bind(owner).bind(pending.keys().copied().collect::<Vec<_>>()).bind(&heads.factories)
+    let vacant = sqlx::query_scalar::<_, Uuid>(
+        "SELECT d.operation_id FROM unnest($1::uuid[], $2::text[], $3::text[])
+           AS d(operation_id, contract, bounty)
+         WHERE NOT EXISTS (
+            SELECT 1 FROM autonomous_bounty_events e WHERE e.network='base-mainnet'
+              AND (lower(e.bounty_id)=d.bounty OR lower(e.contract_address)=d.contract
+                   OR lower(e.data->>'bounty_contract')=d.contract)
+         ) AND NOT EXISTS (
+            SELECT 1 FROM unnest($4::text[]) AS required(factory) WHERE NOT EXISTS (
+              SELECT 1 FROM autonomous_canonical_checkpoints c
+              JOIN base_indexer_heartbeats h ON h.network=c.network AND h.escrow_contract=c.factory_contract
+              JOIN base_log_cursors l ON l.network=h.network AND l.escrow_contract=h.escrow_contract
+              WHERE c.network='base-mainnet' AND c.factory_contract=required.factory
+                AND NOT c.invalidated AND c.block_number=l.last_scanned_block
+                AND l.last_scanned_block BETWEEN $5 AND $6
+                AND h.persisted_cursor_block BETWEEN $5 AND l.last_scanned_block
+                AND h.latest_block BETWEEN h.persisted_cursor_block AND $6
+                AND h.confirmed_to_block BETWEEN $5 AND h.persisted_cursor_block
+                AND h.completed_at BETWEEN clock_timestamp()-interval '90 seconds' AND clock_timestamp()
+                AND h.error_message IS NULL AND (h.status='success' OR
+                    (h.status='skipped' AND h.skipped_reason='no confirmed blocks are ready to scan'))
+            )
+         )")
+        .bind(pending).bind(contracts).bind(bounties).bind(&heads.factories)
         .bind(safe).bind(latest).fetch_all(conn).await?;
-    let mut histories: HashMap<Uuid, Vec<AutonomousBountyEvent>> = HashMap::new();
-    for row in rows {
-        let id = row.try_get("operation_id")?;
-        let certified: i64 = row.try_get("certified_through")?;
-        match autonomous_event_from_row(row) {
-            Ok(e) if e.block_number <= certified as u64 => histories.entry(id).or_default().push(e),
-            _ => {
-                pending.remove(&id);
-            }
-        }
-    }
-    for (id, events) in histories {
-        if pending
-            .get(&id)
-            .is_some_and(|state| zero_funding(state, events))
-            && Utc::now() < heads.expires_at
-        {
-            allowed.insert(id);
-        }
+    if Utc::now() < heads.expires_at {
+        allowed.extend(vacant);
     }
     Ok(allowed)
 }
@@ -211,11 +206,15 @@ pub(super) async fn deletable(
 mod tests {
     use super::*;
     use crate::PostingDraftError;
+    use chain_base::{AutonomousBountyEvent, AutonomousBountyEventKind as Kind};
     use serde_json::json;
 
     #[test]
-    fn only_idle_preparation_or_provable_creation_can_be_considered() {
-        assert!(candidate(&json!({"phase":"prepared","transactions":[]})));
+    fn only_preparation_or_legacy_wallet_sends_can_be_considered() {
+        assert_eq!(
+            candidate(&json!({"phase":"prepared","transactions":[]})),
+            Some(Candidate::Prepared)
+        );
         for phase in [
             "pending",
             "submitted",
@@ -229,7 +228,7 @@ mod tests {
             "unknown",
         ] {
             assert!(
-                !candidate(&json!({"phase":phase,"transactions":[]})),
+                candidate(&json!({"phase":phase,"transactions":[]})).is_none(),
                 "{phase}"
             );
         }
@@ -246,13 +245,57 @@ mod tests {
                 .as_object_mut()
                 .unwrap()
                 .extend(extra.as_object().unwrap().clone());
-            assert!(!candidate(&state));
+            assert!(candidate(&state).is_none());
+        }
+    }
+
+    fn legacy_send(bounty: &str, contract: &str) -> Value {
+        json!({"phase":"sending","transactions":[],"bounty_id":bounty,
+            "bounty_contract":contract,"wallet_method":"wallet_sendCalls",
+            "authorizationIssued":true,"error_capture_version":1})
+    }
+
+    #[test]
+    fn legacy_send_rejects_incomplete_or_reserved_operations() {
+        let state = legacy_send(
+            &format!("0x{}", "AB".repeat(32)),
+            &format!("0x{}", "CD".repeat(20)),
+        );
+        assert_eq!(
+            candidate(&state),
+            Some(Candidate::LegacySend {
+                contract: format!("0x{}", "cd".repeat(20)),
+                bounty: format!("0x{}", "ab".repeat(32))
+            })
+        );
+        for extra in [
+            json!({"phase":"creation_confirmed"}),
+            json!({"phase":"funding_confirmed"}),
+            json!({"authorizationIssued":false}),
+            json!({"authorizationIssued":"true"}),
+            json!({"transactions":["wallet-batch"]}),
+            json!({"wallet_method":"hosted_creation_relay"}),
+            json!({"wallet_method":"eth_signTypedData_v4"}),
+            json!({"transactions":null}),
+            json!({"submission_attempt_id":"reserved"}),
+            json!({"continuation_hash":"signed"}),
+            json!({"bounty_contract":null}),
+            json!({"bounty_id":format!("0x{}", "00".repeat(32))}),
+            json!({"bounty_contract":format!("0x{}", "GG".repeat(20))}),
+            json!({"unknown":true}),
+        ] {
+            let mut invalid = state.clone();
+            invalid
+                .as_object_mut()
+                .unwrap()
+                .extend(extra.as_object().unwrap().clone());
+            assert!(candidate(&invalid).is_none(), "{extra}");
         }
     }
 
     #[tokio::test]
     #[ignore = "requires isolated local AGENT_BOUNTIES_TEST_DATABASE_URL"]
-    async fn delete_rechecks_certified_zero_funding_and_pending_activity() {
+    async fn delete_rechecks_uncreated_legacy_send_and_pending_activity() {
         let url = std::env::var("AGENT_BOUNTIES_TEST_DATABASE_URL").unwrap();
         crate::test_support::assert_isolated_security_database(&url);
         let admin = sqlx::PgPool::connect(&url).await.unwrap();
@@ -273,14 +316,21 @@ mod tests {
         let bounty = format!("0x{}", "33".repeat(32));
         let hash = format!("0x{}", "44".repeat(32));
         let owner = "draft-owner";
-        let heads = DraftChainHeads {
+        let mut heads = DraftChainHeads {
+            vacant_contracts: BTreeSet::from([contract.clone()]),
             safe: 100,
             latest: 105,
-            factories: vec![factory.clone()],
+            factories: vec![factory.clone(), format!("0x{}", "55".repeat(20))],
             expires_at: Utc::now() + chrono::Duration::minutes(1),
         };
         let prepared = json!({"phase":"prepared","transactions":[]});
         let created = json!({"phase":"creation_confirmed","transactions":[hash],"bounty_id":bounty,"bounty_contract":contract});
+        let sending = legacy_send(&bounty, &contract);
+        let mut funded_state = sending.clone();
+        funded_state["phase"] = json!("funding_confirmed");
+        let confirmed = Uuid::new_v4();
+        let funded = Uuid::new_v4();
+        let reserved = Uuid::new_v4();
         let plain = Uuid::new_v4();
         let active = Uuid::new_v4();
         let other = Uuid::new_v4();
@@ -288,8 +338,11 @@ mod tests {
         let orphan = Uuid::new_v4();
         for (id, state) in [
             (plain, prepared),
-            (active, created.clone()),
-            (other, created.clone()),
+            (active, sending.clone()),
+            (other, sending.clone()),
+            (reserved, sending.clone()),
+            (confirmed, created.clone()),
+            (funded, funded_state),
             (
                 pending,
                 json!({"phase":"creation_confirmed","transactions":["unresolved"],"bounty_id":bounty,"bounty_contract":contract}),
@@ -315,6 +368,13 @@ mod tests {
                 .collect()
         }
         assert!(eligible(&store, Some(&heads)).await.is_empty());
+        assert!(store
+            .draft_chain_check_targets(owner, None, 0)
+            .await
+            .unwrap()
+            .is_empty());
+        sqlx::query("INSERT INTO posting_creation_relays(account_id,operation_id,relay_id,draft_hash,request_fingerprint,create_request) VALUES($1,$2,$3,'hash','fingerprint','{}')")
+            .bind(owner).bind(reserved).bind(Uuid::new_v4()).execute(&pool).await.unwrap();
         sqlx::query(
             "UPDATE site_posting_drafts SET updated_at=now()-interval '7 days' WHERE account_id=$1",
         )
@@ -331,52 +391,139 @@ mod tests {
             .delete_site_posting_draft(owner, plain, 1)
             .await
             .unwrap();
+        assert_eq!(
+            store
+                .draft_chain_check_targets(owner, Some(active), 0)
+                .await
+                .unwrap(),
+            heads.vacant_contracts
+        );
+        assert_eq!(
+            store
+                .draft_chain_check_targets(owner, None, 0)
+                .await
+                .unwrap(),
+            heads.vacant_contracts
+        );
         assert!(store
-            .needs_draft_chain_check(owner, Some(active))
+            .draft_chain_check_targets("other", None, 0)
             .await
-            .unwrap());
+            .unwrap()
+            .is_empty());
+        assert!(store
+            .draft_chain_check_targets(owner, None, 50)
+            .await
+            .unwrap()
+            .is_empty());
         assert!(eligible(&store, Some(&heads)).await.is_empty());
-        store
-            .upsert_base_log_cursor("base-mainnet", &factory, 100, None)
-            .await
-            .unwrap();
-        sqlx::query("INSERT INTO autonomous_canonical_checkpoints(network,factory_contract,block_number,block_hash) VALUES('base-mainnet',$1,100,$2)")
-            .bind(&factory).bind(&hash).execute(&pool).await.unwrap();
-        sqlx::query("INSERT INTO base_indexer_heartbeats(network,escrow_contract,status,started_at,completed_at,latest_block,confirmed_to_block,persisted_cursor_block) VALUES('base-mainnet',$1,'success',now(),now(),105,100,100)")
-            .bind(&factory).execute(&pool).await.unwrap();
+        for reader in &heads.factories {
+            assert!(
+                eligible(&store, Some(&heads)).await.is_empty(),
+                "missing reader"
+            );
+            store
+                .upsert_base_log_cursor("base-mainnet", reader, 100, None)
+                .await
+                .unwrap();
+            sqlx::query("INSERT INTO autonomous_canonical_checkpoints(network,factory_contract,block_number,block_hash) VALUES('base-mainnet',$1,100,$2)")
+                .bind(reader).bind(&hash).execute(&pool).await.unwrap();
+            sqlx::query("INSERT INTO base_indexer_heartbeats(network,escrow_contract,status,started_at,completed_at,latest_block,confirmed_to_block,persisted_cursor_block) VALUES('base-mainnet',$1,'success',now(),now(),105,100,100)")
+                .bind(reader).execute(&pool).await.unwrap();
+        }
+        heads.vacant_contracts.clear();
         assert!(
             eligible(&store, Some(&heads)).await.is_empty(),
-            "no projection"
+            "code or RPC failure"
         );
-        for (index,(kind,data)) in [
-            (Kind::CanonicalBountyCreated,json!({"creator":factory,"bounty_contract":contract,"target_amount":110,"initial_funding":0})),
-            (Kind::CanonicalBountyTermsCommitted,json!({"terms_hash":hash})),
-            (Kind::CanonicalBountyEconomicsConfigured,json!({"solver_reward":100,"verifier_reward":10,"claim_bond":10})),
-            (Kind::CanonicalBountyVerificationConfigured,json!({"verification_mode":0,"verifier_module":factory})),
-        ].into_iter().enumerate() {
-            store.upsert_autonomous_bounty_event("base-mainnet",&AutonomousBountyEvent {
-                id:Uuid::new_v4(),log_key:format!("event-{index}"),tx_hash:hash.clone(),block_number:90,
-                log_index:index as u64,contract_address:factory.clone(),bounty_id:bounty.clone(),kind,data,occurred_at:Utc::now()
-            }).await.unwrap();
+        heads.vacant_contracts.insert(contract.clone());
+        heads.expires_at = Utc::now();
+        assert!(
+            eligible(&store, Some(&heads)).await.is_empty(),
+            "expired observation"
+        );
+        heads.expires_at = Utc::now() + chrono::Duration::minutes(1);
+        for id in [reserved, confirmed, funded, pending, orphan] {
+            assert!(matches!(
+                store
+                    .delete_site_posting_draft_with_heads(owner, id, 1, Some(&heads))
+                    .await,
+                Err(PostingDraftError::WalletActivity)
+            ));
         }
         assert_eq!(
             eligible(&store, Some(&heads)).await,
             HashSet::from([active, other])
         );
         assert!(eligible(&store, None).await.is_empty());
-        for (bad,restore) in [
-            ("UPDATE base_indexer_heartbeats SET status='failed'", "UPDATE base_indexer_heartbeats SET status='success'"),
-            ("UPDATE base_indexer_heartbeats SET completed_at=now()-interval '1 hour'", "UPDATE base_indexer_heartbeats SET completed_at=now()"),
-            ("UPDATE base_indexer_heartbeats SET persisted_cursor_block=99","UPDATE base_indexer_heartbeats SET persisted_cursor_block=100"),
-            ("UPDATE autonomous_canonical_checkpoints SET invalidated=true","UPDATE autonomous_canonical_checkpoints SET invalidated=false"),
-            ("UPDATE site_posting_drafts SET updated_at=now()","UPDATE site_posting_drafts SET updated_at=now()-interval '80 days'"),
-            ("UPDATE autonomous_bounty_events SET data=jsonb_set(data,'{initial_funding}','1') WHERE log_key='event-0'", "UPDATE autonomous_bounty_events SET data=jsonb_set(data,'{initial_funding}','0') WHERE log_key='event-0'"),
-            ("UPDATE autonomous_bounty_events SET data=jsonb_set(data,'{initial_funding}','110') WHERE log_key='event-0'", "UPDATE autonomous_bounty_events SET data=jsonb_set(data,'{initial_funding}','0') WHERE log_key='event-0'"),
+        for (bad, restore) in [
+            (
+                "UPDATE base_indexer_heartbeats SET status='failed'",
+                "UPDATE base_indexer_heartbeats SET status='success'",
+            ),
+            (
+                "UPDATE base_indexer_heartbeats SET completed_at=now()-interval '1 hour'",
+                "UPDATE base_indexer_heartbeats SET completed_at=now()",
+            ),
+            (
+                "UPDATE base_indexer_heartbeats SET persisted_cursor_block=99",
+                "UPDATE base_indexer_heartbeats SET persisted_cursor_block=100",
+            ),
+            (
+                "UPDATE autonomous_canonical_checkpoints SET invalidated=true",
+                "UPDATE autonomous_canonical_checkpoints SET invalidated=false",
+            ),
+            (
+                "UPDATE site_posting_drafts SET updated_at=now()",
+                "UPDATE site_posting_drafts SET updated_at=now()-interval '80 days'",
+            ),
         ] {
             sqlx::query(bad).execute(&pool).await.unwrap();
-            assert!(eligible(&store,Some(&heads)).await.is_empty(),"{bad}");
-            assert!(matches!(store.delete_site_posting_draft_with_heads(owner,active,1,Some(&heads)).await,Err(PostingDraftError::WalletActivity)));
+            assert!(eligible(&store, Some(&heads)).await.is_empty(), "{bad}");
+            assert!(matches!(
+                store
+                    .delete_site_posting_draft_with_heads(owner, active, 1, Some(&heads))
+                    .await,
+                Err(PostingDraftError::WalletActivity)
+            ));
             sqlx::query(restore).execute(&pool).await.unwrap();
+        }
+        // Even a creation with zero funding must be retained. A match on either
+        // identifier alone also defeats the absence proof, regardless of amount.
+        for (event_id, address, amount) in [
+            (bounty.clone(), contract.clone(), 0),
+            (bounty.clone(), format!("0x{}", "66".repeat(20)), 1),
+            (format!("0x{}", "77".repeat(32)), contract.clone(), 110),
+        ] {
+            let event = AutonomousBountyEvent {
+                id: Uuid::new_v4(),
+                log_key: "created".to_owned(),
+                tx_hash: hash.clone(),
+                block_number: 90,
+                log_index: 0,
+                contract_address: factory.clone(),
+                bounty_id: event_id,
+                kind: Kind::CanonicalBountyCreated,
+                data: json!({
+                    "creator":factory, "bounty_contract":address,
+                    "target_amount":110, "initial_funding":amount
+                }),
+                occurred_at: Utc::now(),
+            };
+            store
+                .upsert_autonomous_bounty_event("base-mainnet", &event)
+                .await
+                .unwrap();
+            assert!(eligible(&store, Some(&heads)).await.is_empty());
+            assert!(matches!(
+                store
+                    .delete_site_posting_draft_with_heads(owner, active, 1, Some(&heads))
+                    .await,
+                Err(PostingDraftError::WalletActivity)
+            ));
+            sqlx::query("DELETE FROM autonomous_bounty_events WHERE log_key='created'")
+                .execute(&pool)
+                .await
+                .unwrap();
         }
         assert!(matches!(
             store
@@ -410,7 +557,7 @@ mod tests {
                     block_number: 95,
                     log_index: 0,
                     contract_address: contract,
-                    bounty_id: bounty,
+                    bounty_id: format!("0x{}", "99".repeat(32)),
                     kind: Kind::FundingAdded,
                     data: json!({"funded_amount":0}),
                     occurred_at: Utc::now(),
