@@ -51,7 +51,11 @@ function contrast(a,b) { const values=[luminance(a),luminance(b)].sort((a,b)=>b-
         const box=await page.locator(selector).boundingBox();assert.ok(box.x>=-1&&box.x+box.width<=width+1,selector+" fits");
       }
       if(width<=850){
-        const plant=await page.locator(".ab-garden-lily--left").boundingBox(),title=await page.locator("#manifesto-title").boundingBox();assert.ok(plant.y+plant.height<=title.y,"phone lilies sit above the manifesto");
+        // Owner, Dec 19: on phones the sprigs stand beside the title, left and right, never above it or over it.
+        const left=await page.locator(".ab-garden-lily--left").boundingBox(),right=await page.locator(".ab-garden-lily--right").boundingBox(),title=await page.locator("#manifesto-title").boundingBox();
+        assert.ok(left.x+left.width<=title.x+1&&title.x+title.width<=right.x+1,"phone lilies sit beside the manifesto, not over it");
+        const middle=title.y+title.height/2;assert.ok(left.y<middle&&middle<left.y+left.height&&right.y<middle&&middle<right.y+right.height,"phone lilies line up with the manifesto title");
+        const fontSize=parseFloat(await page.locator("#manifesto-title").evaluate(el=>getComputedStyle(el).fontSize));assert.ok(title.height<fontSize*2*1.3,"manifesto title keeps two lines between the lilies");
         assert.equal(await page.locator(".ab-garden-closing-lily").isVisible(),false);
       } else {
         const button=await page.locator(".ab-garden-process-cta button").boundingBox(),left=await page.locator(".ab-garden-sprig--left").boundingBox(),right=await page.locator(".ab-garden-sprig--right").boundingBox();assert.ok(left.x+left.width<=button.x&&button.x+button.width<=right.x,"sprigs never overlap the button");
