@@ -515,8 +515,12 @@ body.competition-page :is(.competition-instructions, .economics) h2 { font-size:
 .ab-footer-main { position:relative; min-height:190px; }
 .ab-footer-brand { color:#f3efe2; }
 .ab-footer-brand .ab-brand-curl { width:34px; height:34px; }
-.ab-footer-sprig { position:absolute; left:0; top:54px; width:150px; }
-.ab-footer-sprig svg { width:150px; height:66px; color:#8ccd69; }
+.ab-footer-identity { display:flex; flex-direction:column; align-items:flex-start; gap:24px; flex:0 1 280px; min-width:0; max-width:100%; }
+.ab-footer-stream { width:260px; max-width:100%; pointer-events:none; }
+.ab-footer-stream img { display:block; width:100%; height:auto; }
+.ab-footer-stream .ab-footer-stream-light { display:none; }
+:root[data-theme="light"] .ab-footer-stream-light { display:block; }
+:root[data-theme="light"] .ab-footer-stream-dark { display:none; }
 .ab-footer-links strong { color:#f3efe2; }
 .ab-footer-links a, .ab-footer-bottom, .ab-footer-bottom a { color:#d8dcc9; }
 .ab-footer-bottom { border-top-color:#56715c; }
@@ -532,8 +536,9 @@ body.competition-page :is(.competition-instructions, .economics) h2 { font-size:
   .ab-site-header .ab-site-nav { gap:8px; flex-shrink:0; }
   .ab-site-header .ab-site-nav a { font-size:13px; padding:10px 13px; min-height:40px; }
   .ab-footer-main { padding-top:0; }
-  .ab-footer-sprig { top:46px; }
-  .ab-footer-links { padding-top:70px; }
+  .ab-footer-identity { flex-basis:auto; gap:22px; }
+  .ab-footer-stream { width:230px; }
+  .ab-footer-links { padding-top:0; }
 }
 @media(max-width:360px) {
   .ab-site-header { padding-inline:10px; gap:6px; }

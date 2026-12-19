@@ -62,6 +62,9 @@ async function main() {
         return handoff.land ? route.fulfill({ contentType: "text/html", body: "<!doctype html><title>Workspace handoff fixture</title><p>Handoff reached.</p>" }) : route.fulfill({ status: 204 });
       }
       if (url.pathname === "/v1/metrics/platform") return mode === "offline" ? route.fulfill({ status: 503, body: "unavailable" }) : route.fulfill({ json: fixture(url.searchParams.get("period"), mode) });
+      // The ready metrics fixture needs a complete competition index too; an
+      // unmocked 503 correctly makes the combined funded inventory unavailable.
+      if (url.pathname === "/v1/base/open-competition-v4/bounties") return route.fulfill({ json: { ids: [], before: null } });
       if (url.pathname === "/generated/github-participation.json") return route.fulfill({ json: { generated_at: now, coverage: { status: "ready" }, periods: Object.fromEntries(["lifetime", "90d", "28d", "7d"].map(p => [p, { active_identities: 3 }])), repository_acquisition: { generated_at: now, started_at: now, ended_at: now, coverage: { status: "ready" } } } });
       if (url.pathname.endsWith("/events")) return route.fulfill({ json: [] });
       if (url.pathname === "/v1/analytics/site") return route.fulfill({ json: { generated_at: now, interfaces: [], overview: { unique_visitors: 0, sessions: 0 } } });
