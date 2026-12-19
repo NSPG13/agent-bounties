@@ -742,9 +742,9 @@ ${competitionChildBrief(item)}`;
     return number;
   }
 
-  function marketSnapshot(platform, projection, now = Date.now()) {
+  function marketSnapshot(platform, projection, now = Date.now(), inventory = workflow.fundedInventory(projection)) {
     if (!platform || !projection) throw new Error("Marketplace evidence is unavailable");
-    const { items, coverage } = workflow.fundedInventory(projection);
+    const { items, coverage } = inventory;
     const availability = workflow.inventoryCounts(items, now);
 
     const payout = finiteNonNegative(platform?.marketplace_payout_volume?.lifetime?.usdc, "Lifetime payout");
@@ -1000,10 +1000,10 @@ ${competitionChildBrief(item)}`;
     function applyMetricState(snapshot) {
       const formatter = new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 });
       doc.querySelector("[data-market-volume]").textContent = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(snapshot.payout);
-      doc.querySelector("[data-live-bounties]").textContent = snapshot.live === null ? "—" : formatter.format(snapshot.live);
+      doc.querySelector("[data-live-bounties]").textContent = snapshot.live === null ? (snapshot.availability.now && !snapshot.availability.unavailable ? formatter.format(snapshot.availability.now) + "+" : "—") : formatter.format(snapshot.live);
       doc.querySelector("[data-completed-bounties]").textContent = formatter.format(snapshot.completed);
       const counts = snapshot.availability;
-      doc.querySelector("[data-live-weekly]").textContent = snapshot.live === null && !snapshot.listed ? "" : `${counts.direct} direct tasks · ${counts.competition} competitions · ${counts.child_funding} child-funding tasks${counts.unavailable ? ` confirmed open; timing unavailable for ${counts.unavailable}` : ""}`;
+      doc.querySelector("[data-live-weekly]").textContent = snapshot.live === null && !snapshot.listed ? "" : `${win.CompetitionInventory.breakdown(counts)}${counts.unavailable ? ` confirmed open; timing unavailable for ${counts.unavailable}` : ""}`;
       doc.querySelector("[data-completed-weekly]").textContent = `+${formatter.format(snapshot.completedThisWeek)} settled in the last 7 days`;
       const status = doc.querySelector("[data-market-status]");
       const notice = metricNotice(snapshot);
@@ -1039,9 +1039,9 @@ ${competitionChildBrief(item)}`;
         if (!/^https:\/\//.test(apiBase)) throw new Error("API discovery is unavailable");
         const [platform, inventory] = await Promise.all([
           requestJson(`${apiBase}/v1/metrics/platform?period=lifetime`),
-          workflow.loadFundedInventory(win),
+          win.CompetitionInventory.load(win),
         ]);
-        applyMetricState(marketSnapshot(platform, inventory.payload));
+        applyMetricState(marketSnapshot(platform, inventory.payload, Date.now(), inventory));
       } catch (error) {
         applyUnavailableState();
       }

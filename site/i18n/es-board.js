@@ -88,6 +88,11 @@
     "Competitions are temporarily unavailable, so we can’t confirm whether any competitions are open. Refresh later.": "Las competencias no están disponibles por ahora, así que no podemos confirmar si hay alguna abierta. Actualiza más tarde.",
     "Try another search or availability filter, or refresh later for new funded work.": "Prueba otra búsqueda u otro filtro de disponibilidad, o actualiza más tarde para ver proyectos nuevos.",
     "Clear filters": "Quitar filtros",
+    "Some funded projects could not be checked. Refresh to try again.": "No se pudieron verificar todos los proyectos financiados. Actualiza para volver a intentarlo.",
+    "The first passing test result recorded wins.": "Gana la primera entrega que registre un resultado aprobado en las pruebas.",
+    "The first approved submission wins.": "Gana la primera entrega aprobada.",
+    "Check the submission requirements and deadline before entering.": "Consulta los requisitos y el plazo antes de participar.",
+    "Competition data": "Datos de competencias",
     "No direct tasks in this view.": "No hay tareas directas en esta vista.",
     "No matching work with confirmed timing.": "No hay proyectos que coincidan con plazos confirmados.",
     "No projects in this view of the last recorded list.": "No hay proyectos en esta vista de la última lista registrada.",
@@ -504,7 +509,7 @@
   const patterns = [
     [/^After claiming, complete the work within ([\d.]+) days\.$/, (_, days) => `Tras tomar el proyecto, tienes ${days} ${days === "1" ? "día" : "días"} para entregar el trabajo.`],
     // The board summary (marketplace.js): counts first, then optional timing, deadline and refresh parts.
-    [/^(\d+) (confirmed )?open now \((\d+) direct tasks · (\d+) competitions · (\d+) child-funding tasks\) · (\d+) scoring closed · (\d+) upcoming · (\d+) funded(.*)$/,
+    [/^(\d+) (confirmed )?open now \((\d+) direct tasks? · (\d+) competitions? · (\d+) child-funding tasks?\) · (\d+) scoring closed · (\d+) upcoming · (\d+) funded(.*)$/,
       (_, now, confirmed, direct, competition, child, ended, upcoming, funded, rest) =>
         `${now} ${confirmed ? "confirmados " : ""}abiertos ahora (${direct} tareas directas · ${competition} competencias · ${child} tareas de financiamiento derivado) · ${ended} con puntuación cerrada · ${upcoming} próximos · ${funded} financiados`
         + rest

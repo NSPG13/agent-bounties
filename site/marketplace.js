@@ -1,10 +1,11 @@
 (function (root, factory) {
   const commonjs = typeof module === "object" && module.exports;
-  const api = factory(commonjs ? require("./marketplace-workflow.js") : root.AgentBountiesWorkflow, commonjs ? require("./submissions.js") : root.AgentBountiesSubmissions);
+  const api = factory(commonjs ? require("./marketplace-workflow.js") : root.AgentBountiesWorkflow, commonjs ? require("./submissions.js") : root.AgentBountiesSubmissions,
+    commonjs ? require("./competition-inventory.js") : root.CompetitionInventory);
   if (typeof module === "object" && module.exports) module.exports = api;
   if (root) root.AgentBountiesMarketplace = api;
   if (root && root.document) api.startBoard(root, root.document);
-})(typeof window !== "undefined" ? window : globalThis, function (workflow, submissions) {
+})(typeof window !== "undefined" ? window : globalThis, function (workflow, submissions, inventory) {
   "use strict";
 
   const NETWORK = "base-mainnet";
@@ -87,7 +88,10 @@
     return Number.isFinite(parsed) ? `Deadline ${new Date(parsed).toLocaleString(globalThis.AgentBountiesI18n?.locale?.())}` : "Deadline unavailable";
   }
 
-  function detailUrl(item) { return workflow.detailUrl(item); }
+  function detailUrl(item) {
+    if (/^0x[0-9a-f]{64}$/i.test(item.competition_id)) return "open-contest.html?bounty=" + item.competition_id;
+    return workflow.detailUrl(item);
+  }
 
   function text(value) {
     return String(value ?? "").replace(/[&<>'"]/g, function (character) {
@@ -127,11 +131,11 @@
     const decision = completed ? null : decisionContext(item);
     const kind = workflow.participationKind(item);
     const kindLabel = kind === "direct" ? "Direct task" : kind === "child_funding" ? "Child-funding task" : kind === "competition" ? "Competition" : "Review participation terms";
-    const costNote = completed ? "See the submitted work, success criteria and recorded result." : kind === "direct" ? "Review the refundable bond, gas and execution costs before claiming." : "Review required spending and winning conditions before participating.";
+    const costNote = item.competition_id ? "Check the submission requirements and deadline before entering." : completed ? "See the submitted work, success criteria and recorded result." : kind === "direct" ? "Review the refundable bond, gas and execution costs before claiming." : "Review required spending and winning conditions before participating.";
     const entries = Number.isInteger(item.entry_count) ? `${item.entry_count} accepted ${item.entry_count === 1 ? "entry" : "entries"}` : completed ? "Recorded result" : "Open participation";
     const categories = Array.isArray(item.categories) ? item.categories.slice(0, 3) : [];
     const feeLabel = platformFeeLabel(item);
-    const submissionsUrl = text(submissions.pageUrl(item));
+    const submissionsUrl = item.competition_id ? null : text(submissions.pageUrl(item));
     const url = completed ? submissionsUrl : text(detailUrl(item));
     const actionLabel = completed ? "View Submissions" : timing.phase === "ended" ? "Continue to proof stage →" : timing.phase === "upcoming" || timing.phase === "unavailable" || timing.phase === "closed" ? "Review opportunity →" : isV2(item) ? "Calculate and participate" : "View project →";
     return `<article class="opportunity-row" id="bounty-${text(item.source_id)}" data-phase="${timing.phase}" data-kind="${kind}" style="animation-delay:${Math.min(index * 45, 360)}ms">
@@ -150,9 +154,9 @@
         <details class="garden-costs"><summary>Participation details</summary>
           <p class="opportunity-cost-note">${text(costNote)}</p>
         </details>
-        ${completed ? "" : `<a href="${submissionsUrl}">View Submissions</a>`}
+        ${completed || !submissionsUrl ? "" : `<a href="${submissionsUrl}">View Submissions</a>`}
       </div>
-      <div class="opportunity-action"><span class="opportunity-reward">${text(reward.replace(" USDC", ""))}<small>USDC ${isV2(item) ? "prize" : "solver reward"}</small></span><a class="garden-project-link" href="${url}" data-analytics-event="funded_bounty_click" data-analytics-opportunity-id="${text(item.opportunity_id)}" data-analytics-bounty-contract="${text(item.source_id)}">${actionLabel}</a></div>
+      <div class="opportunity-action"><span class="opportunity-reward">${text(reward.replace(" USDC", ""))}<small>USDC ${item.competition_id || isV2(item) ? "prize" : "solver reward"}</small></span><a class="garden-project-link" href="${url}" data-analytics-event="funded_bounty_click" data-analytics-opportunity-id="${text(item.opportunity_id)}" data-analytics-bounty-contract="${text(item.source_id)}">${actionLabel}</a></div>
     </article>`;
   }
 
@@ -208,7 +212,7 @@
       && Array.isArray(coverage.missing) && coverage.missing.length > 0 && coverage.missing.every((protocol) => COMPETITION_PROTOCOLS.has(protocol));
   }
 
-  async function loadOpportunities(win, view = "live") { return view === "completed" ? submissions.loadCompleted(win) : workflow.loadFundedInventory(win); }
+  async function loadOpportunities(win, view = "live") { return view === "completed" ? submissions.loadCompleted(win) : inventory.load(win); }
 
   function startBoard(win, doc) {
     const list = doc.querySelector("[data-opportunity-list]");
@@ -283,7 +287,7 @@
         search?.focus();
       });
       list.setAttribute("aria-busy", "false");
-      if (summary) summary.textContent = `${counts.now} ${counts.unavailable ? "confirmed " : ""}open now (${counts.direct} direct tasks · ${counts.competition} competitions · ${counts.child_funding} child-funding tasks) · ${counts.ended} scoring closed · ${counts.upcoming} upcoming · ${items.length} funded${counts.unavailable ? ` · Timing unavailable for ${counts.unavailable}; open-now total unconfirmed` : ""}${counts.closed ? ` · ${counts.closed} past deadline` : ""}${generatedAt ? ` · refreshed ${new Date(generatedAt).toLocaleTimeString()}` : ""}`;
+      if (summary) summary.textContent = `${counts.now} ${counts.unavailable || coverage.state !== "complete" || coverage.limited ? "confirmed " : ""}open now (${inventory.breakdown(counts)}) · ${counts.ended} scoring closed · ${counts.upcoming} upcoming · ${items.length} funded${counts.unavailable ? ` · Timing unavailable for ${counts.unavailable}; open-now total unconfirmed` : ""}${counts.closed ? ` · ${counts.closed} past deadline` : ""}${generatedAt ? ` · refreshed ${new Date(generatedAt).toLocaleTimeString()}` : ""}`;
       if (summary && selectedView() === "completed") summary.textContent = `${visible.length} completed ${visible.length === 1 ? "project" : "projects"}${items.length === 300 ? " · showing the latest 300" : ""} · Open a submission to see the work and result.`;
       // A partial feed shows what loaded without a notice (author decision); only an empty one explains itself.
       if (summary && coverage.message && !items.length) summary.textContent = noOpenBounties ? NO_OPEN_SUMMARY : `${coverage.message} ${visible.length} checked listings shown.`;
@@ -313,7 +317,10 @@
         coverage = checkedCoverage;
         loadedView = view;
         generatedAt = payload.generated_at;
-        if (view === "live" && coverage.state === "complete") saveSnapshot(win, generatedAt || new Date().toISOString(), ready);
+        if (view === "live" && coverage.state === "complete" && !coverage.limited) {
+          if (ready.length) saveSnapshot(win, generatedAt || new Date().toISOString(), ready);
+          else try { win.localStorage.removeItem(SNAPSHOT); } catch { /* Storage may be disabled. */ }
+        }
       } catch (error) { if (version === requestVersion) { items = []; failure = error; } }
       finally { if (version === requestVersion) { loading = false; if (refresh) refresh.disabled = false; render(); } }
     };

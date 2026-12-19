@@ -29,8 +29,8 @@ async function journey(browser, origin, width) {
     if (url.href === 'http://127.0.0.1:3000/v1/base/creator-open/bounties?network=base-mainnet') {
       return route.fulfill({ json: { protocol: 'agent-bounties/creator-open-v1', items: [] } });
     }
-    if (url.href === 'http://127.0.0.1:3000/v1/base/open-competition-v4/release') {
-      return route.fulfill({ json: { available: false } });
+    if (url.href === 'http://127.0.0.1:3000/v1/base/open-competition-v4/bounties') {
+      return route.fulfill({ json: { ids: [], before: null } });
     }
     if (url.href === 'https://files.example.test/work.png') {
       previewReads++;

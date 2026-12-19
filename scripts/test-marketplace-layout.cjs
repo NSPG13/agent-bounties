@@ -35,6 +35,7 @@ async function auditJourney(browser, origin, width) {
   let mode = "audit";
   await context.route("**/*", route => {
     const url = new URL(route.request().url());
+    if (url.pathname === "/v1/base/open-competition-v4/bounties") return route.fulfill({ json: { ids: [], before: null } });
     if (url.pathname === "/v1/opportunities") {
       const payload = structuredClone(audit);
       if (mode === "unknown") delete payload.items[0].evidence_requirements.scoring_window;
@@ -159,6 +160,7 @@ async function main() {
       page.on("pageerror", e => errors.push(e.message));
       await context.route("**/*", route => {
         const url = new URL(route.request().url());
+        if (url.pathname === "/v1/base/open-competition-v4/bounties") return route.fulfill({ json: { ids: [], before: null } });
         if (url.pathname === "/v1/opportunities") return route.fulfill({ json: { schema_version: "agent-bounties/opportunity-projection-v1", network: "base-mainnet", applied_view: "ready_to_earn", degraded: false, source_statuses: [{ source_type: "canonical_base", available: true }], items: mode === "offline" ? [] : [{ ...opportunity, competition_mode: "exclusive_claim", deadline: "2099-01-01T00:00:00Z" }], generated_at: new Date().toISOString() }, status: mode === "offline" ? 503 : 200 });
         if (url.pathname === "/v1/base/autonomous-bounties/feed") return route.fulfill({ json: mode === "pending" ? [] : [mode === "verifier_blocked" ? { ...item, verification_ready: false, verification_readiness_reason: "benchmark not approved" } : item], status: mode === "offline" ? 503 : 200 });
         if (url.origin !== origin) return route.abort();
