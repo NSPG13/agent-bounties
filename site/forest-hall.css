@@ -75,21 +75,21 @@ html:not(:lang(es)) .forest-home .ab-closing [data-home-copy="es"] { display: no
 .forest-home .ab-hero::before { content: none; }
 .ab-forest-backdrop { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; background: #07110c; }
 .ab-forest-backdrop picture { display: contents; }
-.ab-forest-canvas { display: block; position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 72%; opacity: 0; pointer-events: none; }
-[data-media-state="interactive"] .ab-forest-canvas { opacity: 1; transition: opacity .48s ease; }
-[data-media-state="interactive"] .ab-forest-poster { visibility: hidden; transition: visibility 0s .52s; }
-/* The dense-screen material pass includes the text and edge gradients.
-   Raise only that canvas above the poster's CSS gradient during its fade. */
-.ab-forest-backdrop[data-fused-grade] .ab-forest-canvas { z-index: 1; }
-/* Keep reflected mortar visible until the transition into the next section. */
-@media (min-width: 701px) { .ab-forest-backdrop { --ab-paving-fade: 92.5%; } }
-.ab-forest-poster { display: block; position: absolute; width: 100%; height: 100%; object-fit: cover; object-position: center 72%; }
-.ab-forest-backdrop::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, #07110c70 0%, #07110c99 25%, #07110c64 43%, #07110c00 59%, #07110c00 var(--ab-paving-fade, 88%), var(--ab-bg) 100%), radial-gradient(ellipse 67% 46% at 50% 27%, #07110c99 0%, #07110c20 52%, transparent 75%); }
+.ab-forest-poster, .ab-forest-video {
+  display: block; position: absolute; inset: 0; width: 100%; height: 100%;
+  object-fit: cover; object-position: center 72%;
+}
+.ab-forest-video[hidden] { display: none; }
+[data-media-state="video"] .ab-forest-poster { visibility: hidden; }
+.ab-manifesto-fireflies[data-paused] i { animation-play-state: paused; }
 .ab-hero-content { position: relative; z-index: 1; }
 .forest-home .ab-hero-content { --ab-ink: #edf1e8; --ab-muted: #d1ddcd; --ab-panel: #101e16; --ab-bg: #07110c; --ab-line: #435341; --ab-moss: #8ccd69; --ab-highlight: #203c27; color: var(--ab-ink); }
 .forest-home .ab-hero mark { color: var(--ab-accent); background: #102619; }
 .forest-home .ab-trust a { color: #d1ddcd; }
-.forest-home .ab-hero-subtitle, .forest-home .ab-trust { text-shadow: 0 2px 12px #000; }
+/* Leave the film and poster at their authored exposure. */
+.forest-home .ab-hero h1, .forest-home .ab-hero-subtitle, .forest-home .ab-trust {
+  text-shadow: 0 1px 3px #020804, 0 2px 9px #020804, 0 1px 1px #020804;
+}
 .forest-home .ab-task-form { display: flex; flex-direction: column; gap: 20px; }
 .forest-home .ab-task-actions { --ab-post-width: 360px; --ab-post-height: 64.32px; margin-top: 0; }
 .forest-home .ab-task-actions .ab-button { width: min(100%, var(--ab-post-width)); min-width: 0; min-height: var(--ab-post-height); }
@@ -137,30 +137,28 @@ html:not(:lang(es)) .forest-home .ab-closing [data-home-copy="es"] { display: no
 }
 .forest-home .ab-closing .ab-closing-title--es strong,
 .forest-home .ab-closing .ab-closing-title--en strong { font-weight: inherit; color: var(--ab-accent); }
-[data-theme="light"] .ab-forest-backdrop::after { background: linear-gradient(180deg, #07110c70 0%, #07110c99 25%, #07110c64 43%, #07110c00 59%, #07110c00 var(--ab-paving-fade, 88%), #f7f8f2 100%), radial-gradient(ellipse 67% 46% at 50% 27%, #07110c99 0%, #07110c20 52%, transparent 75%); }
 @media (max-width: 700px) {
   .forest-home .ab-closing h2[data-home-copy] { font-size: min(36px, 9.4vw); }
   .forest-home .ab-hero { padding-top: 32px; }
   .forest-home .ab-task-actions { --ab-post-width: 320px; }
-  .ab-forest-poster { object-fit: cover; object-position: center bottom; }
+  .ab-forest-poster, .ab-forest-video { object-position: center bottom; }
   .ab-forest-clearing { height: 240px; }
   .forest-home .ab-metrics { margin-top: 8px; }
   .ab-forest-controls { min-height: 34px; }
 }
 /* Keep the entire semicircle visible on narrow screens. The sky overlaps
    the upper poster behind the text, while there is only one moving layer. */
-@media (max-width: 560px) {
+@media (max-width: 700px) {
   .ab-forest-backdrop::before {
-    content: ""; position: absolute; inset: 0;
-    background: url("assets/forest/hall-still-small.webp") center top / cover;
-    mask-image: linear-gradient(#000 0%, transparent 62%);
+    content: ""; position: absolute; inset: 0 0 min(68%, 67.32vw);
+    background: url("assets/forest/agent-hall-loop-poster-small-v3.webp") center top / auto 185%;
   }
-  .ab-forest-poster, .ab-forest-canvas {
+  .ab-forest-poster, .ab-forest-video {
     top: auto; bottom: 0; height: min(100%, 99vw);
     mask-image: linear-gradient(transparent, #000 32%);
   }
 }
-@media (prefers-reduced-motion: reduce) { .ab-forest-canvas { display: none; } .ab-forest-controls button { display: none; } }
+@media (prefers-reduced-motion: reduce) { .ab-forest-video { display: none; } .ab-forest-controls button { display: none; } }
 
 /* Open forest statistics: a shared landscape, not a row of cards. */
 .forest-home .ab-metrics { width: calc(100% - 64px); max-width: 1440px; margin: 0 auto; padding: 54px 0; gap: 0; overflow: visible; grid-template-columns: repeat(4, minmax(0, 1fr)); border-bottom: 1px solid var(--ab-line); background: radial-gradient(ellipse at 50% 100%, #8ccd690b, transparent 70%); }
@@ -518,11 +516,18 @@ html:lang(es) .forest-home .ab-manifesto h2 em { font-style:normal; }
 @media(max-width:600px){.forest-home .ab-metric:nth-of-type(n+3){border-top:1px solid var(--ab-line)}.forest-home .ab-metric:nth-of-type(2n+1){border-left:0}}
 
 /* The reference centers the hero copy over the hall, with a clean section edge. */
-.forest-home .ab-hero { min-height:744px; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:72px 24px; }
+/* Leave the lower arc of the film clear of the posting controls. */
+.forest-home .ab-hero {
+  min-height: max(744px, 47vw);
+  display: flex; flex-direction: column; align-items: center;
+  padding: max(72px, 25vw - 408px) 24px 72px;
+}
+@media (min-width: 480px) {
+  .forest-home .ab-hero-content { margin-top: 0; }
+}
 .forest-home .ab-hero-content { width:100%; }
 .forest-home .ab-forest-clearing { display:none; }
 .forest-home .ab-forest-controls { position:absolute; bottom:16px; left:0; right:0; }
-.forest-home .ab-forest-backdrop::after { background:linear-gradient(180deg,#07110c70,#07110cbf); }
 .forest-home .ab-task-actions { --ab-post-width:360px; }
 @media(max-width:1099px){.forest-home .ab-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); }.forest-home .ab-metric:nth-of-type(2n+1){border-left:0}.forest-home .ab-metric:nth-of-type(n+3){border-top:1px solid var(--ab-line)}}
 @media(max-width:700px){.forest-home .ab-hero{min-height:650px;padding:64px 24px}}
