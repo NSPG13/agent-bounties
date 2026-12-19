@@ -1,0 +1,98 @@
+[
+  {
+    "width": 390,
+    "height": 844,
+    "lang": "en",
+    "theme": "light",
+    "heroTop": 64,
+    "heroHeight": 650,
+    "copyTop": 96,
+    "copyBottom": 359,
+    "figureTop": 560.2774884259259,
+    "padding": "32px"
+  },
+  {
+    "width": 390,
+    "height": 844,
+    "lang": "en",
+    "theme": "dark",
+    "heroTop": 64,
+    "heroHeight": 650,
+    "copyTop": 96,
+    "copyBottom": 359,
+    "figureTop": 560.2774884259259,
+    "padding": "32px"
+  },
+  {
+    "width": 390,
+    "height": 844,
+    "lang": "es",
+    "theme": "light",
+    "heroTop": 64,
+    "heroHeight": 650,
+    "copyTop": 96,
+    "copyBottom": 331.5,
+    "figureTop": 560.2774884259259,
+    "padding": "32px"
+  },
+  {
+    "width": 390,
+    "height": 844,
+    "lang": "es",
+    "theme": "dark",
+    "heroTop": 64,
+    "heroHeight": 650,
+    "copyTop": 96,
+    "copyBottom": 331.5,
+    "figureTop": 560.2774884259259,
+    "padding": "32px"
+  },
+  {
+    "width": 1440,
+    "height": 900,
+    "lang": "en",
+    "theme": "light",
+    "heroTop": 96,
+    "heroHeight": 744,
+    "copyTop": 150,
+    "copyBottom": 489.296875,
+    "figureTop": 535.98,
+    "padding": "54px"
+  },
+  {
+    "width": 1440,
+    "height": 900,
+    "lang": "en",
+    "theme": "dark",
+    "heroTop": 96,
+    "heroHeight": 744,
+    "copyTop": 150,
+    "copyBottom": 489.296875,
+    "figureTop": 535.98,
+    "padding": "54px"
+  },
+  {
+    "width": 1440,
+    "height": 900,
+    "lang": "es",
+    "theme": "light",
+    "heroTop": 96,
+    "heroHeight": 744,
+    "copyTop": 150,
+    "copyBottom": 479.734375,
+    "figureTop": 535.98,
+    "padding": "54px"
+  },
+  {
+    "width": 1440,
+    "height": 900,
+    "lang": "es",
+    "theme": "dark",
+    "heroTop": 96,
+    "heroHeight": 744,
+    "copyTop": 150,
+    "copyBottom": 479.734375,
+    "figureTop": 535.98,
+    "padding": "54px"
+  }
+]
