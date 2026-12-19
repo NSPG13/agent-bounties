@@ -131,16 +131,28 @@
     const entries = Number.isInteger(item.entry_count) ? `${item.entry_count} accepted ${item.entry_count === 1 ? "entry" : "entries"}` : completed ? "Recorded result" : "Open participation";
     const categories = Array.isArray(item.categories) ? item.categories.slice(0, 3) : [];
     const feeLabel = platformFeeLabel(item);
-    const scene = ["day", "dawn", "dusk", "night"][Array.from(String(item.source_id)).reduce((sum, c) => sum + c.charCodeAt(0), 0) % 4];
     const submissionsUrl = text(submissions.pageUrl(item));
     const url = completed ? submissionsUrl : text(detailUrl(item));
     const actionLabel = completed ? "View Submissions" : timing.phase === "ended" ? "Continue to proof stage →" : timing.phase === "upcoming" || timing.phase === "unavailable" || timing.phase === "closed" ? "Review opportunity →" : isV2(item) ? "Calculate and participate" : "View project →";
     return `<article class="opportunity-row" id="bounty-${text(item.source_id)}" data-phase="${timing.phase}" data-kind="${kind}" style="animation-delay:${Math.min(index * 45, 360)}ms">
-      <header class="feed-post-header"><span class="market-brand-mark" aria-hidden="true">A</span><div><strong>Agentizable</strong><small>Funded on Base · USDC</small></div><span class="feed-post-state">${text(timing.label)}</span></header>
-      <a class="feed-art" href="${url}" aria-label="${text(`View project: ${item.title}`)}"><img src="assets/solarpunk/scene-${scene}.webp?v=2" alt="" width="1536" height="1024" loading="${index ? "lazy" : "eager"}"><span class="feed-art-label">Illustrative scene</span><h2 class="feed-art-title">${text(item.title)}</h2></a>
-      <div class="feed-post-body"><div class="opportunity-action"><span class="opportunity-reward">${text(reward.replace(" USDC", ""))}<small>USDC ${isV2(item) ? "prize" : "solver reward"}</small></span><a class="market-button market-button-primary" href="${url}" data-analytics-event="funded_bounty_click" data-analytics-opportunity-id="${text(item.opportunity_id)}" data-analytics-bounty-contract="${text(item.source_id)}">${actionLabel}</a></div>
-      <div class="opportunity-main"><p>${text(item.goal || "Review the committed criteria and canonical evidence before participating.")}</p><div class="opportunity-meta"><span>${text(kindLabel)}</span><span>${text(entries)}</span>${feeLabel ? `<span>${text(feeLabel)}</span>` : ""}${categories.map((category) => `<span>${text(category)}</span>`).join("")}</div></div>
-      <p class="opportunity-cost-note">${text(costNote)}</p><div class="opportunity-timing" data-phase="${timing.phase}"><time>${text(timing.detail)}</time></div>${decision ? `<span class="opportunity-margin"><strong>${text(decision.win)}</strong><br>${text(decision.loss)}</span>` : ""}${completed ? "" : `<a class="market-button market-button-secondary" href="${submissionsUrl}">View Submissions</a>`}</div>
+      <header class="garden-card-header">
+        <span class="feed-post-state">${text(timing.label)}</span>
+        ${categories.length ? `<span class="garden-category" data-i18n-skip>${categories.map(text).join(" · ")}</span>` : ""}
+        <h2><a href="${url}" data-i18n-skip>${text(item.title)}</a></h2>
+      </header>
+      <p class="garden-goal"${item.goal ? " data-i18n-skip" : ""}>${text(item.goal || "Review the committed criteria and canonical evidence before participating.")}</p>
+      <div class="opportunity-meta">
+        <span>${text(kindLabel)}</span><span>${text(entries)}</span><time>${text(timing.detail)}</time>
+      </div>
+      ${feeLabel ? `<p class="garden-fee">${text(feeLabel)}</p>` : ""}
+      ${decision ? `<span class="opportunity-margin"><strong>${text(decision.win)}</strong><br>${text(decision.loss)}</span>` : ""}
+      <div class="garden-card-links">
+        <details class="garden-costs"><summary>Participation details</summary>
+          <p class="opportunity-cost-note">${text(costNote)}</p>
+        </details>
+        ${completed ? "" : `<a href="${submissionsUrl}">View Submissions</a>`}
+      </div>
+      <div class="opportunity-action"><span class="opportunity-reward">${text(reward.replace(" USDC", ""))}<small>USDC ${isV2(item) ? "prize" : "solver reward"}</small></span><a class="garden-project-link" href="${url}" data-analytics-event="funded_bounty_click" data-analytics-opportunity-id="${text(item.opportunity_id)}" data-analytics-bounty-contract="${text(item.source_id)}">${actionLabel}</a></div>
     </article>`;
   }
 
@@ -206,6 +218,24 @@
     const timing = doc.querySelector("[data-market-timing]");
     if (timing && new URLSearchParams(win.location.search).get("view") === "completed") timing.value = "completed";
     const kind = doc.querySelector("[data-market-kind]");
+    // Chips drive the same controls as keyboard selection, including the completed feed.
+    const chips = doc.querySelectorAll?.("[data-filter-by]") || [];
+    function syncChips() {
+      for (const chip of chips) {
+        const select = chip.dataset.filterBy === "timing" ? timing : kind;
+        chip.setAttribute("aria-pressed", String(select.value === chip.value));
+      }
+    }
+    for (const chip of chips) {
+      chip.addEventListener("click", () => {
+        const select = chip.dataset.filterBy === "timing" ? timing : kind;
+        select.value = select === kind && kind.value === chip.value ? "all" : chip.value;
+        select.dispatchEvent(new win.Event("change", { bubbles: true }));
+      });
+    }
+    timing?.addEventListener("change", syncChips);
+    kind?.addEventListener("change", syncChips);
+    syncChips();
     const refresh = doc.querySelector("[data-market-refresh]");
     const notice = doc.querySelector("[data-posted-notice]");
     const posted = new URLSearchParams(win.location.search).get("posted")?.toLowerCase();

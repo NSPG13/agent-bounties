@@ -1,0 +1,221 @@
+/* Project board and verified project detail only. Navigation remains shared. */
+:is(.feed-layout, .workspace-shell) {
+  --ground: #0c1610;
+  --paper: #16241b;
+  --ink: #efe8d6;
+  --muted: #c2baa4;
+  --gold: #c9a25a;
+  --label: #d8b46a;
+  --leaf: #8ccd69;
+  --green: #8ccd69;
+  --wash: #243b28;
+  --line: color-mix(in srgb, var(--gold) 48%, transparent);
+  --market-ink: var(--ink);
+  --market-muted: var(--muted);
+  --market-line: var(--line);
+  --market-green: var(--green);
+  --market-panel: var(--paper);
+  --measure: min(1160px, 91%);
+  background: var(--ground);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+:root[data-theme="light"] :is(.feed-layout, .workspace-shell) {
+  --ground: #f3efe2;
+  --paper: #fbf8ef;
+  --ink: #173322;
+  --muted: #4a5a46;
+  --gold: #a8823a;
+  --label: #7a5a1c;
+  --leaf: #3f8a3a;
+  --green: #296529;
+  --wash: #e4edd9;
+}
+body.market-page :is(.feed-layout, .workspace-shell) {
+  display: block;
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 0 0 64px;
+  min-height: 90vh;
+}
+:is(.feed-layout, .workspace-shell) [hidden] { display: none; }
+:is(.feed-layout, .workspace-shell) :focus-visible { outline: 3px solid var(--green); outline-offset: 3px; }
+.garden-vine { color: var(--leaf); display: flex; margin: 0 0 16px; }
+.garden-vine svg { max-width: 49%; height: auto; }
+:is(.feed-layout, .workspace-shell) .market-button {
+  background: var(--paper); color: var(--ink); border: 1px solid var(--line);
+  padding: 11px 19px; min-height: 46px; font-size: 15px; text-align: center;
+  height: auto; white-space: normal; line-height: 1.3; text-decoration: none;
+}
+:is(.feed-layout, .workspace-shell) .market-button-primary,
+.garden-filters button[aria-pressed="true"] {
+  color: #07110c; background: #8ee46b; border-color: transparent;
+  font-weight: 800; box-shadow: inset 0 -5px 0 #2f7a27;
+}
+:is(.feed-layout, .workspace-shell) .market-button-primary {
+  padding: 13px 23px 18px; font-size: 18px; transition: transform .09s, box-shadow .09s;
+}
+:is(.feed-layout, .workspace-shell) .market-button-primary:active:not(:disabled) {
+  transform: translateY(3px); box-shadow: inset 0 -2px 0 #2f7a27;
+}
+:is(.feed-layout, .workspace-shell) .market-button:hover:not(:disabled),
+.garden-filters button:hover { border-color: var(--gold); }
+@media (prefers-reduced-motion: reduce) {
+  :is(.feed-layout, .workspace-shell) .market-button-primary:active:not(:disabled) { transform: none; }
+  :is(.feed-layout, .workspace-shell) .market-button, .feed-column .opportunity-row { animation: none; transition: none; }
+}
+
+/* The native selectors retain every feed view, including proof stage and child funding. */
+.feed-layout .feed-column { width: var(--measure); margin: auto; padding-top: clamp(28px, 4vw, 52px); }
+.feed-column .feed-heading { align-items: end; flex-wrap: wrap; margin-bottom: 20px; }
+.feed-column .feed-heading h1 { font-size: clamp(34px, 4vw, 46px); letter-spacing: -.035em; color: var(--ink); }
+.feed-column .feed-heading p { font-size: 17px; margin-top: 8px; }
+.feed-column .feed-heading-actions, .garden-filters { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.feed-column .feed-heading-actions a[data-new-bounty] { order: 1; }
+.feed-layout .feed-column .market-toolbar { margin: 0 0 22px; gap: 12px; border: 0; }
+.feed-column .market-toolbar label { min-width: 0; }
+.feed-column .market-toolbar label > span { font: 700 13px var(--ab-body); color: var(--muted); text-transform: none; letter-spacing: normal; }
+.feed-layout .market-toolbar label :is(input, select), .garden-filters button {
+  background: var(--paper); color: var(--ink); border: 1px solid var(--line);
+  border-radius: 40px; padding: 8px 16px; font: 700 14px var(--ab-body);
+  max-width: 100%; min-width: 0; height: 46px;
+}
+.feed-layout .market-toolbar input::placeholder { color: var(--muted); opacity: 1; }
+.garden-filters { grid-column: 1 / -1; }
+.garden-filters button { cursor: pointer; height: auto; min-height: 40px; }
+.garden-filters button[aria-pressed="true"] { box-shadow: inset 0 -3px 0 #2f7a27; }
+.feed-layout .feed-column .market-summary { padding: 0; margin: 0; color: var(--muted); line-height: 1.5; }
+.feed-layout .feed-column .market-list {
+  grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; background: transparent; border: 0; overflow: visible;
+}
+.feed-column .market-list > :not(.opportunity-row) { grid-column: 1 / -1; }
+.feed-layout .market-list .opportunity-row {
+  display: flex; flex-direction: column; align-items: stretch; min-width: 0; margin: 0; gap: 12px;
+  background: var(--paper); color: var(--ink); border: 1.5px solid var(--gold);
+  border-radius: 110px 110px 18px 18px; padding: 34px 22px 16px;
+  box-shadow: none; animation: none; overflow: visible;
+}
+.garden-card-header { display: grid; justify-items: start; gap: 12px; }
+.garden-card-header .feed-post-state, .garden-tags span {
+  padding: 5px 12px; border-radius: 30px; font-size: 13px; line-height: 1.35;
+  background: var(--wash); color: var(--green); font-weight: 800; margin: 0;
+}
+.garden-card-header .feed-post-state { margin: 0 22px 6px; text-align: left; }
+.garden-card-header .feed-post-state::before, [data-work-phase]::before { content: '●'; margin-right: 6px; font-size: 10px; }
+.opportunity-row:not([data-phase="now"]) .feed-post-state,
+.opportunity-row[data-stale] .feed-post-state { color: var(--muted); background: var(--ground); }
+.garden-category { color: var(--green); font-size: 14px; font-weight: 800; }
+.garden-category::before { content: '◇'; margin-right: 7px; color: var(--leaf); }
+.garden-card-header h2 { font: 400 23px/1.15 var(--ab-display); letter-spacing: -.02em; margin: 0; }
+.garden-card-header a, .garden-project-link { color: var(--ink); text-decoration: none; }
+.garden-card-header a:hover { text-decoration: underline; text-underline-offset: 4px; }
+.garden-goal { color: var(--muted); font-size: 15px; line-height: 1.5; margin: 0; }
+.feed-column .opportunity-row .opportunity-meta { margin: 0; gap: 4px 12px; line-height: 1.5; font-size: 13px; color: var(--muted); }
+.garden-fee, .garden-costs, .feed-column .opportunity-margin { font-size: 13px; line-height: 1.5; margin: 0; color: var(--muted); }
+.garden-costs summary { cursor: pointer; color: var(--label); font-weight: 700; }
+.garden-costs .opportunity-cost-note { color: var(--muted); margin: 8px 0; }
+.feed-column .opportunity-action {
+  display: flex; flex-direction: row; align-items: end; justify-content: space-between; flex-wrap: wrap;
+  border-top: 1px solid var(--line); padding-top: 14px; gap: 4px 12px; text-align: left; margin: auto 0 0;
+}
+.feed-column .opportunity-reward { color: var(--green); font: 400 29px/1.1 var(--ab-display); letter-spacing: -.025em; }
+.feed-column .opportunity-reward small { display: block; color: var(--muted); font: 500 13px/1.5 var(--ab-body); letter-spacing: normal; }
+.garden-project-link { display: inline-flex; align-items: center; min-height: 44px; font-weight: 800; border-bottom: 2px solid var(--green); line-height: 1.3; }
+.garden-project-link:hover { color: var(--green); }
+.feed-column .feed-sidebar { display: block; position: static; margin-top: 32px; }
+.feed-column .feed-sidebar nav { display: flex; flex-wrap: wrap; }
+.feed-column .feed-sidebar p { display: none; }
+.feed-column .feed-sidebar nav a { color: var(--green); }
+@media (max-width: 1040px) {
+  .feed-layout .feed-column .market-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 690px) {
+  .feed-layout .feed-column .market-list { grid-template-columns: minmax(0, 1fr); }
+  .feed-column .feed-heading-actions a[data-new-bounty] { order: -1; width: 100%; }
+  .feed-column .feed-heading-actions { width: 100%; }
+  .feed-column .feed-heading-actions .market-button-secondary { flex: 1 1 auto; padding-inline: 10px; font-size: 14px; }
+  .garden-filters { gap: 6px; }
+  .garden-filters button { padding: 8px 12px; }
+}
+
+/* Project details. The side panel comes first in the document and on phones. */
+.garden-hero {
+  background: linear-gradient(90deg, #07140de8, #07140dbd), url("assets/forest/agent-hall-loop-poster-v2.webp") center 48% / cover;
+  color: #f7f6ec;
+}
+.garden-hero .workspace-heading {
+  position: relative; width: var(--measure); max-width: none; padding: 42px 120px 46px 0; margin: auto;
+}
+.garden-hero .workspace-back { color: inherit; margin-bottom: 16px; }
+.garden-hero .workspace-back:hover { text-decoration: underline; }
+.garden-hero .workspace-back:focus-visible { outline-color: #8ee46b; }
+.garden-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.garden-tags .market-eyebrow { font: 500 14px/1.4 var(--ab-body); text-transform: none; letter-spacing: 0; color: #efe8d6; margin: 0; }
+.garden-tags [data-work-category] { background: #203629; color: #f3efe2; }
+.garden-tags [data-work-phase] { background: #173322; color: #a4ef83; }
+.garden-hero .workspace-heading h1 { margin: 14px 0 0; color: inherit; max-width: 900px; font-size: clamp(32px, 4.2vw, 54px); text-wrap: balance; }
+.garden-flower { position: absolute; bottom: 0; right: 0; color: #8ccd69; line-height: 0; }
+.workspace-shell .workspace-details {
+  width: var(--measure); margin: 44px auto; display: grid; align-items: start;
+  grid-template-columns: minmax(0, 1.82fr) minmax(320px, 1fr); gap: clamp(26px, 3vw, 44px);
+}
+.workspace-shell .workspace-facts {
+  position: static; grid-column: 2; grid-row: 1; margin: 0; padding: 56px 28px 26px;
+  background: var(--paper); color: var(--ink); border: 1.5px solid var(--gold); border-radius: 128px 128px 20px 20px;
+}
+.workspace-shell .workspace-facts dl { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.workspace-shell .workspace-facts dl > div { display: grid; grid-template-columns: minmax(0, 42%) minmax(0, 1fr); gap: 10px; margin: 0; padding: 0; border: 0; }
+.workspace-shell .workspace-facts .garden-reward { display: flex; flex-direction: column-reverse; text-align: center; gap: 2px; margin-bottom: 12px; }
+.workspace-shell .workspace-facts .garden-reward dd { font: 400 clamp(30px, 3vw, 42px)/1.1 var(--ab-display); color: var(--green); }
+.workspace-shell .workspace-facts :is(dt, dd) { margin: 0; line-height: 1.4; font-size: 15px; }
+.workspace-shell .workspace-facts dd { color: var(--ink); }
+.workspace-shell .workspace-facts dt, .workspace-shell .workspace-facts p { color: var(--muted); }
+.workspace-facts [data-work-status] { display: block; color: var(--green); font-weight: 700; margin: 16px 0 8px; }
+.workspace-facts .market-button-secondary { border-color: var(--ink); }
+.workspace-shell .workspace-facts p { text-align: center; line-height: 1.5; font-size: 13px; margin: 14px 0 0; }
+.workspace-shell .workspace-content { grid-column: 1; grid-row: 1; }
+.workspace-shell .workspace-content > section { border: 0; padding: 0; margin: 0 0 32px; }
+.workspace-shell .workspace-content h2 { color: var(--ink); margin-bottom: 10px; font-size: 27px; letter-spacing: -.02em; }
+.workspace-shell .workspace-content p { font-size: 16px; line-height: 1.55; margin: 0 0 14px; color: var(--muted); }
+.workspace-shell [data-work-criteria], .workspace-shell [data-work-events] { list-style: none; padding: 0; margin: 0; }
+.workspace-shell :is([data-work-criteria], [data-work-events]) li {
+  display: flex; gap: 14px; margin: 0; padding: 12px 0; border-top: 1px solid var(--line);
+  font-size: 16px; line-height: 1.45; color: var(--ink); align-items: baseline;
+}
+.workspace-shell [data-work-criteria] li::before {
+  content: '✓'; flex: 0 0 20px; text-align: center; border-radius: 50%; color: var(--green); background: var(--wash);
+  font-size: 14px; font-weight: 800;
+}
+.workspace-shell .workspace-content .garden-review {
+  border: 1.5px dashed var(--gold); padding: 22px; border-radius: 18px;
+}
+.garden-review summary { cursor: pointer; font-weight: 700; color: var(--green); }
+.garden-review .machine-block { max-width: 100%; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--ink); background: var(--paper); }
+.garden-review [data-work-files] { display: flex; flex-wrap: wrap; gap: 8px; padding: 0; list-style: none; }
+.garden-review [data-work-files] li { margin: 0; padding: 6px 12px; border: 1px solid var(--line); background: var(--paper); color: var(--ink); font-weight: 700; border-radius: 10px; }
+.garden-review [data-work-files] li::before { content: '▧'; margin-right: 7px; color: var(--green); }
+.workspace-shell [data-work-events] li { align-items: center; padding: 5px 0; font-weight: 700; border: 0; font-size: 15px; }
+.workspace-shell [data-work-events] li::before { content: ''; width: 13px; height: 13px; margin-left: 4px; background: var(--leaf); transform: rotate(45deg); }
+.workspace-shell .garden-vine { justify-content: center; }
+@media (max-width: 800px) {
+  .workspace-shell .workspace-details { grid-template-columns: minmax(0, 1fr); margin: 28px auto; }
+  .workspace-shell :is(.workspace-content, .workspace-facts) { grid-row: auto; grid-column: 1; }
+  .workspace-shell .workspace-facts { width: 100%; border-radius: 110px 110px 18px 18px; padding: 46px 20px 24px; }
+  .garden-hero .workspace-heading { padding: 30px 0 36px; }
+  .garden-flower { display: none; }
+  .workspace-shell .workspace-content .garden-review { padding: 18px; }
+}
+.garden-card-links { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; }
+.garden-card-links > a { color: var(--green); font-weight: 700; font-size: 13px; text-underline-offset: 3px; }
+.feed-column .opportunity-reward { flex: 1 1 128px; }
+.feed-column .opportunity-reward small { max-width: 15em; }
+.garden-project-link { max-width: 100%; }
+
+/* Keep the funding rows readable when the base marketplace switches to a two-column summary. */
+@media (max-width: 380px) {
+  .workspace-shell .workspace-facts dl > div { grid-template-columns: minmax(0, 1fr); gap: 3px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(.feed-layout, .workspace-shell) .market-button:hover { transform: none; }
+}
