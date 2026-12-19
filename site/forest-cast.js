@@ -700,7 +700,13 @@ const robots=[
 // Four chassis families. Their skulls, collar assemblies and chest sections
 // have separate profiles. The shell and bearing surfaces never bend.
 const chassis=[
-  {z:2240, skull:[[100,238,244,1],[103,218,260,27],[114,193,282,43],[131,185,290,53],[149,184,291,54],[166,193,295,52],[181,217,286,43],[193,250,283,24],[201,267,280,12],[202,274,275,.2]],
+  {z:2240, skull:[
+    [100,238,244,1],[103,218,260,27],[114,193,282,43],[131,185,290,53],
+    [142,184,292,55],[152,186,289,54],[158,188,291,53],
+    [165,192,295,52],[168,195,296,51],[171,197,295,50],
+    [174,202,289,48],[178,211,290,46],[181,217,286,43],
+    [186,230,287,36],[190,242,284,30],[193,250,283,24],
+    [201,267,280,12],[202,274,275,.2]],
     pelvis:[[350,139,201,42],[378,119,197,49],[412,108,196,52],[439,114,192,42],[460,148,159,3]],
     ear:[222,157,2156,23],optic:[283,152,2181,3]},
   {z:2466,skull:[[179,496,505,2],[183,477,519,23],[191,463,531,38],[207,451,540,46],[224,454,541,45],[241,462,536,39],[257,481,528,28],[262,500,522,12],[264,510,513,.3]],
@@ -965,12 +971,58 @@ function buildCarapace(mesh,r,style,spec){
 }
 
 
+// Aster turns far enough to expose the bridge of the nose. A round
+// lathed section makes the nose and lips wrap around both cheeks. Build
+// the face plate in atlas coordinates and unwrap each
+// cheek from the centreline, leaving the temples on their original UVs.
+function porcelainFace(mesh,b,hz,white,skull){
+  // Inward limit of the enamel island and axial relief at each ring.
+  const seam=[239,255,274,285,288,286,287,290,293,290,286,286,282,282,280,279,277,276];
+  const relief=[0,0,0,0,1.5,2.4,5,8.7,10,8.7,4.7,4.9,2.8,4,1,0,0,0];
+  const first=mesh.patch(mesh.compact?72:80,skull.length-1,shell,white,b,(s,t,i,j)=>{
+    const [y,left,right,radius]=skull[j],a=s*TAU,side=sin(a);
+    const depth=-shape(cos(a),.97)*radius;
+    const width=(right-left)*.5;
+    const x=left+width*(1+shape(side,.97));
+    const anterior=clamp(2.8*(side-.55));
+    const nasal=exp(-((depth/(y<162?7.2:y<175?8.2:13.4))**2));
+    const socket=exp(-(((abs(depth)-17)/8)**2+((y-152)/6.8)**2));
+    const cheek=exp(-(((abs(depth)-22)/12)**2+((y-168)/9.4)**2));
+    const contour=x+anterior*(relief[j]*(nasal-1)-1.85*socket+2.1*cheek);
+    // Avoid stretching the profile into a broad band across the nose.
+    // Keep the UV derivative finite on both sides of the facial midline.
+    const bridge=exp(-((depth/12)**2));
+    const centre=seam[j];
+    const cheekU=286.2-.29*abs(depth)-.0062*depth*depth;
+    const lip=exp(-(((y-181)/6.2)**2));
+    const nose=exp(-(((y-166)/10)**2));
+    const nearU=centre-.36*abs(depth)-.0066*depth*depth;
+    const u=x+anterior*(nearU-x+(cheekU-nearU)*(1-bridge)*(.85*nose+.68*lip)
+      +lip*(2.6*bridge+1.65*exp(-((depth/22)**2))));
+    const v=clamp(y+nasal*anterior*(y<151?2.3:0)+lip*.63,104,199);
+    return [P([contour,y,hz+depth*S(hz)]),[side,0,-cos(a)],[u/1960,v/700]];
+  });
+  // Compact meshes choose their own tessellation inside Mesh.patch.
+  const stride=(mesh.v.length/15-first)/skull.length,segments=stride-1;
+  const point=(i,j)=>{
+    const k=15*(first+stride*clamp(j,0,skull.length-1)+(i+segments)%segments);
+    return mesh.v.slice(k,k+3);
+  };
+  for(let j=0;j<skull.length;j++)for(let i=0;i<=segments;i++){
+    const tangent=sub(point(i+1,j),point(i-1,j));
+    const down=sub(point(i,j+1),point(i,j-1));
+    const n=unit(cross(down,tangent)),k=15*(first+stride*j+i);
+    for(let r=0;r<3;r++)mesh.v[k+3+r]=n[r];
+  }
+}
+
 function machinery(mesh,rig,r,style){
   const spec=chassis[style], b=r.head, c=r.chest, d=r.spine;
   const [hx,hy,hz]=r.position, dir=style<2?1:-1, bulky=style===3;
   const white=bulky?0x756444:style===1?0xbfa873:bone;
   const row=(row,z)=>[...row.slice(0,3),z,row[3]];
-  profile(mesh,spec.skull.map(v=>row(v,hz)),shell,white,b,32,bulky?.8:.97);
+  if(style===0) porcelainFace(mesh,b,hz,white,spec.skull);
+  else profile(mesh,spec.skull.map(v=>row(v,hz)),shell,white,b,32,bulky?.8:.97);
   const collar=buildCarapace(mesh,r,style,spec);
   const neck=[hx,hy-10,hz];
   pin(mesh,r.neck,gasket,0x232325,collar,neck,17,13,16);
@@ -1404,6 +1456,14 @@ function perform(rig,cast,orb,t,dt,gaze,click,focus){
   const beat=(x,a,b,c,d)=>ease(clamp((x-a)/(b-a)))*ease(clamp((d-x)/(d-c)));
   const present=shift=>beat(phrase-shift,.19,.86,1.69,2.42)
     +.91*beat(phrase-shift,4.96,5.56,5.83,6.51);
+  // Aster starts with the palm upright. Her elbow leads the outward
+  // sweep, then her wrist rolls into the open pose. She looks around
+  // the circle before folding the hand back towards her chin.
+  const reply=windowAt(t,6,0)*6;
+  const offer=delay=>beat(reply-delay,.31,1.08,4.43,5.57);
+  const reachOut=offer(-.07),unfold=offer(.047),spreadPalm=offer(.135);
+  const glance=beat(reply,1.96,3.14,4.16,5.35);
+  const liftHead=beat(reply,.29,1.19,4.14,5.65);
   const gesture=present(0),palm=present(.066),reach=present(-.071);
   const aside=beat(phrase,.1,.97,3.9,5.22);
   const story=.5+.5*sin(.533*t+1.18*sin(.291*t)+.47);
@@ -1445,12 +1505,23 @@ function perform(rig,cast,orb,t,dt,gaze,click,focus){
       a.closure=ease(clamp((offset+.094)/.081))*(1-ease(clamp((offset-.015)/.132)));
       for(const b of a.lids)rig.move(b,0,.51*a.closure,-.04-.25*a.closure);
     }else{
+      if(i===2){
+        // The neck takes the turn first. Divide the yaw across the neck
+        // bearing and the head so the collar remains seated on the torso.
+        rig.turn(a.spine,.005*inhale,.051*glance,-.063*liftHead+.004*sway);
+        rig.turn(a.chest,.008*inhale,.029*glance,-.025*liftHead);
+        rig.turn(a.neck,.012*listening,.225*glance+.028*response,
+          .077-.147*liftHead+.027*glance);
+        rig.turn(a.head,.017*listening+.038*response*gaze[1],
+          .257*glance+.065*response+.013*listening,
+          .062-.117*liftHead+.028*glance-.045*response);
+      }
       const travel=i===3?.172:.026;
       rig.move(a.optic,travel*(sign*.48*listening+.48*gaze[0]),travel*(.27*inhale+.23*gaze[1]),0);
     }
     for(const [j,arm] of a.arms.entries()){
       const gesturing=i===0&&j===1, open=i===2&&j===1;
-      const speech=gesturing?1-palm:open?.13+.16*sin(.83*t+phase):0;
+      const speech=gesturing?1-palm:0;
       const flex=gesturing||open?.052*sway-.13*response:0;
       rig.turn(arm.clavicle,.004*inhale,0,-.008*inhale*sign);
       rig.turn(arm.upper,gesturing?-.06*speech:.009*listening,-.05*speech,
@@ -1458,6 +1529,15 @@ function perform(rig,cast,orb,t,dt,gaze,click,focus){
       rig.turn(arm.fore,.02*speech,.035*speech+flex*.4,(gesturing?.394:.53)*speech+flex+.007*listening);
       rig.turn(arm.hand,.046*listening+.055*speech,-.09*speech,
         gesturing?-.107-.157*speech+flex*.38:flex*.78+.088*speech+.022*sin(t*1.74+phase));
+      if(open){
+        const arc=4*unfold*(1-unfold);
+        rig.turn(arm.clavicle,.009*inhale,-.014*reachOut,.006*reachOut);
+        rig.turn(arm.upper,-.066*reachOut,-.008*reachOut,.041*reachOut-.019*arc);
+        rig.turn(arm.fore,-.04*unfold,.027*unfold,
+          -.125+.485*unfold-.023*arc+.009*listening+flex*.21);
+        rig.turn(arm.hand,.087-.376*spreadPalm+.021*inhale,
+          .042+.048*spreadPalm,-.342+.567*spreadPalm-.076*arc+.011*listening);
+      }
       if(gesturing){
         // Rest angles are fitted in joint space to the wrist and fingertip
         // landmarks. Protract the shoulder before unwinding the forearm,
@@ -1475,7 +1555,8 @@ function perform(rig,cast,orb,t,dt,gaze,click,focus){
       }
       for(const [f,[p,q]] of arm.fingers.entries()){
         if(isBot){
-          const curl=(open?.091:.021)*sin(t*1.57+phase+f*.32)+.19*speech;
+          const curl=open?(.178+.026*f)*(1-spreadPalm)-.036*spreadPalm
+            +.025*sin(t*1.57+phase+f*.32):.021*sin(t*1.57+phase+f*.32);
           rig.turn(p,curl*.6,0,curl*(f?1:-1));
           rig.turn(q,curl*.68,0,.48*curl);
         }else{

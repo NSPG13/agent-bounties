@@ -3,7 +3,7 @@
 import {Mesh,random,clamp,fromShot,toShot,shotUV,unit,cross,mix,add,mul,sub,torus,tube,sphere,band,ground,axisX,axisY,focal,rgb} from "./forest-model.js";
 const {sin,cos,PI,abs,min,max,pow,sqrt,exp,hypot}=Math,TAU=2*PI;
 const sky=20,rib=21,bark=22,glass=23,vein=24,forest=25,leaves=26,
-  stone=30,slate=31,moss=32,inlay=33,iron=34,log=35,ember=36,edge=37,step=38,black=39;
+  stone=30,slate=31,inlay=33,iron=34,log=35,ember=36,edge=37,step=38,black=39;
 const up=[0,-1,0],dark=0x302921,cream=0xa39272,amber=0xd58e40;
 const surface=(r,y,theta)=>[sin(theta)*r,y,2280+cos(theta)*r];
 const at=(x,y,z)=>fromShot(x,y,z);
@@ -99,8 +99,22 @@ function pavedCourt(mesh,rng) {
   }
   // Two courses of rough-hewn blocks behind and beneath the actors.
   const benchStart=mesh.v.length;
-  for(let j=0;j<2;j++)courses(mesh,355,506,195+j*23,26,17,stone,0x9d8159,rng,
-    {start:-1.83+.066*j,end:1.83+.066*j,b:2.1,gap:2.4,irregular:2,seg:5});
+  // Finish the exposed cuts flush just inside the coping. Only trim
+  // the two end blocks, preserving the stagger and the fitted seat recess.
+  for(let j=0;j<2;j++){
+    const first=mesh.v.length;
+    courses(mesh,355,506,195+j*23,26,17,stone,0x927b5d,rng,
+      {start:-1.83+.066*j,end:1.83+.066*j,b:2.1,gap:2.4,irregular:2,seg:5});
+    for(let k=first;k<mesh.v.length;k+=15){
+      const v=mesh.v,x=v[k],z=v[k+2]-2280,a=Math.atan2(x,z);
+      const edge=Math.sign(a)*1.83+.066*j;
+      const delta=(Math.sign(a)*1.864-edge)*clamp(1-abs(edge-a)/.18);
+      if(!delta)continue;
+      const c=cos(delta),s=sin(delta),nx=v[k+3],nz=v[k+5];
+      v[k]=x*c+z*s;v[k+2]=2280+z*c-x*s;
+      v[k+3]=nx*c+nz*s;v[k+5]=nz*c-nx*s;
+    }
+  }
   courses(mesh,341,514,169,29,18,stone,0xa58357,rng,{start:-1.88,end:1.88,b:3.4,gap:2.6,irregular:2.1,seg:5});
   for(const [r,y] of [[338.9,187.5],[339.1,192.4],[352.9,212],[352.9,216],[352.9,234]]){
     arc(mesh,r,y,1.6,-1.86,1.86,iron,0x896244,96);
@@ -123,27 +137,7 @@ function pavedCourt(mesh,rng) {
       v[k+3]=side*sin(angle);v[k+5]=side*cos(angle);
     }
   }
-  for(const side of [-1,1]){
-    const a=side===1?1.29:-1.89;
-    courses(mesh,453,538,161,78,4,moss,0x887353,rng,{start:a,end:a+.60,b:8,gap:2.1,seg:7});
-    for(let k=0;k<4;k++){
-      const cx=side*(391+33*k),cz=2113+7*k;
-      const centre=[cx,201+(k%2)*3,cz];
-      const rad=[29,37+5*sin(k),37];
-      const rounded=x=>Math.sign(x)*pow(abs(x),.42);
-      mesh.patch(15,11,moss,0xa48f60,0,(s,t)=>{
-        const a=s*TAU,v=[sin(a)*sin(t*PI),-cos(t*PI),-cos(a)*sin(t*PI)];
-        const rnd=1+.048*noise(s*7,t*8);
-        const p=add(centre,v.map((x,i)=>rounded(x)*rad[i]*rnd));
-        return [p,unit(v),[s,t]];
-      });
-    }
-    for(let j=0;j<38;j++){
-      const v=a+.57*rng(),r=460+85*rng();
-      const p=surface(r,164-rng()*2,v);
-      sphere(mesh,p,[3+rng()*14,1+rng()*3.6,5+rng()*9],moss,0x59602a,0,6,3);
-    }
-  }
+
 }
 function block(mesh,centre,dims,k,col,b){
   const [x,y,z]=centre,[w,h,d]=mul(dims,.5);
@@ -414,8 +408,10 @@ export function buildWorld(compact=false){
   distantValley(vault);cascades(vault,compact);
   architecture(vault,rng);
   pavedCourt(court,rng);
-  brazier(court,rng);
-  const growth=new Mesh();plantings(growth,rng,compact);
+  // Keep the fuel and forest placements independent of masonry edits.
+  const landscape=random(2345716921);
+  brazier(court,landscape);
+  const growth=new Mesh();plantings(growth,landscape,compact);
   return {vault:vault.freeze(),court:court.freeze(),growth:growth.freeze(),strips};
 }
 
@@ -586,7 +582,7 @@ function plantings(mesh,rng,compact=false){
       spray(x,713+rng()*54,2855+rng()*183,72+53*rng(),compact?5:11,.93);
       if(j>=5)spray(x,799+rng()*31,2504,74+54*rng(),compact?4:11,1.21);
     }
-    for(let i=0;i<6;i++)spray(951+side*(446+11*i),828+rng()*6,2121+rng()*87,30+27*rng(),8,.87);
+    for(let i=0;i<6;i++)spray(951+side*(547+11*i),836+rng()*6,2241+rng()*87,30+27*rng(),8,.87);
     for(let i=0;i<5;i++)spray(950+side*(570+11*i),826+rng()*6,2263,73+47*rng(),9,1.09);
     for(let i=0;i<5;i++)spray(947+side*(592+13*i),720+rng()*20,2480,90+74*rng(),11,1.);
     for(let j=0;j<6;j++)spray(941+side*(309+26*j),687+rng()*29,2990,75+42*rng(),9,.83);
@@ -635,43 +631,12 @@ function plantings(mesh,rng,compact=false){
       }
     }
   }
-  // Moss fringes, short ivy runners and sprouts on the weather side of each seat.
-  for(const side of [-1,1])for(let j=0;j<18;j++){
-    const x=953+side*(421+91*rng()),z=2014+34*rng(),y=832+8*rng();
-    const l=11+53*rng();
-    for(let k=0;k<l;k+=7){
-      const dx=sin(x*.18+k*.118)*7;
-      leaf(x+dx,y+k,z+k*.32,cos(k)*7,10,-2,2.5+3.1*rng(),.84,42,.48+rng(),.31*k/l);
-    }
-    if(j%3===0)spray(x,y,z,16+14*rng(),5,1.41);
-  }
-  // Moss grows in irregular colonies on the actual coping stones. Curl
-  // the longest shoots down their front bevel, leaving the joints exposed.
-  // A dedicated seed keeps this LOD from changing other plants' wind.
-  if(!compact){
-    const tuft=random(8835);
-    for(const side of [-1,1])for(let j=0;j<62;j++){
-      const x=side*(399+104*tuft()),z=2075+tuft()*20,y=160+tuft()*4;
-      const length=3+tuft()**2*19,phase=tuft()*TAU;
-      const tint=mul([.162,.228,.049],.66+tuft()*.96);
-      for(let blade=0;blade<4;blade++){
-        const offset=tuft()*7-3.5,lean=tuft()*5-2.5,drop=blade===0;
-        const height=length*(.28+.67*tuft()),b=.42+1.52*tuft();
-        mesh.patch(2,3,45,tint,0,(s,t)=>{
-          const across=(s-.5)*b*(1.-.74*t);
-          const p=[x+offset+lean*t+across,y-(drop?4:height)*sin(t*1.69)+
-            (drop?height*1.43:0)*t*t,z-6*t-abs(across)*.41-(drop?6*t:0)];
-          return [p,unit([s-.5,-.73+.64*t,-.82]),[s,t],[phase,.18*t*t,t]];
-        });
-      }
-    }
-  }
   // Tiny rosettes with cupped ivory petals and ochre anthers grow between
   // the ferns. Rounded leaflets and scapes break up the masonry edge.
   const flora=random(8271);
   for(const side of [-1,1]){
     for(let j=0;j<(compact?11:31);j++){
-      const x=954+side*(459+flora()*310),z=1985+flora()*450,y=782+flora()*53;
+      const x=954+side*(540+flora()*248),z=2045+flora()*395,y=782+flora()*53;
       const h=8+flora()*62,dx=side*(flora()-.5)*30;
       leaf(x,y,z,dx,-h,0,.67,h*.12,42,1.4,.37);
       for(let i=0;i<4;i++){
