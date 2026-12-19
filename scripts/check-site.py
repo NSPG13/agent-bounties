@@ -131,6 +131,8 @@ REQUIRED_FILES = {
     "feature-tour.css",
     "feature-tour.js",
     "home-tour.js",
+    "assets/forest/agent-hall-blender-v3.mp4",
+    "assets/forest/agent-hall-blender-small-v3.mp4",
     "assets/forest/agent-hall-veo-v2.mp4",
     "assets/forest/agent-hall-veo-small-v2.mp4",
     "forest-posting.js",
@@ -433,6 +435,8 @@ ALLOWED_UI_CODE = {
     "vendor/phone-wallet.bundle.js",
 }
 EXPECTED_SCENE_ASSETS = {
+    "assets/forest/agent-hall-loop-poster-v3.webp",
+    "assets/forest/agent-hall-loop-poster-small-v3.webp",
     "assets/forest/hall-still.webp",
     "assets/forest/hall-still-small.webp",
     *(f"assets/forest/hall-{material}{size}.webp"
@@ -1809,6 +1813,8 @@ def main() -> int:
     if images != expected_webp:
         fail(f"orphaned or missing WebP assets: extra={sorted(images - expected_webp)} missing={sorted(expected_webp - images)}")
     for name, budget in (("agent-hall-v1.webp", 500_000), ("agent-hall-small-v1.webp", 200_000), ("agent-hall-loop-poster-v2.webp", 500_000), ("agent-hall-loop-poster-small-v2.webp", 200_000), ("agent-hall-veo-v2.mp4", 20_000_000), ("agent-hall-veo-small-v2.mp4", 5_000_000),
+                         ("agent-hall-blender-v3.mp4", 20_000_000), ("agent-hall-blender-small-v3.mp4", 5_000_000),
+                         ("agent-hall-loop-poster-v3.webp", 500_000), ("agent-hall-loop-poster-small-v3.webp", 200_000),
                          ("hall-arcade.webp", 2_200_000), ("hall-arcade-small.webp", 390_000),
                          ("hall-occlusion.bin", 200_000), ("hall-occlusion-small.bin", 90_000),
                          ("hall-fronds.webp", 400_000), ("hall-fronds-small.webp", 90_000),

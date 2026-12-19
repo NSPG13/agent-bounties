@@ -1,22 +1,41 @@
 # Forest Hall homepage background
 
-The homepage loads a responsive still, then starts a WebGL 2 scene once the hero is visible. All runtime files are local. The original movies remain available for visual comparison. The homepage no longer fetches them.
+## Blender film
 
-The forest modules generate the rigged cast, courtyard, mechanical fittings, foliage, waterfalls and fire. Textures supply material detail, including the distant forest. The water uses animated meshes with accelerating foam and individual droplets. The fire uses a volume shader and a depth pass that tracks the two halves of the log. It breaks once after 8.4 seconds of active playback and stays down. Fireflies keep flying through dark intervals.
+The homepage plays a silent six-second Blender EEVEE render. The desktop source is 3840 × 2160. Small screens up to 700 CSS pixels and devices with a coarse primary pointer use 1920 × 1080. Both clips contain 180 frames at 30 fps, encoded as H.264 High with a front-loaded MP4 index. The poster follows the same camera framing as the first decoded frame.
 
-The scene has a fixed photographic composition with limited parallax. Its materials include lighting from the original shot. The desktop tier uses higher resolution maps and denser geometry. Pausing, reduced motion, a lost graphics context and data saving preserve a usable homepage. The background never intercepts the form, links or scrolling.
+| File under `site/assets/forest/` | Delivery budget |
+| --- | ---: |
+| `agent-hall-blender-v3.mp4` | 20 MB |
+| `agent-hall-blender-small-v3.mp4` | 5 MB |
+| `agent-hall-loop-poster-v3.webp` | 500 KB |
+| `agent-hall-loop-poster-small-v3.webp` | 200 KB |
 
-## Verification
+The offline master uses the project's material maps and a locked camera. The cast, fingers, gas plumes, settling wood, drifting particles and moving water are animated in Blender. The separate production package contains the packed Blender file, generators, material sources and encode script. Render frames 1 through 180 for delivery. Frame 181 is a check against frame 1. Including both would repeat the starting pose.
 
-Use Node.js 22.12 or later. After installing the existing browser test dependencies, run the following from the repository root.
+### Homepage playback
+
+The HTML loads one responsive poster. The controller waits for a visible hero before assigning a video source, then retains that choice through resizes. The native player handles looping. Manual pause freezes the current picture and persists locally. Hidden pages and offscreen scenes stop playback. Reduced motion, data saving or a saved pause on entry leave the source unset. When autoplay is blocked the Play control retries with a gesture. A decode or network failure keeps the poster visible.
+
+The film uses its authored exposure. The upper sky blends into the poster on narrow screens so the whole cast fits below the posting controls. Text shadows apply only to copy. No WebGL renderer, runtime asset service or third-party video host is needed.
+
+### Verification and rollback
+
+Use Node.js 22.12 or later and the repository's browser test dependencies. Run these checks from the repository root with Chromium that supports H.264.
 
 ```sh
+python3 scripts/prepare-site-fonts.py
+python3 scripts/sync-site-navigation.py --check
 python3 scripts/check-site.py
-node --test scripts/hall/*.test.mjs
+node scripts/test-forest-ui.cjs --motion-only
 node scripts/test-forest-ui.cjs
 ```
 
-The forest UI test serves its own fixtures. Set `FOREST_GPU_TEST=1` for an accelerated Linux GL test. To regenerate both visibility maps after topology changes, run `node scripts/hall/bake-occlusion.mjs` with a C++17 compiler, OpenMP and ImageMagick installed. Revert the homepage background commit to restore the film player.
+For a future edit, use new file names for both clips and posters. Update the hero and social image links, the narrow-screen sky in the stylesheet, the version in the navigation generator, the asset checks and the browser fixtures. Keep the deployed files until the replacement has passed the browser tests. To restore the previous presentation, revert the Blender film change and republish. Its WebGL modules and original reference films remain available at their existing paths for comparison and rollback.
+
+## Earlier WebGL edition
+
+The previous homepage used WebGL 2 for camera parallax, interactive particles and animated meshes. The historical engine tests run with `node --test scripts/hall/*.test.mjs`. To regenerate its visibility maps after topology changes, run `node scripts/hall/bake-occlusion.mjs` with a C++17 compiler, OpenMP and ImageMagick installed.
 
 ## Material sources
 
