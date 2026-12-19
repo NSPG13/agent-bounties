@@ -290,7 +290,7 @@
       if (summary) summary.textContent = `${counts.now} ${counts.unavailable || coverage.state !== "complete" || coverage.limited ? "confirmed " : ""}open now (${inventory.breakdown(counts)}) · ${counts.ended} scoring closed · ${counts.upcoming} upcoming · ${items.length} funded${counts.unavailable ? ` · Timing unavailable for ${counts.unavailable}; open-now total unconfirmed` : ""}${counts.closed ? ` · ${counts.closed} past deadline` : ""}${generatedAt ? ` · refreshed ${new Date(generatedAt).toLocaleTimeString()}` : ""}`;
       if (summary && selectedView() === "completed") summary.textContent = `${visible.length} completed ${visible.length === 1 ? "project" : "projects"}${items.length === 300 ? " · showing the latest 300" : ""} · Open a submission to see the work and result.`;
       // A partial feed shows what loaded without a notice (author decision); only an empty one explains itself.
-      if (summary && coverage.message && !items.length) summary.textContent = noOpenBounties ? NO_OPEN_SUMMARY : `${coverage.message} ${visible.length} checked listings shown.`;
+      if (summary && coverage.message && !items.length) summary.textContent = noOpenBounties ? NO_OPEN_SUMMARY : coverage.message;
       if (notice && selectedView() === "completed") notice.hidden = true;
       if (notice && postedContract && selectedView() !== "completed") {
         const match = items.find((item) => item.source_id.toLowerCase() === postedContract);

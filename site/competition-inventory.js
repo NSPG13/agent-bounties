@@ -40,20 +40,44 @@
 
   async function competitions(win) {
     const root = workflow.apiBase(win.location) + "/v1/base/open-competition-v4/bounties";
-    const signal = AbortSignal.timeout(15000);
+    const until = Date.now() + 35000;
     async function read(path) {
       for (let attempt = 0; ; attempt++) {
-        const response = await win.fetch(root + path, { cache: "no-store", credentials: "omit", redirect: "error", signal });
-        if (response.ok) return response.json();
+        const remaining = until - Date.now();
+        if (remaining <= 0) throw Error("Competition refresh timed out");
+        // A slow index request must not consume the detail request's timeout.
+        const signal = AbortSignal.timeout(Math.min(12000, remaining));
+        let response;
+        try {
+          response = await win.fetch(root + path, { cache: "no-store", credentials: "omit", redirect: "error", signal });
+          if (response.ok) return await response.json();
+        } catch (error) {
+          if (attempt || error instanceof SyntaxError) throw error;
+          continue;
+        }
         if (attempt || response.status < 500) throw Error("Competition feed unavailable");
       }
     }
+    // Only remember public IDs. Recheck their current status even when the index is down.
+    const key = "agentizable.open-competition-v4.ids";
+    let hints = [];
+    try {
+      const stored = JSON.parse(win.sessionStorage.getItem(key));
+      if (Array.isArray(stored)) hints = stored.slice(0, 4).filter(id => typeof id === "string" && ID.test(id));
+    } catch { /* Storage is optional. */ }
+    const pending = new Map();
+    function detail(id) {
+      if (!pending.has(id)) pending.set(id, read("/" + id).then(value => listing(id, value)));
+      return pending.get(id);
+    }
+    const previous = Promise.allSettled([...new Set(hints)].map(detail));
     const items = [];
     const seen = new Set();
     let before = null, complete = true;
     try {
       do {
         const page = await read(before === null ? "" : "?before=" + before);
+        if (before === null) await previous;
         if (!Array.isArray(page.ids) || page.ids.length > 16 ||
             (page.before !== null && (!Number.isSafeInteger(page.before) || page.before <= 0 ||
               (before !== null && page.before >= before)))) throw Error("Invalid competition page");
@@ -65,7 +89,7 @@
         }
         // Bound concurrent detail requests, and preserve healthy listings on a partial read.
         for (let start = 0; start < ids.length; start += 4) {
-          const batch = await Promise.allSettled(ids.slice(start, start + 4).map(async id => listing(id, await read("/" + id))));
+          const batch = await Promise.allSettled(ids.slice(start, start + 4).map(detail));
           for (const result of batch) {
             if (result.status === "rejected") complete = false;
             else if (result.value) items.push(result.value);
@@ -73,7 +97,18 @@
         }
         before = page.before;
       } while (before !== null);
-    } catch { complete = false; }
+    } catch {
+      complete = false;
+      if (before === null) {
+        for (const result of await previous) {
+          if (result.status === "fulfilled" && result.value) items.push(result.value);
+        }
+      }
+    }
+    if (complete) {
+      try { win.sessionStorage.setItem(key, JSON.stringify(items.slice(0, 4).map(item => item.competition_id))); }
+      catch { /* Storage is optional. */ }
+    }
     return { items, complete };
   }
 

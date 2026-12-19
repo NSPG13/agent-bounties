@@ -418,3 +418,47 @@ test('a temporary detail outage retries and a persistent one leaves availability
   assert.equal(missing.items.length, 0);
   assert.ok(missing.coverage.message);
 });
+test('index and detail timeouts retry with fresh signals', async () => {
+  const calls = new Map();
+  const win = {location: new URL('https://agentizable.ai/earn'), async fetch(url, {signal}) {
+    if (!calls.has(url)) {
+      calls.set(url, signal);
+      throw new DOMException('timed out', 'TimeoutError');
+    }
+    assert.notEqual(signal, calls.get(url));
+    return {ok:true, json:async () => url.endsWith('bounties') ? {ids:[competitionId], before:null} : competition()};
+  }};
+  const result = await competitionInventory.competitions(win);
+  assert.equal(result.complete, true);
+  assert.equal(result.items.length, 1);
+  assert.equal(calls.size, 2);
+});
+test('remembered IDs require live confirmation and never override a successful empty index', async () => {
+  let stored, calls = 0, page = {ids:[competitionId], before:null}, detail = competition();
+  const win = inventoryWindow(path => {
+    if (path.endsWith('bounties')) return page;
+    assert.ok(path.endsWith(competitionId));
+    calls++;
+    return detail;
+  });
+  win.sessionStorage = {getItem: () => stored, setItem: (_, value) => { stored = value; }};
+  const load = () => competitionInventory.competitions(win);
+  assert.equal((await load()).items.length, 1);
+  assert.deepEqual(JSON.parse(stored), [competitionId]);
+  assert.equal((await load()).items.length, 1);
+  assert.equal(calls, 2, 'only one detail read per refresh');
+  page = null;
+  stored = JSON.stringify([competitionId, competitionId, '../anything', {}]);
+  const recovered = await load();
+  assert.equal(recovered.items.length, 1);
+  assert.equal(recovered.complete, false);
+  assert.equal(calls, 3);
+  detail = {...competition(), status:'awarded'};
+  assert.equal((await load()).items.length, 0);
+  detail = null;
+  assert.equal((await load()).items.length, 0);
+  detail = competition();
+  page = {ids:[], before:null};
+  assert.deepEqual(await load(), {items:[], complete:true});
+  assert.deepEqual(JSON.parse(stored), []);
+});
