@@ -321,7 +321,7 @@ test("both LODs keep the moon's offscreen casters and twelve sole contacts",asyn
         }
       }
       if(mesh===growth)assert(present.has(40)&&present.has(41)&&present.has(42));
-      else assert(present.has(30)&&present.has(32)&&present.has(35)&&!present.has(39));
+      else assert(present.has(30)&&!present.has(32)&&present.has(35)&&!present.has(39));
     }
     const {grid,w,h}=contactField(a),v=a.model.vertices;
     assert.equal(grid.length,w*h);

@@ -138,7 +138,7 @@ vec3 finishSurface(vec3 colour){
   if(outputScale.x==0.)return colour;
   vec2 radial=gl_FragCoord.xy*outputScale-.5;
   float highlight=smoothstep(.54,.99,max(colour.r,max(colour.g,colour.b)));
-  vec3 rgb=colour*(1.038-.285*dot(radial,radial)+highlight*.128);
+  vec3 rgb=colour*(1.038-.285*dot(radial,radial)+highlight*.081);
   rgb=rgb*vec3(1.025,1.008,.986)+vec3(-.004,.0005,.004);
   // Fold the homepage's readability gradients into the opaque render on
   // dense screens. Keep the CSS scrim behind the canvas for the poster.
@@ -343,13 +343,22 @@ vec3 unify(vec3 c,vec3 n,vec3 v,float sky,float warm,float facing,float coat){
   // The hearth extends along a bed of coals. Its broader amber penumbra
   // lights surfaces that face the room even in the roof's shadow.
   c*=mix(vec3(.82,.79,.74),vec3(1.),sky);
-  float ember=(.29+.71*warm)*(.38+.62*facing)*(.61+.39*access);
+  // Use the same finite hearth as the direct-light pass. The original
+  // material scan carries light of its own, especially on pale ceramic.
+  // Remove the excess on shadow sides before adding live reflections.
+  vec3 ray=hearth-world;
+  float hearthWeight=1./(1.+dot(ray,ray)*.000013);
+  float keyLight=hearthWeight*warm*(.19+.81*facing);
+  float skylight=sky*top;
+  float keepSpecular=.28*coat*smoothstep(.59,.98,intensity);
+  c*=mix(.726+.315*keyLight+.084*skylight,1.,keepSpecular);
+  float ember=keyLight*(.52+.48*access);
   // Keep headroom in the white ceramic, faces and cuff highlights.
   float diffuseRoom=1.-.82*smoothstep(.39,.76,intensity);
-  c*=vec3(1.098,1.093,1.07)+ember*diffuseRoom*vec3(.42,.389,.277);
+  c*=vec3(1.038,1.028,1.022)+ember*diffuseRoom*vec3(.36,.216,.106);
   c+=vec3(.08,.054,.026)*ember*(.8+fire)*(.36+intensity)*diffuseRoom;
-  c+=moon*(.019+.05*intensity)*(.53+.47*sky);
-  c+=moon*sky*(.068+.15*intensity+.105*coat)*top*(.55+.65*horizon);
+  c+=moon*(.009+.029*intensity)*(.32+.68*sky);
+  c+=moon*sky*(.047+.105*intensity+.096*coat)*top*(.55+.65*horizon);
   c+=glancingLight(c,n,v,coat);
   c+=channelGlint(n,v,coat,0.)*(.34+.66*access);
   float depth=smoothstep(2060.,2975.,world.z);
@@ -364,7 +373,7 @@ void main(){
   vec3 toFire=hearth+vec3(fire*46.,fire*-84.,0.)-world;
   vec3 l=normalize(toFire),key=opening;
   float skyOpen=skyVisibility(world,n),warmOpen=fireVisibility(toFire,n);
-  float falloff=1./(.63+dot(toFire,toFire)*.0000035);
+  float falloff=1./(.66+dot(toFire,toFire)*.0000064);
   float direct=clamp(dot(n,l)*.83+.24,0.,1.);
   float rim=pow(1.-clamp(dot(n,v),0.,1.),3.);
   vec3 r=reflect(-v,n);
@@ -374,7 +383,7 @@ void main(){
   float rough=kind==3?.39:(kind==4||kind==6?.31:(kind==9?.33:.73));
   float energy=(1.+fire*1.8)*falloff*(.19+.81*warmOpen);
   float bounce=clamp(.45*n.y+.5,0.,1.);
-  vec3 diffuse=(vec3(.097,.092,.076)+moon*max(0.,dot(n,key))*.44*skyOpen+torch*(direct*energy*1.44+bounce*.29));
+  vec3 diffuse=(vec3(.097,.092,.076)+moon*max(0.,dot(n,key))*.44*skyOpen+torch*(direct*energy*1.44+bounce*.18));
   vec3 metalSpec=min(vec3(.42),specular(n,v,l,rough,vec3(.15,.112,.085))*torch*.56*energy);
   metalSpec+=min(vec3(.42),specular(n,v,key,.46,vec3(.19))*moon*.54*skyOpen);
   vec3 lit=base*sqrt(diffuse);
@@ -1022,6 +1031,10 @@ void main(){
     c+=vec3(.037,.165,.254)*seam*(.04+.96*strength);
   }
   float inlay=smoothstep(.095,.44,min(c.g,c.b)-c.r);
+  // Preserve the embedded blue strips and amber sconces. Recesses in
+  // the stone receive very little of the open sky above the courtyard.
+  float source=max(inlay,smoothstep(.43,.79,c.r)*smoothstep(.10,.38,c.r-c.b));
+  c*=mix(.784+.106*max(0.,dot(n,opening)),1.,source);
   c+=inlay*vec3(.012,.052,.098)*(.95+.053*sin(p.y*.012+p.x*.008-t*.62));
   result=vec4(finishSurface(shoulder(c)),1.);
 }
@@ -1086,33 +1099,20 @@ void main(){
   float energy=falloff*(.87+1.65*fire);
   float grit=.46+grain1*.29+grain2*.22+coarse*.29+silica*.19;
   bool timber=kind==35||kind==40||kind==41;
-  float tile=timber?3.:(kind==36?4.:(wet?0.:(kind==32?2.:1.)));
+  float tile=timber?3.:(kind==36?4.:(wet?0.:1.));
   // Each block owns one continuous surface chart. Choosing a projection
   // with the perturbed normal would introduce discontinuities inside the
   // derivative quad and bleed adjacent atlas rows onto the stone.
   vec2 mapping=wet?pos*.0043+jointRange.z*vec2(3.71,5.33):uv*.519;
   if(timber)mapping=uv;
   if(kind==36)mapping=(world.xz+world.y*vec2(.32,.82))*.009;
-  if(kind==32)mapping=world.xz*.014;
   const vec2 cell=vec2(.2,1./3.);
   vec2 coord=(clamp(fract(mapping),.006,.994)+vec2(tile,0.))*cell;
   vec2 dx=dFdx(mapping)*cell,dy=dFdy(mapping)*cell;
   vec3 pigment=textureGrad(stoneMap,coord,dx,dy).rgb;
   vec2 bump=textureGrad(stoneMap,coord+vec2(0.,.333333),dx,dy).rg*2.-1.;
   vec2 orm=textureGrad(stoneMap,coord+vec2(0.,.666667),dx,dy).rg;
-  if(kind==32){
-    // Blend three orthogonal rock scans on the rounded, moss-covered ends.
-    vec3 weights=N*N;
-    weights*=weights;weights/=max(.00001,dot(weights,vec3(1.)));
-    vec2 a=world.xy*.014,b=world.zy*.014;
-    vec2 mapA=(clamp(fract(a),.007,.993)+vec2(2.,0.))*cell;
-    vec2 mapB=(clamp(fract(b),.007,.993)+vec2(2.,0.))*cell;
-    vec2 off=vec2(0.,1./3.);
-    vec2 ax=dFdx(a)*cell,ay=dFdy(a)*cell,bx=dFdx(b)*cell,by=dFdy(b)*cell;
-    pigment=pigment*weights.y+weights.z*textureGrad(stoneMap,mapA,ax,ay).rgb+weights.x*textureGrad(stoneMap,mapB,bx,by).rgb;
-    bump=bump*weights.y+weights.z*(2.*textureGrad(stoneMap,mapA+off,ax,ay).rg-1.)+weights.x*(2.*textureGrad(stoneMap,mapB+off,bx,by).rg-1.);
-    orm=orm*weights.y+weights.z*textureGrad(stoneMap,mapA+2.*off,ax,ay).rg+weights.x*textureGrad(stoneMap,mapB+2.*off,bx,by).rg;
-  }
+
   vec3 changed=vec3(bump.x,bump.y*(1.-abs(n.y)),bump.y);
   if(kind==30||cap){
     vec3 side=normalize(vec3(pos.y,0.,-pos.x));
@@ -1184,16 +1184,8 @@ void main(){
     result=vec4(finishSurface(shoulder(body)),1.);return;
   }
   vec3 albedo=base*grit*mix(vec3(.71),vec3(lum(pigment)*1.92),.84)*(.56+.44*orm.r);
-  if(kind==32){
-    albedo*=vec3(.85,1.14,.74);
-    float cover=smoothstep(.49,.723,coarse*.49+grain2*.24+grain1*.21+max(0.,r-405.)*.00062-.067*n.y);
-    vec3 lichen=mix(vec3(.065,.092,.029),vec3(.25,.292,.082),smoothstep(.18,.81,orm.r+.136*bump.x));
-    vec2 face=world.xy+vec2(.41,.31)*world.z;
-    float streaks=noise(face*vec2(.103,.023)+.12*grain2);
-    float colony=smoothstep(.31,.68,.59*streaks+.35*cover+.24*grain2-.07*n.y);
-    albedo=mix(albedo,lichen*grit*vec3(.82,1.05,.78),.13+.78*colony);
-  }
-  vec3 bounce=mix(vec3(.046,.041,.033),vec3(.145,.18,.197),clamp(-n.y,0.,1.));
+
+  vec3 bounce=mix(vec3(.031,.027,.022),vec3(.115,.14,.168),clamp(-n.y,0.,1.));
   float ao=1.-.53*bell(vec2((r-373.)/73.,(world.y-233.)/19.));
   ao*=1.-.53*bell(vec2((r-263.)/22.,(world.y-239.)/9.));
   float warmOpen=fireVisibility(diff,normalize(N));
@@ -1201,7 +1193,7 @@ void main(){
   energy*=.16+.84*warmOpen;
   ao*=.72+.28*warmOpen;
   bounce*=(.38+.62*skyOpen)*(.36+.64*openness.y);
-  vec3 c=albedo*sqrt((bounce+torch*energy*(.19+exposure*1.45))*ao);
+  vec3 c=albedo*sqrt((bounce+torch*energy*(.101+exposure*1.29))*ao);
   vec3 h=reflect(-v,n);
   float rim=pow(1.-max(0.,dot(n,v)),3.);
   vec3 env=textureLod(arcade,vec2(.5,.36)+vec2(h.x*.4,h.y*.23),2.2).rgb;
@@ -1212,7 +1204,7 @@ void main(){
     float banding=exp(-sq(pos.x/(68.+.064*abs(pos.y))));
     if(wet){
       float firePath=banding*smoothstep(152.,335.,-pos.y);
-      c+=vec3(1.,.50,.184)*firePath*(.38+fire*1.9)*(.47+grain1*.5+grain2*.42);
+      c+=vec3(1.,.50,.184)*firePath*(.265+fire*1.19)*(.47+grain1*.5+grain2*.42);
       vec2 reflectedUV=(shot(viewAt(world))-vec2(0.,755.))/vec2(1920.,478.);
       reflectedUV.y=1.-reflectedUV.y;
       reflectedUV+=vec2(rough.x*.013+bump.x*.017,rough.y*.038+bump.y*.052);
@@ -1227,7 +1219,7 @@ void main(){
       c+=vec3(.63,.78,.93)*smoothstep(.84,.98,grain1)*.19;
       c+=torch*firePath*glitter*(.33+exposure*.87);
     }
-    c+=torch*shine*(.44+1.5*fire);
+    c+=torch*shine*(.36+1.25*fire)*min(1.,energy*1.55);
     c+=min(vec3(.52),specular(n,v,l,.315,vec3(.09))*torch*.28);
     float cyan=exp(-abs(r-558.)*.102)+exp(-abs(r-878.)*.097)+exp(-abs(r-264.)*.13);
     c+=cyan*blue*.31;
@@ -1247,21 +1239,7 @@ void main(){
     c+=albedo*(.23*bloom+.043*silica)*(.32+skyOpen*.53+energy*.15);
   }
   if(kind==38)c*=.71;
-  if(kind==32){
-    float mineral=smoothstep(.24,.61,pigment.r+.12*grain2);
-    float cavities=smoothstep(.29,.79,orm.r+.195*bump.y);
-    c+=mix(vec3(.031,.054,.019),vec3(.174,.155,.107),mineral)*grit*cavities;
-    c+=moon*pow(max(0.,-n.y),4.)*(.051+.22*cavities);
-    c+=vec3(.249,.208,.158)*smoothstep(.694,.906,grain1*.61+grain2*.39)*cavities;
-    c*=.535+.46*cavities;
-    // Moss belongs only to the two end returns, outside the seating run.
-    float tuft=smoothstep(.31,.72,.47*coarse+.32*grain1+.21*silica-.112*n.y);
-    float fissure=noise(st*vec2(.14,.033)+.36*coarse);
-    float colony=smoothstep(.24,.69,fissure*.76+tuft*.49-.082*n.y);
-    c*=mix(vec3(1.06,.91,.97),vec3(.57,.82,.38),colony);
-    c+=vec3(.045,.068,.018)*tuft*cavities*(.47+skyOpen);
-    c*=.68+.39*smoothstep(.21,.49,fissure+.15*silica);
-  }
+
   if(kind==30||kind==38){
     float wear=.12*silica+.54*grain1+.28*coarse;
     c*=.69+.59*wear;
@@ -1314,7 +1292,7 @@ void main(){
     mortar+=vec3(.066,.052,.035)*gritBed*(.51+.49*skyOpen);
     float moss=smoothstep(.606,.832,.62*coarse+.32*grain2+.06*silica)
       *smoothstep(312.,595.,r);
-    mortar+=moss*vec3(.046,.067,.019)*(.33+.67*skyOpen);
+    if(wet)mortar+=moss*vec3(.046,.067,.019)*(.33+.67*skyOpen);
     c=mix(mortar,c,open)+lip*edgeLight*crest*(wet?1.17:.73);
     vec2 fissure=schist(st,grain1,coarse);
     c*=1.-fissure.x*open*(wet?.59:.49);
@@ -1758,7 +1736,7 @@ void main(){
   colour*=mix(vec3(.39,.445,.52),vec3(.935,.974,1.),lightWind)*(.89+.20*wet);
   colour+=leaf*vec3(.58,.82,.31)*lightWind*through*through*(.43-near*.19);
   colour+=vec3(1.,.64,.26)*sconce*(.36*leaf+.065*edge*edge);
-  vec3 c=colour*mix(vec3(1.),vec3(.715,.66,.784),near);
+  vec3 c=colour*mix(vec3(.855,.883,.91),vec3(.614,.577,.676),near);
   // Filter the probe at the larger of the material roughness and the
   // pixel footprint. A receding wet leaflet should not sparkle on and off.
   vec3 R=reflect(-v,n);
@@ -1771,7 +1749,7 @@ void main(){
   float grazing=edge*edge*edge*edge*edge;
   float reflectance=.106+.346*grazing+.026*cuticle;
   float aperture=.38+.62*lightWind;
-  c+=glass*reflectance*(.66+1.16*near+1.24*dew)*aperture;
+  c+=glass*reflectance*(.59+.85*near+.94*dew)*aperture;
   c+=vec3(.8,.89,.95)*dew*(.047+.43*glass.b);
   if(kind==46){
     c+=leaf*vec3(.078,.087,.023)*(.7+cuticle);
@@ -1782,7 +1760,7 @@ void main(){
   float polish=pow(max(dot(n,warm),0.),32.);
   c+=vec3(1.,.66,.28)*sconce*polish*(.32+.41*cuticle+.85*dew);
   float glint=pow(max(dot(n,normalize(v+l)),0.),19.);
-  c+=vec3(1.,.61,.24)*near*(.47+fire)*glint*(.42+wet);
+  c+=vec3(1.,.61,.24)*near*(.31+fire)*glint*(.42+wet)*min(1.,heat*1.4);
   c+=moon*(.093*edge*edge+.106*max(0.,-n.y))*near;
   c+=glancingLight(c,n,v,.68);
   c+=channelGlint(n,v,.78,.85)*(.82+.78*cuticle+.55*dew);
@@ -1863,7 +1841,7 @@ void main(){
     vec2 g=vec2(.004,.007);
     soft=soft*.36+.16*(texture(softLight,uv+g).rgb+texture(softLight,uv-g).rgb+
       texture(softLight,uv+vec2(-g.x,g.y)).rgb+texture(softLight,uv+vec2(g.x,-g.y)).rgb);
-    rgb+=soft*.21;
+    rgb+=soft*.16;
     float vignette=dot(uv-.5,uv-.5);
     rgb*=1.038-.285*vignette;
     rgb=rgb*vec3(1.025,1.008,.986)+vec3(-.004,.0005,.004);
