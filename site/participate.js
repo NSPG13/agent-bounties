@@ -156,6 +156,52 @@
     }
     return typed;
   }
+  // Presentation only. The current verified feed supplies all labels and file names.
+  function projectSummary(doc, item, terms, events) {
+    function label(selector, value) {
+      const element = doc.querySelector(selector);
+      element.textContent = value || "";
+      element.hidden = !value;
+    }
+    function list(selector, values) {
+      const element = doc.querySelector(selector);
+      element.replaceChildren();
+      element.hidden = !values.length;
+      for (const value of values) {
+        const li = doc.createElement("li");
+        li.textContent = value;
+        element.append(li);
+      }
+    }
+    const phase = new Map([["claimed", "Claimed"], ["submitted", "Submitted"], ["cancelled", "Cancelled"]]);
+    label("[data-work-phase]", item.status === "claimable" && item.verification_ready === true ? "Open now" : phase.get(item.status));
+    const benchmark = terms.benchmark;
+    const checks = Array.isArray(benchmark?.checks) ? benchmark.checks : [];
+    const files = new Set();
+    for (const check of checks) {
+      const rule = check?.rule;
+      if (rule?.checker === "contents_v1" && Array.isArray(rule.paths)) {
+        for (const path of rule.paths) if (typeof path === "string" && path) files.add(path);
+      }
+      if (rule?.checker === "published_tests_v1" && rule.benchmark_files && typeof rule.benchmark_files === "object") {
+        for (const file of Object.keys(rule.benchmark_files)) files.add(file);
+      }
+    }
+    label("[data-work-method]", benchmark?.engine === "creator_review_v1" ? "Customer review"
+      : checks.length ? "Verification test" : "Review the committed criteria and canonical evidence before participating.");
+    list("[data-work-files]", [...files]);
+    // Only show observed milestones, never infer a payment from the current status.
+    const milestones = new Map([
+      ["canonical_bounty_created", "Published"], ["bounty_became_claimable", "Funds confirmed"],
+      ["bounty_claimed", "Claimed"], ["submission_added", "Submitted"], ["bounty_settled", "Settlement confirmed"],
+    ]);
+    const progress = events.filter(e => e.id && Number.isSafeInteger(e.block_number) && e.block_number > 0 && milestones.has(e.kind))
+      .sort((a, b) => a.block_number - b.block_number || a.log_index - b.log_index)
+      .map(e => milestones.get(e.kind));
+    list("[data-work-events]", progress);
+    doc.querySelector("[data-work-progress]").hidden = !progress.length;
+  }
+
   async function start(win, doc) {
     const flow = win.AgentBountiesWorkflow, client = flow.createClient(win), evm = win.AgentBountiesEvm;
     const find = (s) => doc.querySelector(s), put = (s, value) => { find(s).textContent = value; };
@@ -165,6 +211,19 @@
     if (reviewVisit) doc.body?.classList.add("verifier-review-visit");
     let intentId = params.get("intent"), intent = null, item = null, wallet = null, provider = null, calls = null, submission = null, busy = false;
     const recordKey = `agent-bounties.wallet-step.v1:${intentId || contract}`;
+    let categoryRequested = false;
+    function showCategory() {
+      const badge = find("[data-work-category]");
+      if (!badge || categoryRequested || intentId || reviewVisit) return;
+      categoryRequested = true;
+      // Categories belong to the public board projection, not the signed terms.
+      // Never let a lookup failure delay or alter a claim or verification.
+      client.opportunity(`canonical:${network}:${contract}`).then(row => {
+        if (!Array.isArray(row.categories)) return;
+        badge.textContent = row.categories.filter(c => typeof c === "string").slice(0, 3).join(" · ");
+        badge.hidden = !badge.textContent;
+      }).catch(() => { badge.hidden = true; });
+    }
     let record;
     try { record = JSON.parse(win.sessionStorage.getItem(recordKey) || "{}"); } catch (_) { record = {}; }
     const saveRecord = () => win.sessionStorage.setItem(recordKey, JSON.stringify(record));
@@ -192,6 +251,10 @@
       const criteria = find("[data-work-criteria]"); criteria.replaceChildren();
       for (const criterion of terms.acceptance_criteria) { const li = doc.createElement("li"); li.textContent = criterion; criteria.append(li); }
       const events = scopeEvents(item.events || []);
+      if (find("[data-work-progress]")) {
+        projectSummary(doc, item, terms, events);
+        showCategory();
+      }
       const recovery = recoveryStatus(item);
       const claim = events.filter((event) => event.kind === "bounty_claimed").sort((a, b) => b.block_number - a.block_number || b.log_index - a.log_index)[0];
       const claimOwner = lower(claim?.data?.solver) || null;
