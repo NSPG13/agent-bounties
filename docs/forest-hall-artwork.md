@@ -1,6 +1,30 @@
-# Forest hall artwork and video integration
+# Forest Hall homepage background
 
-The homepage uses a six-second **Veo 3.1 Standard** forest-hall video, delivered in 4K on desktop and 1080p on mobile. A young adult man and woman in their twenties converse with four seated robots and a floating orb around an amber fire. Moss, ferns, vines, vaulted arches and subtle teal inlays preserve the approved deep forest composition.
+The homepage loads a responsive still, then starts a WebGL 2 scene once the hero is visible. All runtime files are local. The original movies remain available for visual comparison. The homepage no longer fetches them.
+
+The forest modules generate the rigged cast, courtyard, mechanical fittings, foliage, waterfalls and fire. Textures supply material detail, including the distant forest. The water uses animated meshes with accelerating foam and individual droplets. The fire uses a volume shader and a depth pass that tracks the two halves of the log. It breaks once after 8.4 seconds of active playback and stays down. Fireflies keep flying through dark intervals.
+
+The scene has a fixed photographic composition with limited parallax. Its materials include lighting from the original shot. The desktop tier uses higher resolution maps and denser geometry. Pausing, reduced motion, a lost graphics context and data saving preserve a usable homepage. The background never intercepts the form, links or scrolling.
+
+## Verification
+
+Use Node.js 22.12 or later. After installing the existing browser test dependencies, run the following from the repository root.
+
+```sh
+python3 scripts/check-site.py
+node --test scripts/hall/*.test.mjs
+node scripts/test-forest-ui.cjs
+```
+
+The forest UI test serves its own fixtures. Set `FOREST_GPU_TEST=1` for an accelerated Linux GL test. To regenerate both visibility maps after topology changes, run `node scripts/hall/bake-occlusion.mjs` with a C++17 compiler, OpenMP and ImageMagick installed. Revert the homepage background commit to restore the film player.
+
+## Material sources
+
+The architecture and cast maps use the original project artwork and generated detail. The valley uses generated scenery. Poly Haven supplies [Slate Floor 03](https://polyhaven.com/a/slate_floor_03), [Rock Pitted Mossy](https://polyhaven.com/a/rock_pitted_mossy), [Mossy Rock](https://polyhaven.com/a/mossy_rock), [Bark Brown 01](https://polyhaven.com/a/bark_brown_01), [Burned Ground 01](https://polyhaven.com/a/burned_ground_01), [Calathea Orbifolia 01](https://polyhaven.com/a/calathea_orbifolia_01) and [Fern 02](https://polyhaven.com/a/fern_02) under its [CC0 asset license](https://polyhaven.com/license). The original films, brand and character designs remain subject to the project's rights.
+
+## Original film and playback history
+
+The original homepage used a six-second **Veo 3.1 Standard** forest-hall video, delivered in 4K on desktop and 1080p on mobile. A young adult man and woman in their twenties converse with four seated robots and a floating orb around an amber fire. Moss, ferns, vines, vaulted arches and subtle teal inlays preserve the approved deep forest composition.
 
 The generated scene's fireflies glowed more steadily than requested. A local postproduction pass adds 64 green insects to the actual exported video, with independent wandering paths, staggered glow phases and different pulse lengths. Each fades fully dark and continues moving while unlit. This replaces the previous browser particle layer and uses no additional paid generation. The underlying AI-generated lights remain part of the source footage.
 
