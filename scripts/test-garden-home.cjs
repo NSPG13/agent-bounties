@@ -40,7 +40,10 @@ function contrast(a,b) { const values=[luminance(a),luminance(b)].sort((a,b)=>b-
       const header=await page.locator(".ab-site-header").evaluate(el=>{const brand=el.querySelector(".ab-site-brand").getBoundingClientRect(),nav=el.querySelector("nav").getBoundingClientRect();return {brand:{left:brand.left,right:brand.right,top:brand.top,bottom:brand.bottom},nav:{left:nav.left,right:nav.right,top:nav.top,bottom:nav.bottom}};});
       assert.ok(header.brand.right<=header.nav.left&&header.brand.left>=0&&header.nav.right<=width,"header has one nonoverlapping row");
       assert.ok(header.brand.top<header.nav.bottom&&header.nav.top<header.brand.bottom,"header items align vertically");
-      assert.equal(await page.locator(".ab-site-brand strong").innerText(),"Agentizable");
+      const wordmark = await page.locator(".ab-site-brand img:visible").evaluate(img => ({alt:img.alt,src:img.getAttribute("src"),height:img.getBoundingClientRect().height,decoded:img.naturalWidth>0}));
+      assert.equal(wordmark.alt,"Agentizable");assert.equal(wordmark.decoded,true);
+      assert.ok(wordmark.src.endsWith(`agentizable-wordmark-${theme === "light" ? "claro" : "oscuro"}.svg`));
+      assert.equal(wordmark.height,width<=480?46:64);
       assert.equal(await page.locator(".ab-metric").count(),4);
       assert.equal(await page.locator(".ab-manifesto .ab-garden-lily").count(),2);
       assert.equal(await page.locator(".ab-review-steps > li").count(),3);
