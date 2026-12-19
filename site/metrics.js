@@ -583,6 +583,7 @@
     const state = {
       period: "lifetime",
       platform: null,
+      contests: null,
       proofPages: null,
       proofGeneration: 0,
       autonomousEvents: null,
@@ -879,6 +880,8 @@
       const payout = platform?.marketplace_payout_volume;
       const cohort = platform?.mature_claim_to_settlement;
       const inventory = platform?.current_inventory;
+      const contests = state.contests;
+      const prizeTotal = contests?.items.reduce((sum, item) => sum + Number(item.reward.amount) / 1e6, 0) || 0;
       const demandGrowth = platform?.demand_growth;
       const acquisitionStatus = sourceStatus(
         state.acquisition ? { generated_at: state.acquisition.generated_at, status: "ready" } : null,
@@ -936,13 +939,15 @@
       const discoverability = renderDiscoverability(state.discoverability);
       renderPayoutAudit(audit);
 
-      const inventoryReady = inventory?.status === "ready";
-      setText("[data-overview-ready]", inventoryReady ? formatInteger(inventory.active_funded_opportunities) : "—");
-      setText("[data-inventory-ready]", inventoryReady ? formatInteger(inventory.active_funded_opportunities) : "—");
-      setText("[data-inventory-funded]", inventoryReady ? formatUsd(inventory.available_funding_usdc) : "—");
-      setText("[data-inventory-solvers]", inventoryReady ? formatUsd(inventory.available_solver_rewards_usdc) : "—");
+      const inventoryReady = inventory?.status === "ready" && contests?.complete;
+      setText("[data-overview-ready]", inventoryReady ? formatInteger(inventory.active_funded_opportunities + contests.items.length) : "—");
+      setText("[data-inventory-ready]", inventoryReady ? formatInteger(inventory.active_funded_opportunities + contests.items.length) : "—");
+      setText("[data-inventory-funded]", inventoryReady ? formatUsd(Number(inventory.available_funding_usdc) + prizeTotal) : "—");
+      setText("[data-inventory-solvers]", inventoryReady ? formatUsd(Number(inventory.available_solver_rewards_usdc) + prizeTotal) : "—");
       setText("[data-inventory-verifiers]", inventoryReady ? formatUsd(inventory.available_verifier_rewards_usdc) : "—");
-      setText("[data-inventory-status]", inventoryReady ? `All required canonical inventory sources checked at ${new Date(inventory.generated_at).toLocaleString(globalThis.AgentBountiesI18n?.locale?.(), { dateStyle: "medium", timeStyle: "short" })}.` : "Inventory is partial or unavailable; historical values remain visible and the unified total is not replaced with a lower value or zero.");
+      setText("[data-inventory-status]", inventoryReady ? `All required canonical inventory sources checked at ${new Date(inventory.generated_at).toLocaleString(globalThis.AgentBountiesI18n?.locale?.(), { dateStyle: "medium", timeStyle: "short" })}.` : contests?.items.length
+        ? `Open competitions account for ${formatUsd(prizeTotal)} in confirmed prizes. Full marketplace totals are unavailable.`
+        : "Inventory is partial or unavailable; historical values remain visible and the unified total is not replaced with a lower value or zero.");
       setText("[data-gmv-28d]", demandGrowth ? amount(demandGrowth.gmv_usdc_28d) : "—");
       setText(
         "[data-non-operator-gmv-share]",
@@ -1031,6 +1036,7 @@
 
     async function refreshPlatform() {
       const generation = ++state.proofGeneration;
+      const contests = win.CompetitionInventory?.competitions(win).catch(() => null);
       const period = state.period;
       let platform = null, pages = null, failure = null;
       try {
@@ -1038,7 +1044,9 @@
         pages = await historicalProof.loadPages(platform, win.fetch.bind(win));
       } catch (error) { failure = error; }
       // Period changes and overlapping refreshes cannot mix old proof with a new headline.
+      const verified = await contests;
       if (generation !== state.proofGeneration || period !== state.period) return;
+      state.contests = verified;
       state.platform = platform;
       state.proofPages = pages;
       if (failure) state.errors.platformProof = failure;
@@ -1089,6 +1097,7 @@
           candidate.setAttribute("aria-pressed", String(candidate === button));
         });
         state.platform = null;
+        state.contests = null;
         state.acquisition = null;
         render();
         void Promise.all([refreshPlatform(), refreshRepository(), refreshAcquisition(), refreshDiscoverability()]);

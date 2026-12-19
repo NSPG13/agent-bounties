@@ -86,7 +86,8 @@ async function boardWith(respond, recorded = true) {
   }};
   const store = recorded ? {'agent-bounties.board-snapshot.v1': JSON.stringify({recorded_at: '2026-10-16T02:00:00Z', items: [structuredClone(item)]})} : {};
   const localStorage = { getItem: key => store[key] ?? null, setItem: (key, value) => { store[key] = value; } };
-  const win = {location:new URL('https://agentizable.ai/earn.html'), localStorage, setInterval() {}, fetch: async () => respond()};
+  const win = {location:new URL('https://agentizable.ai/earn.html'), localStorage, setInterval() {}, fetch: async url => url.endsWith('/v1/base/open-competition-v4/bounties')
+    ? {ok: true, json: async () => ({ids: [], before: null})} : respond()};
   market.startBoard(win, doc);
   await new Promise(resolve => setImmediate(resolve));
   return { list: nodes.get('[data-opportunity-list]').innerHTML, summary: nodes.get('[data-market-summary]').textContent };
@@ -334,4 +335,86 @@ test('present malformed fee metadata cannot fall back to roomy legacy v1 coverag
     const p=projection();p.items[0].platform_fee=legacyFee;
     assert.equal(flow.fundedInventory(p).items.length,1);
   }
+});
+
+const competitionInventory = require('../site/competition-inventory.js');
+const competitionId = '0x' + 'a'.repeat(64);
+function competition(id = competitionId) {
+  return {
+    bounty_id: id, contract: '0x' + id.slice(2, 42), confirmed_block: 100,
+    status: 'open', funded_units: '2000000', paid_units: '0', winning_entry: null,
+    terms: { protocol: 'open-competition-v4', chain_id: 8453,
+      token: '0x833589fcd6edb6e08f4c7c32d4f71b54bda02913',
+      brief: { objective: 'Block by Block <Android>', reward_units: 2000000,
+        submission_cutoff: Math.floor(Date.now() / 1000) + 3600, winner_rule: 'first_valid',
+        verification: { kind: 'tests' } } },
+  };
+}
+function inventoryWindow(respond) {
+  return { location: new URL('https://agentizable.ai/earn'), async fetch(url) {
+    const result = respond(url.split('/v1/').pop());
+    return result ? { ok: true, json: async () => result } : { ok: false, status: 503 };
+  }};
+}
+test('confirmed V4 projects appear once in the live board, competition search and homepage counts', async () => {
+  const market = require('../site/marketplace.js');
+  const legacy = emptyBountiesProjection(['open-competition-v2-beta3']);
+  const win = inventoryWindow(path => {
+    if (path.startsWith('opportunities?')) return legacy;
+    if (path.endsWith('bounties')) return { ids: [competitionId], before: 1 };
+    if (path.endsWith('?before=1')) return { ids: [competitionId], before: null };
+    return competition();
+  });
+  const result = await market.loadOpportunities(win);
+  const now = Date.now();
+  assert.equal(result.items.length, 1);
+  assert.equal(market.filterItems(result.items, 'android', 'now', now, 'competition').length, 1);
+  assert.equal(market.filterItems(result.items, '', 'now', now, 'direct').length, 0);
+  const snapshot = home.marketSnapshot({marketplace_payout_volume:{lifetime:{usdc:5},lifetime_settled_rounds:1}}, legacy, now, result);
+  assert.equal(snapshot.availability.now, 1);
+  assert.equal(snapshot.availability.competition, 1);
+  const html = market.renderOpportunity(result.items[0], 0, now);
+  assert.ok(html.includes('open-contest.html?bounty=' + competitionId));
+  assert.match(html, /2.00<small>USDC prize/);
+  assert.match(html, /Block by Block &lt;Android&gt;/);
+  assert.doesNotMatch(html, /participate.html|submissions.html/);
+});
+test('a missing legacy feed or failed competition detail preserves confirmed projects', async () => {
+  const other = '0x' + 'b'.repeat(64);
+  const win = inventoryWindow(path => {
+    if (path.endsWith('bounties')) return { ids: [competitionId, other], before: null };
+    if (path.endsWith(competitionId)) return competition();
+  });
+  const result = await competitionInventory.load(win);
+  assert.equal(result.items.length, 1);
+  assert.equal(result.coverage.state, 'partial');
+});
+test('closed, awarded, expired, mismatched and underfunded competitions never count as open work', async () => {
+  for (const change of [
+    {status:'paid'}, {status:'awarded'}, {status:'evaluating'}, {status:'closed_without_winner'},
+    {winning_entry:'0'}, {funded_units:'1'}, {bounty_id:'0x'+'f'.repeat(64)},
+    {terms:{...competition().terms,chain_id:84532}},
+    {terms:{...competition().terms,brief:{...competition().terms.brief,submission_cutoff:1}}},
+  ]) {
+    const result = await competitionInventory.competitions(inventoryWindow(path => path.endsWith('bounties')
+      ? {ids:[competitionId],before:null} : {...competition(), ...change}));
+    assert.equal(result.items.length, 0);
+  }
+});
+test('a temporary detail outage retries and a persistent one leaves availability unconfirmed', async () => {
+  const legacy = {schema_version: 'agent-bounties/opportunity-projection-v1', network: 'base-mainnet',
+    applied_view: 'ready_to_earn', degraded: false, source_statuses: [{source_type:'canonical_base', available:true}], items:[]};
+  let calls = 0;
+  const win = inventoryWindow(path => {
+    if (path.startsWith('opportunities?')) return legacy;
+    if (path.endsWith('bounties')) return {ids:[competitionId], before:null};
+    if (++calls === 2) return competition();
+  });
+  const recovered = await competitionInventory.load(win);
+  assert.equal(recovered.coverage.state, 'complete');
+  assert.equal(recovered.items.length, 1);
+  const missing = await competitionInventory.load(win);
+  assert.equal(missing.coverage.state, 'partial');
+  assert.equal(missing.items.length, 0);
+  assert.ok(missing.coverage.message);
 });
