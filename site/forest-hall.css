@@ -466,9 +466,13 @@ html:not(:lang(es)) .forest-home [data-home-copy="es"] { display: none; }
 .forest-home .ab-button--primary { box-shadow: inset 0 -5px 0 #2f7a27,0 8px 20px #07110c30; transition: transform .09s ease,box-shadow .09s ease,background-color .15s ease; }
 .forest-home .ab-button--primary:active { transform: translateY(3px); box-shadow: inset 0 -2px 0 #2f7a27,0 2px 6px #07110c30; }
 @media (max-width: 850px) {
-  .forest-home .ab-manifesto { padding: 56px 24px 48px; display: grid; grid-template-columns: 1fr 1fr; }
-  .ab-garden-lily { position: static; width: 62px; height: 99px; justify-self: center; margin-bottom: 18px; }
-  .forest-home .ab-manifesto h2, .forest-home .ab-manifesto .ab-project-intro { grid-column: 1 / -1; }
+  /* Owner, Dec 19: on phones and tablets the sprigs stand beside the title, left and right, not above it. */
+  .forest-home .ab-manifesto { padding: 56px 16px 48px; display: grid; grid-template-columns: auto minmax(0,1fr) auto; grid-template-areas: "left title right" "intro intro intro"; column-gap: 8px; align-items: center; }
+  .ab-garden-lily { position: static; width: 38px; height: 61px; margin: 0; align-self: center; }
+  .ab-garden-lily--left { grid-area: left; }
+  .ab-garden-lily--right { grid-area: right; }
+  .forest-home .ab-manifesto h2 { grid-area: title; }
+  .forest-home .ab-manifesto .ab-project-intro { grid-area: intro; }
   .forest-home .ab-project-panel { grid-template-columns: minmax(0,1fr); }
   .forest-home .ab-project-brief { padding: 50px 24px 28px; }
   .forest-home .ab-garden-process-cta > svg { display: none; }
@@ -481,7 +485,8 @@ html:not(:lang(es)) .forest-home [data-home-copy="es"] { display: none; }
   .forest-home .ab-metric:nth-of-type(3) { border-left: 0; }
   .forest-home .ab-metric:nth-of-type(n+3) { border-top: 1px solid var(--ab-line); }
   .forest-home .ab-metric small { font-size: 11px; }
-  .forest-home .ab-manifesto h2 { font-size: clamp(30px,8vw,46px); }
+  /* Sized so "es agentizable." stays on one line between the two sprigs down to 320px. */
+  .forest-home .ab-manifesto h2 { font-size: clamp(20px, 10.4vw - 12px, 46px); }
   .forest-home .ab-projects { width: calc(100% - 40px); padding-bottom: 56px; }
   .forest-home .ab-project-tabs { gap: 10px 8px; }
   .forest-home .ab-project-tabs button { padding: 11px 13px 13px; font-size: 14px; }
