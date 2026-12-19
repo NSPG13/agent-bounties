@@ -1,0 +1,43 @@
+/* Shared brand feedback: appearance only, no script or action interception. */
+:root {
+  --glow: #52dde3;
+  --glow-core: #7ce7ee;
+  --glow-ring: var(--glow);
+}
+:root[data-theme="light"] { --glow-ring: #137f86; }
+
+/* Keep the primary button's green base while its existing press moves it down. */
+.ab-button--primary { --ab-press-base-shadow: inset 0 -2px 0 #2f7a27; }
+
+:is(button, input[type="button"], input[type="submit"], input[type="reset"],
+    [role="button"], a.ab-button, a.button, a.market-button, a.about-button,
+    a.guild-button, a.install-button, .ab-site-nav a):not(:disabled):not([aria-disabled="true"]):active {
+  animation: ab-button-press-glow 250ms ease-out both;
+}
+@keyframes ab-button-press-glow {
+  0%, 35% {
+    box-shadow: var(--ab-press-base-shadow, 0 0 0 0 transparent),
+      0 0 0 2px var(--glow-ring), 0 0 18px var(--glow);
+  }
+  100% {
+    box-shadow: var(--ab-press-base-shadow, 0 0 0 0 transparent),
+      0 0 0 0 transparent, 0 0 0 transparent;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(button, input[type="button"], input[type="submit"], input[type="reset"],
+      [role="button"], a.ab-button, a.button, a.market-button, a.about-button,
+      a.guild-button, a.install-button, .ab-site-nav a):not(:disabled):not([aria-disabled="true"]):active {
+    animation: none;
+    transform: none !important;
+    transition: none !important;
+    box-shadow: var(--ab-press-base-shadow, 0 0 0 0 transparent),
+      0 0 0 2px var(--glow-ring) !important;
+  }
+}
+@media (forced-colors: active) {
+  :is(button, [role="button"], .ab-site-nav a):active {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
+}
