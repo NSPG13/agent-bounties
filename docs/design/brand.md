@@ -1,6 +1,6 @@
 # Agentizable brand guide
 
-Status: draft for owner approval (Ailyn, Dec 19, 2026). The visual version is in the owner's design canvas, page "Guía de marca".
+Status: approved by the owner (Ailyn, Dec 19, 2026). The visual version is in the owner's design canvas, page "Guía de marca".
 It applies to the public site and to the Workspace. New screens follow it. Where existing CSS disagrees, the CSS changes.
 
 ## 1. Logo
