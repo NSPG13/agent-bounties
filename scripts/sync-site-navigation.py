@@ -58,7 +58,8 @@ def sync(check=False):
         post_label = "Post a project"
         assets = f'''    <link rel="stylesheet" href="{prefix}site-navigation.css?v=11">
     <link rel="stylesheet" href="{prefix}forest-ui.css?v=12">
-{home_atmosphere}    <script src="{prefix}forest-theme.js?v=2"></script>
+{home_atmosphere}    <link rel="stylesheet" href="{prefix}button-press.css?v=1">
+    <script src="{prefix}forest-theme.js?v=2"></script>
     <script src="{prefix}site-navigation.js?v=7" defer></script>
     <script src="{prefix}i18n.js?v={i18n_version}" defer></script>
     <link rel="alternate" type="text/markdown" href="{prefix}agent/post.md" title="How AI agents {post_label.lower()}">
