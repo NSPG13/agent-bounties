@@ -14,33 +14,16 @@ from typing import Any
 import render_deploy_recovery as render
 
 
-SERVICES = (
-    render.ServiceSpec(
-        "agent-bounties-api",
-        "web_service",
-        "https://agent-bounties-api.onrender.com/health",
-    ),
-    render.ServiceSpec(
-        "agent-bounties-open-competition-v2-beta3-indexer",
-        "background_worker",
-        None,
-    ),
-    render.ServiceSpec(
-        "agent-bounties-open-competition-v2-beta3-shadow",
-        "background_worker",
-        None,
-    ),
-    render.ServiceSpec(
-        "agent-bounties-open-competition-v2-beta3-keeper",
-        "background_worker",
-        None,
-    ),
-    render.ServiceSpec(
-        "agent-bounties-open-competition-v2-beta3-broker",
-        "background_worker",
-        None,
-    ),
-)
+def diagnostic_targets() -> tuple[str, list[dict[str, Any]]]:
+    inventory = json.loads(render.PUBLIC_RUNTIME_INVENTORY_PATH.read_text(encoding="utf-8"))
+    services = inventory["services"]
+    api, = [s for s in services if s.get("health_url") == "https://api.agentizable.ai/health"]
+    readers = [s for s in services if s["type"] == "background_worker" and (
+        "open-competition" in s["name"] or s.get("dockerfile") in {
+            "./Dockerfile.recovery-indexers", "./Dockerfile.competition-recovery-reader"
+        }
+    )]
+    return render.validate_owner_id(inventory["workspace_id"]), [api, *readers]
 
 
 def collect(
@@ -51,14 +34,20 @@ def collect(
     end = now.astimezone(timezone.utc)
     start = end - timedelta(hours=1)
     services = []
-    for spec in SERVICES:
-        service = client.resolve_service(spec)
-        service_id = service.get("id")
-        owner_id = service.get("ownerId")
-        if not isinstance(service_id, str) or not service_id.startswith("srv-"):
-            raise render.RecoveryError(f"{spec.name} is missing its Render service id")
-        if not isinstance(owner_id, str) or not owner_id:
-            raise render.RecoveryError(f"{spec.name} is missing its Render workspace id")
+    owner_id, targets = diagnostic_targets()
+    for target in targets:
+        service_id = target["id"]
+        try:
+            service = client._read_with_retry(f"/services/{service_id}")
+        except render.RenderHttpError as error:
+            if error.status != 404:
+                raise
+            services.append({"name": target["name"], "service_id": service_id, "status": "not_found"})
+            continue
+        if (service.get("id"), service.get("ownerId"), service.get("name"), service.get("type")) != (
+            service_id, owner_id, target["name"], target["type"]
+        ):
+            raise render.RecoveryError(f"Unexpected Render identity for {target['name']}")
         parameters: dict[str, object] = {
             "ownerId": owner_id,
             "resource": [service_id],
@@ -72,7 +61,8 @@ def collect(
         summary = render.summarize_build_logs(client._read_with_retry(f"/logs?{query}"))
         services.append(
             {
-                "name": spec.name,
+                "name": target["name"],
+                "status": service.get("suspended"),
                 "service_id": service_id,
                 "runtime_logs": summary,
             }

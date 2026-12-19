@@ -172,6 +172,7 @@ async fn run_case(case: &str) {
                 Some(factory.clone()),
             )
             .await;
+            assert_eq!(snapshot.observation_error, Some("snapshot_timed_out"));
             assert!(snapshot.heartbeat.is_none());
             assert!(snapshot.cursor.is_none());
             let mut observation = finish_projection_observation(
@@ -187,6 +188,7 @@ async fn run_case(case: &str) {
         }
         "heads_shared" => {
             let snapshot = ReaderSnapshot {
+                observation_error: None,
                 protocol: AUTONOMOUS_PROTOCOL_VERSION,
                 factory: Some(factory.clone()),
                 heartbeat: Some(heartbeat),
