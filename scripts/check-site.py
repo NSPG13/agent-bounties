@@ -121,6 +121,12 @@ REQUIRED_FILES = {
     "forest-theme.js",
     "forest-home.js",
     "forest-hall.js",
+    "forest-engine.js",
+    "forest-worker.js",
+    "forest-shaders.js",
+    "forest-model.js",
+    "forest-world.js",
+    "forest-cast.js",
     "forest-hall.css",
     "feature-tour.css",
     "feature-tour.js",
@@ -311,6 +317,12 @@ ALLOWED_UI_CODE = {
     "forest-theme.js",
     "forest-home.js",
     "forest-hall.js",
+    "forest-engine.js",
+    "forest-worker.js",
+    "forest-shaders.js",
+    "forest-model.js",
+    "forest-world.js",
+    "forest-cast.js",
     "forest-hall.css",
     "feature-tour.css",
     "feature-tour.js",
@@ -421,6 +433,10 @@ ALLOWED_UI_CODE = {
     "vendor/phone-wallet.bundle.js",
 }
 EXPECTED_SCENE_ASSETS = {
+    "assets/forest/hall-still.webp",
+    "assets/forest/hall-still-small.webp",
+    *(f"assets/forest/hall-{material}{size}.webp"
+      for material in ("arcade", "fronds", "stone", "tailor", "valley") for size in ("", "-small")),
     "assets/forest/agent-hall-loop-poster-v2.webp",
     "assets/forest/agent-hall-loop-poster-small-v2.webp",
     "assets/forest/agent-hall-v1.webp",
@@ -983,7 +999,7 @@ def check_analytics(site_dir: Path, repo_root: Path) -> None:
         [
             'data-post-auth-start',
             'posting-auth.js?v=4',
-            'solarpunk-home.js?v=57',
+            'solarpunk-home.js?v=58',
             'bounty-composer-v2.js?v=62',
             'label: "LOG IN TO POST"',
             'credentials: "include"',
@@ -1762,7 +1778,7 @@ def main() -> int:
         str(repo_root / "scripts/test-posting-v2-plan.cjs"),
         str(repo_root / "scripts/test-website-v2-posting-fixture.cjs"),
     ], check=True)
-    for relative in sorted(REQUIRED_FILES | EXPECTED_SCENE_ASSETS):
+    for relative in sorted(REQUIRED_FILES | EXPECTED_SCENE_ASSETS | {"assets/forest/hall-occlusion.bin", "assets/forest/hall-occlusion-small.bin"}):
         if not (site_dir / relative).exists():
             fail(f"missing required site file: {relative}")
 
@@ -1792,7 +1808,14 @@ def main() -> int:
     expected_webp = EXPECTED_SCENE_ASSETS | EXPECTED_INTEGRATION_ASSETS
     if images != expected_webp:
         fail(f"orphaned or missing WebP assets: extra={sorted(images - expected_webp)} missing={sorted(expected_webp - images)}")
-    for name, budget in (("agent-hall-v1.webp", 500_000), ("agent-hall-small-v1.webp", 200_000), ("agent-hall-loop-poster-v2.webp", 500_000), ("agent-hall-loop-poster-small-v2.webp", 200_000), ("agent-hall-veo-v2.mp4", 20_000_000), ("agent-hall-veo-small-v2.mp4", 5_000_000)):
+    for name, budget in (("agent-hall-v1.webp", 500_000), ("agent-hall-small-v1.webp", 200_000), ("agent-hall-loop-poster-v2.webp", 500_000), ("agent-hall-loop-poster-small-v2.webp", 200_000), ("agent-hall-veo-v2.mp4", 20_000_000), ("agent-hall-veo-small-v2.mp4", 5_000_000),
+                         ("hall-arcade.webp", 2_200_000), ("hall-arcade-small.webp", 390_000),
+                         ("hall-occlusion.bin", 200_000), ("hall-occlusion-small.bin", 90_000),
+                         ("hall-fronds.webp", 400_000), ("hall-fronds-small.webp", 90_000),
+                         ("hall-stone.webp", 1_200_000), ("hall-stone-small.webp", 185_000),
+                         ("hall-tailor.webp", 2_300_000), ("hall-tailor-small.webp", 180_000),
+                         ("hall-valley.webp", 520_000), ("hall-valley-small.webp", 80_000),
+                         ("hall-still.webp", 500_000), ("hall-still-small.webp", 165_000)):
         if (site_dir / "assets/forest" / name).stat().st_size > budget:
             fail(f"forest hall artwork exceeds its delivery budget: {name}")
 

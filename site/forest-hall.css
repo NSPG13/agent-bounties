@@ -75,8 +75,16 @@ html:not(:lang(es)) .forest-home .ab-closing [data-home-copy="es"] { display: no
 .forest-home .ab-hero::before { content: none; }
 .ab-forest-backdrop { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; background: #07110c; }
 .ab-forest-backdrop picture { display: contents; }
-.ab-forest-poster, .ab-forest-video { display: block; position: absolute; width: 100%; height: 100%; object-fit: cover; object-position: center 72%; }
-.ab-forest-backdrop::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, #07110c70 0%, #07110c99 25%, #07110c80 48%, #07110c00 67%, #07110c00 82%, var(--ab-bg) 100%), radial-gradient(ellipse at 50% 27%, #07110c99 0%, #07110c20 52%, transparent 75%); }
+.ab-forest-canvas { display: block; position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 72%; opacity: 0; pointer-events: none; }
+[data-media-state="interactive"] .ab-forest-canvas { opacity: 1; transition: opacity .48s ease; }
+[data-media-state="interactive"] .ab-forest-poster { visibility: hidden; transition: visibility 0s .52s; }
+/* The dense-screen material pass includes the text and edge gradients.
+   Raise only that canvas above the poster's CSS gradient during its fade. */
+.ab-forest-backdrop[data-fused-grade] .ab-forest-canvas { z-index: 1; }
+/* Keep reflected mortar visible until the transition into the next section. */
+@media (min-width: 701px) { .ab-forest-backdrop { --ab-paving-fade: 92.5%; } }
+.ab-forest-poster { display: block; position: absolute; width: 100%; height: 100%; object-fit: cover; object-position: center 72%; }
+.ab-forest-backdrop::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, #07110c70 0%, #07110c99 25%, #07110c64 43%, #07110c00 59%, #07110c00 var(--ab-paving-fade, 88%), var(--ab-bg) 100%), radial-gradient(ellipse 67% 46% at 50% 27%, #07110c99 0%, #07110c20 52%, transparent 75%); }
 .ab-hero-content { position: relative; z-index: 1; }
 .forest-home .ab-hero-content { --ab-ink: #edf1e8; --ab-muted: #d1ddcd; --ab-panel: #101e16; --ab-bg: #07110c; --ab-line: #435341; --ab-moss: #8ccd69; --ab-highlight: #203c27; color: var(--ab-ink); }
 .forest-home .ab-hero mark { color: var(--ab-accent); background: #102619; }
@@ -87,9 +95,11 @@ html:not(:lang(es)) .forest-home .ab-closing [data-home-copy="es"] { display: no
 .forest-home .ab-task-actions .ab-button { width: min(100%, var(--ab-post-width)); min-width: 0; min-height: var(--ab-post-height); }
 .ab-payment-note { margin: 0; text-wrap: balance; color: var(--ab-muted); font-size: clamp(14px, 1.15vw, 16px); line-height: 1.5; text-shadow: 0 2px 12px #000; }
 .forest-home .ab-ai-shortcut { color: #edf1e8; background: #07110ca6; border-radius: 20px; padding: 7px 15px; }
-.ab-forest-clearing { height: clamp(230px, 22vw, 330px); pointer-events: none; }
-.ab-forest-controls { display: flex; justify-content: center; min-height: 34px; margin: 0 auto; }
-.ab-forest-controls button { border: 1px solid #83927880; border-radius: 999px; background: #07110ccc; color: #e1ead8; font-size: 11px; padding: 8px 14px; backdrop-filter: blur(8px); }
+/* Retain the open view of the actors without compositing a transparent
+   hero-sized tile just to put the pause button over the WebGL canvas. */
+.ab-forest-clearing { width: 0; visibility: hidden; height: max(clamp(230px, 22vw, 330px), 42vw - 474px); pointer-events: none; }
+.ab-forest-controls { position: relative; width: max-content; max-width: 100%; transform: translateZ(0); display: flex; justify-content: center; min-height: 34px; margin: 0 auto; }
+.ab-forest-controls button { border: 1px solid #83927880; border-radius: 999px; background: #07110ce8; color: #e1ead8; font-size: 11px; padding: 8px 14px; }
 .ab-forest-controls button::before { content: "Ⅱ"; display: inline-block; margin-right: 8px; font-size: 10px; }
 .ab-forest-controls button[aria-pressed="true"]::before { content: "▷"; }
 .ab-forest-controls button:hover { background: #203c27; }
@@ -127,17 +137,30 @@ html:not(:lang(es)) .forest-home .ab-closing [data-home-copy="es"] { display: no
 }
 .forest-home .ab-closing .ab-closing-title--es strong,
 .forest-home .ab-closing .ab-closing-title--en strong { font-weight: inherit; color: var(--ab-accent); }
-[data-theme="light"] .ab-forest-backdrop::after { background: linear-gradient(180deg, #07110c70 0%, #07110c99 25%, #07110c80 48%, #07110c00 67%, #07110c00 82%, #f7f8f2 100%), radial-gradient(ellipse at 50% 27%, #07110c99 0%, #07110c20 52%, transparent 75%); }
+[data-theme="light"] .ab-forest-backdrop::after { background: linear-gradient(180deg, #07110c70 0%, #07110c99 25%, #07110c64 43%, #07110c00 59%, #07110c00 var(--ab-paving-fade, 88%), #f7f8f2 100%), radial-gradient(ellipse 67% 46% at 50% 27%, #07110c99 0%, #07110c20 52%, transparent 75%); }
 @media (max-width: 700px) {
   .forest-home .ab-closing h2[data-home-copy] { font-size: min(36px, 9.4vw); }
   .forest-home .ab-hero { padding-top: 32px; }
   .forest-home .ab-task-actions { --ab-post-width: 320px; }
-  .ab-forest-poster, .ab-forest-video { object-fit: cover; object-position: center bottom; }
+  .ab-forest-poster { object-fit: cover; object-position: center bottom; }
   .ab-forest-clearing { height: 240px; }
   .forest-home .ab-metrics { margin-top: 8px; }
   .ab-forest-controls { min-height: 34px; }
 }
-@media (prefers-reduced-motion: reduce) { .ab-forest-video { display: none; } .ab-forest-controls button { display: none; } }
+/* Keep the entire semicircle visible on narrow screens. The sky overlaps
+   the upper poster behind the text, while there is only one moving layer. */
+@media (max-width: 560px) {
+  .ab-forest-backdrop::before {
+    content: ""; position: absolute; inset: 0;
+    background: url("assets/forest/hall-still-small.webp") center top / cover;
+    mask-image: linear-gradient(#000 0%, transparent 62%);
+  }
+  .ab-forest-poster, .ab-forest-canvas {
+    top: auto; bottom: 0; height: min(100%, 99vw);
+    mask-image: linear-gradient(transparent, #000 32%);
+  }
+}
+@media (prefers-reduced-motion: reduce) { .ab-forest-canvas { display: none; } .ab-forest-controls button { display: none; } }
 
 /* Open forest statistics: a shared landscape, not a row of cards. */
 .forest-home .ab-metrics { width: calc(100% - 64px); max-width: 1440px; margin: 0 auto; padding: 54px 0; gap: 0; overflow: visible; grid-template-columns: repeat(4, minmax(0, 1fr)); border-bottom: 1px solid var(--ab-line); background: radial-gradient(ellipse at 50% 100%, #8ccd690b, transparent 70%); }

@@ -31,9 +31,15 @@ async function fits(page, selector) {
 async function main() {
   await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
   const origin = `http://127.0.0.1:${server.address().port}`;
-  const browser = await chromium.launch({headless:true, executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || undefined});
+  const browser = await chromium.launch({
+    headless:true, executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || undefined,
+    args:process.env.FOREST_GPU_TEST==="1" ? ["--enable-gpu","--use-gl=angle","--use-angle=gl"] : []
+  });
   try {
-    for (const width of [320,390,701,768,900,1280,1440,1920]) {
+    // Keep all responsive journeys in the normal gate. The focused pass
+    // is useful when iterating on context loss and browser motion policy.
+    const widths=process.argv.includes("--motion-only")?[]:[320,390,701,768,900,1280,1440,1920];
+    for (const width of widths) {
       const ctx = await browser.newContext({viewport:{width,height:900},reducedMotion:"reduce",colorScheme:"light",locale:"en-US",timezoneId:"America/Los_Angeles"});
 
       await ctx.addInitScript(() => localStorage.setItem("agentizable.tour.home.v2", "dismissed"));
@@ -64,9 +70,9 @@ async function main() {
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth),"home fits");
       await page.locator(".ab-forest-poster").evaluate(image => image.decode());
       assert.equal(await page.locator("[data-forest-scene]").getAttribute("data-media-state"),"artwork");
-      assert.equal(await page.locator("[data-forest-video]").getAttribute("src"),null,"reduced motion does not fetch the background video");
+      assert.equal(await page.locator("[data-forest-scene] :is(video,canvas)").count(),0,"reduced motion loads no media or WebGL");
       assert.equal(await page.locator("[data-forest-pause]").isVisible(),false,"reduced motion uses the static artwork");
-      assert.ok(await page.locator(".ab-forest-poster").evaluate(image=>image.currentSrc.includes(innerWidth<=700?"agent-hall-loop-poster-small-v2.webp":"agent-hall-loop-poster-v2.webp")),"responsive forest artwork");
+      assert.ok(await page.locator(".ab-forest-poster").evaluate(image=>image.currentSrc.includes(innerWidth<=700?"hall-still-small.webp":"hall-still.webp")),"responsive forest artwork");
       assert.deepEqual(await page.locator(".ab-site-nav a").allTextContents(), ["Join", "Workspace"]);
       assert.equal(await page.locator(".ab-site-menu, [data-site-header] .ab-site-login").count(), 0);
       assert.equal(await page.locator("#hero-title mark:visible").innerText(), "To AI Agents");
@@ -187,11 +193,12 @@ async function main() {
       await page.evaluate(()=>scrollTo(0,0));
       await capture(page,`home-${width}`);
       await page.emulateMedia({reducedMotion:"no-preference"});
-      await page.waitForFunction(()=>document.querySelector("[data-forest-scene]").dataset.mediaState==="video");
-      assert.equal(await page.locator("[data-forest-video]").evaluate(el=>el.videoWidth),width<=700?1920:3840,"responsive video retains high resolution");
+      await page.waitForFunction(()=>document.querySelector("[data-forest-scene]").dataset.mediaState==="interactive");
+      assert.equal(await page.locator("[data-forest-scene]").getAttribute("data-forest-tier"),width<=700?"compact":"desktop");
+      assert.equal(await page.locator("[data-forest-scene] video").count(),0,"the new engine uses no video");
       await page.locator("[data-forest-pause]").click();
       await page.evaluate(()=>scrollTo(0,0));
-      await capture(page,`home-video-${width}`);
+      await capture(page,`home-webgl-${width}`);
       await page.locator("[data-forest-pause]").click();
       await page.emulateMedia({reducedMotion:"reduce"});
       await page.locator('button[data-theme-choice="light"]').click();
@@ -304,83 +311,86 @@ async function main() {
     await motion.route("**/*", route => new URL(route.request().url()).origin === origin ? route.continue() : route.fulfill({ status: 503, body: "Isolated motion check" }));
     const animated = await motion.newPage(); await animated.goto(origin);
     await animated.waitForFunction(()=>document.querySelector("[data-forest-scene]").dataset.forestMotion==="running");
-    await animated.waitForFunction(()=>document.querySelector("[data-forest-scene]").dataset.mediaState==="video");
-    const video = animated.locator("[data-forest-video]");
-    const media = await video.evaluate(el=>({duration:el.duration,width:el.videoWidth,height:el.videoHeight,muted:el.muted,loop:el.loop}));
-    assert.ok(Math.abs(media.duration-6)<.1,"delivered clip is six seconds");
-    assert.equal(media.width,3840,"desktop delivers the 4K clip");
-    assert.equal(media.height,2160);
-    assert.ok(media.muted && media.loop,"background plays silently and loops");
-    const frameTime = await video.evaluate(el=>el.currentTime);
-    await animated.waitForFunction(before=>Math.abs(document.querySelector("[data-forest-video]").currentTime-before)>.1,frameTime);
-    await video.evaluate(el=>{el.currentTime=el.duration-.25;});
-    await animated.waitForFunction(()=>document.querySelector("[data-forest-video]").currentTime<1);
-    assert.equal(await video.evaluate(el=>el.paused),false,"the actual media repeats across its loop boundary");
+    await animated.waitForFunction(()=>document.querySelector("[data-forest-scene]").dataset.mediaState==="interactive");
+    const stage=animated.locator("[data-forest-scene]"),canvas=stage.locator("canvas");
+    assert.equal(await canvas.count(),1);
+    assert.equal(await canvas.evaluate(c=>c.getContext("webgl2").getError()),0,"valid WebGL frame");
+    assert.equal(await stage.locator("video").count(),0);
+    assert.equal(await animated.evaluate(()=>performance.getEntriesByType("resource").filter(r=>r.name.includes(".mp4")).length),0);
+    await canvas.evaluate(c=>{
+      const gl=c.getContext("webgl2"),fn=gl.drawArraysInstanced.bind(gl);
+      window.submitted=0;
+      gl.drawArraysInstanced=(...args)=>{window.submitted++;return fn(...args)};
+    });
+    await animated.waitForFunction(()=>window.submitted>5);
     // Pause is persistent, leaves the task intact, and never triggers wallet/account work.
     await animated.emulateMedia({reducedMotion:"reduce"});
+    await animated.waitForFunction(()=>document.querySelector("[data-forest-scene]").dataset.mediaState==="artwork",null,{timeout:2000});
+    assert.equal(await stage.getAttribute("data-forest-motion"),"paused","live reduced motion suspends the visible renderer");
     const selectedTask = "Keep my project description while pausing the background.";
     await animated.evaluate(task=>{const input=document.querySelector("#home-task");input.value=task;input.dispatchEvent(new Event("input",{bubbles:true}));},selectedTask);
     await animated.evaluate(()=>scrollTo(0,0));
     await animated.emulateMedia({reducedMotion:"no-preference"});
-    await animated.waitForFunction(()=>!document.querySelector("[data-forest-video]").paused);
+    await animated.waitForFunction(()=>document.querySelector("[data-forest-scene]").dataset.mediaState==="interactive");
     await animated.locator("[data-forest-pause]").click();
     assert.equal(await animated.locator("[data-forest-pause]").getAttribute("aria-pressed"),"true");
-    assert.equal(await video.evaluate(el=>el.paused),true);
+    assert.equal(await stage.getAttribute("data-forest-motion"),"paused");
+    const stopped=await animated.evaluate(()=>window.submitted);
+    await animated.waitForTimeout(250);
+    assert.equal(await animated.evaluate(()=>window.submitted),stopped);
     await animated.reload();
     assert.equal(await animated.locator("[data-forest-pause]").innerText(),"Play atmosphere");
     assert.equal(await animated.locator("#home-task").inputValue(),selectedTask);
-    assert.equal(await video.getAttribute("src"),null,"saved pause avoids loading video after reload");
+    assert.equal(await canvas.count(),0,"saved pause avoids loading WebGL after reload");
     await animated.locator("[data-forest-pause]").click();
     assert.equal(await animated.locator("[data-forest-scene]").getAttribute("data-forest-motion"),"running");
-    await animated.waitForFunction(()=>!document.querySelector("[data-forest-video]").paused);
+    await animated.waitForFunction(()=>document.querySelector("[data-forest-scene]").dataset.mediaState==="interactive");
     await animated.locator("#projects").scrollIntoViewIfNeeded();
-    await animated.waitForFunction(()=>document.querySelector("[data-forest-video]").paused);
+    await animated.waitForFunction(()=>document.querySelector("[data-forest-scene]").dataset.forestMotion==="paused");
     const row = animated.locator(".ab-review-steps");
     assert.equal(await row.evaluate(el => getComputedStyle(el).animationName), "none", "review guidance stays still");
     await animated.emulateMedia({ reducedMotion: "reduce" });
+    // CSS can apply before the media query change event reaches the controller.
+    await animated.waitForFunction(()=>document.querySelector("[data-forest-scene]").dataset.mediaState==="artwork",null,{timeout:2000});
     assert.equal(await row.evaluate(el => getComputedStyle(el).animationName), "none");
     assert.equal(await animated.locator("[data-forest-pause]").isVisible(),false);
     assert.equal(await animated.locator("[data-forest-scene]").getAttribute("data-forest-motion"),"paused");
-    assert.equal(await video.isVisible(),false,"live reduced-motion switch returns to poster");
+    assert.equal(await stage.getAttribute("data-media-state"),"artwork","live reduced-motion switch returns to poster");
+    await animated.emulateMedia({reducedMotion:"no-preference"});
+    await animated.evaluate(()=>scrollTo(0,0));
+    await animated.waitForFunction(()=>document.querySelector("[data-forest-scene]").dataset.mediaState==="interactive");
+    await canvas.evaluate(c=>c.getContext("webgl2").getExtension("WEBGL_lose_context").loseContext());
+    await animated.waitForFunction(()=>document.querySelector("[data-forest-scene]").dataset.forestTier==="still");
+    assert.equal(await canvas.count(),0,"lost contexts are disposed");
+    assert.equal(await animated.locator(".ab-forest-poster").isVisible(),true);
     await motion.close();
     const broken = await browser.newContext({ viewport: { width: 390, height: 900 }, reducedMotion: "no-preference" });
 
     await broken.addInitScript(() => localStorage.setItem("agentizable.tour.home.v2", "dismissed"));
     await broken.route("**/*", route => {
       const url=new URL(route.request().url());
-      return url.pathname.endsWith(".mp4") || url.origin!==origin ? route.fulfill({status:503,body:"Isolated media outage"}) : route.continue();
+      return url.pathname.endsWith("hall-tailor-small.webp") || url.origin!==origin ? route.fulfill({status:503,body:"Isolated media outage"}) : route.continue();
     });
     const fallback=await broken.newPage();await fallback.goto(origin);
-    await fallback.waitForFunction(()=>document.querySelector("[data-forest-video]").error);
+    await fallback.waitForFunction(()=>document.querySelector("[data-forest-scene]").dataset.forestTier==="still");
     assert.equal(await fallback.locator("[data-forest-scene]").getAttribute("data-media-state"),"artwork");
-    assert.equal(await fallback.locator("[data-forest-video]").isVisible(),false);
+    assert.equal(await fallback.locator("[data-forest-scene] canvas").count(),0);
     await fallback.emulateMedia({reducedMotion:"reduce"});
-    const fallbackTask = "Keep this project when the video is unavailable.";
+    const fallbackTask = "Keep this project when the renderer is unavailable.";
     await fallback.locator("#home-task").evaluate((el,text) => { el.value = text; el.dispatchEvent(new Event("input", {bubbles:true})); },fallbackTask);
     await fallback.locator("#how-it-works [data-bounty-open]").click();
     await fallback.waitForURL("**/post.html?mode=manual#project");
     assert.equal(await fallback.locator("#bounty-composer-input").inputValue(),fallbackTask);
     await broken.close();
-    const blocked = await browser.newContext({ viewport: { width: 1280, height: 900 }, reducedMotion: "no-preference" });
-
-    await blocked.addInitScript(() => localStorage.setItem("agentizable.tour.home.v2", "dismissed"));
-    await blocked.route("**/*", route => new URL(route.request().url()).origin === origin ? route.continue() : route.fulfill({status:503,body:"Isolated autoplay check"}));
-    await blocked.addInitScript(()=>{
-      const play=HTMLMediaElement.prototype.play;
-      let refused=false;
-      HTMLMediaElement.prototype.play=function(...args) {
-        if(this.matches("[data-forest-video]")&&!refused) {refused=true;return Promise.reject(new DOMException("Autoplay requires a gesture","NotAllowedError"));}
-        return play.apply(this,args);
-      };
-    });
-    const manual=await blocked.newPage();await manual.goto(origin);
-    await manual.getByRole("button",{name:"Play atmosphere",exact:true}).waitFor();
-    assert.equal(await manual.locator("[data-forest-video]").isVisible(),false);
-    await manual.getByRole("button",{name:"Play atmosphere",exact:true}).click();
-    await manual.waitForFunction(()=>document.querySelector("[data-forest-scene]").dataset.mediaState==="video");
-    assert.equal(await manual.locator("[data-forest-video]").evaluate(el=>el.paused),false,"a manual gesture recovers from autoplay refusal");
-    await blocked.close();
-    console.log("PASS six-second video playback, persistent pause, offscreen pause, media error fallback, manual autoplay recovery, static review guidance, and live reduced-motion changes");
+    const unsupported=await browser.newPage({viewport:{width:1280,height:800}});
+    await unsupported.addInitScript(()=>Object.defineProperty(window,"WebGL2RenderingContext",{value:undefined}));
+    await unsupported.route("**/*",route=>new URL(route.request().url()).origin===origin?route.continue():route.fulfill({status:503,body:"Isolated WebGL check"}));
+    await unsupported.goto(origin);
+    await unsupported.waitForFunction(()=>document.querySelector("[data-forest-scene]").dataset.forestTier==="still");
+    assert.equal(await unsupported.locator("[data-forest-scene] :is(canvas,video)").count(),0);
+    assert.equal(await unsupported.locator("[data-forest-pause]").isVisible(),false);
+    await unsupported.close();
+    console.log("PASS live 3D, saved pause, offscreen stop, lost context, missing textures, unsupported WebGL, review guidance and reduced motion");
   } finally {await browser.close();}
 }
 main().catch(e=>{console.error(e);process.exitCode=1;}).finally(()=>server.close());

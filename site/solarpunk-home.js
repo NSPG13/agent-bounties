@@ -2219,7 +2219,10 @@ ${competitionChildBrief(item)}`;
 
     win.addEventListener("resize", resizeCanvas, { passive: true });
     win.addEventListener("online", refreshMetrics);
-    root.addEventListener("pointermove", (event) => {
+    // Only the legacy image plates read --scene-shift-*. On the 3D
+    // homepage changing these inherited variables invalidates the entire
+    // project list on every mouse move. WebGL owns its own camera motion.
+    if (root.querySelector(".scene-plate img")) root.addEventListener("pointermove", (event) => {
       if (reducedMotion.matches) return;
       const x = clamp(event.clientX / Math.max(1, win.innerWidth), 0, 1) - .5;
       const y = clamp(event.clientY / Math.max(1, win.innerHeight), 0, 1) - .5;
