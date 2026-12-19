@@ -116,9 +116,8 @@ async function main() {
       assert.equal(await page.locator(".ab-faq-list p:visible").count(), 0);
       if (width >= 1280) assert.ok(await page.locator("#hero-title").evaluate(el => parseFloat(getComputedStyle(el).fontSize) >= 64), "desktop headline is larger");
       const metrics = await page.locator(".ab-metric").evaluateAll(els => els.map(el => { const r = el.getBoundingClientRect(); return { x:r.x, y:r.y, background:getComputedStyle(el).backgroundColor, transform:getComputedStyle(el).transform }; }));
-      assert.ok(metrics.every(metric => metric.background === "rgba(0, 0, 0, 0)" && metric.transform === "none"), "metrics are open statistics, without cards");
-      if (width <= 700) assert.equal(new Set(metrics.map(metric => metric.x)).size, 1, "metrics stack on mobile");
-      else if (width < 1100) { assert.equal(new Set(metrics.map(metric => metric.x)).size, 2, "tablet metrics use two columns"); assert.equal(new Set(metrics.map(metric => metric.y)).size, 2, "tablet metrics use two rows"); }
+      assert.ok(metrics.every(metric => metric.background === "rgba(0, 0, 0, 0)" && metric.transform === "none"), "metrics share one frame, without separate card backgrounds");
+      if (width < 1100) { assert.equal(new Set(metrics.map(metric => metric.x)).size, 2, "mobile and tablet metrics use two columns"); assert.equal(new Set(metrics.map(metric => metric.y)).size, 2, "mobile and tablet metrics use two rows"); }
       else assert.equal(new Set(metrics.map(metric => metric.y)).size, 1, "desktop metrics align horizontally");
       // Payout volume is a USD summary at $1 per USDC face value; the label must say so.
       await page.waitForFunction(() => document.querySelector("[data-market-volume]").textContent === "$1,000.25");
@@ -147,7 +146,7 @@ async function main() {
         // The first cell has no divider border, so its size may differ by a fraction of a pixel.
         const sizes = fitted.map(value => parseFloat(value.size));
         assert.ok(Math.max(...sizes) - Math.min(...sizes) < 1, "metric values share one size: " + JSON.stringify(fitted));
-        assert.ok(Math.min(...sizes) >= 24, "metric values stay display-sized: " + JSON.stringify(fitted));
+        assert.ok(Math.min(...sizes) >= (width <= 700 ? 16 : 24), "metric values stay display-sized: " + JSON.stringify(fitted));
       }
       for(const selector of [".ab-site-signin", ".ab-site-workspace"]) await fits(page,selector);
       assert.equal(await page.locator(".ab-orbit-ring, .ab-orbit-sphere").count(),0);

@@ -37,6 +37,17 @@
   --chat-bg: var(--ab-bg); --chat-surface: var(--ab-panel); --chat-surface-soft: var(--ab-soft);
   --chat-line: var(--ab-line); --chat-text: var(--ab-ink); --chat-muted: var(--ab-muted); --chat-lime: var(--ab-moss); --chat-mint: var(--ab-teal);
 }
+/* Shared Redesign A palette. Existing page content opts in separately. */
+:root, :root[data-theme="dark"] {
+  --garden-bg: #0c1610; --garden-soft: #101d15; --garden-card: #16241b;
+  --garden-ink: #efe8d6; --garden-muted: #c2baa4; --garden-gold: #c9a25a;
+  --garden-label: #d8b46a; --garden-plant: #8ccd69; --garden-line: #5b543d;
+}
+:root[data-theme="light"] {
+  --garden-bg: #f3efe2; --garden-soft: #ebe5d2; --garden-card: #fbf8ef;
+  --garden-ink: #173322; --garden-muted: #4a5a46; --garden-gold: #a8823a;
+  --garden-label: #7a5a1c; --garden-plant: #3f8a3a; --garden-line: #d6c9a8;
+}
 * { box-sizing: border-box; }
 .sr-only { position: absolute !important; width: 1px !important; height: 1px !important; padding: 0 !important; margin: -1px !important; overflow: hidden !important; clip: rect(0, 0, 0, 0) !important; white-space: nowrap !important; border: 0 !important; }
 .skip-link { position: fixed; left: 16px; top: -100px; z-index: 100; padding: 12px; background: var(--ab-accent); color: var(--ab-on-accent); }
@@ -496,3 +507,42 @@ body.competition-page :is(.competition-instructions, .economics) h2 { font-size:
 .analytics-consent .actions { display: flex; flex: 0 0 auto; flex-wrap: nowrap; gap: 8px; margin: 0; }
 .analytics-consent .button { width: auto; flex: 0 0 auto; min-height: 32px; padding: 4px 14px; border: 1px solid var(--ab-line); border-radius: 999px; background: transparent; color: var(--ab-ink); font: 700 13px/1 var(--ab-body, system-ui); cursor: pointer; }
 .analytics-consent .button.primary { border-color: transparent; background: var(--ab-accent); color: var(--ab-on-accent); }
+
+/* Redesign A shared shell: one-row phone header and garden footer. */
+.ab-site-header { --ab-bg:var(--garden-bg); --ab-ink:var(--garden-ink); --ab-line:var(--garden-line); background:var(--garden-bg); border-bottom-color:var(--garden-line); }
+.ab-site-header .ab-brand-curl { width:34px; height:34px; }
+.ab-footer { --ab-bg:#173322; --ab-panel:#173322; --ab-soft:#21452f; --ab-ink:#f3efe2; --ab-muted:#d8dcc9; --ab-line:#56715c; --ab-moss:#8ccd69; position:relative; background:#173322; color:#d8dcc9; border-top:1.5px solid var(--garden-gold); }
+.ab-footer-main { position:relative; min-height:190px; }
+.ab-footer-brand { color:#f3efe2; }
+.ab-footer-brand .ab-brand-curl { width:34px; height:34px; }
+.ab-footer-sprig { position:absolute; left:0; top:54px; width:150px; }
+.ab-footer-sprig svg { width:150px; height:66px; color:#8ccd69; }
+.ab-footer-links strong { color:#f3efe2; }
+.ab-footer-links a, .ab-footer-bottom, .ab-footer-bottom a { color:#d8dcc9; }
+.ab-footer-bottom { border-top-color:#56715c; }
+.ab-footer select, .ab-footer .ab-theme-control { background:#173322; color:#d8dcc9; border-color:#56715c; }
+.ab-footer .ab-theme-control button { color:#d8dcc9; }
+.ab-footer .ab-theme-control button[aria-pressed="true"] { background:var(--ab-accent); color:#07110c; }
+@media(max-width:700px) {
+  :root { --site-header-height:64px; }
+  .ab-site-header { flex-direction:row; justify-content:space-between; flex-wrap:nowrap; min-height:64px; padding:10px 16px; gap:10px; }
+  .ab-site-header .ab-site-brand { gap:6px; min-width:0; }
+  .ab-site-header .ab-brand-curl { width:24px; height:28px; }
+  .ab-site-brand strong { font-size:21px; }
+  .ab-site-header .ab-site-nav { gap:8px; flex-shrink:0; }
+  .ab-site-header .ab-site-nav a { font-size:13px; padding:10px 13px; min-height:40px; }
+  .ab-footer-main { padding-top:0; }
+  .ab-footer-sprig { top:46px; }
+  .ab-footer-links { padding-top:70px; }
+}
+@media(max-width:360px) {
+  .ab-site-header { padding-inline:10px; gap:6px; }
+  .ab-site-header .ab-site-nav { gap:5px; }
+  .ab-site-header .ab-site-nav a { padding-inline:10px; font-size:12px; }
+  .ab-site-header .ab-site-brand { gap:4px; }
+  .ab-site-header .ab-brand-curl { width:21px; }
+  .ab-site-brand strong { font-size:19px; }
+}
+@media(max-width:600px) {
+  .ab-footer-links { flex-direction:column; gap:34px; }
+}
