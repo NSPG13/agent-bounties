@@ -1,0 +1,29 @@
+name: Prepare the reviewed verifier
+description: Authorize an exact release from protected history and verify its worker before the diagnostic.
+runs:
+  using: composite
+  steps:
+    - id: provenance
+      shell: bash
+      env:
+        EXPECTED_RELEASE_REVISION: 021d2fdb105b4eda323f52fe5f66b89a85d87011
+      run: |
+        set -euo pipefail
+        REGRESSION_VERIFIER_RELEASE_JSON="$(cat .github/verifier-releases/d3d8ae14b77c31aa6fed0af0f83492664a3d6e82b3bbf13387f8ef0f8580cddb.json)"
+        export REGRESSION_VERIFIER_RELEASE_JSON
+        python3 -I scripts/verifier_release_provenance.py
+    - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      with:
+        ref: ${{ steps.provenance.outputs.revision }}
+        path: reviewed-source
+        persist-credentials: false
+    - shell: bash
+      env:
+        RELEASE_ID: ${{ steps.provenance.outputs.release_id }}
+      run: |
+        set -euo pipefail
+        test "$RELEASE_ID" = 'sha256:d3d8ae14b77c31aa6fed0af0f83492664a3d6e82b3bbf13387f8ef0f8580cddb'
+        python3 -I reviewed-source/scripts/verifier_release.py fetch \
+          --manifest ".github/verifier-releases/${RELEASE_ID#sha256:}.json" \
+          --worker "$RUNNER_TEMP/rehearsal/worker" \
+          --download-url https://github.com/NSPG13/agent-bounties/releases/download/regression-verifier-021d2fdb-d3d8ae14/worker-linux-amd64
