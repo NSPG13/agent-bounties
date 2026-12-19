@@ -49,7 +49,7 @@ def sync(check=False):
             result = source[:header.start()] + block + source[header.end():] if header else re.sub(r'(<body\b[^>]*>)', lambda m: m[0] + "\n    " + block, source, count=1)
         # Render shared assets once, last in the head so page-local legacy
         # styles cannot override the shared shell or selected color theme.
-        result = re.sub(r'\s*<(?:link\b[^>]*href|script\b[^>]*src)="' + re.escape(prefix) + r'(?:site-navigation\.css|site-navigation\.js|forest-ui\.css|forest-theme\.js|forest-hall\.css|i18n\.js|info-tip\.css|info-tip\.js)\?v=\d+"[^>]*>(?:</script>)?', '', result)
+        result = re.sub(r'\s*<(?:link\b[^>]*href|script\b[^>]*src)="' + re.escape(prefix) + r'(?:site-navigation\.css|site-navigation\.js|forest-ui\.css|button-press\.css|forest-theme\.js|forest-hall\.css|i18n\.js|info-tip\.css|info-tip\.js)\?v=\d+"[^>]*>(?:</script>)?', '', result)
         # The agent posting guide is discoverable from every page (P7).
         result = re.sub(r'\s*<link rel="alternate" type="text/markdown" href="[^"]*agent/post\.md"[^>]*>', '', result)
         is_home = relative.as_posix() == "index.html"

@@ -32,7 +32,7 @@
     transform: none !important;
     transition: none !important;
     box-shadow: var(--ab-press-base-shadow, 0 0 0 0 transparent),
-      0 0 0 2px var(--glow-ring), 0 0 18px var(--glow) !important;
+      0 0 0 2px var(--glow-ring) !important;
   }
 }
 @media (forced-colors: active) {
