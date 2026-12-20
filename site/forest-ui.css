@@ -547,5 +547,9 @@ body.competition-page :is(.competition-instructions, .economics) h2 { font-size:
   .ab-site-brand strong { font-size:19px; }
 }
 @media(max-width:600px) {
-  .ab-footer-links { flex-direction:column; gap:34px; }
+  .ab-footer-links { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; width:100%; }
+  .ab-footer-links nav { gap:4px; overflow-wrap:anywhere; }
+  .ab-footer-links a { display:flex; align-items:center; min-height:36px; }
+  .ab-footer-links strong { margin-bottom:6px; }
+  .ab-footer-main { gap:24px; margin-bottom:28px; }
 }

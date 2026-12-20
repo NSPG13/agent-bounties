@@ -4,7 +4,11 @@ Selected by Ailyn in her private review: **contour options 1 + 3, arranged like 
 
 The initially approved image is [approved-river.png](approved-river.png). The owner then requested a larger drawing filling the green footer space, with separate horizontal desktop and vertical phone versions, and one connecting water contour below the upper cascade. The current compositions incorporate those refinements: [desktop](approved-river-desktop.png), [phone](approved-river-movil.png). Her personal photograph is not included. The stream descends from the back right toward the front left; the angular boulder and forked tree are on the right, with a small plant on the left.
 
-## Implementation
+## Current footer
+
+The shared footer uses [river-wide.svg](../../../site/assets/ornaments/river-wide.svg) and [river-phone.svg](../../../site/assets/ornaments/river-phone.svg) up to 700 px. Both keep the original canvas sizes. All strokes use the dark-surface plant green `#8ccd69`. The middle pool starts at the left foot of the stone shelf and curves back towards the lower falls. The reflection uses the same ink. Run `node scripts/test-garden-home.cjs` to check the responsive sources and two columns of links.
+
+## Previous PNG implementation
 
 The two responsive compositions use the approved line style and scene elements; their separate PNG exports preserve those compositions' geometry. Only the cream background and ink colors are adapted for their surface; these are raster exports, not vector recreations. `footer-stream-{desktop,movil}-light.png` uses plant `#3f8a3a` and gold `#a8823a` for cream surfaces. The corresponding `-dark.png` exports use plant `#8ccd69` and gold `#c9a25a`. All four exports have transparent backgrounds and preserve the separate gold reflection. The background mask excludes bright cream from the gold ink to avoid a faint rectangular backdrop.
 

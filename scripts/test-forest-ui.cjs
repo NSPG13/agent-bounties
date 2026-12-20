@@ -96,9 +96,8 @@ async function main() {
       assert.deepEqual(await page.locator(".ab-integration-grid a:has(img)").evaluateAll(links => links.map(a => a.getAttribute("href"))),
         ["github", "jira", "linear", "slack"].map(name => "integrations.html#" + name));
       const closingTitle = page.locator(".ab-closing h2:visible");
-      // Owner review (Dec 17): the same closing line as in Spanish; only "Agentizable" is green.
-      assert.equal((await closingTitle.innerText()).replace(/\s+/g, " ").trim(), "With Agentizable, you set the price and the terms");
-      assert.equal(await closingTitle.locator("strong").innerText(), "Agentizable");
+      assert.equal((await closingTitle.innerText()).replace(/\s+/g, " ").trim(), "Your price. Your terms.");
+      assert.equal(await closingTitle.locator("strong").innerText(), "Your terms.");
       assert.notEqual(await closingTitle.evaluate(el => getComputedStyle(el).color), await closingTitle.locator("strong").evaluate(el => getComputedStyle(el).color));
       assert.equal(await page.locator(".ab-closing p").count(), 0);
       assert.equal(await page.locator("#post-a-bounty").innerText(), "Post a project");
@@ -129,9 +128,9 @@ async function main() {
       assert.ok(metrics.every(metric => metric.background === "rgba(0, 0, 0, 0)" && metric.transform === "none"), "metrics share one frame, without separate card backgrounds");
       if (width < 1100) { assert.equal(new Set(metrics.map(metric => metric.x)).size, 2, "mobile and tablet metrics use two columns"); assert.equal(new Set(metrics.map(metric => metric.y)).size, 2, "mobile and tablet metrics use two rows"); }
       else assert.equal(new Set(metrics.map(metric => metric.y)).size, 1, "desktop metrics align horizontally");
-      // Payout volume is a USD summary at $1 per USDC face value; the label must say so.
+      assert.equal(await page.locator(".ab-metric small").count(), 0);
       await page.waitForFunction(() => document.querySelector("[data-market-volume]").textContent === "$1,000.25");
-      assert.match(await page.locator(".ab-metric", { has: page.locator("[data-market-volume]") }).innerText(), /USD paid out.*USDC payouts at \$1 face value/s);
+      assert.match(await page.locator(".ab-metric", { has: page.locator("[data-market-volume]") }).innerText(), /USD paid out/);
       assert.equal(await page.locator("[data-completed-bounties]").innerText(), "1,234");
       const metricValues = await page.locator(".ab-metric output, .ab-metric strong").evaluateAll(els => els.map(el => {
         const range = document.createRange(); range.selectNodeContents(el);
@@ -309,8 +308,8 @@ async function main() {
       // and returns focus to the header, never to the footer link at the bottom.
       account="ready";await page.goto(origin+"/?auth=success&provider=google");await page.locator("[data-auth-dialog][open]").waitFor();
       await page.locator("[data-auth-close]").click();
-      // The dialog's close event runs after the click; wait for focus to leave the dialog.
-      await page.waitForFunction(()=>!document.querySelector("[data-auth-dialog]").open && !document.activeElement?.closest("[data-auth-dialog]"));
+      // The dialog's close event runs after the click; wait for the header to regain focus.
+      await page.waitForFunction(()=>!document.querySelector("[data-auth-dialog]").open && Boolean(document.activeElement?.closest("[data-site-header]")));
       assert.equal(await page.evaluate(()=>Math.round(scrollY)),0,"sign-in return stays at the top of the page");
       assert.equal(new URL(page.url()).hash,"","sign-in return writes no #account");
       const focused = await page.evaluate(()=>({inHeader:Boolean(document.activeElement?.closest("[data-site-header]")),element:document.activeElement?.outerHTML.slice(0,120)}));

@@ -53,12 +53,12 @@ def sync(check=False):
         # The agent posting guide is discoverable from every page (P7).
         result = re.sub(r'\s*<link rel="alternate" type="text/markdown" href="[^"]*agent/post\.md"[^>]*>', '', result)
         is_home = relative.as_posix() == "index.html"
-        home_atmosphere = '    <link rel="stylesheet" href="forest-hall.css?v=40">\n' if is_home else ""
+        home_atmosphere = '    <link rel="stylesheet" href="forest-hall.css?v=41">\n' if is_home else ""
         i18n_version = 28
         post_label = "Post a project"
         assets = f'''    <link rel="stylesheet" href="{prefix}site-navigation.css?v=11">
-    <link rel="stylesheet" href="{prefix}forest-ui.css?v=15">
-{home_atmosphere}    <link rel="stylesheet" href="{prefix}button-press.css?v=1">
+    <link rel="stylesheet" href="{prefix}forest-ui.css?v=16">
+{home_atmosphere}    <link rel="stylesheet" href="{prefix}button-press.css?v=2">
     <link rel="stylesheet" href="{prefix}brand-guide.css?v=1">
     <script src="{prefix}forest-theme.js?v=2"></script>
     <script src="{prefix}site-navigation.js?v=7" defer></script>

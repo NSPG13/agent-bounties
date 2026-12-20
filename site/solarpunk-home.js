@@ -1002,9 +1002,6 @@ ${competitionChildBrief(item)}`;
       doc.querySelector("[data-market-volume]").textContent = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(snapshot.payout);
       doc.querySelector("[data-live-bounties]").textContent = snapshot.live === null ? (snapshot.availability.now && !snapshot.availability.unavailable ? formatter.format(snapshot.availability.now) + "+" : "—") : formatter.format(snapshot.live);
       doc.querySelector("[data-completed-bounties]").textContent = formatter.format(snapshot.completed);
-      const counts = snapshot.availability;
-      doc.querySelector("[data-live-weekly]").textContent = snapshot.live === null && !snapshot.listed ? "" : `${win.CompetitionInventory.breakdown(counts)}${counts.unavailable ? ` confirmed open; timing unavailable for ${counts.unavailable}` : ""}`;
-      doc.querySelector("[data-completed-weekly]").textContent = `+${formatter.format(snapshot.completedThisWeek)} settled in the last 7 days`;
       const status = doc.querySelector("[data-market-status]");
       const notice = metricNotice(snapshot);
       status.textContent = notice.text;
@@ -1017,8 +1014,6 @@ ${competitionChildBrief(item)}`;
       ["[data-market-volume]", "[data-live-bounties]", "[data-completed-bounties]"].forEach((selector) => {
         doc.querySelector(selector).textContent = "—";
       });
-      doc.querySelector("[data-live-weekly]").textContent = "Availability unknown right now";
-      doc.querySelector("[data-completed-weekly]").textContent = "Canonical settlement history unavailable";
       const status = doc.querySelector("[data-market-status]");
       status.textContent = message;
       status.hidden = false;

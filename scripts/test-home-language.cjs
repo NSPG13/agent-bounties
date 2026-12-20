@@ -92,8 +92,8 @@ const server = http.createServer((req, res) => {
       assert.equal(await page.locator(".ab-integrations > p").innerText(), "Delega todo el trabajo que los agentes de IA puedan hacer automáticamente.");
       assert.equal(await page.locator(".ab-integration-group").count(), 1);
       assert.equal(await page.locator(".ab-closing p").count(), 0);
-      assert.equal(await page.locator(".ab-closing h2:visible").innerText(), "Con Agentizable, tú pones el precio y los términos");
-      assert.equal(await page.locator(".ab-closing h2:visible strong").innerText(), "Agentizable");
+      assert.equal(await page.locator(".ab-closing h2:visible").innerText(), "Tu precio. Tus condiciones.");
+      assert.equal(await page.locator(".ab-closing h2:visible strong").innerText(), "Tus condiciones.");
       assert.deepEqual((await page.locator("#manifesto-title").innerText()).trim().split(/\n+/), ["Si es verificable,", "es agentizable."]);
       assert.equal(await select.inputValue(), "es");
       assert.deepEqual(await select.locator("option").allTextContents(), ["English", "Español"], "each language keeps its own name");
