@@ -44,6 +44,11 @@ test("placeholders and accessible labels on every Español page have Spanish", (
     for (const [, name, raw] of body.matchAll(/\s(placeholder|aria-label|title|alt)="([^"]*)"/g)) {
       const value = decode(raw).replace(/\s+/g, " ").trim();
       if (!/[A-Za-z]{2}/.test(value) || KEEP_AS_WRITTEN.has(value)) continue;
+      // The approved logo alt text is the same proper name in both languages.
+      if (name === "alt" && raw === "Agentizable") {
+        assert.equal(i18n.translate(raw) ?? raw, raw, `${path.relative(site, file)} logo name in Spanish`);
+        continue;
+      }
       checked += 1;
       if (i18n.translate(value) === null) missing.push(`${path.relative(site, file)} ${name}="${value}"`);
     }
