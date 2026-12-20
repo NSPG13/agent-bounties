@@ -16,7 +16,7 @@ for(const width of [390,1440])for(const lang of ["en","es"])for(const theme of [
  await page.evaluate(()=>document.addEventListener("click",e=>{e.preventDefault();e.stopImmediatePropagation()},true));
  assert.equal(await page.evaluate(()=>getComputedStyle(document.documentElement).getPropertyValue("--glow").trim()),"#52dde3");
  const ring=theme==="light"?"rgb(19, 127, 134)":"rgb(82, 221, 227)";
- for(const selector of ["#post-a-bounty",".ab-site-workspace"]){
+ for(const selector of ["#post-a-bounty",".ab-site-workspace",".ab-integration-grid a[href$=github]"]){
   const button=page.locator(selector);await button.scrollIntoViewIfNeeded();const box=await button.boundingBox();await page.mouse.move(box.x+box.width/2,box.y+box.height/2);await page.mouse.down();await tick(page);
   if(motion==="no-preference"){
    const timing=await button.evaluate(el=>{const a=el.getAnimations().find(a=>a.animationName==="ab-button-press-glow");if(!a)return null;a.pause();a.currentTime=40;return a.effect.getTiming().duration});assert.equal(timing,250);await tick(page);

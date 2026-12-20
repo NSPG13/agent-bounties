@@ -61,7 +61,7 @@ async function auditJourney(browser, origin, width) {
   await page.clock.setFixedTime(new Date(audit.generated_at));
   await page.goto(origin);
   await page.waitForFunction(() => document.querySelector("[data-live-bounties]").textContent === "3");
-  assert.match(await page.locator("[data-live-weekly]").innerText(), /0 direct tasks · 3 competitions · 0 child-funding tasks/);
+  assert.equal(await page.locator(".ab-metric small").count(), 0);
   await page.locator('.ab-metric a[href="earn.html"]').click();
   await page.locator(".opportunity-row").first().waitFor();
   assert.equal(await page.locator("[data-market-timing]").inputValue(), "now");
@@ -115,10 +115,10 @@ async function auditJourney(browser, origin, width) {
     // With no list recorded in this browser, a failed load shows no listings at all.
     if (state === "degraded") await page.evaluate(() => localStorage.removeItem("agent-bounties.board-snapshot.v1"));
     if (["degraded", "offline"].includes(state)) {
-      await page.waitForFunction(() => document.querySelector("[data-live-weekly]").textContent.includes("Availability unknown"));
+      await page.waitForFunction(() => document.querySelector("[data-market-status]").dataset.state === "unavailable");
       assert.equal(await page.locator("[data-live-bounties]").innerText(), "—");
     } else if (state === "unknown") {
-      await page.waitForFunction(() => document.querySelector("[data-live-weekly]").textContent.includes("timing unavailable"));
+      await page.waitForFunction(() => document.querySelector("[data-market-status]").textContent.includes("timing is unavailable"));
       assert.equal(await page.locator("[data-live-bounties]").innerText(), "—");
     } else {
       await page.waitForFunction(expected => document.querySelector("[data-live-bounties]").textContent === expected, state === "empty" ? "0" : state === "future" ? "2" : "3");

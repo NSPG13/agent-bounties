@@ -150,11 +150,11 @@ html:not(:lang(es)) .forest-home .ab-closing [data-home-copy="es"] { display: no
    the upper poster behind the text, while there is only one moving layer. */
 @media (max-width: 700px) {
   .ab-forest-backdrop::before {
-    content: ""; position: absolute; inset: 0 0 min(68%, 67.32vw);
+    content: ""; position: absolute; inset: 0 0 min(292px, 67.32vw);
     background: url("assets/forest/agent-hall-loop-poster-small-v3.webp") center top / auto 185%;
   }
   .ab-forest-poster, .ab-forest-video {
-    top: auto; bottom: 0; height: min(100%, 99vw);
+    top: auto; bottom: 0; height: min(430px, 99vw);
     mask-image: linear-gradient(transparent, #000 32%);
   }
 }
@@ -169,7 +169,6 @@ html:not(:lang(es)) .forest-home .ab-closing [data-home-copy="es"] { display: no
 .forest-home .ab-metric { container-type: inline-size; }
 .forest-home .ab-metric strong, .forest-home .ab-metric output { --ab-metric-size: clamp(36px, 4vw, 64px); font-size: var(--ab-metric-size); font-size: min(var(--ab-metric-size), calc(100cqi / (var(--ab-metric-chars, 1) * .62))); color: var(--ab-moss); }
 .forest-home .ab-metric span { font-size: 17px; margin-top: 14px; }
-.forest-home .ab-metric small { font-size: 13px; line-height: 1.5; color: var(--ab-muted); opacity: 1; }
 .forest-home [data-market-status][hidden] { display: none; }
 
 /* A quiet forest invitation with independent firefly glows. */
@@ -223,7 +222,6 @@ html:lang(es) .ab-manifesto h2 strong { font-weight: 700; }
   .forest-home .ab-metric + .ab-metric::before { top: -3px; left: calc(50% - 2px); }
   .forest-home .ab-metric strong, .forest-home .ab-metric output { --ab-metric-size: 42px; }
   .forest-home .ab-metric span { font-size: 16px; margin-top: 9px; }
-  .forest-home .ab-metric small { font-size: 12px; margin-top: 8px; }
   .ab-manifesto { padding: 64px 18px 0; }
   .ab-manifesto h2 { font-size: clamp(30px, 8vw, 42px); }
   .ab-manifesto-branch { width: 29%; opacity: .14; }
@@ -394,14 +392,13 @@ html:not(:lang(es)) .forest-home [data-home-copy="es"] { display: none; }
   padding: 0; gap: 0; overflow: visible; grid-template-columns: repeat(4,minmax(0,1fr));
   border: 1.5px solid var(--garden-gold); border-radius: 24px; background: var(--ab-panel);
 }
-.forest-home .ab-metric:nth-child(n) { min-width: 0; padding: 30px 20px; text-align: center; }
+.forest-home .ab-metric:nth-child(n) { min-width: 0; padding: 20px 16px; text-align: center; }
 .forest-home .ab-metric + .ab-metric::before { content: none; }
 .forest-home .ab-metric + .ab-metric { border-left: 1px solid var(--ab-line); }
 .forest-home .ab-metric > div, .forest-home .ab-metric a { display: flex; flex-direction: column; align-items: center; gap: 6px; }
 .forest-home .ab-metric output, .forest-home .ab-metric strong { color: var(--garden-label); font: 400 40px/1.2 var(--ab-display); font-size: min(40px, calc(100cqi / (var(--ab-metric-chars, 1) * .62))); }
-.forest-home .ab-metric span, .forest-home .ab-metric small { color: var(--ab-muted); }
+.forest-home .ab-metric span { color: var(--ab-muted); }
 .forest-home .ab-metric span { font-size: 15px; }
-.forest-home .ab-metric small { display: block; margin-top: 8px; font-size: 12px; }
 .ab-garden-arch { position: absolute; top: 9px; width: 46px; height: 46px; color: var(--garden-gold); pointer-events: none; }
 .ab-garden-arch--left { left: 9px; }
 .ab-garden-arch--right { right: 9px; transform: scaleX(-1); }
@@ -434,7 +431,8 @@ html:not(:lang(es)) .forest-home [data-home-copy="es"] { display: none; }
 .forest-home .ab-review-steps li { position: relative; display: block; padding: 0 0 38px; border: 0; }
 .forest-home .ab-review-steps li::before { content: none; }
 .forest-home .ab-step-number { display: flex; align-items: center; gap: 16px; margin: 0 0 14px; color: var(--garden-label); font: 700 18px/1.2 var(--ab-body); }
-.forest-home .ab-step-number::after { content: ""; flex: 1; height: 1px; background: var(--ab-line); }
+.forest-home .ab-step-number::after { content: none; }
+.forest-home .ab-step-number svg { flex: 1; min-width: 0; height: clamp(26px, 7vw, 42px); color: var(--garden-plant); stroke-width: 1.25; }
 .forest-home .ab-review-steps h3 { margin: 0 0 12px; font: 400 30px/1.15 var(--ab-display); }
 .forest-home .ab-review-steps p { margin: 0; color: var(--ab-muted); font-size: 18px; }
 .ab-garden-process-cta { display: flex; align-items: center; justify-content: center; gap: 24px; margin-top: 22px; }
@@ -460,9 +458,20 @@ html:not(:lang(es)) .forest-home [data-home-copy="es"] { display: none; }
 .ab-garden-closing-flower { right: 35px; }
 .forest-home .ab-integrations { max-width: none; padding: 80px max(24px,calc((100vw - 860px)/2)); background: var(--garden-soft); }
 .forest-home .ab-integration-group h3 { text-align: center; color: var(--ab-ink); font-size: 15px; }
-.forest-home .ab-integration-grid a { display: flex; align-items: center; justify-content: flex-start; min-height: 74px; padding: 14px 18px; gap: 12px; border-color: var(--ab-line); border-bottom-width: 4px; border-radius: 18px; font-size: 17px; }
+.forest-home .ab-integration-grid a { display: flex; align-items: center; justify-content: flex-start; min-height: 74px; padding: 14px 18px; gap: 12px; border-color: var(--ab-line); border-radius: 18px; font-size: 17px;
+  --ab-press-base-shadow: inset 0 -2px 0 var(--ab-line);
+  font-weight: 700 !important;
+  box-shadow: inset 0 -5px 0 var(--ab-line);
+  transition: transform .09s ease, box-shadow .09s ease, background-color .15s ease;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none;
+  user-select: none;
+  touch-action: manipulation;
+}
+.forest-home .ab-integration-grid a:active { transform: translateY(3px); box-shadow: var(--ab-press-base-shadow); }
+.forest-home .ab-integration-grid a:focus-visible { outline: 2px solid var(--glow-ring); outline-offset: 3px; }
 .forest-home .ab-integration-grid a::after { content: none; }
-.forest-home .ab-integration-grid img { width: 42px; height: 42px; border: 1px solid var(--ab-line); }
+.forest-home .ab-integration-grid img { pointer-events: none; width: 42px; height: 42px; border: 1px solid var(--ab-line); }
 .forest-home .ab-button--primary { box-shadow: inset 0 -5px 0 #2f7a27,0 8px 20px #07110c30; transition: transform .09s ease,box-shadow .09s ease,background-color .15s ease; }
 .forest-home .ab-button--primary:active { transform: translateY(3px); box-shadow: inset 0 -2px 0 #2f7a27,0 2px 6px #07110c30; }
 @media (max-width: 850px) {
@@ -480,16 +489,12 @@ html:not(:lang(es)) .forest-home [data-home-copy="es"] { display: none; }
   .ab-garden-closing-lily, .ab-garden-closing-flower, .forest-home .ab-faq > .ab-garden-arch { display: none; }
 }
 @media (max-width: 600px) {
-  .forest-home .ab-metrics { width: calc(100% - 40px); grid-template-columns: repeat(2,minmax(0,1fr)); margin-top: 28px; }
-  .forest-home .ab-metric:nth-child(n) { padding: 26px 14px; }
+  .forest-home .ab-metrics { width: calc(100% - 40px); grid-template-columns: repeat(2,minmax(0,1fr)); margin-top: 20px; }
+  .forest-home .ab-metric:nth-child(n) { padding: 15px 8px; }
   .forest-home .ab-metric:nth-of-type(3) { border-left: 0; }
   .forest-home .ab-metric:nth-of-type(n+3) { border-top: 1px solid var(--ab-line); }
-  .forest-home .ab-metric small { font-size: 11px; }
-  /* Sized so "es agentizable." stays on one line between the two sprigs down to 320px. */
-  .forest-home .ab-manifesto h2 { font-size: clamp(20px, 10.4vw - 12px, 46px); }
   .forest-home .ab-projects { width: calc(100% - 40px); padding-bottom: 56px; }
-  .forest-home .ab-project-tabs { gap: 10px 8px; }
-  .forest-home .ab-project-tabs button { padding: 11px 13px 13px; font-size: 14px; }
+
   .forest-home .ab-process { padding: 56px 20px 64px; }
   .forest-home .ab-process > h2 { font-size: 34px; }
   .forest-home .ab-review-steps h3 { font-size: 27px; }
@@ -522,14 +527,41 @@ html:lang(es) .forest-home .ab-manifesto h2 em { font-style:normal; }
 
 /* Keep the copy in the upper canopy, clear of the campfire and agents below. */
 .forest-home .ab-hero {
-  min-height: max(744px, 47vw);
+  --scene-height: max(744px, 47vw);
+  min-height: var(--scene-height);
   display: flex; flex-direction: column; align-items: center;
-  padding: 62px 24px 72px;
+  padding: calc(62px * 1.2) 24px 72px;
 }
 .forest-home .ab-hero-content { width:100%; margin:0 auto; }
-@media(min-width:1100px){.forest-home .ab-hero{padding-top:54px}}
+@media(min-width:851px) and (max-width:880px) { .forest-home .ab-hero { --scene-height: 900px; } }
+@media(min-width:1100px){.forest-home .ab-hero{padding-top:calc(54px * 1.2)}}
 .forest-home .ab-forest-clearing { display:none; }
 .forest-home .ab-forest-controls { position:absolute; bottom:16px; left:0; right:0; }
 .forest-home .ab-task-actions { --ab-post-width:360px; }
 @media(max-width:1099px){.forest-home .ab-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); }.forest-home .ab-metric:nth-of-type(2n+1){border-left:0}.forest-home .ab-metric:nth-of-type(n+3){border-top:1px solid var(--ab-line)}}
-@media(max-width:700px){.forest-home .ab-hero{min-height:650px;padding:32px 24px 64px}}
+@media(max-width:700px){.forest-home .ab-hero{--scene-height:650px;padding:calc(32px + var(--scene-height) * .2) 24px 64px}}
+
+
+/* Mirror each pair of leaves around the centre of the tab list. */
+.forest-home .ab-project-tabs { display: grid; grid-template-columns: repeat(8,minmax(0,1fr)); max-width: 900px; margin-inline: auto; }
+.forest-home .ab-project-tabs button { grid-column: span 2; justify-content: center; min-height: 50px; padding: 10px 8px; border-radius: 24px 6px; }
+.forest-home .ab-project-tabs button:nth-child(3),
+.forest-home .ab-project-tabs button:nth-child(4),
+.forest-home .ab-project-tabs button:nth-child(7) { border-radius: 6px 24px; }
+.forest-home .ab-project-tabs button:nth-child(5) { grid-column: 2 / span 2; }
+.forest-home .ab-project-tabs button:nth-child(6) { border-radius: 24px; }
+@media (max-width: 850px) {
+  .forest-home .ab-project-tabs { grid-template-columns: repeat(4,minmax(0,1fr)); gap: 8px; max-width: 490px; }
+  .forest-home .ab-project-tabs button:nth-child(n) { grid-column: span 2; border-radius: 24px 6px; padding: 8px 4px; gap: 5px; min-height: 46px; }
+  .forest-home .ab-project-tabs button:nth-child(even) { border-radius: 6px 24px; }
+  .forest-home .ab-project-tabs button:last-child { grid-column: 2 / span 2; border-radius: 24px; }
+  .forest-home .ab-manifesto { padding: 46px 12px 30px; column-gap: 4px; }
+  .forest-home .ab-projects { padding-top: 12px; }
+}
+@media (max-width: 700px) {
+  .forest-home #manifesto-title { --brand-h2: clamp(30px, 9.5vw, 44px); }
+  .forest-home .ab-garden-lily { width: clamp(23px, 7vw, 38px); height: auto; }
+  .forest-home .ab-garden-lily path { vector-effect: non-scaling-stroke; stroke-width: 1px; }
+  .forest-home .ab-garden-arch { width: 29px; height: 29px; }
+  .forest-home .ab-project-tabs button { --brand-button: clamp(13px, 3.75vw, 16px); }
+}

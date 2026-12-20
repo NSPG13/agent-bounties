@@ -49,6 +49,24 @@ function contrast(a,b) { const values=[luminance(a),luminance(b)].sort((a,b)=>b-
       assert.equal(await page.locator(".ab-review-steps > li").count(),3);
       assert.equal(await page.locator(".ab-faq-list details").count(),3);
       assert.equal(await page.locator(".ab-integration-grid img").count(),4);
+      assert.equal(await page.locator(".ab-step-number svg").count(), 3);
+      const stream = await page.locator(".ab-footer-stream img").evaluate(async img => {
+        img.loading = "eager";
+        await img.decode();
+        return img.currentSrc;
+      });
+      assert.ok(stream.endsWith(width <= 700 ? "river-phone.svg" : "river-wide.svg"));
+      const columns = await page.locator(".ab-footer-links nav").evaluateAll(nodes =>
+        nodes.map(n => ({top:n.offsetTop, links:n.querySelectorAll("a").length})));
+      assert.deepEqual(columns.map(n=>n.links), [4,4]);
+      assert.equal(columns[0].top, columns[1].top, "footer links form two columns");
+      if (width <= 700) {
+        const rows = await page.locator(".ab-project-tabs button").evaluateAll(tabs=>tabs.map(t=>t.offsetTop));
+        assert.deepEqual([...new Set(rows)].map(top=>rows.filter(y=>y===top).length), [2,2,2,1]);
+        assert.ok(await page.locator("#manifesto-title").evaluate(h=>parseFloat(getComputedStyle(h).fontSize)>28));
+        const hero = await page.locator(".ab-hero").boundingBox(), content = await page.locator(".ab-hero-content").boundingBox();
+        assert.ok(Math.abs(content.y - hero.y - 32 - hero.height * .2) < 1);
+      }
       if(lang==="es")assert.deepEqual((await page.locator("#faq-title").innerText()).trim().split(/\n/),["Preguntas","frecuentes"]);
       for(const selector of [".ab-metrics",".ab-manifesto h2",".ab-projects",".ab-process",".ab-faq",".ab-closing",".ab-integrations",".ab-footer"]) {
         const box=await page.locator(selector).boundingBox();assert.ok(box.x>=-1&&box.x+box.width<=width+1,selector+" fits");
