@@ -95,6 +95,7 @@ INDEXABLE_PAGES = {
     "terms.html",
 }
 REQUIRED_FILES = {
+    "assets/forest/canopy-stars.svg",
     "_redirects",
     "collaborate/index.html",
     "collaborate/assessment.js",

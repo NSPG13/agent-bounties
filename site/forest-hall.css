@@ -146,12 +146,23 @@ html:not(:lang(es)) .forest-home .ab-closing [data-home-copy="es"] { display: no
   .forest-home .ab-metrics { margin-top: 8px; }
   .ab-forest-controls { min-height: 34px; }
 }
+/* Align the stars to the same treetop openings on the still and the moving scene. */
+@media (min-width: 701px) {
+  .ab-forest-backdrop picture::after {
+    content: ""; position: absolute; inset: 0; z-index: 1;
+    background: url("assets/forest/canopy-stars.svg") center 72% / cover no-repeat;
+  }
+}
 /* Keep the entire semicircle visible on narrow screens. The sky overlaps
    the upper poster behind the text, while there is only one moving layer. */
 @media (max-width: 700px) {
   .ab-forest-backdrop::before {
-    content: ""; position: absolute; inset: 0 0 min(292px, 67.32vw);
-    background: url("assets/forest/agent-hall-loop-poster-small-v3.webp") center top / auto 185%;
+    content: ""; position: absolute;
+    inset: calc(-1 * var(--sky-trim)) 0 min(292px, 67.32vw);
+    background-image: url("assets/forest/canopy-stars.svg"), url("assets/forest/agent-hall-loop-poster-small-v3.webp");
+    background-position: center top;
+    background-size: auto 185%;
+    background-repeat: no-repeat;
   }
   .ab-forest-poster, .ab-forest-video {
     top: auto; bottom: 0; height: min(430px, 99vw);
@@ -539,7 +550,14 @@ html:lang(es) .forest-home .ab-manifesto h2 em { font-style:normal; }
 .forest-home .ab-forest-controls { position:absolute; bottom:16px; left:0; right:0; }
 .forest-home .ab-task-actions { --ab-post-width:360px; }
 @media(max-width:1099px){.forest-home .ab-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); }.forest-home .ab-metric:nth-of-type(2n+1){border-left:0}.forest-home .ab-metric:nth-of-type(n+3){border-top:1px solid var(--ab-line)}}
-@media(max-width:700px){.forest-home .ab-hero{--scene-height:650px;padding:calc(32px + var(--scene-height) * .2) 24px 64px}}
+@media (max-width: 700px) {
+  /* Crop only the upper sky. The title, firefly and campfire stay aligned. */
+  .forest-home .ab-hero {
+    --sky-trim: 60px;
+    --scene-height: calc(650px - var(--sky-trim));
+    padding: calc(162px - var(--sky-trim)) 24px 64px;
+  }
+}
 
 
 /* Mirror each pair of leaves around the centre of the tab list. */

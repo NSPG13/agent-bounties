@@ -59,13 +59,24 @@ function contrast(a,b) { const values=[luminance(a),luminance(b)].sort((a,b)=>b-
       const columns = await page.locator(".ab-footer-links nav").evaluateAll(nodes =>
         nodes.map(n => ({top:n.offsetTop, links:n.querySelectorAll("a").length})));
       assert.deepEqual(columns.map(n=>n.links), [4,4]);
+      assert.ok(await page.locator(".ab-footer-links nav").evaluateAll(nodes =>
+        nodes.every(n => getComputedStyle(n).textAlign === "center")), "center both link groups");
       assert.equal(columns[0].top, columns[1].top, "footer links form two columns");
       if (width <= 700) {
         const rows = await page.locator(".ab-project-tabs button").evaluateAll(tabs=>tabs.map(t=>t.offsetTop));
         assert.deepEqual([...new Set(rows)].map(top=>rows.filter(y=>y===top).length), [2,2,2,1]);
         assert.ok(await page.locator("#manifesto-title").evaluate(h=>parseFloat(getComputedStyle(h).fontSize)>28));
         const hero = await page.locator(".ab-hero").boundingBox(), content = await page.locator(".ab-hero-content").boundingBox();
-        assert.ok(Math.abs(content.y - hero.y - 32 - hero.height * .2) < 1);
+        assert.equal(hero.height, 590);
+        assert.equal(content.y - hero.y, 102);
+        const sky = await page.locator(".ab-forest-backdrop").evaluate(el=>getComputedStyle(el,"::before").backgroundImage);
+        assert.ok(sky.includes("canopy-stars.svg") && sky.includes("agent-hall-loop-poster-small-v3.webp"));
+        await page.evaluate(()=>window.scrollTo({top:document.documentElement.scrollHeight, behavior:"instant"}));
+        const guide = await page.locator(".az-tour-trigger").boundingBox();
+        const toggle = await page.locator(".ab-footer .ab-theme-control").boundingBox();
+        const bottom = await page.locator(".ab-footer-bottom").boundingBox();
+        assert.ok(guide.x + guide.width < toggle.x, "both theme choices clear the fixed guide");
+        assert.ok(Math.abs(toggle.x + toggle.width - bottom.x - bottom.width) < 1, "switch is right-aligned");
       }
       if(lang==="es")assert.deepEqual((await page.locator("#faq-title").innerText()).trim().split(/\n/),["Preguntas","frecuentes"]);
       for(const selector of [".ab-metrics",".ab-manifesto h2",".ab-projects",".ab-process",".ab-faq",".ab-closing",".ab-integrations",".ab-footer"]) {
