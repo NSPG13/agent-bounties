@@ -82,7 +82,7 @@ async function journey(browser, origin, width) {
   await page.getByRole('link', { name: 'View submission', exact: true }).click();
   const download = page.getByRole('link', { name: 'Download Android app' });
   assert.equal(await download.getAttribute('href'), 'https://files.example.test/app.apk');
-  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), JSON.stringify(await page.evaluate(()=>[...document.querySelectorAll("body *")].filter(e=>{const r=e.getBoundingClientRect();return r.width>0&&r.right>innerWidth+1}).map(e=>({tag:e.tagName,cls:e.className,text:e.textContent.slice(0,60),right:e.getBoundingClientRect().right})))));
   mode = 'missing';
   await page.reload();
   await page.getByText('No public work link available').waitFor();

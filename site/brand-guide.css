@@ -85,6 +85,9 @@ body * { font-family:inherit !important; font-weight:inherit !important; }
 :root body .pt :is(input,textarea,pre,output) { background:var(--brand-soft); color:var(--brand-ink); border-color:var(--brand-line); }
 :root body .pt output[data-result="fail"] { color:var(--brand-ink); background:var(--brand-soft); }
 :root body .pt output[data-result="pass"] { color:var(--brand-accent-text); }
+/* Source titles retain complete words at the approved card-title size. */
+:root body.metrics-page .source-ledger { grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr)); }
+:root body.metrics-page .source-item h3 { overflow-wrap:normal; word-break:normal; }
 /* Legacy Metrics panels previously kept fixed dark surfaces and pale text. */
 :root body.metrics-page {
   --metrics-ink:var(--brand-ink); --metrics-paper:var(--brand-ink);
@@ -166,6 +169,7 @@ body * { font-family:inherit !important; font-weight:inherit !important; }
 :root .ab-wordmark-light { display:none; }
 :root[data-theme="light"] .ab-wordmark-light { display:block; }
 :root[data-theme="light"] .ab-wordmark-dark { display:none; }
+:root .ab-footer-brand { width:min(300px,100%); max-width:100%; }
 :root .ab-footer-logo { display:block; width:300px; max-width:100%; height:auto; }
 :root body .ab-footer {
   --brand-ink:#f3efe2; --brand-muted:#d8dcc9; --ab-ink:#f3efe2; --ab-muted:#d8dcc9;
@@ -180,6 +184,8 @@ html:lang(es) [data-brand-copy="en"],html:not(:lang(es)) [data-brand-copy="es"] 
 .brand-fallback :is(a,.brand) { color:var(--brand-accent-text); }
 .brand-fallback select { background:var(--brand-card); color:var(--brand-ink); border-color:var(--brand-plant); }
 .brand-canary section { background:var(--brand-card); color:var(--brand-ink); border-color:var(--brand-line); }
+/* At the 80px tablet scale, a third title line needs more room above the actors. */
+@media(min-width:701px) and (max-width:850px) { :root .forest-home .ab-hero { min-height:900px; } }
 @media(min-width:1100px) { :root .ab-site-header { padding-inline:36px; } }
 @media(max-width:700px) {
   :root { --brand-hero:40px; --brand-h1:34px; --brand-h2:28px; --brand-h3:20px;
@@ -197,7 +203,7 @@ html:lang(es) [data-brand-copy="en"],html:not(:lang(es)) [data-brand-copy="es"] 
 @media(max-width:360px) {
   :root .ab-site-header { padding-inline:10px; gap:6px; }
   :root .ab-site-header .ab-site-nav { gap:5px; }
-  :root .ab-site-header .ab-site-nav a { padding-inline:8px; }
+  :root .ab-site-header .ab-site-nav a { padding-inline:2px; }
 }
 @media(prefers-reduced-motion:reduce) {
   :root body :is(.ab-button--primary,.button.primary,a.button:not(.secondary),.market-button-primary,.about-button.primary):active:not(:disabled) { transform:none; }

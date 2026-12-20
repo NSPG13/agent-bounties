@@ -288,7 +288,11 @@ async function main() {
         await page.locator('[data-auth-provider="google"]').click();
         await page.waitForURL(url=>url.pathname==="/auth/login/google"&&url.searchParams.get("return_to")==="workspace");
       }
-      await page.goto(origin+"/leaderboard.html");await page.getByText("No qualifying completions yet this period.",{exact:false}).waitFor();
+      await page.goto(origin+"/leaderboard.html?lang=en");
+      await page.waitForFunction(()=>window.AgentBountiesI18n?.current()==="en");
+      // The non-deferred ranking script may render before i18n initializes. Refresh after it is ready.
+      await page.waitForFunction(()=>!document.querySelector("[data-leaderboard-refresh]").disabled);
+      await page.locator("[data-leaderboard-refresh]").click();await page.getByText("No qualifying completions yet this period.",{exact:false}).waitFor();
       assert.equal(await page.locator("[data-leaderboard-table]").isVisible(),false);assert.match(await page.locator("[data-prize-title]").innerText(),/26 USDC weekly/);
       assert.equal(await page.locator("[data-prize-dates]").innerText(), "Sep 10 – Sep 16 · UTC");
       await capture(page,`leaderboard-empty-${width}`);

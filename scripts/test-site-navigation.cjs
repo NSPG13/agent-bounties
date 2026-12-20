@@ -228,7 +228,7 @@ async function main() {
       await ctx.close();
     }
     // Signing in changes labels and destinations while keeping secondary header styling.
-    for (const width of [1280, 390]) {
+    for (const width of [1280, 390, 320]) {
       const ctx = await context({ viewport: { width, height: 800 } });
       await ctx.route("**/auth/session", route => route.fulfill({ json: { authenticated: true, user: { id: "ab".repeat(32), name: "Nav Test" }, providers: { google: true } } }));
       const page = await ctx.newPage();

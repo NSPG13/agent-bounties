@@ -35,7 +35,7 @@ for(const width of [390,1440])for(const lang of ['en','es'])for(const theme of [
   });
   audit.failures.push(...errors.map(message=>({kind:'page-error',message})));
   results.push({file,width,lang,theme,...audit,errors});console.log(file,width,lang,theme,audit.failures.length+' findings');page.off('pageerror',capture);
-  if(shots&&['index.html','earn.html','post.html','about.html','account.html'].includes(file)){const dir=path.resolve(shots);fs.mkdirSync(dir,{recursive:true});await page.screenshot({path:path.join(dir,`${path.basename(file,'.html')}-${width}-${lang}-${theme}.jpg`),type:'jpeg',quality:75,fullPage:file==='earn.html'});if(file==='index.html')await page.locator('.ab-footer').screenshot({path:path.join(dir,`footer-${width}-${lang}-${theme}.jpg`),type:'jpeg',quality:80});}
+  if(shots&&['index.html','earn.html','post.html','about.html','account.html'].includes(file)){const dir=path.resolve(shots);fs.mkdirSync(dir,{recursive:true});await page.screenshot({path:path.join(dir,`${path.basename(file,'.html')}-${width}-${lang}-${theme}.jpg`),type:'jpeg',quality:75,fullPage:file==='earn.html'});if(file==='index.html'){await page.locator('.ab-footer-stream img').evaluate(img=>{img.loading='eager';return img.decode()});await page.locator('.ab-footer').screenshot({path:path.join(dir,`footer-${width}-${lang}-${theme}.jpg`),type:'jpeg',quality:80,style:'.ab-site-header,.az-tour-trigger,.skip-link {visibility:hidden!important}'});}}
  }
  await ctx.close();
 }
