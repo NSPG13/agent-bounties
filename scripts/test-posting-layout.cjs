@@ -446,7 +446,7 @@ async function guidedTopupRegressions(browser, origin) {
       assert.equal(await page.locator("#onramp-title").textContent(), "Add money to your wallet");
       assert.equal(await page.locator("[data-topup-address]").textContent(), wallet.address);
       assert.match(await page.locator("[data-topup-connection]").textContent(), /Wallet connected.*Base/);
-      assert.ok(await page.locator("[data-topup-wallet-buy]").evaluate(el => parseFloat(getComputedStyle(el).fontSize) >= 18));
+      assert.equal(await page.locator("[data-topup-wallet-buy]").evaluate(el => parseFloat(getComputedStyle(el).fontSize)), width <= 700 ? 15 : 16, "wallet action follows the approved button scale");
       await page.waitForFunction(() => document.querySelector("[data-topup-needed]").textContent === "2.01 USDC still needed");
       if (process.env.POSTING_LAYOUT_SCREENSHOTS) await page.screenshot({ path: path.join(process.env.POSTING_LAYOUT_SCREENSHOTS, `topup-guide-${width}.png`) });
       await page.getByRole("button", { name: "Use my wallet app", exact: true }).click();
@@ -753,8 +753,8 @@ async function main() {
       if (process.env.POSTING_LAYOUT_SCREENSHOTS) await page.screenshot({ path: path.join(process.env.POSTING_LAYOUT_SCREENSHOTS, "wallet-" + size.width + "x" + size.height + ".png") });
       await page.getByRole("button", { name: "MetaMask", exact: false }).click();
       await page.locator("[data-wallet-readiness]").waitFor({ state: "visible" });
-      assert.equal(await page.locator("#funding-dialog .legal-consent").evaluate(el => getComputedStyle(el).backgroundColor), "rgb(16, 30, 22)");
-      assert.equal(await page.locator("#funding-dialog .legal-consent h3").evaluate(el => getComputedStyle(el).color), "rgb(237, 241, 232)");
+      assert.equal(await page.locator("#funding-dialog .legal-consent").evaluate(el => getComputedStyle(el).backgroundColor), "rgb(22, 36, 27)");
+      assert.equal(await page.locator("#funding-dialog .legal-consent h3").evaluate(el => getComputedStyle(el).color), "rgb(239, 232, 214)");
       if ([1440,390].includes(size.width)) {
         await page.locator("[data-close-funding]").click();
         await page.locator('button[data-theme-choice="light"]').scrollIntoViewIfNeeded();
@@ -762,8 +762,8 @@ async function main() {
         await page.locator('button[data-theme-choice="light"]').click();
         await page.locator("[data-open-funding]").click();
         await page.locator("[data-wallet-readiness]").waitFor({ state: "visible" });
-        assert.equal(await page.locator("#funding-dialog .legal-consent").evaluate(el => getComputedStyle(el).backgroundColor), "rgb(255, 255, 255)");
-        assert.equal(await page.locator("#funding-dialog .legal-consent h3").evaluate(el => getComputedStyle(el).color), "rgb(21, 40, 28)");
+        assert.equal(await page.locator("#funding-dialog .legal-consent").evaluate(el => getComputedStyle(el).backgroundColor), "rgb(251, 248, 239)");
+        assert.equal(await page.locator("#funding-dialog .legal-consent h3").evaluate(el => getComputedStyle(el).color), "rgb(23, 51, 34)");
         if (process.env.POSTING_LAYOUT_SCREENSHOTS) await page.screenshot({ path: path.join(process.env.POSTING_LAYOUT_SCREENSHOTS, "funding-light-" + size.width + ".png") });
         await page.locator("[data-close-funding]").click();
         await page.locator('button[data-theme-choice="dark"]').click();

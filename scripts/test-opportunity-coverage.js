@@ -109,7 +109,7 @@ test('only competitions missing and no bounty listings: no open bounties, compet
   ]) {
     const payload = emptyBountiesProjection(failing, statuses);
     const board = await boardWith(() => ({ok: true, json: async () => payload}));
-    assert.ok(board.list.includes(`<h2>${NO_OPEN}</h2>`), failing.join());
+    assert.ok(board.list.includes(`<p class="brand-status" role="status">${NO_OPEN}</p>`), failing.join());
     assert.ok(board.list.includes(`<p>${UNCONFIRMED}</p>`));
     assert.equal(board.summary, '0 open direct projects · competitions unconfirmed');
     assert.doesNotMatch(board.list + board.summary, /Last recorded list|last list recorded|can’t load/);

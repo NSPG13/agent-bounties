@@ -174,10 +174,10 @@
   }
 
   function emptyState(kind, timingUnavailable = 0) {
-    if (timingUnavailable) return '<div class="market-empty"><h2>No matching work with confirmed timing.</h2><p>Timing is unavailable for some funded opportunities. Choose All funded to inspect their terms, or refresh later. The number open now is unconfirmed.</p><button class="market-button market-button-secondary" type="button" data-market-clear>Clear search and work type</button></div>';
+    if (timingUnavailable) return '<div class="market-empty"><p class="brand-status" role="status">No matching work with confirmed timing.</p><p>Timing is unavailable for some funded opportunities. Choose All funded to inspect their terms, or refresh later. The number open now is unconfirmed.</p><button class="market-button market-button-secondary" type="button" data-market-clear>Clear search and work type</button></div>';
     return kind === "direct"
-      ? '<div class="market-empty"><h2>No direct tasks in this view.</h2><p>Direct tasks pay for completing someone else’s work. Competitions and child-funding opportunities have separate costs and winning conditions. You can check those or refresh later for direct work.</p><button class="market-button market-button-secondary" type="button" data-market-clear>Show all work types</button></div>'
-      : '<div class="market-empty"><h2>No projects in this view.</h2><p>Try another search or availability filter, or refresh later for new funded work.</p><button class="market-button market-button-secondary" type="button" data-market-clear>Clear filters</button></div>';
+      ? '<div class="market-empty"><p class="brand-status" role="status">No direct tasks in this view.</p><p>Direct tasks pay for completing someone else’s work. Competitions and child-funding opportunities have separate costs and winning conditions. You can check those or refresh later for direct work.</p><button class="market-button market-button-secondary" type="button" data-market-clear>Show all work types</button></div>'
+      : '<div class="market-empty"><p class="brand-status" role="status">No projects in this view.</p><p>Try another search or availability filter, or refresh later for new funded work.</p><button class="market-button market-button-secondary" type="button" data-market-clear>Clear filters</button></div>';
   }
 
   // The last complete list this browser loaded, shown (dated) only when the list cannot load now.
@@ -260,7 +260,7 @@
       if (stale) {
         const visible = filterItems(stale.items, search?.value, timing?.value || "now", nowMs, kind?.value || "all");
         list.setAttribute("aria-busy", "false");
-        list.innerHTML = staleNotice(stale.recordedAt) + (visible.length ? visible.map((item, index) => renderOpportunity(item, index, nowMs)).join("") : '<div class="market-empty"><h2>No projects in this view of the last recorded list.</h2><p>Try another filter, or use Refresh to load the current list.</p></div>');
+        list.innerHTML = staleNotice(stale.recordedAt) + (visible.length ? visible.map((item, index) => renderOpportunity(item, index, nowMs)).join("") : '<div class="market-empty"><p class="brand-status" role="status">No projects in this view of the last recorded list.</p><p>Try another filter, or use Refresh to load the current list.</p></div>');
         list.querySelectorAll?.(".opportunity-row").forEach((row) => { row.dataset.stale = "true"; });
         if (summary) summary.textContent = `Showing the last list recorded ${recordedLabel(stale.recordedAt)} (${stale.items.length} ${stale.items.length === 1 ? "listing" : "listings"}). It may be out of date; availability right now is unknown. Use Refresh to try again.`;
         if (notice) notice.hidden = true;
@@ -268,7 +268,7 @@
       }
       if (failure) {
         list.setAttribute("aria-busy", "false");
-        list.innerHTML = '<div class="market-empty"><h2>We can’t load the list right now.</h2><p>Availability is unknown. This doesn’t mean there are no projects. Use Refresh to try again.</p></div>';
+        list.innerHTML = '<div class="market-empty"><p class="brand-status" role="status">We can’t load the list right now.</p><p>Availability is unknown. This doesn’t mean there are no projects. Use Refresh to try again.</p></div>';
         if (summary) summary.textContent = selectedView() === "completed" ? "Completed project history could not load. Try Refresh." : "We can’t load the list right now. Availability is unknown; no old listings are shown.";
         if (notice) notice.hidden = true;
         return;
@@ -276,7 +276,7 @@
       const counts = workflow.inventoryCounts(selectedView() === "completed" ? [] : items, nowMs);
       const visible = filterItems(items, search?.value, timing?.value || "now", nowMs, kind?.value || "all");
       list.innerHTML = visible.length ? visible.map((item, index) => renderOpportunity(item, index, nowMs)).join("") : noOpenBounties
-        ? `<div class="market-empty"><h2>${NO_OPEN_BOUNTIES}</h2><p>${COMPETITIONS_UNCONFIRMED}</p></div>` : coverage.state !== "complete" && !items.length ? `<div class="market-empty"><h2>${coverage.state === "unavailable" ? "We can’t load the list right now." : "We can’t load the full list right now."}</h2><p>${text(coverage.detail || coverage.message)} This doesn’t mean there are no projects.</p></div>` : emptyState(kind?.value, counts.unavailable);
+        ? `<div class="market-empty"><p class="brand-status" role="status">${NO_OPEN_BOUNTIES}</p><p>${COMPETITIONS_UNCONFIRMED}</p></div>` : coverage.state !== "complete" && !items.length ? `<div class="market-empty"><p class="brand-status" role="status">${coverage.state === "unavailable" ? "We can’t load the list right now." : "We can’t load the full list right now."}</p><p>${text(coverage.detail || coverage.message)} This doesn’t mean there are no projects.</p></div>` : emptyState(kind?.value, counts.unavailable);
       list.querySelector?.("[data-market-clear]")?.addEventListener("click", () => {
         if (search) search.value = "";
         if (kind) kind.value = "all";

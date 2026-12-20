@@ -24,11 +24,11 @@
   --ground: #f3efe2;
   --paper: #fbf8ef;
   --ink: #173322;
-  --muted: #4a5a46;
+  --muted: #3a4a37;
   --gold: #a8823a;
-  --label: #7a5a1c;
+  --label: #6b4e15;
   --leaf: #3f8a3a;
-  --green: #296529;
+  --green: #245028;
   --wash: #e4edd9;
 }
 body.market-page :is(.feed-layout, .workspace-shell) {

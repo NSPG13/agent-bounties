@@ -27,7 +27,7 @@ async function bounds(page, selector) {
 }
 async function layout(page) {
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "no horizontal clipping");
-  assert.equal(await page.evaluate(() => getComputedStyle(document.body).backgroundColor), "rgb(7, 17, 12)");
+  assert.equal(await page.evaluate(() => getComputedStyle(document.body).backgroundColor), "rgb(12, 22, 16)");
   assert.notEqual(await page.evaluate(() => getComputedStyle(document.documentElement).scrollbarWidth), "none");
 }
 async function auditJourney(browser, origin, width) {
@@ -70,7 +70,7 @@ async function auditJourney(browser, origin, width) {
   assert.match(await page.locator("[data-market-summary]").innerText(), /12 scoring closed/);
   await layout(page);
   await page.locator("[data-market-kind]").selectOption("direct");
-  await page.getByRole("heading", { name: "No direct tasks in this view." }).waitFor();
+  await page.locator(".market-empty [role=status]").filter({hasText:"No direct tasks in this view."}).waitFor();
   await page.getByRole("button", { name: "Show all work types" }).click();
   assert.equal(await page.locator("[data-market-timing]").inputValue(), "now", "clearing work type preserves the selected view");
   await page.locator("[data-market-kind]").selectOption("child_funding");
@@ -210,7 +210,8 @@ async function main() {
         await page.screenshot({ path: path.join(process.env.MARKET_LAYOUT_ARTIFACTS, `workspace-${width}.png`), fullPage: true });
       }
       await page.goto(`${origin}/funded.html?bountyContract=${contract}&network=base-mainnet`);
-      await page.getByRole("heading", { name: "Project funded." }).waitFor();
+      await page.getByRole("heading", { name: "Project funding", exact: true }).waitFor();
+      await page.locator("[data-funded-heading]").filter({hasText:"Project funded."}).waitFor();
       assert.equal(await page.locator("[data-funded-amount]").innerText(), "17.068098 USDC");
       // Confirmed funding returns the public link to share, and the page stays put so it can be copied.
       assert.equal(await page.locator("[data-funded-share-url]").inputValue(), `${origin}/participate.html?bountyContract=${contract.toLowerCase()}&network=base-mainnet`);
@@ -231,13 +232,13 @@ async function main() {
         mode = "pending";
         await page.goto(`${origin}/funded.html?bountyContract=${contract}&network=base-mainnet`);
       }
-      await page.reload(); await page.getByRole("heading", { name: "Funding is still being checked." }).waitFor();
+      await page.reload(); await page.locator("[data-funded-heading]").filter({hasText:"Funding is still being checked."}).waitFor();
       assert.equal(await page.locator("[data-funded-receipt]").isVisible(), false);
       assert.equal(await page.locator("[data-funded-share-url]").isVisible(), false, "No share link before confirmed funding");
       mode = "offline";
-      await page.locator("[data-funded-recheck]").click(); await page.getByRole("heading", { name: "We couldn’t check funding." }).waitFor();
+      await page.locator("[data-funded-recheck]").click(); await page.locator("[data-funded-heading]").filter({hasText:"We couldn’t check funding."}).waitFor();
       mode = "ready";
-      await page.locator("[data-funded-recheck]").click(); await page.getByRole("heading", { name: "Project funded." }).waitFor();
+      await page.locator("[data-funded-recheck]").click(); await page.locator("[data-funded-heading]").filter({hasText:"Project funded."}).waitFor();
       if (width === 1440) {
         await Promise.all([page.waitForURL(`**/earn.html?posted=${contract}`), page.locator("[data-funded-board]").click()]);
         await page.locator(".opportunity-row").waitFor();

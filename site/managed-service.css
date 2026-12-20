@@ -2,7 +2,7 @@
 @font-face { font-family: "Cal Sans"; src: url("assets/fonts/CalSans-Regular.ttf") format("truetype"); font-weight: 400; font-display: swap; }
 :root {
   color-scheme: dark;
-  --bg: #07110c; --panel: #101e16; --soft: #16291c; --ink: #edf1e8; --muted: #aab9ae; --line: #2c4032;
+  --bg: #0c1610; --panel: #16241b; --soft: #101d15; --ink: #efe8d6; --muted: #c2baa4; --line: #5b543d;
   --accent: #8ee46b; --accent-hover: #a4ef83; --on-accent: #07110c; --moss: #8ccd69; --amber: #ebca85;
   --display: "Cal Sans", system-ui, sans-serif; --body: Satoshi, system-ui, -apple-system, "Segoe UI", sans-serif;
   font: 16px/1.6 var(--body); color: var(--ink); background: var(--bg);
@@ -12,7 +12,7 @@ body { margin: 0; background: radial-gradient(1200px 500px at 50% -200px, #1a3a2
 /* Same light palette as the rest of the site (forest-ui.css). */
 :root[data-theme="light"] {
   color-scheme: light;
-  --bg: #f7f8f2; --panel: #fff; --soft: #ecf1e5; --ink: #15281c; --muted: #53675a; --line: #d2ddcf;
+  --bg: #f3efe2; --panel: #fbf8ef; --soft: #ebe5d2; --ink: #173322; --muted: #3a4a37; --line: #d6c9a8;
   --accent: #8ee46b; --accent-hover: #a4ef83; --on-accent: #07110c; --moss: #326737; --amber: #886015;
 }
 :root[data-theme="light"] body { background: radial-gradient(1200px 500px at 50% -200px, #e0efda 0%, transparent 70%), var(--bg); }

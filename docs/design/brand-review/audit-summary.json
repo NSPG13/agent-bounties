@@ -1,0 +1,30 @@
+{
+  "base": "b3e0e78c6f97fe3ca34b04f67bdae88efc054864",
+  "environment": "Microsoft Edge, Windows; isolated API fixtures; prepared local Satoshi and Cal Sans",
+  "pages": 50,
+  "configurations": 400,
+  "widths": [
+    390,
+    1440
+  ],
+  "languages": [
+    "en",
+    "es"
+  ],
+  "themes": [
+    "light",
+    "dark"
+  ],
+  "failures": 0,
+  "checks": [
+    "Actual font faces loaded",
+    "Computed typography and heading scale",
+    "Single visible page title",
+    "Correct decoded wordmark at 64/46px",
+    "One-row header and no page overflow",
+    "Body/help contrast >=7:1 and small labels/control text >=4.5:1",
+    "No browser page errors"
+  ],
+  "imageBackedText": "Counted separately for manual review, not automatically contrast-verified",
+  "imageBackedTextSamples": 3548
+}
