@@ -76,7 +76,8 @@ def compile_python(platform: str) -> None:
         "scripts/ruleset_drift_check.py", "scripts/test_ruleset_drift_check.py",
         "scripts/code_size_report.py", "scripts/test_code_size_report.py",
         "tools/opportunity_return.py", "scripts/test_opportunity_return.py",
-        "scripts/test_mcp_tool_registry.py", "scripts/test_shared_evm.py", "scripts/test_shared_rpc.py",
+        "scripts/test_mcp_tool_registry.py", "scripts/test_mcp_api_tool_registry_compatibility.py",
+        "scripts/test_shared_evm.py", "scripts/test_shared_rpc.py",
         "scripts/relay_autonomous_action.py", "scripts/test_relay_autonomous_action.py",
         "scripts/auto_verify_autonomous_bounties.py", "scripts/test_auto_verify_autonomous_bounties.py",
         "scripts/gas_sponsorship_budget.py", "scripts/test_gas_sponsorship_budget.py", "scripts/send-budgeted-cast.py",
@@ -152,7 +153,7 @@ def compile_python(platform: str) -> None:
     ]
     if platform == "powershell":
         first = """
-scripts/code_size_report.py scripts/test_code_size_report.py scripts/test_mcp_tool_registry.py
+scripts/code_size_report.py scripts/test_code_size_report.py scripts/test_mcp_tool_registry.py scripts/test_mcp_api_tool_registry_compatibility.py
 scripts/_shared/github_actions.py scripts/_shared/evm.py scripts/_shared/rpc.py
 scripts/test_shared_evm.py scripts/test_shared_rpc.py
 scripts/diagnose_hosted_api.py scripts/test_diagnose_hosted_api.py
@@ -377,6 +378,7 @@ def main() -> int:
     py("scripts/test_check_render_blueprint.py", "-v")
     py("scripts/check-render-blueprint.py")
     py("scripts/test_mcp_tool_registry.py", "-v")
+    py("scripts/test_mcp_api_tool_registry_compatibility.py", "-v")
     py("scripts/test_review_external_pr.py", "-v")
     py("scripts/test_stage_review_contract_root.py", "-v")
     for name in ("docs-contract-check", "demo", "pooled-funding-demo"):
