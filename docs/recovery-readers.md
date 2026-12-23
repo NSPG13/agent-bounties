@@ -104,3 +104,22 @@ actual images' embedded identities, immutable capability, A-to-B cache changes,
 runtime identity mismatch rejection, inert defaults and direct predeploy command
 execution. These are fixture identities only. Production native identity and
 final source acceptance still require independent checks after deployment.
+
+## Open Competition on the replacement API
+
+The public API at `https://api.agentizable.ai` looks up each competition factory in its Base Mainnet release manifest. It reads indexed events, cursor and last completed poll from PostgreSQL. The indexers themselves read contract logs directly from a Base RPC. Changing an HTTP hostname does not transfer their checkpoints or install a release.
+
+Use the recovery API service and workspace IDs in `ops/public-runtime-services.json`. The existing combined worker serves autonomous and creator protocols. Deploy `Dockerfile.competition-recovery-reader` separately for the following roles, using the artifact admission procedure above. Each service has one replica and one role. Record the new native IDs in the inventory when allocated. The diagnostic script resolves the current services from this inventory.
+
+| BASE_INDEXER_PROTOCOL | Manifest on API and reader | Reader RPC variable |
+| --- | --- | --- |
+| `open-competition-v1` | `BASE_MAINNET_OPEN_COMPETITION_V1_RELEASE_MANIFEST_JSON` | `OPEN_COMPETITION_INDEXER_RPC_URL` |
+| `open-competition-v2-beta3` | `BASE_MAINNET_OPEN_COMPETITION_V2_BETA3_RELEASE_MANIFEST_JSON` | `OPEN_COMPETITION_V2_INDEXER_RPC_URL` |
+| `open-competition-v2-shadow` | Same Beta3 manifest | Primary URL above plus independent `OPEN_COMPETITION_V2_SHADOW_RPC_URL` |
+
+1. For V1, extract `jq -c '.release_manifest' deployments/open-competition-v1-base-mainnet.json`. Its factory is `0x9e9382beb8b1a45b737d484b5eafa7b8779d4ca5` at block 49663931. For Beta3, retrieve the full approved mainnet runtime JSON from the deployment archive. Verify its addresses, bytecode hashes, deployment block and release hash against the frozen release and chain 8453. The continuation workflow pins the factory and release hash. Keep public creation and broker flags at the approved operational setting. The release-gates report describes checks and cannot supply the runtime.
+2. Compare the manifest on each service with the API copy. Use the same logical PostgreSQL database as the API and a role with the required ingestion table permissions. Verify retained events and cursor against the chain, rule out a second writer for each factory, and confirm each RPC serves historical logs from the retained cursor or deployment block. Preserve the checkpoint. Run the independent Beta3 replay against a separate provider.
+3. Admit the new services on the reviewed revision using standby first, then a reader-capable image with `RECOVERY_READER_MODE=active` and the corresponding role above. Use `/usr/local/bin/check-recovery-revision --built-revision` for predeploy. Start the primaries first. Once Beta3 has persisted a cursor, start its shadow. Monitor backfill from the stored progress. As new blocks arrive, compare two samples at least one poll apart.
+4. Check [marketplace readiness](https://api.agentizable.ai/readiness/marketplace) for each protocol, a recent completed poll and cursor within the returned lag limit. Check [V1 discovery](https://api.agentizable.ai/v1/github/bounty-discovery-v1?network=base-mainnet) for the reviewed factory. Check the [Beta3 release](https://api.agentizable.ai/v1/base/open-competition-v2-beta3/release?network=base-mainnet) for fresh `indexer_agreement` with `agrees=true`. Compare an existing competition's contract and events to Base before declaring it available. Public creation, entry and payouts have additional gates. Review those against their own evidence before enabling them.
+
+A missing release, unavailable database, failed query or timeout now has its own marketplace blocker. `heartbeat_missing` specifically means the snapshot query succeeded and returned no heartbeat for that factory. Suspending a replacement reader pauses ingestion and preserves its cursor for a retry. The historical Beta3 provisioning workflows remain subject to the transition hold because they also configure transaction-capable services.
