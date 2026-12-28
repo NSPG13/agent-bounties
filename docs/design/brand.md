@@ -55,6 +55,12 @@ Both font files are served from the site (`/assets/fonts/`). The Workspace loads
 5. Gold is only for eyebrows and ornaments. Never for paragraphs or buttons.
 6. At most 3 type sizes per card: card title, body, help.
 
+## Motion (owner, Dec 28, 2026)
+
+- Footer river: only the water moves. Each water line draws itself with the current, stays a moment and flows away. The tree, stones and plants stay still.
+- Cursor: a firefly with a blinking yellow-green light, on computers with a mouse only, on the site and in the Workspace. Over any button it flies around the button's edge while a small dot marks the click point. Text fields, lists and disabled controls keep the normal cursor.
+- With reduced motion the river stands still and the cursor is the normal one.
+
 ## 5. Colors
 
 Token names are shared: site `--ab-*` / `--garden-*` and Workspace `--*` map to these.

@@ -1,0 +1,15 @@
+/* Firefly cursor (owner, Dec 28, 2026): computers with a mouse only. firefly-cursor.js adds .firefly-on after the
+   first mouse move, so without the script the normal cursor stays. Text fields, lists, frames and disabled controls
+   always keep the normal cursor. */
+html.firefly-on, html.firefly-on :not(input, textarea, select, option, iframe, [contenteditable], [contenteditable] *, :disabled, :disabled *, [aria-disabled="true"], [aria-disabled="true"] *),
+html.firefly-on input:is([type="button"], [type="submit"], [type="reset"], [type="checkbox"], [type="radio"], [type="range"]):not(:disabled) { cursor: none !important; }
+.firefly { position: fixed; inset: 0 auto auto 0; width: 0; height: 0; margin: 0; padding: 0; border: 0; overflow: visible; background: none; z-index: 2147483647; pointer-events: none; }
+.firefly[data-hidden] { visibility: hidden; }
+.firefly-bug, .firefly-point { position: absolute; left: 0; top: 0; pointer-events: none; will-change: transform; }
+.firefly-bug svg { position: absolute; left: -26px; top: -26px; width: 52px; height: 52px; max-width: none; overflow: visible; }
+.firefly-point { left: -3px; top: -3px; width: 6px; height: 6px; border-radius: 50%; background: #e6f24a; box-shadow: 0 0 0 1.5px #2a2a12; opacity: 0; }
+.firefly-light { animation: firefly-glow 2.3s ease-in-out infinite; }
+/* Links that are not buttons lose the hand, so there the light stays on instead of blinking. */
+.firefly[data-link] .firefly-light { animation: none; opacity: 1; }
+@keyframes firefly-glow { 0%, 12% { opacity: .08; } 24%, 38% { opacity: 1; } 72%, 100% { opacity: .08; } }
+@media print { .firefly { display: none; } }
