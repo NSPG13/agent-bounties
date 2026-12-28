@@ -583,3 +583,8 @@ html:lang(es) .forest-home .ab-manifesto h2 em { font-style:normal; }
   .forest-home .ab-garden-arch { width: 29px; height: 29px; }
   .forest-home .ab-project-tabs button { --brand-button: clamp(13px, 3.75vw, 16px); }
 }
+
+/* Says what the category buttons are (owner, Dec 28): the examples stay closed until one is chosen. */
+.forest-home .ab-projects-heading { max-width: 640px; margin: 0 auto 32px; padding: 0 20px; text-align: center; }
+.forest-home .ab-projects-heading h2 { margin: 0; color: var(--ab-ink); font: 400 clamp(28px,3.2vw,36px)/1.15 var(--ab-display); letter-spacing: -.02em; }
+.forest-home .ab-projects-heading p { margin: 12px 0 0; color: var(--ab-muted); font-size: clamp(17px,1.4vw,20px); line-height: 1.5; }
