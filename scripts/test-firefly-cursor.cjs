@@ -20,7 +20,7 @@ for(const colorScheme of ["light","dark"]){
  for(const selector of ["#post-a-bounty",".ab-site-workspace",".ab-project-tabs button",".ab-integration-grid a",".ab-footer .ab-theme-control button"]){
   const button=page.locator(selector).first();await button.scrollIntoViewIfNeeded();const box=await button.boundingBox();const cx=box.x+box.width/2,cy=box.y+box.height/2;
   await page.mouse.move(cx,cy,{steps:3});await page.waitForTimeout(350);
-  const sides=new Set();let moved=0,before=null;const loops=Math.ceil((2*(box.width+box.height)/260+.6)/.1);
+  const sides=new Set();let moved=0,before=null;const loops=Math.ceil((2*(box.width+box.height)/130+.6)/.1);
   for(let i=0;i<loops;i++){const s=await state(page);assert.equal(s.hidden,false);assert.equal(s.point,1,"the click point stays marked");
    const now=await button.boundingBox();const out=Math.max(now.x-s.x,s.x-now.x-now.width,now.y-s.y,s.y-now.y-now.height);assert.ok(out<=10.5,`${selector}: stays on the edge (${out})`);
    if(s.y<=now.y)sides.add("top");if(s.y>=now.y+now.height)sides.add("bottom");if(s.x<=now.x)sides.add("left");if(s.x>=now.x+now.width)sides.add("right");
