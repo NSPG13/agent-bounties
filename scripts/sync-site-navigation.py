@@ -49,7 +49,7 @@ def sync(check=False):
             result = source[:header.start()] + block + source[header.end():] if header else re.sub(r'(<body\b[^>]*>)', lambda m: m[0] + "\n    " + block, source, count=1)
         # Render shared assets once, last in the head so page-local legacy
         # styles cannot override the shared shell or selected color theme.
-        result = re.sub(r'\s*<(?:link\b[^>]*href|script\b[^>]*src)="' + re.escape(prefix) + r'(?:site-navigation\.css|site-navigation\.js|forest-ui\.css|brand-guide\.css|button-press\.css|forest-theme\.js|forest-hall\.css|i18n\.js|info-tip\.css|info-tip\.js)\?v=\d+"[^>]*>(?:</script>)?', '', result)
+        result = re.sub(r'\s*<(?:link\b[^>]*href|script\b[^>]*src)="' + re.escape(prefix) + r'(?:site-navigation\.css|site-navigation\.js|forest-ui\.css|brand-guide\.css|button-press\.css|firefly-cursor\.css|firefly-cursor\.js|forest-theme\.js|forest-hall\.css|i18n\.js|info-tip\.css|info-tip\.js)\?v=\d+"[^>]*>(?:</script>)?', '', result)
         # The agent posting guide is discoverable from every page (P7).
         result = re.sub(r'\s*<link rel="alternate" type="text/markdown" href="[^"]*agent/post\.md"[^>]*>', '', result)
         is_home = relative.as_posix() == "index.html"
@@ -60,6 +60,8 @@ def sync(check=False):
     <link rel="stylesheet" href="{prefix}forest-ui.css?v=17">
 {home_atmosphere}    <link rel="stylesheet" href="{prefix}button-press.css?v=2">
     <link rel="stylesheet" href="{prefix}brand-guide.css?v=1">
+    <link rel="stylesheet" href="{prefix}firefly-cursor.css?v=1">
+    <script src="{prefix}firefly-cursor.js?v=1" defer></script>
     <script src="{prefix}forest-theme.js?v=2"></script>
     <script src="{prefix}site-navigation.js?v=7" defer></script>
     <script src="{prefix}i18n.js?v={i18n_version}" defer></script>

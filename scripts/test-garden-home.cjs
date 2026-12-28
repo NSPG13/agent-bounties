@@ -55,7 +55,7 @@ function contrast(a,b) { const values=[luminance(a),luminance(b)].sort((a,b)=>b-
         await img.decode();
         return img.currentSrc;
       });
-      assert.ok(stream.endsWith(width <= 700 ? "river-phone.svg" : "river-wide.svg"));
+      assert.ok(stream.endsWith(width <= 700 ? "river-phone.svg?v=2" : "river-wide.svg?v=2"));
       const columns = await page.locator(".ab-footer-links nav").evaluateAll(nodes =>
         nodes.map(n => ({top:n.offsetTop, links:n.querySelectorAll("a").length})));
       assert.deepEqual(columns.map(n=>n.links), [4,4]);
