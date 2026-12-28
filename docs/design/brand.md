@@ -15,6 +15,7 @@ Files: `site/assets/brand/`
 
 - `claro` (dark letters) goes on light backgrounds (#f3efe2). `oscuro` (cream letters) goes on every dark background, the deep green footer (#173322 / #18341f) included. `verde` (dark letters) is only for the lime brand color (#8ee46b) as background; never on dark green, where its letters disappear.
 - Wordmark height: site header 64 px on desktop, 46 px on phones (≤ 480 px). Workspace app bar 52 px, 44 px on phones; Workspace signed-out start 64 px. Never below 40 px: under that, "gentizable" gets too small.
+- The A has the same color as the rest of the word (owner, Dec 28, 2026): #173322 in `claro`, #efe8d6 in `oscuro`, #07110c in `verde`. Only the plant, its small dot and the rule keep their own colors. `agentizable-a-oscuro.svg` has no word next to it and keeps its gold A.
 - Never recolor it, stretch it, add effects, or rebuild it with live text. The letters are outlined paths.
 - The SVGs use a mask with id `stem-foot-mask`. If you inline two copies on one page, rename the id in one of them, or load the files with `<img>`.
 - The alt text is "Agentizable", and the logo links to the home page.
