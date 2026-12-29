@@ -1,6 +1,7 @@
 /* Test file for "Code tests" (owner, Dec 29): drag it in or browse, then an automatic check before the next question.
- * The check reads the file in this browser. It never runs it, sends it or decides about a person's account:
- * passing it is not an approval, and a test still needs Agentizable's approval before a project can be funded. */
+ * The check reads the file in this browser. It never runs it, sends it or decides about a person's account.
+ * Continue, after a file passes, adds it to the draft; a signed-in draft is saved in the account as always.
+ * Passing is not an approval: a test still needs Agentizable's approval before a project can be funded. */
 (function (root, factory) {
   const api = factory();
   if (typeof module === "object" && module.exports) { module.exports = api; return; }
@@ -74,7 +75,7 @@
     const spanish = () => document.documentElement.lang === "es", tr = (en, es) => spanish() ? es : en;
     const title = find("test-check-title"), text = find("test-check-text"), list = find("test-check-list"), progress = find("test-check-progress"), close = find("test-check-close"), next = find("test-check-continue");
     label.toggleAttribute("data-i18n-skip", true);
-    let file = null, proceed = null, own = false;
+    let file = null, proceed = null, passed = null, own = false;
     const savedName = value => { try { return Object.keys(JSON.parse(value).files || {})[0] || ""; } catch (_) { return ""; } };
     function show() {
       const saved = field.value.trim();
@@ -96,8 +97,13 @@
     // A saved draft or an AI can bring its own test.
     for (const type of ["change", "input"]) field.addEventListener(type, () => { if (!own) { if (field.value.trim()) file = null; show(); } });
     close.addEventListener("click", () => dialog.close());
-    dialog.addEventListener("close", () => { proceed = null; });
-    next.addEventListener("click", () => { const go = proceed; dialog.close(); go?.(); });
+    dialog.addEventListener("close", () => { proceed = passed = null; });
+    // The file stays in this page's memory until the person selects Continue. Only then does it join the draft, which saves itself.
+    next.addEventListener("click", () => {
+      const go = proceed, add = passed; dialog.close();
+      if (add?.benchmark) { put(field, JSON.stringify(add.benchmark)); if (add.evidence) put(schema, JSON.stringify(add.evidence, null, 2)); show(); }
+      go?.();
+    });
     function paint(state, changes = []) {
       progress.hidden = state !== "checking";
       close.hidden = !["changes", "unsafe"].includes(state); next.hidden = state !== "passed";
@@ -105,7 +111,7 @@
       list.replaceChildren(...changes.map(item => { const row = document.createElement("li"); row.textContent = tr(item.en, item.es); return row; }));
       const copy = {
         checking: [tr("Agentizable is checking your test", "Agentizable está analizando tu prueba"), ""],
-        passed: [tr("Your test passed the check", "Tu prueba pasó el análisis"), tr("Agentizable approves it before you can fund the project.", "Agentizable la aprueba antes de que puedas financiar el proyecto.")],
+        passed: [tr("Your test passed the check", "Tu prueba pasó el análisis"), tr("Continue saves it in your draft. Agentizable approves it before you can fund the project.", "Al continuar se guarda en tu borrador. Agentizable la aprueba antes de que puedas financiar el proyecto.")],
         changes: [tr("Your test needs changes", "Tu prueba necesita cambios"), tr("Fix this so it can run:", "Corrige esto para que se pueda ejecutar:")],
         unsafe: [tr("This file can’t be used", "Este archivo no se puede usar"), tr("We found something unsafe. If it’s a mistake, write to np@agentizable.ai.", "Encontramos algo peligroso. Si es un error, escribe a np@agentizable.ai.")],
       }[state];
@@ -122,10 +128,7 @@
       proceed = go; paint("checking"); dialog.showModal(); title.focus();
       setTimeout(() => {
         if (!dialog.open) return;
-        if (found.status === "passed" && found.benchmark) {
-          put(field, JSON.stringify(found.benchmark));
-          if (found.evidence) put(schema, JSON.stringify(found.evidence, null, 2));
-        }
+        passed = found.status === "passed" ? found : null;
         paint(found.status, found.changes); (next.hidden ? close : next).focus();
       }, 900);
     }

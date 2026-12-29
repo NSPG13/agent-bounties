@@ -84,6 +84,7 @@
     "Fund": "Financiar",
     "How would you like to prepare it?": "¿Cómo quieres prepararlo?",
     "Create it here — no AI needed": "Créalo aquí, sin IA",
+    "Close": "Cerrar",
     "Upload your test": "Sube tu prueba",
     "Browse": "Examinar",
     "JavaScript, Python or JSON. Up to 20 KB.": "JavaScript, Python o JSON. Hasta 20 KB.",

@@ -145,8 +145,10 @@
     let agreed = {};
     try {
       const journey = workflow.createClient(window).load(), draft = journey?.draft;
+      // Only a currency written in the draft names a payment method. Without one the person chooses it on the form.
+      const payment = {usdc:'wallet',usd:'card',mxn:'card',eur:'card',gbp:'card',cad:'card',jpy:'card'};
       if (draft && !journey.draft_stale) agreed = {reward:draft.solver_reward_usdc, days:draft.delivery_window_days,
-        mode:draft.review_mode==='creator' ? 'human' : 'tests', funding:draft.budget_currency==='usdc' ? 'wallet' : 'card'};
+        mode:{creator:'human',automated:'tests'}[draft.review_mode] || null, funding:payment[draft.budget_currency] || null};
     } catch { /* The objective and criteria are enough. */ }
     sessionStorage.setItem(draftKey, JSON.stringify({objective, criteria, ...agreed, time:Date.now()}));
   }

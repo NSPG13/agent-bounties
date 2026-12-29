@@ -92,6 +92,11 @@ const server = http.createServer((req, res) => {
       assert.match(await page.locator("[data-test-check-text]").innerText(), /np@agentizable\.ai/); await page.locator("[data-test-check-close]").click();
       await page.locator("[data-test-drop]").evaluate(node => { const data = new DataTransfer(); data.items.add(new File(["throw new Error('wrong')"], "dropped.js")); node.dispatchEvent(new DragEvent("drop", { bubbles: true, cancelable: true, dataTransfer: data })); });
       await page.waitForFunction(() => document.querySelector("[data-test-file-name]").textContent === "dropped.js");
+      await next(); await checked("passed");
+      // Until Continue, the file is only in memory: not in the form, the saved draft or a request.
+      assert.equal(await page.locator("[data-brief-benchmark]").inputValue(), "");
+      assert.equal(await page.evaluate(() => JSON.stringify({ ...sessionStorage, ...localStorage }).includes("dropped.js")), false);
+      await page.keyboard.press("Escape"); assert.equal(await page.locator("[data-brief-benchmark]").inputValue(), "", "closing the dialog adds nothing");
       await next(); await checked("passed"); await page.locator("[data-test-check-continue]").click();
       assert.equal(await page.locator("[data-brief-criteria]").isVisible(), true, "Continue goes on after the check");
       assert.deepEqual(JSON.parse(await page.locator("[data-brief-benchmark]").inputValue()).command, ["node", "dropped.js"]);
