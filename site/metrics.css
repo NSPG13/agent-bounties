@@ -66,7 +66,7 @@ body.metrics-page {
 .metrics-kicker {
   margin: 0 0 .875rem;
   color: var(--metrics-accent);
-  font-size: .6875rem;
+  font-size: .75rem;
   font-weight: 800;
   letter-spacing: 0.16em;
   text-transform: uppercase;
@@ -149,7 +149,7 @@ body.metrics-page {
 .period-control > span {
   margin-right: auto;
   color: var(--metrics-muted);
-  font-size: .6875rem;
+  font-size: .75rem;
   font-weight: 760;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -210,7 +210,7 @@ body.metrics-page {
 .metric-heading span {
   margin-top: .25rem;
   color: var(--metrics-accent);
-  font: 700 .625rem / 1 ui-monospace, SFMono-Regular, Consolas, monospace;
+  font: 700 .75rem / 1 ui-monospace, SFMono-Regular, Consolas, monospace;
 }
 
 .metric-heading h2 {
@@ -332,7 +332,7 @@ body.metrics-page {
 .discoverability-grid small {
   display: block;
   color: var(--metrics-muted);
-  font-size: .625rem;
+  font-size: .75rem;
   line-height: 1.45;
 }
 
@@ -394,7 +394,7 @@ body.metrics-page {
 .interface-totals span {
   display: block;
   color: var(--metrics-muted);
-  font-size: .625rem;
+  font-size: .75rem;
   font-weight: 760;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -465,7 +465,7 @@ body.metrics-page {
 .interface-volume span,
 .interface-share > span {
   color: var(--metrics-muted);
-  font-size: .6875rem;
+  font-size: .75rem;
   line-height: 1.55;
 }
 
@@ -560,7 +560,7 @@ body.metrics-page {
 .audit-totals small {
   display: block;
   color: var(--metrics-muted);
-  font-size: .6875rem;
+  font-size: .75rem;
 }
 
 .audit-totals span {
@@ -615,7 +615,7 @@ body.metrics-page {
   border-bottom: 1px solid var(--metrics-line-strong);
   background: #06110c;
   color: var(--metrics-muted);
-  font-size: .625rem;
+  font-size: .75rem;
   letter-spacing: 0.11em;
   text-transform: uppercase;
 }
@@ -653,7 +653,7 @@ body.metrics-page {
 
 .audit-table code {
   color: var(--metrics-accent);
-  font-size: .6875rem;
+  font-size: .75rem;
 }
 
 .audit-table td:last-child {
@@ -699,7 +699,7 @@ body.metrics-page {
 
 .repository-metric > span {
   color: var(--metrics-muted);
-  font-size: .6875rem;
+  font-size: .75rem;
   font-weight: 760;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -749,7 +749,7 @@ body.metrics-page {
 .repository-history span {
   display: block;
   color: #7f8d84;
-  font-size: .625rem;
+  font-size: .75rem;
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
@@ -807,7 +807,7 @@ body.metrics-page {
 
 .trend-figure figcaption span {
   color: var(--metrics-muted);
-  font-size: .6875rem;
+  font-size: .75rem;
 }
 
 .chart-stage {
@@ -858,7 +858,7 @@ body.metrics-page {
 
 .chart-axis-label {
   fill: #809087;
-  font: .625rem ui-monospace, SFMono-Regular, Consolas, monospace;
+  font: .75rem ui-monospace, SFMono-Regular, Consolas, monospace;
 }
 
 .chart-empty {
@@ -976,7 +976,7 @@ body.metrics-page {
 
 .comparison-head span {
   color: #829087;
-  font-size: .625rem;
+  font-size: .75rem;
   font-weight: 760;
   letter-spacing: 0.09em;
   text-transform: uppercase;
@@ -993,7 +993,7 @@ body.metrics-page {
 
 .supporting-grid article > span {
   color: var(--metrics-muted);
-  font-size: .6875rem;
+  font-size: .75rem;
   font-weight: 760;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -1059,7 +1059,7 @@ body.metrics-page {
   white-space: nowrap;
   overflow-wrap: normal;
   color: var(--metrics-accent);
-  font: 700 .625rem / 1 ui-monospace, SFMono-Regular, Consolas, monospace;
+  font: 700 .75rem / 1 ui-monospace, SFMono-Regular, Consolas, monospace;
   text-transform: uppercase;
 }
 
@@ -1298,7 +1298,7 @@ body.metrics-page::before, body.metrics-page::after { display: none; }
 .metrics-intro { align-items: end; padding-bottom: 0; border-bottom: 0; }
 .metrics-intro h1 { margin: .625rem 0 .875rem; font: 650 clamp(1.875rem, 4vw, 2.875rem)/1.12 system-ui, sans-serif; letter-spacing: -.035em; }
 .metrics-lede { max-width: 35rem; margin-top: 0; font-size: 1rem; line-height: 1.6; }
-.metrics-kicker { font-size: .6875rem; letter-spacing: .08em; }
+.metrics-kicker { font-size: .75rem; letter-spacing: .08em; }
 .metrics-live-meta { font-size: .75rem; }
 .period-control { position: static; margin-top: 1.75rem; padding: .75rem 0; gap: .5rem; flex-wrap: wrap; overflow: visible; scrollbar-width: auto; }
 .period-control button { min-height: 2.75rem; font-size: .8125rem; }

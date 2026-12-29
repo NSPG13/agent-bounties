@@ -11,7 +11,7 @@
 .mission-context-kicker {
   margin: 0 0 .3125rem;
   color: var(--composer-mint);
-  font-size: 0.7rem;
+  font-size: .75rem;
   font-weight: 850;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -36,7 +36,7 @@
   border-radius: 999px;
   padding: .375rem .625rem;
   color: var(--composer-lime);
-  font-size: 0.72rem;
+  font-size: .75rem;
   font-weight: 780;
 }
 
@@ -90,7 +90,7 @@
   color: rgba(255,255,255,.78);
   background: rgba(1, 10, 6, .68);
   backdrop-filter: blur(.5625rem);
-  font-size: .65rem;
+  font-size: .75rem;
   font-weight: 760;
 }
 

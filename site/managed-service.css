@@ -29,7 +29,7 @@ a:hover { color: var(--accent-hover); }
 h1 { font: 400 clamp(2.2rem, 5vw, 3.4rem)/1.05 var(--display); letter-spacing: -.02em; margin: .75rem 0 1.25rem; }
 h2 { font: 400 1.6rem/1.2 var(--display); margin: 0; } h3 { font-size: 1rem; font-weight: 700; margin: 0 0 .5rem; }
 p { margin: 0 0 1rem; } .intro { max-width: 44.375rem; font-size: 1.1rem; color: var(--muted); }
-.eyebrow { font-size: .72rem; font-weight: 800; letter-spacing: .14em; margin-top: 1.125rem; color: var(--moss); }
+.eyebrow { font-size: .75rem; font-weight: 800; letter-spacing: .14em; margin-top: 1.125rem; color: var(--moss); }
 .status-card, .card { background: var(--panel); border: 1px solid var(--line); border-radius: 1.25rem; padding: 1.5rem; }
 .status-card { margin: 1.75rem 0; background: var(--soft); }
 #managed-status { font-weight: 700; } .order-heading { display: flex; flex-wrap: wrap; align-items: center; gap: .875rem; }

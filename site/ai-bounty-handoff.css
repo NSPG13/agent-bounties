@@ -32,7 +32,7 @@
 .ai-handoff-eyebrow {
   margin: 0;
   color: var(--chat-lime);
-  font-size: .625rem;
+  font-size: .75rem;
   font-weight: 850;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -48,7 +48,7 @@
 
 .ai-original span {
   color: var(--chat-muted);
-  font-size: .625rem;
+  font-size: .75rem;
   font-weight: 750;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -92,7 +92,7 @@
 .ai-provider-grid strong,
 .ai-provider-grid span { display: block; }
 .ai-provider-grid strong { color: var(--chat-lime); font-size: .9375rem; }
-.ai-provider-grid span { margin-top: .3125rem; color: var(--chat-muted); font-size: .6875rem; }
+.ai-provider-grid span { margin-top: .3125rem; color: var(--chat-muted); font-size: .75rem; }
 
 .ai-connector-setup,
 .ai-prompt-details,
@@ -135,7 +135,7 @@
 .ai-mcp-row button,
 .ai-prompt-details > button {
   padding: .5rem .6875rem;
-  font-size: .6875rem;
+  font-size: .75rem;
 }
 
 .ai-prompt-details textarea,
@@ -158,7 +158,7 @@
   display: block;
   margin-top: .5rem;
   color: var(--chat-muted);
-  font-size: .6875rem;
+  font-size: .75rem;
 }
 
 [data-ai-import-status][data-tone="success"] { color: var(--chat-lime); }

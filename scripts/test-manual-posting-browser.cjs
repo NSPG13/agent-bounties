@@ -6,7 +6,7 @@ const server = http.createServer((req, res) => {
   const pathname = new URL(req.url, "http://localhost").pathname;
   const file = path.resolve(site, "." + (pathname === "/" ? "/index.html" : pathname));
   if (!file.startsWith(site + path.sep)) return res.writeHead(403).end();
-  try { const body = fs.readFileSync(file); res.writeHead(200, {"Content-Type": ({".html":"text/html", ".js":"text/javascript", ".css":"text/css"})[path.extname(file)] || "application/octet-stream"}).end(body); }
+  try { const body = fs.readFileSync(file); res.writeHead(200, {"Content-Type": ({".html":"text/html", ".js":"text/javascript", ".css":"text/css", ".svg":"image/svg+xml"})[path.extname(file)] || "application/octet-stream"}).end(body); }
   catch (_) { res.writeHead(404).end(); }
 });
 (async () => {
@@ -47,22 +47,27 @@ const server = http.createServer((req, res) => {
         await entry.click();
         await page.waitForURL("**/post.html?mode=manual#project");
       }
-      // AI browser extensions are recommended beside the form (below it on narrow screens), linking to official pages.
-      const help = page.locator(".posting-ai-help");
-      assert.deepEqual(await help.locator("a").evaluateAll(links => links.map(link => [link.textContent.trim(), link.href, link.rel, link.target])), [
-        ["ChatGPT (recommended)", "https://chromewebstore.google.com/detail/chatgpt/hehggadaopoacecdllhhajmbjkdcmajg", "noopener noreferrer", "_blank"],
-        ["Claude", "https://chromewebstore.google.com/detail/claude/fcoeoabgfenejglbffodgkkbkcdhcgfn", "noopener noreferrer", "_blank"]]);
-      const helpBox = await help.boundingBox(), formBox = await page.locator("#bounty-composer-form").boundingBox();
-      if (width >= 1180) assert.ok(helpBox.x >= formBox.x + formBox.width && helpBox.y < formBox.y + formBox.height, "the help sits beside the form");
-      else assert.ok(helpBox.y >= formBox.y + formBox.height - 1, "the help sits below the form");
+      // Owner, Dec 29: no card box, no extension column; the section is centered.
+      assert.equal(await page.locator(".posting-ai-help").count(), 0);
+      assert.equal(await page.locator("[data-posting-funding-info]").isVisible(), false, "the card box is gone");
+      const heading = await page.locator("#project").evaluate(el => { const r = document.createRange(); r.selectNodeContents(el); const b = r.getBoundingClientRect(), m = document.querySelector('main').getBoundingClientRect(); return b.left + b.width / 2 - m.left - m.width / 2; });
+      assert.ok(Math.abs(heading) <= 2, `the title is centered (${heading})`);
       assert.equal(await page.locator("[data-brief-mode]").inputValue(), "manual");
-      // Owner review (Dec 17): two buttons instead of a dropdown; "Create it here" goes on to the form.
+      // Owner, Dec 29: a browser extension or an AI app, shown with their logos. Continue goes on to the form.
       const choices = page.locator("[data-brief-mode-choice]");
-      assert.deepEqual(await choices.evaluateAll(els => els.map(el => [el.dataset.briefModeChoice, el.getAttribute("aria-pressed")])), [["manual", "true"], ["ai", "false"]]);
+      assert.deepEqual(await choices.evaluateAll(els => els.map(el => [el.dataset.briefModeChoice, el.getAttribute("aria-pressed")])), [["manual", "false"], ["ai", "false"]]);
       assert.equal(await page.locator("[data-brief-mode]").isVisible(), false, "the dropdown is gone");
+      assert.deepEqual(await choices.allInnerTexts(), ["Use a browser extension", "Use my AI app"]);
       await page.locator('[data-brief-mode-choice="manual"]').click();
       assert.equal(await page.locator("[data-brief-mode]").inputValue(), "manual");
-      assert.equal(await page.locator("[data-brief-objective]").isVisible(), true, "Create it here goes on to the form");
+      assert.deepEqual(await page.locator("[data-ai-extension]:visible").allInnerTexts(), ["ChatGPT", "Claude"]);
+      await page.locator('[data-ai-extension="claude"]').click();
+      await page.locator("[data-ai-extension-link]").waitFor({ state: "visible" });
+      assert.match(await page.locator("[data-ai-extension-status]").innerText(), /couldn’t confirm Claude/);
+      assert.equal(await page.locator("[data-ai-extension-link]").getAttribute("href"), "https://chromewebstore.google.com/detail/claude/fcoeoabgfenejglbffodgkkbkcdhcgfn");
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "no horizontal overflow");
+      await page.locator("[data-guided-next]").click();
+      assert.equal(await page.locator("[data-brief-objective]").isVisible(), true, "Continue goes on to the form");
       assert.equal(await page.locator('[name="title"]').count(), 0, "one field holds the title and the objective");
       const next = () => page.locator("[data-guided-next]").click();
       const visit = async selector => {
@@ -125,14 +130,29 @@ const server = http.createServer((req, res) => {
       await visit("[data-ai-options] > summary");assert.equal(await page.locator("[data-ai-options] > summary").isVisible(), true, "AI mode shows the AI handoff");
       assert.deepEqual(externalWrites, [], "preparation never calls a model, publishes or requests payment");
       assert.deepEqual(errors, []);
-      // "Prepare with my AI" opens the AI app choices right away, in a fresh tab with no draft yet.
+      // "Use my AI app" shows the apps right away, in a fresh tab with no draft yet.
       const fresh = await context.newPage(); fresh.on("pageerror", e => errors.push(e.message));
       await fresh.goto(origin + "/post.html?mode=manual#project");
       await fresh.locator('[data-brief-mode-choice="ai"]').click();
       assert.equal(await fresh.locator("[data-brief-mode]").inputValue(), "ai");
       assert.equal(await fresh.locator('[data-brief-mode-choice="ai"]').getAttribute("aria-pressed"), "true");
-      await fresh.locator('[data-ai-provider="chatgpt"]').waitFor({ state: "visible" });
-      for (const provider of ["chatgpt", "claude", "gemini"]) assert.equal(await fresh.locator(`[data-ai-provider="${provider}"]`).isVisible(), true, provider);
+      assert.deepEqual(await fresh.locator("[data-ai-app]:visible").allInnerTexts(), ["ChatGPT", "Claude", "Antigravity", "Cursor"]);
+      assert.equal(await fresh.locator("[data-ai-app] img").evaluateAll(images => images.every(image => image.complete && image.naturalWidth > 0)), true, "each app shows its logo");
+      // Each app opens with its own link. When the window never loses the focus, the app is reported as not found.
+      await fresh.evaluate(() => { window.__links = []; HTMLAnchorElement.prototype.click = function () { window.__links.push(this.href); }; });
+      const schemes = { chatgpt: "codex://threads/new?prompt=", claude: "claude://claude.ai/new?q=", antigravity: "antigravity://open?prompt=", cursor: "cursor://anysphere.cursor-deeplink/prompt?text=" };
+      for (const [app, start] of Object.entries(schemes)) {
+        await fresh.locator(`[data-ai-app="${app}"]`).click();
+        const link = await fresh.evaluate(() => window.__links.at(-1));
+        assert.ok(link.startsWith(start) && link.length <= 2000 && !link.includes("+"), link);
+      }
+      await fresh.evaluate(() => window.dispatchEvent(new Event("blur")));
+      await fresh.waitForFunction(() => document.querySelector("[data-ai-app-status]").textContent === "Continue in Cursor.");
+      assert.equal(await fresh.locator("[data-ai-app-link]").isVisible(), false);
+      await fresh.locator('[data-ai-app="claude"]').click();
+      await fresh.locator("[data-ai-app-link]").waitFor({ state: "visible", timeout: 6000 });
+      assert.match(await fresh.locator("[data-ai-app-status]").innerText(), /couldn’t find Claude/);
+      assert.equal(await fresh.locator("[data-ai-app-link]").getAttribute("href"), "https://claude.com/download");
       assert.match(await fresh.locator("[data-ai-prompt]").inputValue(), /Ask me what result I need/);
       assert.deepEqual(errors, []);
       await context.close(); console.log(`Manual entry, validation, native review, editing and recovery pass at ${width}px`);

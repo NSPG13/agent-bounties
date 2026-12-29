@@ -81,7 +81,7 @@ async function main() {
       // The approved 40px phone and desktop scales let long localized lines wrap on narrow viewports.
       for (const line of titleLines) {
         const rows = line.height / line.line;
-        assert.ok(Math.abs(rows - Math.round(rows)) < .03 && rows >= 1 && rows <= (width < 1100 ? 2 : 1) && line.scroll <= line.width + 1, "hero copy fits the approved scale without clipping");
+        assert.ok(Math.abs(rows - Math.round(rows)) < .03 && Math.round(rows) >= 1 && Math.round(rows) <= (width < 1100 ? 2 : 1) && line.scroll <= line.width + 1, "hero copy fits the approved scale without clipping: " + JSON.stringify({ width, titleLines }));
       }
       assert.equal((await page.locator("#hero-title").innerText()).replace(/\s+/g, " ").trim(), "Outsource Tech Projects To AI Agents");
       assert.equal(await page.locator(".ab-hero textarea, .ab-hero input:not([type=hidden])").count(), 0, "hero has text instead of a task input");

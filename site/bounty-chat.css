@@ -348,7 +348,7 @@ body.chatgpt-handoff-review {
   margin: .4375rem auto 0;
   padding: 0 .5rem;
   color: #9aa69d;
-  font-size: .6875rem;
+  font-size: .75rem;
   line-height: 1.4;
   white-space: pre-wrap;
 }
@@ -405,7 +405,7 @@ body.chatgpt-handoff-review {
   border-radius: 999px;
   background: rgba(4, 13, 8, 0.74);
   color: #e7ede5;
-  font-size: .625rem;
+  font-size: .75rem;
   font-weight: 750;
   backdrop-filter: blur(.625rem);
 }
@@ -425,7 +425,7 @@ body.chatgpt-handoff-review {
   display: inline-block;
   margin-bottom: .5rem;
   color: var(--chat-mint);
-  font-size: .6875rem;
+  font-size: .75rem;
   font-weight: 800;
 }
 
@@ -471,7 +471,7 @@ body.chatgpt-handoff-review {
 .conversation-draft .bounty-stat span {
   margin-bottom: .25rem;
   color: #829087;
-  font-size: .625rem;
+  font-size: .75rem;
   text-transform: uppercase;
 }
 
@@ -673,7 +673,7 @@ body.chatgpt-handoff-review {
 .wallet-readiness-grid span {
   margin-bottom: .25rem;
   color: #859188;
-  font-size: .625rem;
+  font-size: .75rem;
 }
 
 .wallet-tools {

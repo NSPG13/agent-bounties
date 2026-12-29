@@ -40,7 +40,7 @@ function contrast(a,b) { const values=[luminance(a),luminance(b)].sort((a,b)=>b-
       const header=await page.locator(".ab-site-header").evaluate(el=>{const brand=el.querySelector(".ab-site-brand").getBoundingClientRect(),nav=el.querySelector("nav").getBoundingClientRect();return {brand:{left:brand.left,right:brand.right,top:brand.top,bottom:brand.bottom},nav:{left:nav.left,right:nav.right,top:nav.top,bottom:nav.bottom}};});
       assert.ok(header.brand.right<=header.nav.left&&header.brand.left>=0&&header.nav.right<=width,"header has one nonoverlapping row");
       assert.ok(header.brand.top<header.nav.bottom&&header.nav.top<header.brand.bottom,"header items align vertically");
-      const wordmark = await page.locator(".ab-site-brand img:visible").evaluate(img => ({alt:img.alt,src:img.getAttribute("src"),height:img.getBoundingClientRect().height,decoded:img.naturalWidth>0}));
+      const wordmark = await page.locator(".ab-site-brand img:visible").evaluate(img => ({alt:img.alt,src:img.getAttribute("src"),height:Math.round(img.getBoundingClientRect().height*16/parseFloat(getComputedStyle(document.documentElement).fontSize)),decoded:img.naturalWidth>0}));
       assert.equal(wordmark.alt,"Agentizable");assert.equal(wordmark.decoded,true);
       assert.ok(wordmark.src.endsWith(`agentizable-wordmark-${theme === "light" ? "claro" : "oscuro"}.svg?v=2`));
       assert.equal(wordmark.height,width<=480?46:64);
@@ -67,8 +67,9 @@ function contrast(a,b) { const values=[luminance(a),luminance(b)].sort((a,b)=>b-
         assert.deepEqual([...new Set(rows)].map(top=>rows.filter(y=>y===top).length), [2,2,2,2]);
         assert.ok(await page.locator("#manifesto-title").evaluate(h=>parseFloat(getComputedStyle(h).fontSize)>28));
         const hero = await page.locator(".ab-hero").boundingBox(), content = await page.locator(".ab-hero-content").boundingBox();
-        assert.equal(hero.height, 590);
-        assert.equal(content.y - hero.y, 102);
+        const scale = await page.evaluate(()=>parseFloat(getComputedStyle(document.documentElement).fontSize)/16);
+        assert.ok(Math.abs(hero.height - 590*scale) < 1);
+        assert.ok(Math.abs(content.y - hero.y - 102*scale) < 1);
         const sky = await page.locator(".ab-forest-backdrop").evaluate(el=>getComputedStyle(el,"::before").backgroundImage);
         assert.ok(sky.includes("canopy-stars.svg") && sky.includes("agent-hall-loop-poster-small-v3.webp"));
         await page.evaluate(()=>window.scrollTo({top:document.documentElement.scrollHeight, behavior:"instant"}));

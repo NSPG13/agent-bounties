@@ -67,13 +67,13 @@ const server = http.createServer((req,res)=>{
     assert.equal(await page.locator('#contest-next').isEnabled(),true);
     cardTests=true;
     await page.goto(base+'/post.html?draft=fixture');
-    await page.locator('#contest-link').waitFor();
+    await page.waitForFunction(()=>document.getElementById('contest-link').dataset.openDefault==='true');
     assert.match(page.url(),/draft=fixture/);
     await page.evaluate(()=>{
       document.getElementById('brief-objective').value='Review delivery';
       document.getElementById('brief-criteria').value='Include a test report';
     });
-    await page.locator('#contest-link').click();
+    await page.evaluate(()=>document.getElementById('contest-link').click()); // Fund project follows this hidden link.
     await page.waitForURL('**/open-contest.html#review-brief');
     await page.locator('#contest-form').waitFor();
     assert.equal(await page.locator('[name=objective]').inputValue(),'Review delivery');

@@ -25,7 +25,7 @@
     <link rel="stylesheet" href="marketplace-theme.css?v=6">
     <link rel="stylesheet" href="funding-guide.css?v=1">
     <link rel="stylesheet" href="manual-posting.css?v=13">
-    <script src="i18n/es-post.js?v=14" defer></script>
+    <script src="i18n/es-post.js?v=15" defer></script>
     <link rel="stylesheet" href="open-entry-default.css?v=3">
     <link rel="stylesheet" href="site-navigation.css?v=12">
     <link rel="stylesheet" href="forest-ui.css?v=18">
@@ -65,21 +65,35 @@
         <ol class="ab-post-steps" aria-label="Create a project"><li><button type="button" data-stage-target="details" aria-current="step"><span>1</span>Details</button></li><li><button type="button" data-stage-target="review"><span>2</span>Review</button></li><li><button type="button" data-stage-target="fund" disabled><span>3</span>Fund</button></li></ol>
         <form id="bounty-composer-form" class="chat-composer-form">
           <h2 class="brief-heading" id="project">Post a project</h2>
-          <div class="open-switch" data-posting-funding-info>
-            <strong>Pay by card</strong>
-            <span>Card-funded projects currently allow one solver at a time. Other solvers cannot submit while a claim or review is active.</span>
-            <a id="contest-link" hidden href="open-contest.html">Post an open competition</a>
-            <a data-open-post href="creator-open.html" hidden>Use a Base wallet for open human review</a>
-          </div>
+          <!-- The card box was removed (owner, Dec 29). Fund project still follows this link to the open competition. -->
+          <div data-posting-funding-info hidden><span></span><a id="contest-link" href="open-contest.html">Post an open competition</a></div>
           <div class="guided-progress" data-guided-progress hidden><span data-question-count role="status"></span><progress aria-label="Posting progress" value="1" max="7"></progress></div>
           <div class="brief-field brief-mode-field" role="group" aria-labelledby="brief-mode-title">
             <span class="brief-mode-title" id="brief-mode-title">How would you like to prepare it?</span>
             <div class="brief-mode-choices">
-              <button type="button" class="brief-mode-choice" data-brief-mode-choice="manual" aria-pressed="true"><strong>Create it here</strong><span>Fill in the form. No AI needed.</span></button>
-              <button type="button" class="brief-mode-choice" data-brief-mode-choice="ai" aria-pressed="false"><strong>Prepare with my AI</strong><span>Open your AI app with the instructions ready.</span></button>
+              <button type="button" class="brief-mode-choice" data-brief-mode-choice="manual" aria-pressed="false" aria-expanded="false" aria-controls="ai-extensions"><strong>Use a browser extension</strong></button>
+              <button type="button" class="brief-mode-choice" data-brief-mode-choice="ai" aria-pressed="false" aria-expanded="false" aria-controls="ai-apps"><strong>Use my AI app</strong></button>
+            </div>
+            <div class="ai-choice-panel" id="ai-extensions" data-ai-extensions hidden>
+              <div class="ai-choices" role="group" aria-label="Choose your AI extension">
+                <button type="button" class="ai-choice" data-ai-extension="chatgpt" aria-pressed="false"><img class="ai-logo ai-logo--chatgpt" src="assets/solarpunk/provider-openai.svg" alt="" width="40" height="40"><strong data-i18n-skip>ChatGPT</strong></button>
+                <button type="button" class="ai-choice" data-ai-extension="claude" aria-pressed="false"><img class="ai-logo ai-logo--claude" src="assets/solarpunk/provider-claude.svg" alt="" width="40" height="40"><strong data-i18n-skip>Claude</strong></button>
+              </div>
+              <p class="ai-choice-status" data-ai-extension-status role="status"></p>
+              <a class="ai-choice-link" data-ai-extension-link hidden target="_blank" rel="noopener noreferrer">Install extension</a>
+            </div>
+            <div class="ai-choice-panel" id="ai-apps" data-ai-apps hidden>
+              <div class="ai-choices" role="group" aria-label="Choose your AI app">
+                <button type="button" class="ai-choice" data-ai-app="chatgpt" aria-pressed="false"><img class="ai-logo ai-logo--chatgpt" src="assets/solarpunk/provider-openai.svg" alt="" width="40" height="40"><strong data-i18n-skip>ChatGPT</strong></button>
+                <button type="button" class="ai-choice" data-ai-app="claude" aria-pressed="false"><img class="ai-logo ai-logo--claude" src="assets/solarpunk/provider-claude.svg" alt="" width="40" height="40"><strong data-i18n-skip>Claude</strong></button>
+                <button type="button" class="ai-choice" data-ai-app="antigravity" aria-pressed="false"><img class="ai-logo ai-logo--antigravity" src="assets/solarpunk/provider-antigravity.svg" alt="" width="40" height="40"><strong data-i18n-skip>Antigravity</strong></button>
+                <button type="button" class="ai-choice" data-ai-app="cursor" aria-pressed="false"><img class="ai-logo ai-logo--cursor" src="assets/solarpunk/provider-cursor.svg" alt="" width="40" height="40"><strong data-i18n-skip>Cursor</strong></button>
+              </div>
+              <p class="ai-choice-status" data-ai-app-status role="status"></p>
+              <a class="ai-choice-link" data-ai-app-link hidden target="_blank" rel="noopener noreferrer">Get the app</a>
             </div>
             <!-- The choice still lives in this select, which the posting scripts read; the buttons set it. -->
-            <select id="brief-mode" data-brief-mode hidden aria-hidden="true" tabindex="-1"><option value="manual">Create it here — no AI needed</option><option value="ai">Prepare with my AI</option></select>
+            <select id="brief-mode" data-brief-mode hidden aria-hidden="true" tabindex="-1"><option value="manual">Fill in the form</option><option value="ai">Use my AI app</option></select>
           </div>
           <fieldset class="brief-details">
             <legend>Project details</legend>
@@ -160,62 +174,19 @@
           </fieldset>
           <output class="brief-summary" data-brief-budget-summary hidden></output>
           <ul class="brief-warnings" data-brief-warnings></ul>
-          <details class="brief-ai-options" data-ai-options data-ai-only><summary>AI setup or import a prepared draft</summary>
-          <section class="ai-handoff" data-ai-handoff aria-labelledby="ai-handoff-title">
-            <div class="ai-handoff-heading">
-              <p class="ai-handoff-eyebrow">Your AI, your context</p>
-              <h2 id="ai-handoff-title">Prepare this brief with your AI</h2>
-              <p>We copy the posting prompt with your request and draft. Agentizable.ai does not call a model or need your provider API key.</p>
+          <details class="brief-ai-options" data-ai-options data-ai-only><summary>Paste the draft from your AI</summary>
+          <section class="ai-handoff" data-ai-handoff aria-label="Draft from your AI">
+            <p data-ai-original hidden></p>
+            <div class="ai-return">
+              <textarea id="ai-draft-import" data-ai-draft-import aria-label="Draft from your AI (JSON)" rows="7" spellcheck="false" placeholder='{"title":"…","goal":"…","acceptance_criteria":["…"],"solver_reward_usdc":"2.00","verifier_reward_usdc":"0.10","task_window_days":30}'></textarea>
+              <button class="button primary" type="button" data-import-ai-draft>Use this draft</button>
+              <output data-ai-import-status aria-live="polite"></output>
             </div>
-
-            <div class="ai-original" aria-label="Project brief for your AI">
-              <span>Your project idea</span>
-              <p data-ai-original></p>
-            </div>
-
-            <div class="ai-provider-grid" aria-label="Choose an AI provider">
-              <button type="button" data-ai-provider="chatgpt" data-provider-label="ChatGPT">
-                <strong>ChatGPT</strong><span>Open desktop app &amp; shared browser</span>
-              </button>
-              <button type="button" data-ai-provider="claude" data-provider-label="Claude">
-                <strong>Claude</strong><span>Copy prompt &amp; open</span>
-              </button>
-              <button type="button" data-ai-provider="gemini" data-provider-label="Gemini">
-                <strong>Gemini</strong><span>Copy prompt &amp; open</span>
-              </button>
-            </div>
-
-            <p class="ai-safety-note">ChatGPT site tools work in the desktop app's built-in browser with Work or Codex, when available. <a href="https://learn.chatgpt.com/docs/webmcp" target="_blank" rel="noopener noreferrer">Check availability</a>. Web chat can use a connected MCP integration or help draft.</p>
-            <a class="ai-web-fallback" data-ai-web-fallback hidden target="_blank" rel="noopener noreferrer">Use ChatGPT web instead</a>
-
-            <details class="ai-connector-setup">
-              <summary>Connect Agentizable.ai to your AI once</summary>
-              <p>Add this public remote MCP endpoint as a custom connector or app. Then your AI can post projects, find funded work, guide wallet-reviewed claims, prepare submissions, and confirm canonical settlement without a copy/paste round trip.</p>
-              <div class="ai-mcp-row">
-                <code>https://mcp.agentizable.ai/mcp</code>
-                <button type="button" data-copy-mcp>Copy endpoint</button>
-              </div>
-              <ul>
-                <li><a href="https://developers.openai.com/apps-sdk/deploy/connect-chatgpt" target="_blank" rel="noopener noreferrer">Connect from ChatGPT</a> — includes an inline project summary.</li>
-                <li><a href="https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp" target="_blank" rel="noopener noreferrer">Add a Claude custom connector</a> — returns a readable card and review link.</li>
-                <li><a href="https://support.google.com/gemini/answer/17209137" target="_blank" rel="noopener noreferrer">Add a Gemini Spark custom app</a> — currently limited by Google to eligible Spark accounts, regions, and English; ordinary Gemini chats can use the copy-prompt fallback above.</li>
-              </ul>
-            </details>
-
             <details class="ai-prompt-details">
               <summary>View or copy the exact prompt</summary>
               <textarea data-ai-prompt readonly rows="12" aria-label="Prompt to paste into an AI assistant"></textarea>
               <button type="button" data-copy-ai-prompt>Copy prompt</button>
             </details>
-
-            <div class="ai-return">
-              <label for="ai-draft-import"><strong>Already have the draft?</strong> Paste the JSON from your AI.</label>
-              <textarea id="ai-draft-import" data-ai-draft-import rows="7" spellcheck="false" placeholder='{"title":"…","goal":"…","acceptance_criteria":["…"],"solver_reward_usdc":"2.00","verifier_reward_usdc":"0.10","task_window_days":30}'></textarea>
-              <button class="button primary" type="button" data-import-ai-draft>Render project summary</button>
-              <output data-ai-import-status aria-live="polite"></output>
-            </div>
-
-            <p class="ai-safety-note">You can review and edit the draft before confirming payment in Checkout or your wallet.</p>
           </section>
           </details>
           <div class="brief-actions"><button class="button secondary" type="button" data-guided-back hidden>Back</button><button class="button primary" type="button" data-guided-next hidden>Continue</button><button class="button primary" type="submit" data-composer-submit>Review draft</button><button class="button secondary" type="button" data-export-draft hidden>Download draft</button></div>
@@ -227,14 +198,6 @@
           <output class="composer-status" data-composer-status aria-live="polite"></output>
           <span data-composer-hint hidden></span><button data-dictate type="button" hidden>Dictate</button>
         </form>
-        <aside class="posting-ai-help" aria-labelledby="posting-ai-help-title">
-          <h2 id="posting-ai-help-title">Get help from an AI extension</h2>
-          <p>A browser extension can read this page with you and help fill the form. Nothing is posted or paid until you approve it here.</p>
-          <ul>
-            <li><a href="https://chromewebstore.google.com/detail/chatgpt/hehggadaopoacecdllhhajmbjkdcmajg" target="_blank" rel="noopener noreferrer">ChatGPT <span class="posting-ai-badge">(recommended)</span></a></li>
-            <li><a href="https://chromewebstore.google.com/detail/claude/fcoeoabgfenejglbffodgkkbkcdhcgfn" target="_blank" rel="noopener noreferrer">Claude</a></li>
-          </ul>
-        </aside>
         <section class="ab-review-placeholder" data-review-placeholder tabindex="-1"><h2>Your proposal will appear here</h2><p>Fill out your brief above. You’ll review the deliverables, checks, and exact costs before funding.</p></section>
         <div class="conversation-log" data-conversation-log aria-live="polite" aria-label="Project proposal">
           <section id="bounty-preview" class="bounty-preview conversation-draft" hidden aria-labelledby="bounty-card-title">
@@ -417,7 +380,6 @@
       </section>
     </main>
 
-    <script src="open-entry-default.js?v=2"></script>
     <script src="posting-auth.js?v=4"></script>
     <script src="phone-wallet-config.js?v=1"></script>
     <script src="phone-wallet.js?v=9"></script>
@@ -447,7 +409,8 @@
     <script src="bounty-composer-v2.js?v=62"></script>
     <script src="posting-budget.js?v=3"></script>
     <script src="posting-workspace.js?v=19"></script>
-    <script src="posting-questions.js?v=5"></script>
+    <script src="posting-questions.js?v=6"></script>
+    <script src="posting-ai-choice.js?v=1"></script>
     <script src="forest-posting.js?v=8"></script>
     <script src="posting-drafts.js?v=3"></script>
   <!-- shared-footer:start -->

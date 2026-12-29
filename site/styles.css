@@ -183,7 +183,7 @@ h3 {
 
 .live-label {
   color: #8ee0cb;
-  font-size: .6875rem;
+  font-size: .75rem;
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
@@ -1083,7 +1083,7 @@ textarea {
   display: block;
   margin-top: .3125rem;
   color: var(--muted);
-  font-size: .6875rem;
+  font-size: .75rem;
   overflow-wrap: anywhere;
 }
 

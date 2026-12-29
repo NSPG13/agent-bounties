@@ -296,7 +296,7 @@
   color: white;
   background: rgba(1, 11, 6, 0.72);
   backdrop-filter: blur(.625rem);
-  font-size: 0.72rem;
+  font-size: .75rem;
   font-weight: 820;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -356,7 +356,7 @@
 .bounty-stat span {
   display: block;
   color: #829087;
-  font-size: 0.66rem;
+  font-size: .75rem;
   font-weight: 820;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -441,7 +441,7 @@
 .bounty-card-disclaimer {
   margin: .875rem 0 0;
   color: #7f8b83;
-  font-size: 0.74rem;
+  font-size: .75rem;
   line-height: 1.45;
 }
 
@@ -516,7 +516,7 @@
 
 .payment-method strong,
 .payment-method span { display: block; }
-.payment-method span { margin-top: .25rem; color: #7f8b83; font-size: 0.72rem; }
+.payment-method span { margin-top: .25rem; color: #7f8b83; font-size: .75rem; }
 .payment-method:disabled { opacity: 0.42; cursor: not-allowed; }
 .payment-method[data-active="true"] { border-color: var(--composer-lime); background: rgba(142, 228, 107, 0.08); }
 
@@ -582,7 +582,7 @@
   background: rgba(255,255,255,.035);
 }
 
-.wallet-readiness-grid span { display: block; color: var(--composer-muted); font-size: .72rem; }
+.wallet-readiness-grid span { display: block; color: var(--composer-muted); font-size: .75rem; }
 .wallet-readiness-grid strong { display: block; margin-top: .1875rem; overflow-wrap: anywhere; }
 
 .funding-help {

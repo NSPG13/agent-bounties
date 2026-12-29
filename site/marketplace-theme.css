@@ -42,18 +42,18 @@ body.market-page { line-height: 1.55; }
 .feed-post-header { display: flex; align-items: center; gap: .75rem; padding: 1rem 1.25rem; }
 .feed-post-header .market-brand-mark { width: 2.125rem; height: 2.125rem; font-size: .8125rem; border-color: var(--market-line); }
 .feed-post-header strong { font-size: .8125rem; }
-.feed-post-header small { display: block; color: var(--market-muted); font-size: .6875rem; }
+.feed-post-header small { display: block; color: var(--market-muted); font-size: .75rem; }
 .feed-post-state { margin-left: auto; color: var(--market-green); font-size: .75rem; font-weight: 750; text-align: right; }
 .feed-art { position: relative; display: block; aspect-ratio: 1.72; overflow: hidden; background: #17251b; }
 .feed-art img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform 300ms ease; }
 .feed-art:hover img { transform: scale(1.025); }
 .feed-art::after { content: ''; position: absolute; inset: 0; background: linear-gradient(0deg, #07110ced, transparent 85%); }
 .feed-art-title { position: absolute; z-index: 1; bottom: 1.5rem; left: 1.5rem; right: 1.5rem; margin: 0; color: #f4f7ed; font-size: clamp(1.4375rem, 3vw, 2.125rem); line-height: 1.1; letter-spacing: -.04em; }
-.feed-art-label { position: absolute; z-index: 1; top: .75rem; right: .75rem; padding: .1875rem .4375rem; border-radius: .3125rem; background: #07110cbf; color: #e2ebdc; font-size: .625rem; }
+.feed-art-label { position: absolute; z-index: 1; top: .75rem; right: .75rem; padding: .1875rem .4375rem; border-radius: .3125rem; background: #07110cbf; color: #e2ebdc; font-size: .75rem; }
 .feed-post-body { padding: 1.25rem 1.5rem 1.5rem; }
 .bounty-board-page .opportunity-action { display: flex; justify-content: space-between; align-items: center; text-align: left; gap: 1rem; margin-bottom: 1rem; }
 .bounty-board-page .opportunity-reward { font-size: 1.625rem; line-height: 1.2; }
-.bounty-board-page .opportunity-reward small { display: block; font-size: .625rem; margin-top: .3125rem; font-weight: 600; }
+.bounty-board-page .opportunity-reward small { display: block; font-size: .75rem; margin-top: .3125rem; font-weight: 600; }
 .bounty-board-page .opportunity-main p { font-size: .875rem; line-height: 1.6; }
 .bounty-board-page .opportunity-meta { font-family: inherit; gap: .625rem; margin-top: .875rem; }
 .feed-post-body .opportunity-timing { margin-top: .875rem; padding-top: .875rem; border-top: 1px solid var(--market-line); }
@@ -97,7 +97,7 @@ body.market-page { line-height: 1.55; }
 .market-page [data-action-review] .market-button { margin-top: .625rem; }
 .market-page .legal-consent, .posting-page .legal-consent { display: grid; gap: 1.125rem; padding: 1.375rem; margin: 1.375rem 0; background: #13251a; color: #edf1e8; border: 1px solid #3b5039; border-radius: .875rem; }
 .market-page .legal-consent-heading h3, .posting-page .legal-consent-heading h3 { color: #edf1e8; font-size: 1.25rem; line-height: 1.3; margin: .5rem 0 0; }
-.market-page .legal-consent-step, .posting-page .legal-consent-step { color: #8ee46b; font-size: .6875rem; font-weight: 800; text-transform: uppercase; letter-spacing: .07em; }
+.market-page .legal-consent-step, .posting-page .legal-consent-step { color: #8ee46b; font-size: .75rem; font-weight: 800; text-transform: uppercase; letter-spacing: .07em; }
 .market-page .legal-consent-points, .posting-page .legal-consent-points { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem 1.625rem; padding-left: 1.125rem; margin: 0; color: #bac9bd; font-size: .8125rem; line-height: 1.6; }
 .market-page .legal-consent-check, .posting-page .legal-consent-check { display: grid; grid-template-columns: 1.5rem minmax(0, 1fr); gap: .75rem; align-items: start; border-top: 1px solid #3b5039; padding: 1.125rem 0 0; color: #edf1e8; font-size: .875rem; line-height: 1.6; }
 .market-page .legal-consent-check input, .posting-page .legal-consent-check input { width: 1.375rem; height: 1.375rem; min-height: 1.375rem; margin: .1875rem 0 0; accent-color: #8ee46b; }

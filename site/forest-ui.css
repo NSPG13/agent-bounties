@@ -106,7 +106,7 @@ button:disabled { cursor: default; }
 .ab-metric:nth-child(4) { background: #e4d4ae; color: #302913; transform: rotate(5deg); }
 .ab-metric strong, .ab-metric output { font: 400 2rem/1 var(--ab-display); font-variant-numeric: tabular-nums; }
 .ab-metric span { display: block; font-weight: 700; font-size: .875rem; margin-top: .5rem; }
-.ab-metric small { display: block; font-size: .6875rem; opacity: .78; line-height: 1.4; margin-top: .75rem; }
+.ab-metric small { display: block; font-size: .75rem; opacity: .78; line-height: 1.4; margin-top: .75rem; }
 .ab-metric a { text-decoration: none; }
 .ab-proof-note { margin: 0 auto; max-width: 50rem; padding: 0 1.5rem; font-size: .75rem; color: var(--ab-muted); text-align: center; }
 .ab-orbit-section { padding: 6.25rem 1.5rem 5rem; display: grid; justify-items: center; gap: 1.875rem; }
@@ -289,7 +289,7 @@ body .posting-wallet button { border-color: var(--ab-line); color: var(--ab-ink)
 .ab-prize h2 { margin: 0 0 .3125rem; font-size: 1.375rem; }
 .ab-prize p { margin: .3125rem 0 0; color: var(--ab-muted); font-size: .8125rem; }
 .ab-countdown { flex-shrink: 0; text-align: right; }
-.ab-countdown small { color: var(--ab-muted); letter-spacing: .1em; font-size: .5625rem; }
+.ab-countdown small { color: var(--ab-muted); letter-spacing: .1em; font-size: .75rem; }
 .ab-countdown output { display: block; font: 400 1.5625rem var(--ab-display); font-variant-numeric: tabular-nums; }
 .ab-podium { display: flex; align-items: end; gap: .75rem; margin: 3.125rem 0 1.125rem; }
 .ab-podium-place { flex: 1; text-align: center; min-width: 0; }

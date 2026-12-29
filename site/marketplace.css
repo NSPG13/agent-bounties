@@ -77,7 +77,7 @@ code, pre { font-family: var(--market-mono); }
 
 .market-brand span { display: grid; line-height: 1; }
 .market-brand strong { font-size: .9375rem; letter-spacing: -.02em; }
-.market-brand small { margin-top: .25rem; color: var(--market-green); font-size: .5625rem; font-weight: 900; letter-spacing: .18em; }
+.market-brand small { margin-top: .25rem; color: var(--market-green); font-size: .75rem; font-weight: 900; letter-spacing: .18em; }
 
 .market-header nav,
 .market-footer nav {
@@ -172,7 +172,7 @@ code, pre { font-family: var(--market-mono); }
 .economics label > span:first-child,
 .abandonment label > span {
   color: var(--market-muted);
-  font-size: .6875rem;
+  font-size: .75rem;
   font-weight: 850;
   letter-spacing: .08em;
   text-transform: uppercase;
@@ -237,11 +237,11 @@ code, pre { font-family: var(--market-mono); }
 }
 
 .opportunity-main p { max-width: 48.75rem; margin: 0; color: var(--market-muted); line-height: 1.6; }
-.opportunity-meta { display: flex; flex-wrap: wrap; gap: .5rem 1.125rem; margin-top: 1.0625rem; color: var(--market-muted); font-family: var(--market-mono); font-size: .6875rem; }
+.opportunity-meta { display: flex; flex-wrap: wrap; gap: .5rem 1.125rem; margin-top: 1.0625rem; color: var(--market-muted); font-family: var(--market-mono); font-size: .75rem; }
 
 .opportunity-action { display: grid; justify-items: end; gap: .8125rem; text-align: right; }
 .opportunity-reward { font-size: 1.6875rem; font-weight: 850; letter-spacing: -.04em; }
-.opportunity-reward small { color: var(--market-muted); font-size: .6875rem; letter-spacing: .06em; }
+.opportunity-reward small { color: var(--market-muted); font-size: .75rem; letter-spacing: .06em; }
 .opportunity-margin { color: var(--market-muted); font-size: .75rem; line-height: 1.45; }
 
 .market-button {
@@ -295,9 +295,9 @@ code, pre { font-family: var(--market-mono); }
 }
 
 .competition-facts div { min-width: 0; padding: 1.125rem .75rem 1.125rem 0; border-bottom: 1px solid var(--market-line); }
-.competition-facts dt { color: var(--market-muted); font-size: .6875rem; font-weight: 850; letter-spacing: .07em; text-transform: uppercase; }
+.competition-facts dt { color: var(--market-muted); font-size: .75rem; font-weight: 850; letter-spacing: .07em; text-transform: uppercase; }
 .competition-facts dd { margin: .5rem 0 0; font-weight: 800; overflow-wrap: anywhere; }
-.competition-facts code { font-size: .6875rem; }
+.competition-facts code { font-size: .75rem; }
 
 .competition-status {
   max-width: 82.5rem;
@@ -361,7 +361,7 @@ code, pre { font-family: var(--market-mono); }
 .economics h2 { font-size: clamp(2.375rem, 4vw, 3.625rem); }
 .economics label { display: grid; gap: .5625rem; margin-top: 1.375rem; }
 .money-input, .percent-input { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: .75rem; padding-bottom: .5rem; border-bottom: 1px solid var(--market-line); }
-.money-input b { color: var(--market-muted); font-size: .6875rem; }
+.money-input b { color: var(--market-muted); font-size: .75rem; }
 .money-input input { width: 100%; border: 0; outline: 0; background: transparent; text-align: right; font-size: 1.125rem; font-weight: 800; }
 .percent-input input { width: 100%; accent-color: var(--market-green); }
 .percent-input output { min-width: 2.75rem; text-align: right; font-weight: 850; }
@@ -373,7 +373,7 @@ code, pre { font-family: var(--market-mono); }
 .economics-ledger .loss dd { color: var(--market-red); }
 .economics-ledger .expected { margin-top: .3125rem; padding-top: 1.125rem; border-top: 2px solid var(--market-ink); }
 .economics-ledger .expected dt, .economics-ledger .expected dd { color: var(--market-ink); font-size: .9375rem; font-weight: 900; }
-.economics-formula { color: var(--market-muted); font-family: var(--market-mono); font-size: .6875rem; line-height: 1.5; }
+.economics-formula { color: var(--market-muted); font-family: var(--market-mono); font-size: .75rem; line-height: 1.5; }
 
 .abandonment { padding-right: clamp(0px, 4vw, 5rem) !important; }
 .abandonment form { display: grid; gap: 1.5rem; margin-top: 1.75rem; }
