@@ -1,4 +1,4 @@
-.submissions-shell { max-width: 920px; margin: 0 auto; padding: 2rem 1.25rem 5rem; }
+.submissions-shell { max-width: 57.5rem; margin: 0 auto; padding: 2rem 1.25rem 5rem; }
 .submissions-toolbar { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; margin-bottom: 2rem; }
 .submissions-toolbar button { margin-left: auto; }
 [data-submissions-status] { display: block; margin: 1rem 0; }

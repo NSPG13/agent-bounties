@@ -140,8 +140,17 @@
     const read = id => document.getElementById(id)?.value?.trim() || '';
     const objective = read('brief-objective'), criteria = read('brief-criteria');
     if (!objective && !criteria) return;
-    // The old total budget included charges. Never silently turn it into a prize.
-    sessionStorage.setItem(draftKey, JSON.stringify({objective, criteria, time:Date.now()}));
+    // The total budget includes charges, so it never becomes the prize. A draft that the person reviewed and
+    // approved already states the solver's reward, delivery days, review and payment method: carry those over.
+    let agreed = {};
+    try {
+      const journey = workflow.createClient(window).load(), draft = journey?.draft;
+      // Only a currency written in the draft names a payment method. Without one the person chooses it on the form.
+      const payment = {usdc:'wallet',usd:'card',mxn:'card',eur:'card',gbp:'card',cad:'card',jpy:'card'};
+      if (draft && !journey.draft_stale) agreed = {reward:draft.solver_reward_usdc, days:draft.delivery_window_days,
+        mode:{creator:'human',automated:'tests'}[draft.review_mode] || null, funding:payment[draft.budget_currency] || null};
+    } catch { /* The objective and criteria are enough. */ }
+    sessionStorage.setItem(draftKey, JSON.stringify({objective, criteria, ...agreed, time:Date.now()}));
   }
   function takeBrief(form) {
     if (location.hash !== '#review-brief') return false;
@@ -153,7 +162,7 @@
           draft.objective.length>4000 || draft.criteria.length>20000) return false;
       form.elements.objective.value = draft.objective;
       form.elements.criteria.value = draft.criteria;
-      return true;
+      return draft;
     } catch { return false; }
   }
   function compose(form) {
@@ -277,7 +286,21 @@
     f.funding.options[1].disabled = !release.wallet;
     if (!release.card) f.funding.value='wallet';
     const copied = takeBrief(form);
+    let agreed = false;
+    if (copied && /^\d{1,9}(\.\d{1,2})?$/.test(copied.reward) && Number(copied.reward)>0 &&
+        Number.isInteger(copied.days) && copied.days>=1 && copied.days<=30 && ['card','wallet'].includes(copied.funding)) {
+      f.reward.value=copied.reward;
+      const end=new Date(Date.now()+copied.days*86400000);
+      f.deadline.value=new Date(end-end.getTimezoneOffset()*60000).toISOString().slice(0,16);
+      if (release[copied.funding]) {
+        f.funding.value=copied.funding; sync();
+        const mode=[...f.mode.options].find(o=>o.value===copied.mode);
+        if (mode && !mode.disabled) {f.mode.value=copied.mode; agreed=copied.mode==='human';}
+      }
+    }
     form.hidden=false; sync();
+    // The next page shows the full price; nothing is charged or signed here.
+    if (agreed && !ui('next').disabled) {status('Preparing your payment…'); form.requestSubmit(); return;}
     status(copied ? 'Only the objective and criteria were copied. Check them, then choose the prize, deadline and review method. Your original draft is unchanged.' :
       'Solvers can enter while other submissions are being checked.');
   }

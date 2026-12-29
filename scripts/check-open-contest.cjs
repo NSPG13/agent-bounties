@@ -67,13 +67,13 @@ const server = http.createServer((req,res)=>{
     assert.equal(await page.locator('#contest-next').isEnabled(),true);
     cardTests=true;
     await page.goto(base+'/post.html?draft=fixture');
-    await page.locator('#contest-link').waitFor();
+    await page.waitForFunction(()=>document.getElementById('contest-link').dataset.openDefault==='true');
     assert.match(page.url(),/draft=fixture/);
     await page.evaluate(()=>{
       document.getElementById('brief-objective').value='Review delivery';
       document.getElementById('brief-criteria').value='Include a test report';
     });
-    await page.locator('#contest-link').click();
+    await page.evaluate(()=>document.getElementById('contest-link').click()); // Fund project follows this hidden link.
     await page.waitForURL('**/open-contest.html#review-brief');
     await page.locator('#contest-form').waitFor();
     assert.equal(await page.locator('[name=objective]').inputValue(),'Review delivery');
@@ -81,6 +81,40 @@ const server = http.createServer((req,res)=>{
     assert.equal(await page.locator('[name=reward]').inputValue(),'');
     assert.equal(await page.locator('[name=funding]').inputValue(),'card');
     assert.equal(quotes.length,0);
+    // An approved draft carries its own solver reward, days, review and payment method. It only continues by itself
+    // when the draft names all of them: a draft without a currency or review mode stays on the form (#1996 review).
+    const handoff=async change=>{
+      await page.evaluate(()=>sessionStorage.clear());
+      await page.goto(base+'/post.html?draft=fixture');
+      await page.waitForFunction(()=>document.getElementById('contest-link').dataset.openDefault==='true');
+      await page.evaluate(change=>{
+        const flow=window.AgentBountiesWorkflow, client=flow.createClient(window);
+        client.start({role:'post'});
+        document.getElementById('brief-objective').value='Review delivery';
+        document.getElementById('brief-criteria').value='Include a test report';
+        const journey=JSON.parse(sessionStorage.getItem(flow.SESSION_KEY));
+        const draft={title:'Review delivery',goal:'Review delivery',acceptance_criteria:['Include a test report'],solver_reward_usdc:'18.00',
+          verifier_reward_usdc:'2.00',task_window_days:7,delivery_window_days:7,budget_currency:'usd',review_mode:'creator',...change};
+        for(const key of Object.keys(draft)) if(draft[key]===null) delete draft[key];
+        sessionStorage.setItem(flow.SESSION_KEY,JSON.stringify({...journey,draft,draft_stale:false}));
+        if(!client.load()?.draft) throw Error('The fixture draft was not kept');
+        document.getElementById('contest-link').click();
+      },change);
+    };
+    await handoff({});
+    await page.waitForURL('**/account.html?managed_quote='+quote);
+    assert.equal(quotes.length,1);
+    const carried=quotes.pop().brief;
+    assert.equal(carried.reward_units,18000000);assert.equal(carried.verification.kind,'human');
+    assert.ok(Math.abs(carried.submission_cutoff-Date.now()/1000-7*86400)<120);
+    for(const change of [{budget_currency:null},{budget_currency:'btc'},{review_mode:null},{review_mode:'automated'}]) {
+      await handoff(change);
+      await page.waitForURL('**/open-contest.html#review-brief');
+      await page.locator('#contest-form').waitFor();
+      await page.waitForTimeout(300);
+      assert.equal(quotes.length,0,JSON.stringify(change)+' must wait for the person');
+      assert.match(page.url(),/open-contest\.html/);
+    }
     await page.evaluate(()=>sessionStorage.clear());
     await page.goto(base+'/post.html');
     await page.waitForURL('**/open-contest.html');

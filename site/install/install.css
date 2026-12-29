@@ -378,7 +378,7 @@ button:focus-visible {
 
 .install-manual summary:focus-visible {
   outline: 2px solid var(--mint);
-  outline-offset: 4px;
+  outline-offset: .25rem;
 }
 
 .install-manual > p,

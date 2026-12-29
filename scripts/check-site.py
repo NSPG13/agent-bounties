@@ -214,6 +214,8 @@ REQUIRED_FILES = {
     "posting-auth.js",
     "posting-brief.js",
     "posting-questions.js",
+    "posting-ai-choice.js",
+    "posting-test-file.js",
     "posting-questions.css",
     "posting-budget.js",
     "bounty-images.js",
@@ -241,6 +243,7 @@ REQUIRED_FILES = {
     "cancel.html",
     "evm.js",
     "favicon.svg",
+    "assets/solarpunk/provider-antigravity.svg",
     "assets/brand/agentizable-icon-claro.svg",
     "assets/brand/agentizable-icon-oscuro.svg",
     "generated/github-participation.json",
@@ -366,6 +369,8 @@ ALLOWED_UI_CODE = {
     "posting-auth.js",
     "posting-brief.js",
     "posting-questions.js",
+    "posting-ai-choice.js",
+    "posting-test-file.js",
     "posting-questions.css",
     "posting-budget.js",
     "bounty-images.js",
@@ -977,7 +982,7 @@ def check_analytics(site_dir: Path, repo_root: Path) -> None:
             "data-card-verifier",
             "function renderVerifierTerms",
             "if (!ui.verifierSummary || !ui.verifier) return;",
-            'bounty-composer-v2.js?v=62',
+            'bounty-composer-v2.js?v=63',
             "function verificationReadiness",
             "verificationReadiness(benchmark, state.draft?.evidence_schema)",
             'sourceSnapshotDigest.pattern === "^sha256:[0-9a-f]{64}$"',
@@ -1015,7 +1020,7 @@ def check_analytics(site_dir: Path, repo_root: Path) -> None:
             'data-post-auth-start',
             'posting-auth.js?v=4',
             'solarpunk-home.js?v=59',
-            'bounty-composer-v2.js?v=62',
+            'bounty-composer-v2.js?v=63',
             'label: "LOG IN TO POST"',
             'credentials: "include"',
             'account_status === "ready" && payload.account_complete === true',
@@ -1789,6 +1794,7 @@ def main() -> int:
         str(repo_root / "scripts/test-payout-proof.cjs"),
         str(repo_root / "scripts/test-solver-v2.cjs"),
         str(repo_root / "scripts/test-project-checks.cjs"),
+        str(repo_root / "scripts/test-posting-test-file.cjs"),
         str(repo_root / "scripts/test-terms-publication.cjs"),
         str(repo_root / "scripts/test-posting-v2-plan.cjs"),
         str(repo_root / "scripts/test-website-v2-posting-fixture.cjs"),
@@ -1895,7 +1901,7 @@ def main() -> int:
             # The language scripts (owner request, Dec 3) only read the language choice and
             # translate interface text; the agreed terms are marked data-i18n-skip.
             if scripts != ['<script src="managed-service-theme.js?v=20261123"></script>', '<script src="i18n/es-account.js?v=7" defer></script>',
-                           '<script src="i18n.js?v=24" defer></script>', '<script src="managed-service-core.js?v=20261215c" defer></script>',
+                           '<script src="i18n.js?v=29" defer></script>', '<script src="managed-service-core.js?v=20261215c" defer></script>',
                            '<script src="managed-service-page.js?v=20261217" defer></script>']:
                 fail(f"{relative}: only the private managed-service scripts may load")
             if re.search(r"\bon\w+\s*=|shared-navigation:|<(?:iframe|form)\b", text, re.IGNORECASE):

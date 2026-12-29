@@ -62,6 +62,8 @@
     frame = 0;
     const step = Math.min(50, time - (last || time)) / 1000; last = time;
     if (button && (!button.isConnected || button.matches(NATIVE))) button = null;
+    // A closed dialog or a hidden menu leaves its button without a size: stay at the pointer, not in the page corner.
+    if (button && !button.getClientRects().length) { button = null; leaving = null; blend = 0; }
     blend = Math.max(0, Math.min(1, blend + (button ? step : -step) / TURN));
     if (button) leaving = measure(button);
     let left = x + 8, upper = y + 10, angle = REST;

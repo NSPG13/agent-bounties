@@ -80,7 +80,7 @@
   }
 
   function postingPrimaryAction(accountStatus, handoffReview = false) {
-    if (accountStatus === "ready") return { action: "approve", disabled: false, label: "FUND PROJECT" };
+    if (accountStatus === "ready") return { action: "approve", disabled: false, label: "Approve and pay" };
     if (accountStatus === "restoring") return { action: "wait", disabled: true, label: "Restoring saved draft…" };
     if (accountStatus === "checking") return { action: "wait", disabled: true, label: "Checking login…" };
     if (accountStatus === "unavailable") return { action: "login", disabled: false, label: "CHECK ACCOUNT TO POST" };
@@ -331,14 +331,14 @@
       ui.approve.dataset.nextAction = "blocked";
       ui.approve.dataset.approved = String(state.approved);
       ui.approve.textContent = !state.draft ? "Prepare a proposal first" : state.reviewStale ? "Update proposal first" : state.imageError ? "Fix project image" : "Loading project image…";
-      setStatus(!state.draft ? "Prepare a proposal before approving." : state.reviewStale ? "Your brief changed. Update the proposal, then review its new terms." : state.imageError || "The project image is still loading. Approval will be available when the complete card is ready.", state.imageError ? "error" : "pending");
+      setStatus(!state.draft ? "" : state.reviewStale ? "Your brief changed. Update the proposal, then review its new terms." : state.imageError || "The project image is still loading. Approval will be available when the complete card is ready.", state.imageError ? "error" : "pending");
       return;
     }
     const action = postingPrimaryAction(state.postingAccountStatus, state.handoffReview);
     if (action.action !== "approve") {
       ui.approve.dataset.nextAction = action.action;
       ui.approve.disabled = action.disabled;
-      ui.approve.textContent = state.postingAccountStatus==="signed_out" ? "FUND PROJECT" : action.label;
+      ui.approve.textContent = state.postingAccountStatus==="signed_out" ? "Approve and pay" : action.label;
       ui.fund.disabled = true; ui.fundNow.disabled = true;
       setStatus(postingAuthMessage(), "pending");
       return;
@@ -361,7 +361,7 @@
       || Boolean(postingJournal.load() && (state.canonical?.funding_confirmed || (!continuation && !resumeCreation)));
     ui.approve.disabled = action.disabled || (!wallet && (ui.card?.disabled || !cardEligible())) || (wallet && state.approved && walletUnavailable);
     ui.approve.dataset.approved = String(state.approved);
-    ui.approve.textContent = "FUND PROJECT";
+    ui.approve.textContent = "Approve and pay";
     ui.fund.disabled = action.disabled || !wallet || !state.approved || walletUnavailable;
     ui.fund.hidden = ui.fund.disabled;
     if (!ui.fund.hidden) ui.fund.textContent = resumeCreation ? "Finish posting" : continuation ? "Continue funding" : "Connect wallet";
@@ -1118,7 +1118,7 @@
     state.approved = false;
     ui.fund.disabled = true;
     ui.approve.dataset.approved = "false";
-    ui.approve.textContent = "FUND PROJECT";
+    ui.approve.textContent = "Approve and pay";
     renderCardText();
     renderMissionPlan();
     await renderAiVisualForCurrentDraft();
@@ -1137,7 +1137,12 @@
     // The evaluation mode the person chose (Nov 30): human review is the creator's own review.
     if (ui.evaluationMode) ui.evaluationMode.textContent = `Evaluation mode: ${state.draft.benchmark?.engine === "creator_review_v1" ? "Human review" : "Code tests"}`;
     ui.reward.textContent = `${formatUsdc(state.fundingUsdc)} USDC (${formatUsdc(Number(rewards.solver) / 1_000_000)} solver + ${formatUsdc(Number(rewards.verifier) / 1_000_000)} ${state.draft.benchmark?.engine === "creator_review_v1" ? "creator-review reserve" : "verifier reward"})`;
-    if (state.budgetCurrency && state.budgetCurrency!=="usdc") ui.reward.textContent = formatUsdc(Number(rewards.solver)/1e6)+" USDC solver reward. Stripe shows the full price before you pay.";
+    if (state.budgetCurrency && state.budgetCurrency!=="usdc") {
+      // The total is the amount the person wrote, in their currency; the 10% for the review comes out of it.
+      const brief=window.AgentBountiesWorkflow.createClient(window).load()?.brief;
+      const written = brief?.budget_currency === state.budgetCurrency && brief.budget_local;
+      ui.reward.textContent = written ? `${brief.budget_local} ${state.budgetCurrency.toUpperCase()}` : `${formatUsdc(state.fundingUsdc)} USDC`;
+    }
     if (state.metaParent) ui.reward.textContent += ` · Qualifying child for: ${state.metaParent.title}`;
     ui.deadline.textContent = state.scope === "mission"
       ? `${state.taskWindowDays} days for this task · ${state.horizon.label} mission`
@@ -1775,7 +1780,7 @@
     postingSession.invalidate();
     state.approved = false;
     ui.approve.dataset.approved = "false";
-    ui.approve.textContent = "FUND PROJECT";
+    ui.approve.textContent = "Approve and pay";
     ui.fund.disabled = true;
     ui.fund.hidden = true;
     const savedGoal = ui.input.value;

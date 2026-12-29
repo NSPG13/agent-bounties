@@ -14,7 +14,7 @@ body.chat-app-page {
 }
 
 body.chat-app-page {
-  min-width: 320px;
+  min-width: 20rem;
   margin: 0;
   overflow: hidden;
   background: var(--chat-bg);
@@ -51,17 +51,17 @@ body.chat-app-page {
   display: grid;
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
-  height: 58px;
-  padding: 0 18px;
+  height: 3.625rem;
+  padding: 0 1.125rem;
   border-bottom: 1px solid var(--chat-line);
   background: rgba(6, 16, 11, 0.94);
-  backdrop-filter: blur(18px);
+  backdrop-filter: blur(1.125rem);
 }
 
 .chat-app-brand {
   display: inline-flex;
   align-items: center;
-  gap: 9px;
+  gap: .5625rem;
   justify-self: start;
   color: var(--chat-text);
   text-decoration: none;
@@ -70,24 +70,24 @@ body.chat-app-page {
 .chat-app-brand > span {
   display: grid;
   place-items: center;
-  width: 30px;
-  height: 30px;
+  width: 1.875rem;
+  height: 1.875rem;
   border: 1px solid rgba(142, 228, 107, 0.55);
-  border-radius: 9px;
+  border-radius: .5625rem;
   color: var(--chat-lime);
-  font-size: 13px;
+  font-size: .8125rem;
   font-weight: 900;
 }
 
 .chat-app-brand strong {
-  font-size: 14px;
+  font-size: .875rem;
 }
 
 .chat-app-title {
   margin: 0;
   color: #dbe1da;
   line-height: 1;
-  font-size: 13px;
+  font-size: .8125rem;
   font-weight: 700;
 }
 
@@ -95,11 +95,11 @@ body.chat-app-page {
   display: grid;
   place-items: center;
   justify-self: end;
-  width: 34px;
-  height: 34px;
+  width: 2.125rem;
+  height: 2.125rem;
   border-radius: 50%;
   color: #c8d0c9;
-  font-size: 24px;
+  font-size: 1.5rem;
   line-height: 1;
   text-decoration: none;
 }
@@ -110,14 +110,14 @@ body.chat-app-page {
 }
 
 .chat-app {
-  height: calc(100dvh - 58px);
-  margin-top: 58px;
+  height: calc(100dvh - 3.625rem);
+  margin-top: 3.625rem;
 }
 
 .conversation-panel {
   display: grid;
   grid-template-rows: minmax(0, 1fr) auto auto;
-  width: min(820px, 100%);
+  width: min(51.25rem, 100%);
   height: 100%;
   margin: 0 auto;
   background: var(--chat-bg);
@@ -127,8 +127,8 @@ body.chat-app-page {
   display: flex;
   min-height: 0;
   flex-direction: column;
-  gap: 18px;
-  padding: 28px 20px 24px;
+  gap: 1.125rem;
+  padding: 1.75rem 1.25rem 1.5rem;
   overflow-y: auto;
   overscroll-behavior: contain;
   scroll-behavior: smooth;
@@ -137,7 +137,7 @@ body.chat-app-page {
 
 .conversation-message {
   display: flex;
-  max-width: min(78%, 610px);
+  max-width: min(78%, 38.125rem);
   animation: chat-message-in 180ms ease both;
 }
 
@@ -150,12 +150,12 @@ body.chat-app-page {
 }
 
 .conversation-bubble {
-  padding: 11px 15px;
+  padding: .6875rem .9375rem;
   border: 1px solid var(--chat-line);
-  border-radius: 18px 18px 18px 5px;
+  border-radius: 1.125rem 1.125rem 1.125rem .3125rem;
   background: var(--chat-surface-soft);
   color: #ecf0e9;
-  font-size: 15px;
+  font-size: .9375rem;
   line-height: 1.5;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -163,7 +163,7 @@ body.chat-app-page {
 
 .conversation-message[data-role="user"] .conversation-bubble {
   border-color: rgba(142, 228, 107, 0.26);
-  border-radius: 18px 18px 5px 18px;
+  border-radius: 1.125rem 1.125rem .3125rem 1.125rem;
   background: rgba(166, 207, 54, 0.16);
   color: #f7f9f1;
 }
@@ -171,9 +171,9 @@ body.chat-app-page {
 .conversation-thinking {
   display: flex;
   align-items: center;
-  gap: 5px;
-  width: min(820px, 100%);
-  padding: 0 22px 10px;
+  gap: .3125rem;
+  width: min(51.25rem, 100%);
+  padding: 0 1.375rem .625rem;
 }
 
 .conversation-thinking[hidden] {
@@ -181,8 +181,8 @@ body.chat-app-page {
 }
 
 .conversation-thinking span {
-  width: 6px;
-  height: 6px;
+  width: .375rem;
+  height: .375rem;
   border-radius: 50%;
   background: var(--chat-muted);
   animation: chat-dot 1s ease-in-out infinite;
@@ -193,7 +193,7 @@ body.chat-app-page {
 
 .chat-composer-form {
   position: relative;
-  padding: 12px 16px max(14px, env(safe-area-inset-bottom));
+  padding: .75rem 1rem max(.875rem, env(safe-area-inset-bottom));
   border-top: 1px solid var(--chat-line);
   background: linear-gradient(180deg, rgba(6, 16, 11, 0.84), #06100b 35%);
 }
@@ -204,23 +204,23 @@ body.chatgpt-handoff-review {
 
 .chatgpt-handoff-review .chat-app {
   height: auto;
-  min-height: calc(100dvh - 58px);
+  min-height: calc(100dvh - 3.625rem);
 }
 
 .chatgpt-handoff-review .conversation-panel {
   grid-template-rows: minmax(0, 1fr) auto;
-  min-height: calc(100dvh - 58px);
+  min-height: calc(100dvh - 3.625rem);
   height: auto;
 }
 
 .chatgpt-handoff-review .conversation-log {
   justify-content: center;
   overflow: visible;
-  padding-block: clamp(24px, 6vh, 64px);
+  padding-block: clamp(1.5rem, 6vh, 4rem);
 }
 
 .chatgpt-handoff-review .chat-composer-form[data-handoff-review="true"] {
-  padding: 0 20px 24px;
+  padding: 0 1.25rem 1.5rem;
   border-top: 0;
   background: transparent;
 }
@@ -240,42 +240,42 @@ body.chatgpt-handoff-review {
 }
 
 .chatgpt-handoff-review .conversation-draft {
-  width: min(720px, 100%);
+  width: min(45rem, 100%);
   margin: 0 auto;
   animation: chatgpt-review-in 220ms ease-out both;
 }
 
 .chat-composer-input-wrap {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 38px 42px;
+  grid-template-columns: minmax(0, 1fr) 2.375rem 2.625rem;
   align-items: end;
-  gap: 5px;
-  max-width: 780px;
+  gap: .3125rem;
+  max-width: 48.75rem;
   margin: 0 auto;
-  padding: 7px;
+  padding: .4375rem;
   border: 1px solid rgba(255, 255, 255, 0.15);
-  border-radius: 24px;
+  border-radius: 1.5rem;
   background: #101c15;
-  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.24);
+  box-shadow: 0 .875rem 2.25rem rgba(0, 0, 0, 0.24);
 }
 
 .chat-composer-input-wrap:focus-within {
   border-color: rgba(142, 228, 107, 0.48);
-  box-shadow: 0 0 0 3px rgba(142, 228, 107, 0.06), 0 14px 36px rgba(0, 0, 0, 0.24);
+  box-shadow: 0 0 0 .1875rem rgba(142, 228, 107, 0.06), 0 .875rem 2.25rem rgba(0, 0, 0, 0.24);
 }
 
 .chat-app-page #bounty-composer-input {
   width: 100%;
-  min-height: 42px;
-  max-height: 160px;
+  min-height: 2.625rem;
+  max-height: 10rem;
   margin: 0;
-  padding: 10px 11px 8px;
+  padding: .625rem .6875rem .5rem;
   resize: none;
   border: 0;
   outline: 0;
   background: transparent;
   color: var(--chat-text);
-  font-size: 15px;
+  font-size: .9375rem;
   line-height: 1.45;
 }
 
@@ -299,8 +299,8 @@ body.chatgpt-handoff-review {
 }
 
 .chat-composer-input-wrap .composer-mic {
-  width: 38px;
-  height: 38px;
+  width: 2.375rem;
+  height: 2.375rem;
   border-radius: 50%;
   background: transparent;
   color: #9aa69d;
@@ -313,8 +313,8 @@ body.chatgpt-handoff-review {
 
 .chat-composer-input-wrap .composer-mic svg,
 .chat-send svg {
-  width: 19px;
-  height: 19px;
+  width: 1.1875rem;
+  height: 1.1875rem;
   fill: none;
   stroke: currentColor;
   stroke-width: 1.8;
@@ -323,8 +323,8 @@ body.chatgpt-handoff-review {
 }
 
 .chat-send {
-  width: 42px;
-  height: 42px;
+  width: 2.625rem;
+  height: 2.625rem;
   border-radius: 50%;
   background: var(--chat-lime);
   color: #0a1208;
@@ -343,12 +343,12 @@ body.chatgpt-handoff-review {
 
 .composer-status {
   display: block;
-  max-width: 780px;
+  max-width: 48.75rem;
   min-height: 0;
-  margin: 7px auto 0;
-  padding: 0 8px;
+  margin: .4375rem auto 0;
+  padding: 0 .5rem;
   color: #9aa69d;
-  font-size: 11px;
+  font-size: .75rem;
   line-height: 1.4;
   white-space: pre-wrap;
 }
@@ -363,7 +363,7 @@ body.chatgpt-handoff-review {
 
 .conversation-draft {
   align-self: flex-start;
-  width: min(100%, 680px);
+  width: min(100%, 42.5rem);
   margin: 0;
   border: 0;
   background: transparent;
@@ -378,14 +378,14 @@ body.chatgpt-handoff-review {
   width: 100%;
   overflow: hidden;
   border: 1px solid rgba(142, 228, 107, 0.28);
-  border-radius: 20px;
+  border-radius: 1.25rem;
   background: #0b1810;
-  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.28);
+  box-shadow: 0 1.125rem 3rem rgba(0, 0, 0, 0.28);
 }
 
 .conversation-draft .bounty-card-visual {
   position: relative;
-  height: 190px;
+  height: 11.875rem;
   overflow: hidden;
 }
 
@@ -399,33 +399,33 @@ body.chatgpt-handoff-review {
 .conversation-draft .bounty-card-badge,
 .conversation-draft .image-generation-status {
   position: absolute;
-  top: 12px;
-  padding: 6px 9px;
+  top: .75rem;
+  padding: .375rem .5625rem;
   border: 1px solid rgba(255, 255, 255, 0.16);
   border-radius: 999px;
   background: rgba(4, 13, 8, 0.74);
   color: #e7ede5;
-  font-size: 10px;
+  font-size: .75rem;
   font-weight: 750;
-  backdrop-filter: blur(10px);
+  backdrop-filter: blur(.625rem);
 }
 
-.conversation-draft .bounty-card-badge { left: 12px; }
-.conversation-draft .image-generation-status { right: 12px; }
+.conversation-draft .bounty-card-badge { left: .75rem; }
+.conversation-draft .image-generation-status { right: .75rem; }
 
 .conversation-draft .bounty-card-body {
-  padding: 20px;
+  padding: 1.25rem;
 }
 
 .draft-card-heading {
-  margin-bottom: 16px;
+  margin-bottom: 1rem;
 }
 
 .draft-state {
   display: inline-block;
-  margin-bottom: 8px;
+  margin-bottom: .5rem;
   color: var(--chat-mint);
-  font-size: 11px;
+  font-size: .75rem;
   font-weight: 800;
 }
 
@@ -436,30 +436,30 @@ body.chatgpt-handoff-review {
 .conversation-draft h2 {
   margin: 0;
   color: var(--chat-text);
-  font-size: clamp(22px, 4vw, 30px);
+  font-size: clamp(1.375rem, 4vw, 1.875rem);
   line-height: 1.12;
   letter-spacing: -0.025em;
 }
 
 .conversation-draft .bounty-card-goal {
-  margin: 9px 0 0;
+  margin: .5625rem 0 0;
   color: #b8c2ba;
-  font-size: 14px;
+  font-size: .875rem;
   line-height: 1.5;
 }
 
 .conversation-draft .bounty-card-stats {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-  margin: 0 0 18px;
+  gap: .5rem;
+  margin: 0 0 1.125rem;
 }
 
 .conversation-draft .bounty-stat {
   min-width: 0;
-  padding: 10px;
+  padding: .625rem;
   border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 12px;
+  border-radius: .75rem;
   background: rgba(255, 255, 255, 0.025);
 }
 
@@ -469,15 +469,15 @@ body.chatgpt-handoff-review {
 }
 
 .conversation-draft .bounty-stat span {
-  margin-bottom: 4px;
+  margin-bottom: .25rem;
   color: #829087;
-  font-size: 10px;
+  font-size: .75rem;
   text-transform: uppercase;
 }
 
 .conversation-draft .bounty-stat strong {
   color: #f2f5ef;
-  font-size: 13px;
+  font-size: .8125rem;
   line-height: 1.3;
   overflow-wrap: anywhere;
 }
@@ -490,29 +490,29 @@ body.chatgpt-handoff-review {
 }
 
 .done-when h3 {
-  margin: 0 0 8px;
-  font-size: 13px;
+  margin: 0 0 .5rem;
+  font-size: .8125rem;
 }
 
 .done-when ol {
   margin: 0;
-  padding-left: 20px;
+  padding-left: 1.25rem;
   color: #c8d0c9;
-  font-size: 13px;
+  font-size: .8125rem;
   line-height: 1.5;
 }
 
 .done-when li + li {
-  margin-top: 5px;
+  margin-top: .3125rem;
 }
 
 .bounty-review-details,
 .mission-context {
-  margin-top: 14px;
-  padding-top: 13px;
+  margin-top: .875rem;
+  padding-top: .8125rem;
   border-top: 1px solid rgba(255, 255, 255, 0.08);
   color: #aab5ad;
-  font-size: 12px;
+  font-size: .75rem;
 }
 
 .bounty-review-details summary,
@@ -523,7 +523,7 @@ body.chatgpt-handoff-review {
 }
 
 .bounty-review-details ul {
-  padding-left: 18px;
+  padding-left: 1.125rem;
   line-height: 1.5;
 }
 
@@ -534,44 +534,44 @@ body.chatgpt-handoff-review {
 
 .mission-horizon {
   display: inline-block;
-  margin-bottom: 8px;
+  margin-bottom: .5rem;
   color: var(--chat-lime);
 }
 
 .mission-task-options {
   display: grid;
-  gap: 7px;
-  margin-top: 10px;
+  gap: .4375rem;
+  margin-top: .625rem;
 }
 
 .mission-task-option {
   display: grid;
   grid-template-columns: auto 1fr;
-  gap: 8px;
-  padding: 9px;
+  gap: .5rem;
+  padding: .5625rem;
   border: 1px solid rgba(255, 255, 255, 0.09);
-  border-radius: 10px;
+  border-radius: .625rem;
   cursor: pointer;
 }
 
 .mission-task-option small {
   display: block;
-  margin-top: 3px;
+  margin-top: .1875rem;
   color: #86938a;
 }
 
 .chat-draft-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 18px;
+  gap: .5rem;
+  margin-top: 1.125rem;
 }
 
 .chat-draft-actions .button {
-  min-height: 40px;
-  padding: 0 14px;
+  min-height: 2.5rem;
+  padding: 0 .875rem;
   border-radius: 999px;
-  font-size: 12px;
+  font-size: .75rem;
 }
 
 .chat-draft-actions [data-open-funding] {
@@ -579,30 +579,30 @@ body.chatgpt-handoff-review {
 }
 
 .chat-wallet-dialog {
-  width: min(520px, calc(100% - 24px));
-  max-height: min(760px, calc(100dvh - 32px));
+  width: min(32.5rem, calc(100% - 1.5rem));
+  max-height: min(47.5rem, calc(100dvh - 2rem));
   padding: 0;
   overflow: auto;
   border: 1px solid rgba(142, 228, 107, 0.28);
-  border-radius: 20px;
+  border-radius: 1.25rem;
   background: #0a1710;
   color: var(--chat-text);
 }
 
 .chat-wallet-dialog::backdrop {
   background: rgba(0, 5, 3, 0.72);
-  backdrop-filter: blur(5px);
+  backdrop-filter: blur(.3125rem);
 }
 
 .chat-wallet-dialog .payment-dialog-inner {
-  padding: 20px;
+  padding: 1.25rem;
 }
 
 .chat-wallet-dialog .payment-dialog-head {
   display: flex;
   justify-content: space-between;
-  gap: 16px;
-  margin-bottom: 18px;
+  gap: 1rem;
+  margin-bottom: 1.125rem;
 }
 
 .chat-wallet-dialog .payment-dialog-head h2,
@@ -611,34 +611,34 @@ body.chatgpt-handoff-review {
 }
 
 .chat-wallet-dialog .payment-dialog-head p {
-  margin-top: 4px;
+  margin-top: .25rem;
   color: var(--chat-muted);
-  font-size: 12px;
+  font-size: .75rem;
 }
 
 .chat-wallet-dialog .dialog-close {
-  width: 34px;
-  height: 34px;
+  width: 2.125rem;
+  height: 2.125rem;
   border: 0;
   border-radius: 50%;
   background: rgba(255, 255, 255, 0.06);
   color: white;
   cursor: pointer;
-  font-size: 22px;
+  font-size: 1.375rem;
 }
 
 .wallet-options {
   display: grid;
-  gap: 8px;
+  gap: .5rem;
 }
 
 .wallet-option {
   display: grid;
-  gap: 3px;
+  gap: .1875rem;
   width: 100%;
-  padding: 13px;
+  padding: .8125rem;
   border: 1px solid var(--chat-line);
-  border-radius: 12px;
+  border-radius: .75rem;
   background: var(--chat-surface-soft);
   color: var(--chat-text);
   cursor: pointer;
@@ -654,14 +654,14 @@ body.chatgpt-handoff-review {
 .wallet-readiness-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 8px;
-  margin: 14px 0;
+  gap: .5rem;
+  margin: .875rem 0;
 }
 
 .wallet-readiness-grid > div {
-  padding: 10px;
+  padding: .625rem;
   border: 1px solid var(--chat-line);
-  border-radius: 10px;
+  border-radius: .625rem;
 }
 
 .wallet-readiness-grid span,
@@ -671,55 +671,55 @@ body.chatgpt-handoff-review {
 }
 
 .wallet-readiness-grid span {
-  margin-bottom: 4px;
+  margin-bottom: .25rem;
   color: #859188;
-  font-size: 10px;
+  font-size: .75rem;
 }
 
 .wallet-tools {
   display: flex;
   flex-wrap: wrap;
-  gap: 7px;
-  margin: 12px 0;
+  gap: .4375rem;
+  margin: .75rem 0;
 }
 
 .payment-status {
   display: block;
-  margin-top: 14px;
-  font-size: 12px;
+  margin-top: .875rem;
+  font-size: .75rem;
   line-height: 1.5;
   white-space: pre-wrap;
 }
 
 @keyframes chat-message-in {
-  from { opacity: 0; transform: translateY(5px); }
+  from { opacity: 0; transform: translateY(.3125rem); }
   to { opacity: 1; transform: translateY(0); }
 }
 
 @keyframes chat-dot {
   0%, 100% { opacity: 0.35; transform: translateY(0); }
-  50% { opacity: 1; transform: translateY(-3px); }
+  50% { opacity: 1; transform: translateY(-.1875rem); }
 }
 
 @keyframes chatgpt-review-in {
-  from { opacity: 0; transform: translateY(8px); }
+  from { opacity: 0; transform: translateY(.5rem); }
   to { opacity: 1; transform: translateY(0); }
 }
 
 @media (max-width: 620px) {
   .chat-app-header {
-    height: 54px;
-    padding-inline: 12px;
+    height: 3.375rem;
+    padding-inline: .75rem;
   }
 
   .chat-app {
-    height: calc(100dvh - 54px);
-    margin-top: 54px;
+    height: calc(100dvh - 3.375rem);
+    margin-top: 3.375rem;
   }
 
   .chatgpt-handoff-review .chat-app,
   .chatgpt-handoff-review .conversation-panel {
-    min-height: calc(100dvh - 54px);
+    min-height: calc(100dvh - 3.375rem);
   }
 
   .chat-app-brand strong {
@@ -727,8 +727,8 @@ body.chatgpt-handoff-review {
   }
 
   .conversation-log {
-    gap: 15px;
-    padding: 20px 12px 18px;
+    gap: .9375rem;
+    padding: 1.25rem .75rem 1.125rem;
   }
 
   .conversation-message {
@@ -736,40 +736,40 @@ body.chatgpt-handoff-review {
   }
 
   .conversation-bubble {
-    font-size: 14px;
+    font-size: .875rem;
   }
 
   .chat-composer-form {
-    padding-inline: 9px;
+    padding-inline: .5625rem;
   }
 
   .chat-composer-input-wrap {
-    grid-template-columns: minmax(0, 1fr) 36px 40px;
-    border-radius: 22px;
+    grid-template-columns: minmax(0, 1fr) 2.25rem 2.5rem;
+    border-radius: 1.375rem;
   }
 
   .chat-app-page #bounty-composer-input {
-    min-height: 40px;
-    padding-inline: 9px;
-    font-size: 16px;
+    min-height: 2.5rem;
+    padding-inline: .5625rem;
+    font-size: 1rem;
   }
 
   .chat-composer-input-wrap .composer-mic {
-    width: 36px;
-    height: 36px;
+    width: 2.25rem;
+    height: 2.25rem;
   }
 
   .chat-send {
-    width: 40px;
-    height: 40px;
+    width: 2.5rem;
+    height: 2.5rem;
   }
 
   .conversation-draft .bounty-card-visual {
-    height: 150px;
+    height: 9.375rem;
   }
 
   .conversation-draft .bounty-card-body {
-    padding: 16px;
+    padding: 1rem;
   }
 
   .conversation-draft .bounty-card-stats {
@@ -778,7 +778,7 @@ body.chatgpt-handoff-review {
 
   .conversation-draft .bounty-stat {
     display: grid;
-    grid-template-columns: 78px 1fr;
+    grid-template-columns: 4.875rem 1fr;
     align-items: center;
   }
 

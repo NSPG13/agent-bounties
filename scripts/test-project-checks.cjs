@@ -14,7 +14,7 @@ if (!globalThis.crypto) globalThis.crypto = webcrypto;
 test("each project has a downloadable test and a separate sample generator", () => {
   const markup = fs.readFileSync(path.join(__dirname,"../site/index.html"),"utf8");
   const projects = Array.from(markup.matchAll(/role="tabpanel"[^>]+data-project="([^"]+)"/g), m => m[1]);
-  assert.equal(projects.length, 7);
+  assert.equal(projects.length, 8);
   assert.deepEqual(projects, Object.keys(api.files));
   for (const key of ["code", "plan", "work", "inputs"]) {
     assert.equal(markup.split('data-get="' + key + '"').length - 1, projects.length);

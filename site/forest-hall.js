@@ -2,17 +2,16 @@
 (() => {
   const scene = document.querySelector("[data-forest-scene]");
   const video = scene?.querySelector("[data-forest-video]");
-  const control = document.querySelector("[data-forest-pause]");
-  if (!video || !control) return;
+  if (!video) return;
 
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   const connection = navigator.connection;
   const lights = document.querySelector(".ab-manifesto-fireflies");
-  const preferenceKey = "agent-bounties.forest-paused";
   const observe = "IntersectionObserver" in window;
   let visible = !observe, lightsVisible = !observe, sleeping = false;
+  // The pause button was removed (owner, Dec 29), so an old saved pause no longer applies.
   let paused = false, failed = false, playing = false, attempt = 0;
-  try { paused = localStorage.getItem(preferenceKey) === "true"; } catch (_) { /* Optional. */ }
+  try { localStorage.removeItem("agent-bounties.forest-paused"); } catch (_) { /* Optional. */ }
 
   function update() {
     const constrained = reduced.matches || Boolean(connection?.saveData);
@@ -20,13 +19,9 @@
     const run = visible && allowed && !failed;
     lights?.toggleAttribute("data-paused", !lightsVisible || !allowed);
     scene.dataset.forestMotion = run ? "running" : "paused";
-    control.hidden = constrained || failed;
-    control.textContent = paused ? "Play atmosphere" : "Pause atmosphere";
-    control.setAttribute("aria-label", control.textContent);
-    control.setAttribute("aria-pressed", String(paused));
 
-    // Manual pause holds the last decoded frame. Motion/data preferences
-    // and media failures return to the lightweight, full-brightness still.
+    // Motion/data preferences and media failures return to the lightweight,
+    // full-brightness still.
     if (constrained || failed) {
       video.hidden = true;
       scene.dataset.mediaState = "artwork";
@@ -48,7 +43,8 @@
       // A pause can reject a previous play request after the next has begun.
       if (id !== attempt) return;
       if (error.name === "NotAllowedError" || error.name === "AbortError") {
-        paused = true; // A gesture can retry, without changing the saved choice.
+        paused = true; // The browser wants a gesture first; the next click or tap retries.
+        document.addEventListener("pointerup", () => { paused = false; update(); }, { once: true });
       } else {
         failed = true;
       }
@@ -62,11 +58,6 @@
     scene.dataset.mediaState = "video";
   });
   video.addEventListener("error", () => { failed = true; update(); });
-  control.addEventListener("click", () => {
-    paused = !paused;
-    try { localStorage.setItem(preferenceKey, String(paused)); } catch (_) { /* Optional. */ }
-    update();
-  });
   reduced.addEventListener("change", update);
   connection?.addEventListener("change", update);
   document.addEventListener("visibilitychange", update);

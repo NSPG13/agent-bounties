@@ -37,6 +37,9 @@ for(const colorScheme of ["light","dark"]){
  const inside=await page.locator("#probe-button").boundingBox();await page.mouse.move(inside.x+5,inside.y+5,{steps:2});await page.waitForTimeout(300);
  assert.equal((await state(page)).hidden,false);assert.equal(await page.evaluate(()=>document.querySelector(".firefly").matches(":popover-open")),true);
  for(const id of ["#probe-text","#probe-off"]){const b=await page.locator(id).boundingBox();await page.mouse.move(b.x+b.width/2,b.y+b.height/2,{steps:2});assert.equal((await state(page)).hidden,true,`${id} keeps the normal cursor`);assert.notEqual(await cursor(page,id),"none")}
+ // Closing the dialog from its button leaves the firefly at the pointer, never circling the page corner (owner, Dec 29).
+ await page.mouse.move(inside.x+5,inside.y+5,{steps:2});await page.waitForTimeout(250);await page.evaluate(()=>document.querySelector("#probe").close());await page.waitForTimeout(250);
+ const after=await page.evaluate(()=>new DOMMatrix(document.querySelector(".firefly-bug").style.transform)).then(m=>[m.e,m.f]);assert.ok(Math.hypot(after[0]-inside.x-5,after[1]-inside.y-5)<30,"the firefly stays with the pointer after a dialog closes: "+after);
  assert.deepEqual(errors,[]);await ctx.close();console.log(`firefly 1440 ${colorScheme}: orbit, click point, click target, dialog, text field, disabled PASS`);
 }
 {const {ctx,page}=await open({...devices["iPhone 13"],defaultBrowserType:undefined},"index.html");await page.touchscreen.tap(200,300);await page.waitForTimeout(200);assert.equal(await page.locator(".firefly").count(),0);assert.equal(await page.evaluate(()=>document.documentElement.classList.contains("firefly-on")),false);await ctx.close();console.log("firefly phone: absent PASS")}

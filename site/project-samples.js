@@ -63,6 +63,29 @@
     if(fault)routes[3][4].splice(3,1);
     return utf8(JSON.stringify(routes));
   }
+  function market(d,fault) {
+    // Invented people and answers. No real person was interviewed for this sample.
+    const says=[
+      ["I want a lower price before anything else","Getting it faster matters most to me","I need more options to choose from","Good help when something fails is what I need"],
+      ["I always buy on the website at night","I use the app because it is quicker","I like to go to the store and look","I buy on a marketplace with everything together"],
+      ["I spend less than twenty five dollars","It is around fifty dollars most months","Close to one hundred dollars a month","More than two hundred when I stock up"],
+      ["I also buy from a large chain nearby","My local shop knows what I like","Another online store has better photos","I do not buy this from anybody else"],
+      ["The price stops me most of the time","I am not sure I can trust the seller","It takes too long to get here","I never find the product I want"],
+      ["A small discount would bring me back","Free delivery would make me order today","I forget about it and a reminder would help","I would come back for something new"]
+    ];
+    const pick=(g,i,q)=>(i*[2,3,4,5,6,8][q]+g*3+q)%7<3?(g*q+q)%4:(i+g+q)%4;
+    const form=d.groups.flatMap((group,g)=>list(d.form_per_group,i=>({id:"F"+String(g*100+i+1).padStart(3,"0"),group,told_it_is_ai:true,agreed:true,answers:d.questions.map((_,q)=>pick(g,i,q))})));
+    const interviews=d.groups.flatMap((group,g)=>list(d.interviews_per_group,i=>({id:"P"+String(g*10+i+1).padStart(3,"0"),group,told_it_is_ai:true,agreed:true,
+      answers:d.questions.map((_,q)=>says[q][pick(g,i,q)]+", and that has been true for "+(i+2)+" months.")})));
+    const findings=d.questions.map((question,q)=>{
+      const counts=d.groups.map(group=>question.options.map((_,o)=>form.filter(p=>p.group===group&&p.answers[q]===o).length));
+      const totals=question.options.map((_,o)=>counts.reduce((sum,row)=>sum+row[o],0));
+      const quotes=[0,11,22].map(n=>interviews[n+q]).map(p=>({interview:p.id,text:p.answers[q].split(",")[0]}));
+      return {question:question.id,counts,top:totals.indexOf(Math.max(...totals)),quotes};
+    });
+    if(fault)findings[3].quotes[1].text="Everybody I know has already switched to you";
+    return utf8(JSON.stringify({form,interviews,findings}));
+  }
   function media(d,fault) {
     function format(t) {
       const pad=n=>String(n).padStart(2,"0");
@@ -101,7 +124,7 @@
       return ["branch-"+id+".html",book];
     }));
   }
-  const make={web,automation,data,testing,research,media,writing};
+  const make={web,automation,data,testing,research,market,media,writing};
   const sample=(id,fault=false)=>make[id](api.project(id).inputs(),fault);
   if(typeof module!=="undefined"&&module.exports)module.exports=sample;
   else root.AgentizableSample=sample;

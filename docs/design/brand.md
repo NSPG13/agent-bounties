@@ -33,6 +33,8 @@ Both font files are served from the site (`/assets/fonts/`). The Workspace loads
 
 ## 3. Type scale (desktop / phone)
 
+Sizes grow and shrink with the screen (owner, 2026-12-29). Write every size, space and icon in rem; the px in this guide are the size at a 16 px root (divide by 16 for the rem). One rule on `html` sets the root: about 17 px on phones and tablets, 19 px at 1440, 23 px at 1920 and 29 px at 2560. Keep px only for 1–2 px lines and for media query limits.
+
 | Level | Use | Family, weight | Size | Line height | Color |
 |---|---|---|---|---|---|
 | Hero | Home page main title, one only | Cal Sans 400 | 80 / 40 px | 1.1 | ink (one highlighted phrase in accent) |
@@ -92,7 +94,7 @@ Contrast: body and help text at least 7:1 on bg/card, small labels at least 4.5:
 
 ## 6. Buttons
 
-- Primary: lime background, on-accent text, `box-shadow: inset 0 -5px 0 #2f7a27`. Only one per screen.
+- Primary: lime background, on-accent text, `box-shadow: inset 0 -5px 0 #2f7a27`. Only one per screen, besides the Join/Account button in the header, which is always green.
 - Secondary: transparent, 1.5px ink border, ink text.
 - Pressed (both kinds): `translateY(3px)` for the primary (inset edge 5px → 2px), plus a glow flash of about 250 ms: `0 0 0 2px var(--glow-ring), 0 0 18px var(--glow)`.
 - `prefers-reduced-motion: reduce`: no movement and no animation. Only the static ring shows while pressed.

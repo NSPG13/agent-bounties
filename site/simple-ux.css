@@ -7,22 +7,22 @@
 .board-hero {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  gap: 28px;
+  gap: 1.75rem;
   align-items: end;
-  max-width: 1180px;
+  max-width: 73.75rem;
   margin: 0 auto;
-  padding: 72px 20px 34px;
+  padding: 4.5rem 1.25rem 2.125rem;
 }
 
 .board-hero h1 {
-  max-width: 760px;
-  margin-bottom: 14px;
+  max-width: 47.5rem;
+  margin-bottom: .875rem;
 }
 
 .board-hero p:not(.eyebrow) {
-  max-width: 720px;
+  max-width: 45rem;
   color: var(--guild-muted, var(--simple-muted));
-  font-size: 18px;
+  font-size: 1.125rem;
   line-height: 1.55;
 }
 
@@ -31,33 +31,33 @@
 }
 
 .cancel-hero {
-  padding-top: 44px;
-  padding-bottom: 26px;
+  padding-top: 2.75rem;
+  padding-bottom: 1.625rem;
 }
 
 body.guild-interior .cancel-hero h1 {
-  max-width: 680px;
-  margin-bottom: 10px;
-  font-size: 48px;
+  max-width: 42.5rem;
+  margin-bottom: .625rem;
+  font-size: 3rem;
   line-height: 1.05;
 }
 
 .board-workspace {
-  max-width: 1180px;
+  max-width: 73.75rem;
   margin: 0 auto;
-  padding: 0 20px 72px;
+  padding: 0 1.25rem 4.5rem;
 }
 
 .board-controls {
   display: grid;
-  grid-template-columns: minmax(220px, 1.4fr) minmax(160px, .7fr) minmax(130px, .55fr) minmax(150px, .6fr);
-  gap: 12px;
+  grid-template-columns: minmax(13.75rem, 1.4fr) minmax(10rem, .7fr) minmax(8.125rem, .55fr) minmax(9.375rem, .6fr);
+  gap: .75rem;
   align-items: end;
-  padding: 18px;
+  padding: 1.125rem;
   border: 1px solid var(--simple-line);
-  border-radius: 18px;
+  border-radius: 1.125rem;
   background: var(--simple-panel);
-  box-shadow: 0 20px 60px rgba(0, 0, 0, .22);
+  box-shadow: 0 1.25rem 3.75rem rgba(0, 0, 0, .22);
 }
 
 .board-controls label {
@@ -69,8 +69,8 @@ body.guild-interior .cancel-hero h1 {
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  margin: 24px 0 14px;
+  gap: .75rem;
+  margin: 1.5rem 0 .875rem;
   color: var(--simple-muted);
 }
 
@@ -81,24 +81,24 @@ body.guild-interior .cancel-hero h1 {
 .board-task-list {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
+  gap: 1rem;
 }
 
 .board-task-card {
   display: flex;
   flex-direction: column;
   min-width: 0;
-  padding: 22px;
+  padding: 1.375rem;
   border: 1px solid var(--simple-line);
-  border-radius: 18px;
+  border-radius: 1.125rem;
   background:
     radial-gradient(circle at 100% 0, rgba(142, 228, 107, .1), transparent 13rem),
     linear-gradient(145deg, rgba(12, 34, 23, .96), rgba(3, 17, 10, .98));
 }
 
 .board-task-card h2 {
-  margin: 12px 0 10px;
-  font-size: clamp(22px, 3vw, 30px);
+  margin: .75rem 0 .625rem;
+  font-size: clamp(1.375rem, 3vw, 1.875rem);
   line-height: 1.08;
 }
 
@@ -110,8 +110,8 @@ body.guild-interior .cancel-hero h1 {
 .board-task-meta {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 14px;
+  gap: .5rem;
+  margin-top: .875rem;
 }
 
 .board-task-meta span,
@@ -119,12 +119,12 @@ body.guild-interior .cancel-hero h1 {
   display: inline-flex;
   align-items: center;
   width: fit-content;
-  min-height: 29px;
-  padding: 5px 9px;
+  min-height: 1.8125rem;
+  padding: .3125rem .5625rem;
   border: 1px solid rgba(190, 238, 74, .2);
   border-radius: 999px;
   color: #e8f0e8;
-  font-size: 12px;
+  font-size: .75rem;
   font-weight: 750;
 }
 
@@ -151,25 +151,25 @@ body.guild-interior .cancel-hero h1 {
 .board-task-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: .625rem;
   margin-top: auto;
-  padding-top: 20px;
+  padding-top: 1.25rem;
 }
 
 .board-empty,
 .board-loading {
   grid-column: 1 / -1;
-  padding: 32px;
+  padding: 2rem;
   border: 1px dashed var(--simple-line);
-  border-radius: 18px;
+  border-radius: 1.125rem;
   color: var(--simple-muted);
   text-align: center;
 }
 
 .inline-workflow {
-  margin-top: 26px;
+  margin-top: 1.625rem;
   border: 1px solid var(--simple-line);
-  border-radius: 18px;
+  border-radius: 1.125rem;
   background: rgba(4, 19, 12, .96);
   overflow: hidden;
 }
@@ -178,11 +178,11 @@ body.guild-interior .cancel-hero h1 {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  padding: 18px 22px;
+  gap: 1rem;
+  padding: 1.125rem 1.375rem;
   color: var(--guild-text, #f6f7ef);
   cursor: pointer;
-  font-size: 17px;
+  font-size: 1.0625rem;
   font-weight: 850;
   list-style: none;
 }
@@ -194,7 +194,7 @@ body.guild-interior .cancel-hero h1 {
 .inline-workflow > summary::after {
   content: "+";
   color: var(--simple-lime);
-  font-size: 24px;
+  font-size: 1.5rem;
 }
 
 .inline-workflow[open] > summary::after {
@@ -202,8 +202,8 @@ body.guild-interior .cancel-hero h1 {
 }
 
 .inline-workflow .protocol-form {
-  max-width: 780px;
-  padding: 6px 22px 30px;
+  max-width: 48.75rem;
+  padding: .375rem 1.375rem 1.875rem;
 }
 
 .claim-workflow[hidden] {
@@ -213,8 +213,8 @@ body.guild-interior .cancel-hero h1 {
 .claim-wallet-stack {
   display: grid;
   align-items: start;
-  gap: 14px;
-  margin-top: 28px;
+  gap: .875rem;
+  margin-top: 1.75rem;
 }
 
 .claim-wallet-stack .wallet-picker {
@@ -234,31 +234,31 @@ body.guild-interior .cancel-hero h1 {
 }
 
 .post-workflow {
-  max-width: 1120px;
+  max-width: 70rem;
   margin: 0 auto;
-  padding: 72px 20px;
+  padding: 4.5rem 1.25rem;
 }
 
 .post-workflow-head {
   display: flex;
   align-items: end;
   justify-content: space-between;
-  gap: 24px;
-  margin-bottom: 26px;
+  gap: 1.5rem;
+  margin-bottom: 1.625rem;
 }
 
 .post-workflow-head > div {
-  max-width: 720px;
+  max-width: 45rem;
 }
 
 .post-workflow-head p:last-child {
   color: var(--simple-muted);
-  font-size: 17px;
+  font-size: 1.0625rem;
   line-height: 1.6;
 }
 
 .post-workflow .protocol-form {
-  max-width: 900px;
+  max-width: 56.25rem;
   margin: 0;
   padding: 0;
 }
@@ -268,9 +268,9 @@ body.guild-interior .cancel-hero h1 {
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  margin-top: 18px;
-  padding-top: 18px;
+  gap: .75rem;
+  margin-top: 1.125rem;
+  padding-top: 1.125rem;
   border-top: 1px solid rgba(190, 238, 74, .2);
 }
 
@@ -280,18 +280,18 @@ body.guild-interior .cancel-hero h1 {
 }
 
 .simple-how-hero {
-  max-width: 900px;
+  max-width: 56.25rem;
   margin: 0 auto;
-  padding: 80px 20px 40px;
+  padding: 5rem 1.25rem 2.5rem;
   text-align: center;
 }
 
 .simple-how-hero p {
-  max-width: 650px;
+  max-width: 40.625rem;
   margin-right: auto;
   margin-left: auto;
   color: var(--simple-muted);
-  font-size: 20px;
+  font-size: 1.25rem;
   line-height: 1.55;
 }
 
@@ -300,8 +300,8 @@ body.guild-interior .cancel-hero h1 {
   display: grid;
   max-width: 1000px;
   margin: 0 auto;
-  padding: 24px 20px 70px;
-  gap: 14px;
+  padding: 1.5rem 1.25rem 4.375rem;
+  gap: .875rem;
 }
 
 .simple-word-grid {
@@ -314,34 +314,34 @@ body.guild-interior .cancel-hero h1 {
 
 .simple-word,
 .simple-step {
-  padding: 24px;
+  padding: 1.5rem;
   border: 1px solid var(--simple-line);
-  border-radius: 18px;
+  border-radius: 1.125rem;
   background: var(--simple-panel);
 }
 
 .simple-word strong,
 .simple-step strong {
   display: block;
-  margin-bottom: 8px;
+  margin-bottom: .5rem;
   color: var(--simple-lime);
-  font-size: 20px;
+  font-size: 1.25rem;
 }
 
 .simple-word p,
 .simple-step p {
   margin: 0;
   color: var(--simple-muted);
-  font-size: 16px;
+  font-size: 1rem;
   line-height: 1.55;
 }
 
 .simple-step span {
   display: grid;
   place-items: center;
-  width: 34px;
-  height: 34px;
-  margin-bottom: 18px;
+  width: 2.125rem;
+  height: 2.125rem;
+  margin-bottom: 1.125rem;
   border: 1px solid var(--simple-line);
   border-radius: 50%;
   color: var(--simple-lime);
@@ -369,11 +369,11 @@ body.guild-interior .cancel-hero h1 {
 
 @media (max-width: 620px) {
   .board-hero {
-    padding-top: 48px;
+    padding-top: 3rem;
   }
 
   body.guild-interior .cancel-hero h1 {
-    font-size: 36px;
+    font-size: 2.25rem;
   }
 
   .board-create-button,
@@ -389,10 +389,10 @@ body.guild-interior .cancel-hero h1 {
   }
 
   .board-task-card {
-    padding: 18px;
+    padding: 1.125rem;
   }
 
   .post-workflow {
-    padding-top: 52px;
+    padding-top: 3.25rem;
   }
 }

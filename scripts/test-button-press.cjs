@@ -33,5 +33,5 @@ for(const width of [390,1440])for(const lang of ["en","es"])for(const theme of [
  assert.deepEqual(errors,[]);await ctx.close();console.log(`press ${width} ${lang} ${theme} ${motion}: primary/secondary, end/release, keyboard, disabled PASS`);
 }
 // The isolated account keeps its scripts unchanged and loads only the CSS addition.
-const account=fs.readFileSync(path.join(site,"account.html"),"utf8");assert.ok(account.includes('href="button-press.css?v=1"'));
+const account=fs.readFileSync(path.join(site,"account.html"),"utf8");assert.ok(account.includes('href="button-press.css?v=3"'));
 }finally{await browser.close();await new Promise(r=>server.close(r))}})().catch(e=>{console.error(e);process.exitCode=1});

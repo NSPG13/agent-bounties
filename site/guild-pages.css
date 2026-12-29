@@ -16,7 +16,7 @@
   --guild-danger: #ff8f7d;
   --guild-warning: #ffd172;
   --guild-serif: Georgia, "Times New Roman", serif;
-  --guild-shadow: 0 24px 70px rgba(0, 0, 0, 0.32);
+  --guild-shadow: 0 1.5rem 4.375rem rgba(0, 0, 0, 0.32);
 }
 
 html:has(body.guild-interior) {
@@ -26,7 +26,7 @@ html:has(body.guild-interior) {
 body.guild-interior {
   position: relative;
   isolation: isolate;
-  min-width: 320px;
+  min-width: 20rem;
   min-height: 100svh;
   margin: 0;
   overflow-x: hidden;
@@ -52,7 +52,7 @@ body.guild-interior::before {
   background-image:
     linear-gradient(rgba(190, 238, 74, 0.025) 1px, transparent 1px),
     linear-gradient(90deg, rgba(190, 238, 74, 0.025) 1px, transparent 1px);
-  background-size: 42px 42px;
+  background-size: 2.625rem 2.625rem;
   mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.7), transparent 72%);
 }
 
@@ -79,7 +79,7 @@ body.guild-interior textarea:focus-visible,
 body.guild-interior select:focus-visible,
 body.guild-interior summary:focus-visible {
   outline: 2px solid var(--guild-lime-bright);
-  outline-offset: 3px;
+  outline-offset: .1875rem;
 }
 
 body.guild-interior .topbar {
@@ -87,27 +87,27 @@ body.guild-interior .topbar {
   top: 0;
   z-index: 60;
   display: grid;
-  grid-template-columns: minmax(168px, auto) minmax(0, 1fr) auto;
+  grid-template-columns: minmax(10.5rem, auto) minmax(0, 1fr) auto;
   align-items: center;
-  gap: 22px;
-  min-height: 64px;
-  padding: 0 clamp(18px, 3vw, 36px);
+  gap: 1.375rem;
+  min-height: 4rem;
+  padding: 0 clamp(1.125rem, 3vw, 2.25rem);
   border-bottom: 1px solid rgba(190, 238, 72, 0.25);
   background: rgba(2, 9, 6, 0.93);
-  box-shadow: 0 10px 36px rgba(0, 0, 0, 0.22);
-  backdrop-filter: blur(18px) saturate(1.08);
+  box-shadow: 0 .625rem 2.25rem rgba(0, 0, 0, 0.22);
+  backdrop-filter: blur(1.125rem) saturate(1.08);
   transition: background 180ms ease, box-shadow 180ms ease;
 }
 
 body.guild-interior .topbar.is-scrolled {
   background: rgba(2, 9, 6, 0.985);
-  box-shadow: 0 16px 44px rgba(0, 0, 0, 0.46);
+  box-shadow: 0 1rem 2.75rem rgba(0, 0, 0, 0.46);
 }
 
 body.guild-interior .brand {
   display: inline-flex;
   align-items: center;
-  gap: 9px;
+  gap: .5625rem;
   min-width: max-content;
   color: var(--guild-text);
   font-weight: 760;
@@ -117,10 +117,10 @@ body.guild-interior .brand {
 .guild-shell-crest {
   display: grid;
   place-items: center;
-  width: 31px;
-  height: 35px;
+  width: 1.9375rem;
+  height: 2.1875rem;
   color: var(--guild-lime);
-  filter: drop-shadow(0 0 10px rgba(142, 228, 107, 0.22));
+  filter: drop-shadow(0 0 .625rem rgba(142, 228, 107, 0.22));
 }
 
 .guild-shell-crest svg {
@@ -134,15 +134,15 @@ body.guild-interior .brand {
 }
 
 .guild-shell-brand-copy strong {
-  font-size: 14px;
+  font-size: .875rem;
   letter-spacing: -0.035em;
 }
 
 .guild-shell-brand-copy small {
   justify-self: end;
-  margin-top: 3px;
+  margin-top: .1875rem;
   color: #d3dbd1;
-  font-size: 8px;
+  font-size: .75rem;
   font-weight: 620;
 }
 
@@ -150,16 +150,16 @@ body.guild-interior .topbar nav {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: clamp(13px, 2vw, 25px);
+  gap: clamp(.8125rem, 2vw, 1.5625rem);
   min-width: 0;
   color: #edf1e9;
-  font-size: 11px;
+  font-size: .75rem;
   font-weight: 610;
 }
 
 body.guild-interior .topbar nav a {
   position: relative;
-  padding: 22px 0 20px;
+  padding: 1.375rem 0 1.25rem;
   color: inherit;
   text-decoration: none;
   white-space: nowrap;
@@ -170,7 +170,7 @@ body.guild-interior .topbar nav a::after {
   content: "";
   position: absolute;
   right: 0;
-  bottom: 14px;
+  bottom: .875rem;
   left: 0;
   height: 1px;
   background: var(--guild-lime);
@@ -195,13 +195,13 @@ body.guild-interior .topbar nav a[aria-current="page"]::after {
 .guild-mode-switch {
   display: inline-flex;
   align-items: center;
-  min-height: 36px;
-  padding: 3px;
+  min-height: 2.25rem;
+  padding: .1875rem;
   border: 1px solid rgba(224, 238, 221, 0.27);
   border-radius: 999px;
   background: rgba(4, 13, 9, 0.82);
   color: white;
-  font-size: 10px;
+  font-size: .75rem;
   font-weight: 760;
   text-decoration: none;
   white-space: nowrap;
@@ -210,8 +210,8 @@ body.guild-interior .topbar nav a[aria-current="page"]::after {
 .guild-mode-switch a {
   display: grid;
   place-items: center;
-  min-height: 28px;
-  padding: 0 10px;
+  min-height: 1.75rem;
+  padding: 0 .625rem;
   border-radius: 999px;
   color: #cbd4ca;
   text-decoration: none;
@@ -235,19 +235,19 @@ body.guild-interior .policy {
 
 body.guild-interior .protocol-page {
   max-width: none;
-  padding: 0 18px 42px;
+  padding: 0 1.125rem 2.625rem;
 }
 
 body.guild-interior .protocol-head {
   position: relative;
   overflow: hidden;
-  width: min(1180px, 100%);
-  max-width: 1180px;
-  min-height: 248px;
-  margin: 28px auto 18px;
-  padding: clamp(38px, 6vw, 72px);
+  width: min(73.75rem, 100%);
+  max-width: 73.75rem;
+  min-height: 15.5rem;
+  margin: 1.75rem auto 1.125rem;
+  padding: clamp(2.375rem, 6vw, 4.5rem);
   border: 1px solid var(--guild-line);
-  border-radius: 28px;
+  border-radius: 1.75rem;
   background:
     linear-gradient(102deg, rgba(3, 14, 9, 0.98) 0%, rgba(7, 24, 16, 0.95) 58%, rgba(14, 42, 27, 0.82) 100%),
     var(--guild-panel-solid);
@@ -257,25 +257,25 @@ body.guild-interior .protocol-head {
 body.guild-interior .protocol-head::before {
   content: "";
   position: absolute;
-  top: -180px;
-  right: -80px;
-  width: 440px;
-  height: 440px;
+  top: -11.25rem;
+  right: -5rem;
+  width: 27.5rem;
+  height: 27.5rem;
   border: 1px solid rgba(142, 228, 107, 0.16);
   border-radius: 50%;
   box-shadow:
-    0 0 0 54px rgba(142, 228, 107, 0.025),
-    0 0 0 108px rgba(24, 217, 172, 0.018);
+    0 0 0 3.375rem rgba(142, 228, 107, 0.025),
+    0 0 0 6.75rem rgba(24, 217, 172, 0.018);
 }
 
 body.guild-interior .protocol-head::after {
   content: "✦";
   position: absolute;
-  right: clamp(34px, 6vw, 78px);
-  bottom: 27px;
+  right: clamp(2.125rem, 6vw, 4.875rem);
+  bottom: 1.6875rem;
   color: rgba(142, 228, 107, 0.36);
-  font-size: 26px;
-  text-shadow: -48px -20px 0 rgba(24, 217, 172, 0.18), 42px -72px 0 rgba(232, 189, 38, 0.14);
+  font-size: 1.625rem;
+  text-shadow: -3rem -1.25rem 0 rgba(24, 217, 172, 0.18), 2.625rem -4.5rem 0 rgba(232, 189, 38, 0.14);
 }
 
 body.guild-interior .protocol-head > * {
@@ -285,10 +285,10 @@ body.guild-interior .protocol-head > * {
 
 body.guild-interior .page-head h1,
 body.guild-interior .policy h1 {
-  max-width: 900px;
-  margin: 0 0 18px;
+  max-width: 56.25rem;
+  margin: 0 0 1.125rem;
   color: var(--guild-text);
-  font-size: clamp(46px, 7vw, 78px);
+  font-size: clamp(2.875rem, 7vw, 4.875rem);
   font-weight: 760;
   line-height: 0.94;
   letter-spacing: -0.055em;
@@ -302,20 +302,20 @@ body.guild-interior .policy li {
 }
 
 body.guild-interior .protocol-head > div > p:not(.eyebrow) {
-  max-width: 690px;
+  max-width: 43.125rem;
   margin-bottom: 0;
-  font-size: clamp(16px, 2vw, 20px);
+  font-size: clamp(1rem, 2vw, 1.25rem);
   line-height: 1.55;
 }
 
 body.guild-interior .eyebrow {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: .4375rem;
   width: fit-content;
-  margin: 0 0 14px;
+  margin: 0 0 .875rem;
   color: var(--guild-lime-bright);
-  font-size: 11px;
+  font-size: .75rem;
   font-weight: 840;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -323,17 +323,17 @@ body.guild-interior .eyebrow {
 
 body.guild-interior .eyebrow::before {
   content: "";
-  width: 10px;
-  height: 10px;
+  width: .625rem;
+  height: .625rem;
   border: 1px solid currentColor;
   border-radius: 70% 30% 70% 30%;
   transform: rotate(-18deg);
-  box-shadow: 5px -4px 0 -4px currentColor;
+  box-shadow: .3125rem -.25rem 0 -.25rem currentColor;
 }
 
 body.guild-interior h2 {
   color: var(--guild-text);
-  font-size: clamp(30px, 4.2vw, 48px);
+  font-size: clamp(1.875rem, 4.2vw, 3rem);
   font-weight: 710;
   line-height: 1.02;
   letter-spacing: -0.045em;
@@ -346,13 +346,13 @@ body.guild-interior h3 {
 
 body.guild-interior .protocol-status {
   min-width: 0;
-  padding: 9px 12px;
+  padding: .5625rem .75rem;
   border: 1px solid var(--guild-line);
-  border-left: 3px solid var(--guild-dim);
+  border-left: .1875rem solid var(--guild-dim);
   border-radius: 999px;
   background: rgba(3, 14, 9, 0.76);
   color: var(--guild-muted);
-  font-size: 11px;
+  font-size: .75rem;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
 }
 
@@ -370,22 +370,22 @@ body.guild-interior .protocol-page > .band,
 body.guild-interior .protocol-page > .cta,
 body.guild-interior main > .evidence-band,
 body.guild-interior main > .policy-band {
-  width: min(1180px, 100%);
-  max-width: 1180px;
-  margin: 18px auto;
+  width: min(73.75rem, 100%);
+  max-width: 73.75rem;
+  margin: 1.125rem auto;
   border: 1px solid var(--guild-line);
-  border-radius: 24px;
+  border-radius: 1.5rem;
   background:
     linear-gradient(145deg, rgba(11, 31, 21, 0.88), rgba(5, 17, 12, 0.95)),
     var(--guild-panel);
-  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.22);
+  box-shadow: 0 1.125rem 3.125rem rgba(0, 0, 0, 0.22);
 }
 
 body.guild-interior .band,
 body.guild-interior .cta,
 body.guild-interior .evidence-band,
 body.guild-interior .policy-band {
-  padding: clamp(34px, 5vw, 64px);
+  padding: clamp(2.125rem, 5vw, 4rem);
 }
 
 body.guild-interior .muted {
@@ -395,7 +395,7 @@ body.guild-interior .muted {
 }
 
 body.guild-interior .section-grid {
-  gap: clamp(30px, 7vw, 82px);
+  gap: clamp(1.875rem, 7vw, 5.125rem);
 }
 
 body.guild-interior .copy,
@@ -408,14 +408,14 @@ body.guild-interior .copy a,
 body.guild-interior .endpoint-list a,
 body.guild-interior .policy a {
   color: var(--guild-lime-bright);
-  text-underline-offset: 3px;
+  text-underline-offset: .1875rem;
 }
 
 body.guild-interior .button {
-  min-height: 43px;
-  padding: 0 18px;
+  min-height: 2.6875rem;
+  padding: 0 1.125rem;
   border-radius: 999px;
-  font-size: 12px;
+  font-size: .75rem;
   font-weight: 820;
   letter-spacing: -0.01em;
   box-shadow: none;
@@ -431,13 +431,13 @@ body.guild-interior .primary {
   border-color: rgba(205, 255, 75, 0.82);
   background: linear-gradient(110deg, #79b85a, #8ee46b);
   color: #081006;
-  box-shadow: 0 9px 26px rgba(142, 228, 107, 0.13);
+  box-shadow: 0 .5625rem 1.625rem rgba(142, 228, 107, 0.13);
 }
 
 body.guild-interior .button.primary:hover,
 body.guild-interior .primary:hover {
   background: linear-gradient(110deg, #9acd80, #a4ef83);
-  box-shadow: 0 12px 32px rgba(142, 228, 107, 0.2);
+  box-shadow: 0 .75rem 2rem rgba(142, 228, 107, 0.2);
 }
 
 body.guild-interior .button.secondary,
@@ -463,20 +463,20 @@ body.guild-interior .button:disabled:hover {
 }
 
 body.guild-interior .protocol-form {
-  max-width: 920px;
+  max-width: 57.5rem;
   padding: 0;
 }
 
 body.guild-interior .funding-form {
-  gap: 18px;
+  gap: 1.125rem;
 }
 
 body.guild-interior .form-section {
-  gap: 16px;
+  gap: 1rem;
   margin: 0;
-  padding: clamp(20px, 4vw, 30px);
+  padding: clamp(1.25rem, 4vw, 1.875rem);
   border: 1px solid rgba(181, 226, 70, 0.16);
-  border-radius: 18px;
+  border-radius: 1.125rem;
   background: rgba(3, 14, 9, 0.46);
 }
 
@@ -490,9 +490,9 @@ body.guild-interior .form-section:last-of-type {
 }
 
 body.guild-interior .advanced {
-  padding: 17px;
+  padding: 1.0625rem;
   border: 1px solid rgba(181, 226, 70, 0.13);
-  border-radius: 14px;
+  border-radius: .875rem;
   background: rgba(10, 30, 20, 0.45);
 }
 
@@ -503,15 +503,15 @@ body.guild-interior .advanced summary {
 body.guild-interior label,
 body.guild-interior legend {
   color: var(--guild-muted);
-  font-size: 13px;
+  font-size: .8125rem;
 }
 
 body.guild-interior input,
 body.guild-interior select,
 body.guild-interior textarea {
-  min-height: 46px;
+  min-height: 2.875rem;
   border: 1px solid rgba(198, 218, 199, 0.24);
-  border-radius: 11px;
+  border-radius: .6875rem;
   background: rgba(1, 10, 6, 0.78);
   color: var(--guild-text);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.025);
@@ -540,18 +540,18 @@ body.guild-interior input[type="radio"] {
 }
 
 body.guild-interior .sticky-actions {
-  margin-top: 10px;
-  padding: 18px;
+  margin-top: .625rem;
+  padding: 1.125rem;
   border: 1px solid rgba(181, 226, 70, 0.16);
-  border-radius: 18px;
+  border-radius: 1.125rem;
   background: rgba(2, 12, 8, 0.86);
 }
 
 body.guild-interior .readiness-panel,
 body.guild-interior .legal-consent {
   border: 1px solid rgba(181, 226, 70, 0.2);
-  border-left: 3px solid var(--guild-mint);
-  border-radius: 14px;
+  border-left: .1875rem solid var(--guild-mint);
+  border-radius: .875rem;
   background: rgba(10, 35, 25, 0.62);
   color: var(--guild-muted);
 }
@@ -573,7 +573,7 @@ body.guild-interior .verifier-warning {
 
 body.guild-interior .output {
   border-left-color: var(--guild-mint);
-  border-radius: 0 12px 12px 0;
+  border-radius: 0 .75rem .75rem 0;
   background: rgba(2, 12, 8, 0.62);
   color: var(--guild-muted);
 }
@@ -600,7 +600,7 @@ body.guild-interior .prefill-output {
 
 body.guild-interior .bounty-feed,
 body.guild-interior .recovery-list {
-  gap: 12px;
+  gap: .75rem;
   border: 0;
   background: transparent;
 }
@@ -609,7 +609,7 @@ body.guild-interior .bounty-row,
 body.guild-interior .recovery-row,
 body.guild-interior .opportunity-empty {
   border: 1px solid rgba(181, 226, 70, 0.17);
-  border-radius: 16px;
+  border-radius: 1rem;
   background:
     linear-gradient(135deg, rgba(12, 34, 23, 0.78), rgba(4, 16, 10, 0.9));
   color: var(--guild-text);
@@ -672,19 +672,19 @@ body.guild-interior code {
 
 body.guild-interior .prompt-block {
   border: 1px solid rgba(181, 226, 70, 0.16);
-  border-left: 3px solid var(--guild-mint);
-  border-radius: 14px;
+  border-left: .1875rem solid var(--guild-mint);
+  border-radius: .875rem;
   background: rgba(1, 10, 6, 0.72);
   color: var(--guild-text);
 }
 
 body.guild-interior .objective-workspace {
-  width: min(1440px, calc(100% - 36px));
+  width: min(90rem, calc(100% - 2.25rem));
   min-height: auto;
-  margin: 28px auto 18px;
-  padding: clamp(34px, 5vw, 64px);
+  margin: 1.75rem auto 1.125rem;
+  padding: clamp(2.125rem, 5vw, 4rem);
   border: 1px solid var(--guild-line);
-  border-radius: 28px;
+  border-radius: 1.75rem;
   background:
     radial-gradient(circle at 85% 4%, rgba(142, 228, 107, 0.1), transparent 24rem),
     linear-gradient(145deg, rgba(7, 23, 15, 0.98), rgba(2, 12, 8, 0.98));
@@ -722,9 +722,9 @@ body.guild-interior .compiler-readiness[data-compiler-readiness="ready"] {
 }
 
 body.guild-interior .compiler-form {
-  padding: 24px;
+  padding: 1.5rem;
   border: 1px solid rgba(181, 226, 70, 0.17);
-  border-radius: 20px;
+  border-radius: 1.25rem;
   background: rgba(3, 14, 9, 0.52);
 }
 
@@ -742,7 +742,7 @@ body.guild-interior .compiler-form input {
 
 body.guild-interior .segments {
   border-color: var(--guild-line);
-  border-radius: 11px;
+  border-radius: .6875rem;
 }
 
 body.guild-interior .segments label + label {
@@ -759,9 +759,9 @@ body.guild-interior .segments input:checked + span {
 }
 
 body.guild-interior .graph-shell {
-  padding: 22px;
+  padding: 1.375rem;
   border: 1px solid rgba(181, 226, 70, 0.17);
-  border-radius: 20px;
+  border-radius: 1.25rem;
   background: rgba(2, 12, 8, 0.5);
 }
 
@@ -772,7 +772,7 @@ body.guild-interior .task-inspector {
 
 body.guild-interior .graph-node {
   border-color: rgba(181, 226, 70, 0.2);
-  border-radius: 14px;
+  border-radius: .875rem;
   background: rgba(10, 31, 21, 0.88);
   color: var(--guild-text);
 }
@@ -794,9 +794,9 @@ body.guild-interior .graph-layer + .graph-layer::before {
 }
 
 body.guild-interior .policy-columns > section {
-  padding: 22px;
+  padding: 1.375rem;
   border: 1px solid rgba(181, 226, 70, 0.17);
-  border-radius: 16px;
+  border-radius: 1rem;
   background: rgba(3, 14, 9, 0.5);
 }
 
@@ -805,12 +805,12 @@ body.guild-interior .policy-columns > section > span {
 }
 
 body.guild-interior .policy {
-  width: min(900px, calc(100% - 36px));
-  max-width: 900px;
-  margin: 42px auto;
-  padding: clamp(30px, 6vw, 58px);
+  width: min(56.25rem, calc(100% - 2.25rem));
+  max-width: 56.25rem;
+  margin: 2.625rem auto;
+  padding: clamp(1.875rem, 6vw, 3.625rem);
   border: 1px solid var(--guild-line);
-  border-radius: 26px;
+  border-radius: 1.625rem;
   background:
     radial-gradient(circle at 90% 0%, rgba(142, 228, 107, 0.08), transparent 19rem),
     linear-gradient(145deg, rgba(9, 27, 18, 0.94), rgba(3, 13, 9, 0.98));
@@ -818,13 +818,13 @@ body.guild-interior .policy {
 }
 
 body.guild-interior .policy h2 {
-  margin-top: 42px;
+  margin-top: 2.625rem;
   color: var(--guild-text);
 }
 
 body.guild-interior .policy-summary {
   border-left-color: var(--guild-lime);
-  border-radius: 0 14px 14px 0;
+  border-radius: 0 .875rem .875rem 0;
   background: rgba(142, 228, 107, 0.06);
 }
 
@@ -841,10 +841,10 @@ body.guild-interior .cta {
 body.guild-interior .cta::after {
   content: "✦";
   position: absolute;
-  right: 28px;
-  bottom: 18px;
+  right: 1.75rem;
+  bottom: 1.125rem;
   color: rgba(142, 228, 107, 0.22);
-  font-size: 48px;
+  font-size: 3rem;
 }
 
 body.guild-interior .cta > * {
@@ -859,16 +859,16 @@ body.guild-interior .cta p {
 body.guild-interior footer {
   display: flex;
   flex-wrap: wrap;
-  gap: 14px 20px;
+  gap: .875rem 1.25rem;
   align-items: center;
   justify-content: center;
-  min-height: 78px;
-  margin-top: 34px;
-  padding: 24px clamp(18px, 4vw, 44px);
+  min-height: 4.875rem;
+  margin-top: 2.125rem;
+  padding: 1.5rem clamp(1.125rem, 4vw, 2.75rem);
   border-top: 1px solid rgba(181, 226, 70, 0.17);
   background: rgba(1, 8, 5, 0.72);
   color: var(--guild-dim);
-  font-size: 12px;
+  font-size: .75rem;
   text-align: center;
 }
 
@@ -893,7 +893,7 @@ body.guild-interior main.policy {
 @keyframes guild-enter {
   from {
     opacity: 0.72;
-    transform: translateY(8px);
+    transform: translateY(.5rem);
   }
   to {
     opacity: 1;
@@ -904,18 +904,18 @@ body.guild-interior main.policy {
 @media (max-width: 900px) {
   body.guild-interior .topbar {
     grid-template-columns: minmax(0, 1fr) auto;
-    gap: 8px 18px;
-    padding-top: 9px;
-    padding-bottom: 9px;
+    gap: .5rem 1.125rem;
+    padding-top: .5625rem;
+    padding-bottom: .5625rem;
   }
 
   body.guild-interior .topbar nav {
     grid-column: 1 / -1;
     grid-row: 2;
     justify-content: flex-start;
-    gap: 16px;
+    gap: 1rem;
     overflow-x: auto;
-    font-size: 10px;
+    font-size: .75rem;
     scrollbar-width: none;
   }
 
@@ -930,17 +930,17 @@ body.guild-interior main.policy {
   }
 
   body.guild-interior .topbar nav a {
-    padding: 7px 0 10px;
+    padding: .4375rem 0 .625rem;
   }
 
   body.guild-interior .topbar nav a::after {
-    bottom: 4px;
+    bottom: .25rem;
   }
 
   body.guild-interior .protocol-head {
     display: grid;
     min-height: 0;
-    padding: 38px 30px;
+    padding: 2.375rem 1.875rem;
   }
 
   body.guild-interior .protocol-status {
@@ -987,17 +987,17 @@ body.guild-interior main.policy {
   }
 
   .guild-mode-switch {
-    padding: 0 10px;
+    padding: 0 .625rem;
   }
 
   .guild-mode-switch a {
-    min-height: 32px;
-    padding: 0 8px;
+    min-height: 2rem;
+    padding: 0 .5rem;
   }
 
   body.guild-interior .protocol-page {
-    padding-right: 10px;
-    padding-left: 10px;
+    padding-right: .625rem;
+    padding-left: .625rem;
   }
 
   body.guild-interior .protocol-head,
@@ -1007,7 +1007,7 @@ body.guild-interior main.policy {
   body.guild-interior main > .evidence-band,
   body.guild-interior main > .policy-band,
   body.guild-interior .policy {
-    border-radius: 18px;
+    border-radius: 1.125rem;
   }
 
   body.guild-interior .protocol-head,
@@ -1017,17 +1017,17 @@ body.guild-interior main.policy {
   body.guild-interior .policy-band,
   body.guild-interior .objective-workspace,
   body.guild-interior .policy {
-    padding: 26px 20px;
+    padding: 1.625rem 1.25rem;
   }
 
   body.guild-interior .page-head h1,
   body.guild-interior .policy h1,
   body.guild-interior .objective-intro h1 {
-    font-size: clamp(40px, 13vw, 58px);
+    font-size: clamp(2.5rem, 13vw, 3.625rem);
   }
 
   body.guild-interior h2 {
-    font-size: 32px;
+    font-size: 2rem;
   }
 
   body.guild-interior .form-row,

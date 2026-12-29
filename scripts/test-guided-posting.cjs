@@ -73,14 +73,15 @@ const server = http.createServer((req, res) => {
       const user=page.locator('#brief-objective');
       await next();await user.fill('Map the streets walked in my neighborhood');await next();
       await page.locator('#bounty-composer-input').fill('An Android walking app');await next();
-      await page.locator('#brief-criteria').fill('Show visited blocks on a map.');await next();
-      if(await page.locator('[data-bounty-image-add]').isVisible())await next();
       if(currency==="cad"){
         const profile=require("../crates/verifier-sdk/regression-profiles-v1.json").profiles.find(p=>p.status==="approved");
         await page.locator('[value=code_tests]').check();await next();
-        await page.locator('[data-brief-benchmark]').fill(JSON.stringify({engine:"sandboxed_regression_v1",source:profile.sources[0],runner_manifest:profile.runner_manifest}));await next();
-        await page.locator('[data-brief-evidence-schema]').fill(JSON.stringify({type:"object",required:["source_snapshot_digest"],properties:{source_snapshot_digest:{type:"string",pattern:"^sha256:[0-9a-f]{64}$"}}}));await next();
+        await page.locator('[data-test-file]').setInputFiles({name:"tests.json",mimeType:"application/json",buffer:Buffer.from(JSON.stringify({engine:"sandboxed_regression_v1",source:profile.sources[0],runner_manifest:profile.runner_manifest,
+          evidence_schema:{type:"object",required:["source_snapshot_digest"],properties:{source_snapshot_digest:{type:"string",pattern:"^sha256:[0-9a-f]{64}$"}}}}))});await next();
+        await page.locator('[data-test-check][data-state="passed"] [data-test-check-continue]').click();
       }else{await page.locator('[value=human_review]').check();await next();}
+      await page.locator('#brief-criteria').fill('Show visited blocks on a map.');await next();
+      if(await page.locator('[data-bounty-image-add]').isVisible())await next();
       if(currency==="eur"){
         await page.route("**/budget-rate/gbp",r=>r.fulfill({status:503,json:{}}));
         await page.locator("#brief-currency").selectOption("gbp");
@@ -99,7 +100,7 @@ const server = http.createServer((req, res) => {
       assert.match(await page.locator('#bounty-preview').innerText(),/7 calendar days after publication/);
       assert.equal(await page.locator('[data-pay-card]').isVisible(),false);assert.equal(await page.locator('[data-open-funding]').isVisible(),false);
       assert.deepEqual(errors,[]);assert.deepEqual(externalWrites,[]);
-      const fund=page.getByRole('button',{name:'FUND PROJECT',exact:true});assert.equal(await fund.count(),1);
+      const fund=page.getByRole('button',{name:'Approve and pay',exact:true});assert.equal(await fund.count(),1);
       await fund.click();if(currency==="cad" && width===390){
         await page.waitForFunction(()=>document.querySelector('[data-card-payment-status]').textContent.includes('waiting for an authorized verifier'));
         assert.equal(quoteRequests.length,0);assert.deepEqual(checkoutCalls,[]);

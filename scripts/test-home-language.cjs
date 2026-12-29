@@ -102,7 +102,7 @@ const server = http.createServer((req, res) => {
       assert.match(await page.evaluate(() => document.cookie), /(^|; )agentizable_lang=es(;|$)/, "and in the shared cookie");
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "Spanish text fits without horizontal scroll");
       if (shots) await page.screenshot({ path: path.join(shots, `home-es-${width}-${theme}.png`) });
-      assert.equal(await page.locator("#projects").getByRole("tab").count(),7);
+      assert.equal(await page.locator("#projects").getByRole("tab").count(),8);
       assert.equal(await page.locator("#projects").getByRole("tabpanel").count(), 0);
       assert.equal(await page.locator(".ab-project-note").isVisible(), false);
       await page.locator("#tab-web").click();

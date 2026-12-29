@@ -4,7 +4,7 @@
   const goal = document.querySelector("#bounty-composer-input");
   if (!form || !goal) return;
   const preview = document.querySelector("#bounty-preview");
-  const placeholder = document.querySelector("[data-review-placeholder]");
+  const dialog = document.querySelector("[data-draft-dialog]");
   const options = document.querySelector("[data-ai-options]");
   const approve = document.querySelector("[data-approve-card]");
   const funding = document.querySelector("[data-open-funding]");
@@ -18,7 +18,7 @@
   }
   function sync() {
     const ready = preview && !preview.hidden;
-    placeholder.hidden = ready;
+    document.querySelector('[data-stage-target="review"]').disabled = !ready;
     const fundStep = document.querySelector('[data-stage-target="fund"]');
     fundStep.disabled = !ready || approve.disabled;
     stage(ready ? (fundStep.disabled ? "review" : "fund") : "details");
@@ -64,17 +64,39 @@
   document.querySelectorAll("[data-stage-target]").forEach(button => button.addEventListener("click", () => {
     const target = button.dataset.stageTarget;
     if (target === "details") { scroll(form); (goal.required ? goal : document.querySelector("[data-brief-objective]") || goal).focus({ preventScroll: true }); }
-    if (target === "review") scroll(preview.hidden ? placeholder : preview);
+    if (target === "review") openDraft();
     if (target === "fund" && !button.disabled) {
+      openDraft();
       const action = funding.hidden ? approve : funding;
       scroll(action);
       action.focus({ preventScroll: true });
     }
     stage(target);
   }));
-  new MutationObserver(sync).observe(preview, { attributes: true, attributeFilter: ["hidden"] });
+  // The draft card opens in a dialog as soon as it is ready; Edit brief and the close button go back to the form.
+  function openDraft() {
+    if (preview.hidden || !dialog || dialog.open) return;
+    dialog.showModal(); dialog.scrollTop = 0;
+  }
+  const draftStatus = document.querySelector("[data-draft-status]"), formStatus = document.querySelector("[data-composer-status]");
+  // Reasons why the draft can't be approved are written under the form; repeat them where the button is.
+  function explain() {
+    if (!draftStatus || !formStatus) return;
+    const needed = approve.dataset.nextAction === "blocked" || formStatus.dataset.tone === "error";
+    draftStatus.textContent = needed ? formStatus.textContent : ""; draftStatus.hidden = !draftStatus.textContent;
+  }
+  if (dialog) {
+    document.querySelector("[data-draft-close]").addEventListener("click", () => dialog.close());
+    document.addEventListener("click", event => { if (event.target.closest?.("[data-revise-card]") && dialog.open) dialog.close(); }, true);
+    if (formStatus) new MutationObserver(explain).observe(formStatus, { childList: true, characterData: true, subtree: true, attributes: true });
+    new MutationObserver(explain).observe(approve, { attributes: true, attributeFilter: ["data-next-action"] });
+    explain();
+  }
+  window.AgentizableDraft = Object.freeze({ open: openDraft });
+  new MutationObserver(() => { sync(); if (preview.hidden) dialog?.close(); else openDraft(); }).observe(preview, { attributes: true, attributeFilter: ["hidden"] });
   new MutationObserver(sync).observe(approve, { attributes: true, attributeFilter: ["data-approved"] });
   new MutationObserver(sync).observe(funding, { attributes: true, attributeFilter: ["disabled"] });
   window.addEventListener("agent-bounties:journey", sync);
   sync();
+  if (!preview.hidden) openDraft();
 })();

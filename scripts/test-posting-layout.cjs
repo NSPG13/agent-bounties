@@ -163,6 +163,7 @@ async function recoveryRegressions(browser, origin) {
     assert.equal(approved.review.funding_ready, true);
     assert.ok(approved.approval.hash);
     const exactTarget = page.url();
+    await page.locator("[data-draft-close]").click();
     const account = page.getByRole("navigation", { name: "Primary navigation" }).locator("[data-post-auth-start]");
     assert.equal(await account.textContent(), "Account");
     await Promise.all([page.waitForURL(origin + "/#account"), account.click()]);
@@ -446,7 +447,7 @@ async function guidedTopupRegressions(browser, origin) {
       assert.equal(await page.locator("#onramp-title").textContent(), "Add money to your wallet");
       assert.equal(await page.locator("[data-topup-address]").textContent(), wallet.address);
       assert.match(await page.locator("[data-topup-connection]").textContent(), /Wallet connected.*Base/);
-      assert.equal(await page.locator("[data-topup-wallet-buy]").evaluate(el => parseFloat(getComputedStyle(el).fontSize)), width <= 700 ? 15 : 16, "wallet action follows the approved button scale");
+      assert.equal(await page.locator("[data-topup-wallet-buy]").evaluate(el => Math.round(160 * parseFloat(getComputedStyle(el).fontSize) / parseFloat(getComputedStyle(document.documentElement).fontSize)) / 10), width <= 700 ? 15 : 16, "wallet action follows the approved button scale");
       await page.waitForFunction(() => document.querySelector("[data-topup-needed]").textContent === "2.01 USDC still needed");
       if (process.env.POSTING_LAYOUT_SCREENSHOTS) await page.screenshot({ path: path.join(process.env.POSTING_LAYOUT_SCREENSHOTS, `topup-guide-${width}.png`) });
       await page.getByRole("button", { name: "Use my wallet app", exact: true }).click();
@@ -712,11 +713,18 @@ async function main() {
       await page.locator("[data-approve-card]").waitFor({ state: "visible" });
       await noHorizontalOverflow(page);
       assert.notEqual(await page.evaluate(() => getComputedStyle(document.body).overflowY), "hidden", "Retired chat CSS must not lock the page");
-      // Real wheel input, not scrollIntoView, catches the original silent scroll trap.
-      await page.evaluate(() => scrollTo(0, 0));
+      // Owner, Dec 29: the draft opens in a dialog, with the green pay button at the top.
+      const draftDialog = page.locator("[data-draft-dialog]");
+      assert.equal(await draftDialog.evaluate(el => el.matches(":modal")), true, "the draft opens in a dialog");
+      assert.equal(await page.locator("[data-approve-card]").innerText(), "Approve and pay");
+      const order = await page.evaluate(() => ["[data-approve-card]", "[data-card-title]"].map(s => document.querySelector(s).getBoundingClientRect().top));
+      assert.ok(order[0] < order[1], "the pay button comes before the draft");
+      await modalBounds(page, "[data-draft-dialog]");
+      // Real wheel input, not scrollIntoView, catches a silent scroll trap.
       await page.mouse.move(size.width / 2, size.height / 2);
       await page.mouse.wheel(0, 400);
-      await page.waitForFunction(() => scrollY > 20);
+      await page.waitForFunction(() => document.querySelector("[data-draft-dialog]").scrollTop > 20);
+      await draftDialog.evaluate(el => { el.scrollTop = 0; });
       await hitTarget(page, "[data-revise-card]");
       await hitTarget(page, "[data-approve-card]");
       if (size.width === 1440) {
@@ -725,10 +733,8 @@ async function main() {
         await noHorizontalOverflow(page);
         await page.setViewportSize(size);
       }
-      await wheelToEnd(page);
-      const footer = await page.locator("#bounty-composer-form .brief-actions").boundingBox();
-      const dock = await page.locator(".bounty-card-actions").boundingBox();
-      assert.ok(footer.y + footer.height < dock.y, "Bottom content must clear the action dock");
+      await wheelToEnd(page, "[data-draft-dialog]");
+      await draftDialog.evaluate(el => { el.scrollTop = 0; });
       if (process.env.POSTING_LAYOUT_SCREENSHOTS) {
         fs.mkdirSync(process.env.POSTING_LAYOUT_SCREENSHOTS, { recursive: true });
         await page.locator("#bounty-preview").scrollIntoViewIfNeeded();
@@ -745,6 +751,7 @@ async function main() {
         const r = el.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight;
       }), true, "Wallet setup link must be keyboard reachable");
       await page.locator("[data-close-funding]").click();
+      await page.locator("[data-draft-close]").click();
       await page.locator('[data-stage-target="fund"]').click();
       assert.equal(await page.locator("[data-open-funding]").evaluate(el => document.activeElement === el), true);
       await hitTarget(page, "[data-open-funding]");
@@ -757,16 +764,20 @@ async function main() {
       assert.equal(await page.locator("#funding-dialog .legal-consent h3").evaluate(el => getComputedStyle(el).color), "rgb(239, 232, 214)");
       if ([1440,390].includes(size.width)) {
         await page.locator("[data-close-funding]").click();
+        await page.locator("[data-draft-close]").click();
         await page.locator('button[data-theme-choice="light"]').scrollIntoViewIfNeeded();
         await hitTarget(page, 'button[data-theme-choice="light"]', 32);
         await page.locator('button[data-theme-choice="light"]').click();
+        await page.locator('[data-stage-target="review"]').click();
         await page.locator("[data-open-funding]").click();
         await page.locator("[data-wallet-readiness]").waitFor({ state: "visible" });
         assert.equal(await page.locator("#funding-dialog .legal-consent").evaluate(el => getComputedStyle(el).backgroundColor), "rgb(251, 248, 239)");
         assert.equal(await page.locator("#funding-dialog .legal-consent h3").evaluate(el => getComputedStyle(el).color), "rgb(23, 51, 34)");
         if (process.env.POSTING_LAYOUT_SCREENSHOTS) await page.screenshot({ path: path.join(process.env.POSTING_LAYOUT_SCREENSHOTS, "funding-light-" + size.width + ".png") });
         await page.locator("[data-close-funding]").click();
+        await page.locator("[data-draft-close]").click();
         await page.locator('button[data-theme-choice="dark"]').click();
+        await page.locator('[data-stage-target="review"]').click();
         await page.locator("[data-open-funding]").click();
         await page.locator("[data-wallet-readiness]").waitFor({ state: "visible" });
       }

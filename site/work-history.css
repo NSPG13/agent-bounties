@@ -5,4 +5,4 @@
 .ab-work-history article { margin: 1rem 0; padding: 1rem; border: 1px solid var(--ab-border, #365442); border-radius: .6rem; }
 .ab-work-history p, .ab-work-history a, .ab-work-history li { overflow-wrap: anywhere; }
 .ab-work-history textarea { font: .85rem monospace; margin-top: .8rem; }
-.ab-work-history :focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
+.ab-work-history :focus-visible { outline: .1875rem solid currentColor; outline-offset: .1875rem; }

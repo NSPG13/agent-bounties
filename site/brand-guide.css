@@ -1,12 +1,16 @@
 /* Approved brand scale. The explicit overrides bridge legacy page styles. */
 @font-face { font-family:Satoshi; src:url("assets/fonts/Satoshi-Variable.woff2") format("woff2"); font-weight:300 900; font-style:normal; font-display:swap; }
 @font-face { font-family:"Cal Sans"; src:url("assets/fonts/CalSans-Regular.ttf") format("truetype"); font-weight:400; font-style:normal; font-display:swap; }
+/* Every size on the site is in rem, so this one rule makes text, buttons, icons and spacing
+   grow or shrink together with the screen (owner, Dec 29). About 17px on phones and tablets,
+   19px at 1440, 23px at 1920 and 29px at 2560. The rem part keeps the reader's own text setting. */
+html { font-size: clamp(max(1rem, min(4.35vw, 1.0625rem)), .375rem + .9vw, 2.5rem); }
 :root {
   --brand-body:Satoshi,sans-serif; --brand-title:"Cal Sans",sans-serif;
   --brand-mono:ui-monospace,"Cascadia Mono",Consolas,monospace;
-  --brand-hero:80px; --brand-h1:52px; --brand-h2:36px; --brand-h3:24px;
-  --brand-eyebrow:13px; --brand-lead:20px; --brand-body-size:17px;
-  --brand-status:16px; --brand-help:14px; --brand-button:16px; --brand-code:13px;
+  --brand-hero:5rem; --brand-h1:3.25rem; --brand-h2:2.25rem; --brand-h3:1.5rem;
+  --brand-eyebrow:.8125rem; --brand-lead:1.25rem; --brand-body-size:1.0625rem;
+  --brand-status:1rem; --brand-help:.875rem; --brand-button:1rem; --brand-code:.8125rem;
   --brand-bg:#0c1610; --brand-card:#16241b; --brand-soft:#101d15;
   --brand-ink:#efe8d6; --brand-muted:#c2baa4; --brand-label:#d8b46a;
   --brand-accent-text:#8ee46b; --brand-plant:#8ccd69; --brand-gold:#c9a25a; --brand-line:#5b543d;
@@ -67,7 +71,7 @@ body * { font-family:inherit !important; font-weight:inherit !important; }
 :root body .legal-action { background:var(--brand-soft); color:var(--brand-ink); border-color:var(--brand-ink); }
 :root body :is(.market-skip,.skip-link,.about-skip) { background:var(--brand-ink) !important; color:var(--brand-bg) !important; }
 :root body .checks li { color:var(--brand-ink); }
-:root body .garden-hero .market-eyebrow { background:#0c1610; border-radius:12px; padding:4px 10px; }
+:root body .garden-hero .market-eyebrow { background:#0c1610; border-radius:.75rem; padding:.25rem .625rem; }
 :root body .az-tour-trigger { background:var(--brand-card); color:var(--brand-ink); border-color:var(--brand-plant); }
 :root body .az-tour-trigger:hover { background:var(--brand-soft); }
 :root body .garden-hero { --brand-label:#d8b46a; --brand-ink:#efe8d6; --brand-muted:#c2baa4; }
@@ -86,7 +90,7 @@ body * { font-family:inherit !important; font-weight:inherit !important; }
 :root body .pt output[data-result="fail"] { color:var(--brand-ink); background:var(--brand-soft); }
 :root body .pt output[data-result="pass"] { color:var(--brand-accent-text); }
 /* Source titles retain complete words at the approved card-title size. */
-:root body.metrics-page .source-ledger { grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr)); }
+:root body.metrics-page .source-ledger { grid-template-columns:repeat(auto-fit,minmax(min(100%,17.5rem),1fr)); }
 :root body.metrics-page .source-item h3 { overflow-wrap:normal; word-break:normal; }
 /* Legacy Metrics panels previously kept fixed dark surfaces and pale text. */
 :root body.metrics-page {
@@ -108,7 +112,7 @@ body * { font-family:inherit !important; font-weight:inherit !important; }
   font-family:var(--brand-body) !important; font-size:var(--brand-status) !important;
   font-weight:500 !important; line-height:1.5 !important; color:var(--ab-muted,var(--brand-muted));
 }
-.brand-status::before { content:""; display:inline-block; width:6px; height:6px; margin-inline-end:9px; border-radius:50%; background:var(--brand-gold); vertical-align:middle; }
+.brand-status::before { content:""; display:inline-block; width:.375rem; height:.375rem; margin-inline-end:.5625rem; border-radius:50%; background:var(--brand-gold); vertical-align:middle; }
 :root body :is(code,pre,kbd,samp,.monospace,.mono,.wallet-address) {
   font-family:var(--brand-mono) !important; font-weight:400 !important;
   font-size:var(--brand-code) !important; line-height:1.5 !important;
@@ -137,7 +141,7 @@ body * { font-family:inherit !important; font-weight:inherit !important; }
   font-weight:700 !important; line-height:1 !important;
 }
 :root body :is(button,.button,.ab-button,.market-button,.about-button,.ab-site-nav a):focus-visible {
-  outline:2px solid var(--brand-accent-text); outline-offset:3px;
+  outline:2px solid var(--brand-accent-text); outline-offset:.1875rem;
 }
 :root[data-theme="dark"] body :is(button,.button,.ab-button,.market-button,.about-button,.ab-site-nav a) {
   border-color:var(--brand-plant);
@@ -145,10 +149,10 @@ body * { font-family:inherit !important; font-weight:inherit !important; }
 :root body :is(.ab-button--primary,.button.primary,a.button:not(.secondary),.market-button-primary,.about-button.primary) {
   --ab-press-base-shadow:inset 0 -2px 0 #2f7a27;
   color:#07110c; background:#8ee46b; border-color:transparent;
-  box-shadow:inset 0 -5px 0 #2f7a27;
+  box-shadow:inset 0 -.3125rem 0 #2f7a27;
 }
 :root body :is(.ab-button--primary,.button.primary,a.button:not(.secondary),.market-button-primary,.about-button.primary):active:not(:disabled) {
-  transform:translateY(3px); box-shadow:inset 0 -2px 0 #2f7a27;
+  transform:translateY(.1875rem); box-shadow:inset 0 -2px 0 #2f7a27;
 }
 :root body :is(.button.secondary,.market-button-secondary,.ab-button--secondary) {
   background:transparent; color:var(--ab-ink,var(--brand-ink));
@@ -162,22 +166,26 @@ body * { font-family:inherit !important; font-weight:inherit !important; }
   background:transparent; color:var(--brand-ink); border-color:var(--brand-ink);
 }
 :root[data-theme="dark"] body .ab-site-header :is(.ab-site-signin,.ab-site-workspace) { border-color:var(--brand-plant); }
+/* Join and Account are green, signed in or not (owner, Dec 29). */
+:root body .ab-site-header .ab-site-signin,
+:root body .ab-site-header[data-auth="signed-in"] .ab-site-signin,
+:root[data-theme="dark"] body .ab-site-header .ab-site-signin { background:var(--ab-accent,#8ee46b); color:var(--ab-on-accent,#0c1610); border-color:transparent; box-shadow:inset 0 -.1875rem 0 #2f7a27; }
 /* Outlined logo assets stay unmodified and isolated from one another's SVG IDs. */
-:root .ab-site-header { --site-header-height:88px; min-height:88px; padding:12px 24px; flex-direction:row; flex-wrap:nowrap; }
+:root .ab-site-header { --site-header-height:5.5rem; min-height:5.5rem; padding:.75rem 1.5rem; flex-direction:row; flex-wrap:nowrap; }
 :root .ab-site-header .ab-site-brand { flex-shrink:0; gap:0; }
-:root .ab-wordmark { display:block; width:auto; height:64px; max-width:none; }
+:root .ab-wordmark { display:block; width:auto; height:4rem; max-width:none; }
 :root .ab-wordmark-light { display:none; }
 :root[data-theme="light"] .ab-wordmark-light { display:block; }
 :root[data-theme="light"] .ab-wordmark-dark { display:none; }
-:root .ab-footer-brand { width:min(300px,100%); max-width:100%; }
-:root .ab-footer-logo { display:block; width:300px; max-width:100%; height:auto; }
+:root .ab-footer-brand { width:min(18.75rem,100%); max-width:100%; }
+:root .ab-footer-logo { display:block; width:18.75rem; max-width:100%; height:auto; }
 :root body .ab-footer {
   --brand-ink:#f3efe2; --brand-muted:#d8dcc9; --ab-ink:#f3efe2; --ab-muted:#d8dcc9;
   --muted:#d8dcc9; background:#173322 !important; color:#d8dcc9;
 }
 :root body .ab-footer :is(a,label) { color:#d8dcc9 !important; }
-:root .ab-footer-main { min-height:250px; }
-:root .ab-footer-sprig { top:160px; }
+:root .ab-footer-main { min-height:15.625rem; }
+:root .ab-footer-sprig { top:10rem; }
 html:lang(es) [data-brand-copy="en"],html:not(:lang(es)) [data-brand-copy="es"] { display:none; }
 .brand-fallback main { background:var(--brand-card); color:var(--brand-ink); border-color:var(--brand-line); }
 .brand-fallback :is(p,.code,.ab-lang-select) { color:var(--brand-muted); }
@@ -185,24 +193,24 @@ html:lang(es) [data-brand-copy="en"],html:not(:lang(es)) [data-brand-copy="es"] 
 .brand-fallback select { background:var(--brand-card); color:var(--brand-ink); border-color:var(--brand-plant); }
 .brand-canary section { background:var(--brand-card); color:var(--brand-ink); border-color:var(--brand-line); }
 /* At the 80px tablet scale, a third title line needs more room above the actors. */
-@media(min-width:701px) and (max-width:850px) { :root .forest-home .ab-hero { min-height:900px; } }
-@media(min-width:1100px) { :root .ab-site-header { padding-inline:36px; } }
+@media(min-width:701px) and (max-width:850px) { :root .forest-home .ab-hero { min-height:56.25rem; } }
+@media(min-width:1100px) { :root .ab-site-header { padding-inline:2.25rem; } }
 @media(max-width:700px) {
-  :root { --brand-hero:40px; --brand-h1:34px; --brand-h2:28px; --brand-h3:20px;
-    --brand-eyebrow:12px; --brand-lead:17px; --brand-body-size:16px;
-    --brand-status:15px; --brand-help:13px; --brand-button:15px; --brand-code:12px; }
-  :root .ab-site-header { padding-inline:16px; gap:10px; }
-  :root .ab-footer-main:not(:has(.ab-footer-identity)) .ab-footer-links { padding-top:100px; }
+  :root { --brand-hero:2.5rem; --brand-h1:2.125rem; --brand-h2:1.75rem; --brand-h3:1.25rem;
+    --brand-eyebrow:.75rem; --brand-lead:1.0625rem; --brand-body-size:1rem;
+    --brand-status:.9375rem; --brand-help:.8125rem; --brand-button:.9375rem; --brand-code:.75rem; }
+  :root .ab-site-header { padding-inline:1rem; gap:.625rem; }
+  :root .ab-footer-main:not(:has(.ab-footer-identity)) .ab-footer-links { padding-top:6.25rem; }
 }
 @media(max-width:480px) {
-  :root .ab-site-header { min-height:68px; padding:10px 16px; }
-  :root .ab-wordmark { height:46px; }
-  :root .ab-site-header .ab-site-nav { gap:6px; }
-  :root .ab-site-header .ab-site-nav a { padding:10px; min-height:40px; }
+  :root .ab-site-header { min-height:4.25rem; padding:.625rem 1rem; }
+  :root .ab-wordmark { height:2.875rem; }
+  :root .ab-site-header .ab-site-nav { gap:.375rem; }
+  :root .ab-site-header .ab-site-nav a { padding:.625rem; min-height:2.5rem; }
 }
 @media(max-width:360px) {
-  :root .ab-site-header { padding-inline:10px; gap:6px; }
-  :root .ab-site-header .ab-site-nav { gap:5px; }
+  :root .ab-site-header { padding-inline:.625rem; gap:.375rem; }
+  :root .ab-site-header .ab-site-nav { gap:.3125rem; }
   :root .ab-site-header .ab-site-nav a { padding-inline:2px; }
 }
 @media(prefers-reduced-motion:reduce) {
@@ -210,7 +218,7 @@ html:lang(es) [data-brand-copy="en"],html:not(:lang(es)) [data-brand-copy="es"] 
 }
 
 /* The brand icon: the A with its plant (owner, Dec 29). Dialogs use it instead of the old hexagon. */
-:root .ab-icon { width:auto; height:72px; margin-inline:auto; }
+:root .ab-icon { width:auto; height:4.5rem; margin-inline:auto; }
 :root .ab-icon-light, :root[data-theme="light"] .ab-icon-dark { display:none; }
 :root .ab-icon-dark, :root[data-theme="light"] .ab-icon-light { display:block; }
-:root body :is(.auth-rune,.bounty-launcher-rune) { width:auto; height:72px; }
+:root body :is(.auth-rune,.bounty-launcher-rune) { width:auto; height:4.5rem; }
