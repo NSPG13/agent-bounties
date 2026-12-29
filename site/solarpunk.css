@@ -710,27 +710,6 @@ html[data-scene-ready="false"] .scene-plate {
   color: #badd68;
 }
 
-.auth-rune svg {
-  width: 48px;
-  height: 48px;
-  overflow: visible;
-  filter: drop-shadow(0 0 12px rgba(89, 216, 211, .22));
-}
-
-.auth-rune path:first-child {
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2.8;
-}
-
-.auth-rune path:nth-of-type(2) {
-  fill: currentColor;
-}
-
-.auth-rune circle {
-  fill: #07120d;
-}
-
 .auth-close {
   position: absolute;
   top: 20px;
@@ -1667,18 +1646,6 @@ html[data-scene-ready="false"] .scene-plate {
   height: 50px;
   margin-bottom: 20px;
   color: #badd68;
-}
-
-.bounty-launcher-rune svg {
-  width: 50px;
-  height: 50px;
-  overflow: visible;
-  fill: none;
-  stroke: currentColor;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  stroke-width: 1.45;
-  filter: drop-shadow(0 0 8px rgba(176, 222, 90, .17));
 }
 
 .bounty-launcher-close {

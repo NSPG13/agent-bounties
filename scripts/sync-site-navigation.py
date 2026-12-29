@@ -59,7 +59,7 @@ def sync(check=False):
         assets = f'''    <link rel="stylesheet" href="{prefix}site-navigation.css?v=11">
     <link rel="stylesheet" href="{prefix}forest-ui.css?v=17">
 {home_atmosphere}    <link rel="stylesheet" href="{prefix}button-press.css?v=2">
-    <link rel="stylesheet" href="{prefix}brand-guide.css?v=1">
+    <link rel="stylesheet" href="{prefix}brand-guide.css?v=2">
     <link rel="stylesheet" href="{prefix}firefly-cursor.css?v=1">
     <script src="{prefix}firefly-cursor.js?v=2" defer></script>
     <script src="{prefix}forest-theme.js?v=2"></script>
