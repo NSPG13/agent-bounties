@@ -206,6 +206,69 @@
     return {inputs,verify};
   }
 
+  function market({text,check}) {
+    // Market research: a form for 400 people and interviews with 40 more, split into four equal groups.
+    const inputs=()=>({
+      groups:["New customers","Regular customers","Former customers","Never bought"],
+      form_per_group:100, interviews_per_group:10, quotes_per_finding:3,
+      questions:[
+        {id:"need",ask:"What do you need most?",options:["Lower price","Faster delivery","More choice","Better support"]},
+        {id:"channel",ask:"Where do you prefer to buy?",options:["Website","App","Store","Marketplace"]},
+        {id:"budget",ask:"How much do you spend in a month?",options:["Under $25","$25 to $75","$76 to $200","Over $200"]},
+        {id:"rival",ask:"Who else do you buy from?",options:["A large chain","A local shop","An online store","Nobody else"]},
+        {id:"barrier",ask:"What stops you from buying more?",options:["Price","Trust","Delivery time","Missing products"]},
+        {id:"next",ask:"What would bring you back sooner?",options:["A discount","Free delivery","A reminder","A new product"]}
+      ]
+    });
+    function verify(d,bytes) {
+      const work=JSON.parse(text(bytes)), seen=new Set();
+      function people(records,perGroup,label) {
+        check(Array.isArray(records)&&records.length===d.groups.length*perGroup,"Wrong number of "+label);
+        const filled=Object.fromEntries(d.groups.map(group=>[group,0]));
+        for(const person of records){
+          check(person&&typeof person.id==="string"&&/^[A-Z]\d{3}$/.test(person.id)&&!seen.has(person.id),"Missing or repeated participant code");
+          seen.add(person.id);
+          check(Object.hasOwn(filled,person.group),"Unknown group");filled[person.group]++;
+          check(person.told_it_is_ai===true&&person.agreed===true,"Permission is not recorded");
+        }
+        check(d.groups.every(group=>filled[group]===perGroup),"A group is not filled");
+      }
+      people(work&&work.form,d.form_per_group,"form answers");
+      people(work.interviews,d.interviews_per_group,"interviews");
+      for(const person of work.form){
+        const answers=person.answers;
+        check(Array.isArray(answers)&&answers.length===d.questions.length&&
+          answers.every((option,i)=>Number.isInteger(option)&&option>=0&&option<d.questions[i].options.length),"Incomplete form");
+      }
+      const talks=new Map();
+      for(const person of work.interviews){
+        check(Array.isArray(person.answers)&&person.answers.length===d.questions.length&&
+          person.answers.every(line=>typeof line==="string"&&line.trim().split(/\s+/).length>=5),"Unanswered interview question");
+        talks.set(person.id,person);
+      }
+      check(Array.isArray(work.findings)&&work.findings.length===d.questions.length,"Missing finding");
+      work.findings.forEach((finding,q)=>{
+        check(finding&&finding.question===d.questions[q].id,"Finding for the wrong question");
+        const counts=Object.fromEntries(d.groups.map(group=>[group,d.questions[q].options.map(()=>0)]));
+        for(const person of work.form)counts[person.group][person.answers[q]]++;
+        check(Array.isArray(finding.counts)&&finding.counts.length===d.groups.length&&d.groups.every((group,g)=>
+          Array.isArray(finding.counts[g])&&finding.counts[g].length===counts[group].length&&
+          counts[group].every((count,i)=>count===finding.counts[g][i])),"A figure does not match the answers");
+        const totals=d.questions[q].options.map((_,i)=>d.groups.reduce((sum,group)=>sum+counts[group][i],0));
+        check(Number.isInteger(finding.top)&&totals[finding.top]===Math.max(...totals),"Wrong leading answer");
+        const sources=new Set(), groups=new Set();
+        check(Array.isArray(finding.quotes)&&finding.quotes.length>=d.quotes_per_finding,"Too few quotes");
+        for(const quote of finding.quotes){
+          const talk=quote&&talks.get(quote.interview);
+          check(talk&&typeof quote.text==="string"&&quote.text.trim().split(/\s+/).length>=4&&talk.answers[q].includes(quote.text),"Quote not found in the interview");
+          sources.add(quote.interview);groups.add(talk.group);
+        }
+        check(sources.size>=d.quotes_per_finding&&groups.size>=2,"Quotes need different people and groups");
+      });
+    }
+    return {inputs,verify};
+  }
+
   function media({list,exactZip}) {
     // Transcripts and translations are signed off before the timing work starts.
     function inputs() {
@@ -280,14 +343,15 @@
     return {inputs,verify};
   }
 
-  const definitions={web,automation,data,testing,research,media,writing};
-  const files={web:"parts.html",automation:"retailers.json",data:"royalties.csv",testing:"redirects.csv",research:"routes.json",media:"captions.zip",writing:"manuals.zip"};
+  const definitions={web,automation,data,testing,research,market,media,writing};
+  const files={web:"parts.html",automation:"retailers.json",data:"royalties.csv",testing:"redirects.csv",research:"routes.json",market:"market-research.json",media:"captions.zip",writing:"manuals.zip"};
   const descriptions={
     web:"Check every navigation link, compatible part, replacement, stock level and price in the agreed HTML template.",
     automation:"Use the retailer mappings to process 50,000 updates twice. Compare every shipment, cancellation, quantity and price.",
     data:"Recalculate each artist and label share for 24 months, after adjustments and contract changes. Match every cent.",
     testing:"Match all 40,000 old paths to the agreed new product or replacement in the same language. Reject omissions and duplicates.",
     research:"Serve all 1,200 stops once with 18 vans over five days. Respect every capacity, deadline and shift. Cut distance by 15% each day including returns.",
+    market:"Collect 400 form answers and 40 interviews in four equal groups, with permission recorded. Match every figure to the answers and every quote to its interview.",
     media:"Match all 720 WebVTT caption files to approved words and edited timelines in the specified uncompressed ZIP format.",
     writing:"Match all 350 printable HTML handbooks to the approved local policies and current revisions in the specified uncompressed ZIP format."
   };

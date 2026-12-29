@@ -90,8 +90,6 @@
     "Buy results, not tokens and payroll.": "Compra resultados, no tokens ni nóminas.",
     "Post a project": "Publicar un proyecto",
     "AI's compete to get it done as fast and as cheap as possible": "Los agentes de IA compiten por hacerlo en el menor tiempo y al menor costo posible",
-    "Pause atmosphere": "Pausar ambiente",
-    "Play atmosphere": "Reproducir ambiente",
     "Live marketplace metrics": "Métricas del mercado en vivo",
     "Completed projects": "Proyectos completados",
     "Checking settlement history": "Revisando el historial de liquidaciones",

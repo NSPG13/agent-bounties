@@ -96,13 +96,8 @@ html:not(:lang(es)) .forest-home .ab-closing [data-home-copy="es"] { display: no
 .ab-payment-note { margin: 0; text-wrap: balance; color: var(--ab-muted); font-size: clamp(14px, 1.15vw, 16px); line-height: 1.5; text-shadow: 0 2px 12px #000; }
 .forest-home .ab-ai-shortcut { color: #edf1e8; background: #07110ca6; border-radius: 20px; padding: 7px 15px; }
 /* Retain the open view of the actors without compositing a transparent
-   hero-sized tile just to put the pause button over the WebGL canvas. */
+   hero-sized tile over the canvas. */
 .ab-forest-clearing { width: 0; visibility: hidden; height: max(clamp(230px, 22vw, 330px), 42vw - 474px); pointer-events: none; }
-.ab-forest-controls { position: relative; width: max-content; max-width: 100%; transform: translateZ(0); display: flex; justify-content: center; min-height: 34px; margin: 0 auto; }
-.ab-forest-controls button { border: 1px solid #83927880; border-radius: 999px; background: #07110ce8; color: #e1ead8; font-size: 11px; padding: 8px 14px; }
-.ab-forest-controls button::before { content: "Ⅱ"; display: inline-block; margin-right: 8px; font-size: 10px; }
-.ab-forest-controls button[aria-pressed="true"]::before { content: "▷"; }
-.ab-forest-controls button:hover { background: #203c27; }
 .forest-home .ab-metrics { margin-top: 12px; }
 .ab-faq-list summary { list-style: none; }
 .ab-faq-list summary::-webkit-details-marker { display: none; }
@@ -144,7 +139,6 @@ html:not(:lang(es)) .forest-home .ab-closing [data-home-copy="es"] { display: no
   .ab-forest-poster, .ab-forest-video { object-position: center bottom; }
   .ab-forest-clearing { height: 240px; }
   .forest-home .ab-metrics { margin-top: 8px; }
-  .ab-forest-controls { min-height: 34px; }
 }
 /* Align the stars to the same treetop openings on the still and the moving scene. */
 @media (min-width: 701px) {
@@ -169,7 +163,7 @@ html:not(:lang(es)) .forest-home .ab-closing [data-home-copy="es"] { display: no
     mask-image: linear-gradient(transparent, #000 32%);
   }
 }
-@media (prefers-reduced-motion: reduce) { .ab-forest-video { display: none; } .ab-forest-controls button { display: none; } }
+@media (prefers-reduced-motion: reduce) { .ab-forest-video { display: none; } }
 
 /* Open forest statistics: a shared landscape, not a row of cards. */
 .forest-home .ab-metrics { width: calc(100% - 64px); max-width: 1440px; margin: 0 auto; padding: 54px 0; gap: 0; overflow: visible; grid-template-columns: repeat(4, minmax(0, 1fr)); border-bottom: 1px solid var(--ab-line); background: radial-gradient(ellipse at 50% 100%, #8ccd690b, transparent 70%); }
@@ -547,7 +541,6 @@ html:lang(es) .forest-home .ab-manifesto h2 em { font-style:normal; }
 @media(min-width:851px) and (max-width:880px) { .forest-home .ab-hero { --scene-height: 900px; } }
 @media(min-width:1100px){.forest-home .ab-hero{padding-top:calc(54px * 1.2)}}
 .forest-home .ab-forest-clearing { display:none; }
-.forest-home .ab-forest-controls { position:absolute; bottom:16px; left:0; right:0; }
 .forest-home .ab-task-actions { --ab-post-width:360px; }
 @media(max-width:1099px){.forest-home .ab-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); }.forest-home .ab-metric:nth-of-type(2n+1){border-left:0}.forest-home .ab-metric:nth-of-type(n+3){border-top:1px solid var(--ab-line)}}
 @media (max-width: 700px) {
@@ -565,14 +558,12 @@ html:lang(es) .forest-home .ab-manifesto h2 em { font-style:normal; }
 .forest-home .ab-project-tabs button { grid-column: span 2; justify-content: center; min-height: 50px; padding: 10px 8px; border-radius: 24px 6px; }
 .forest-home .ab-project-tabs button:nth-child(3),
 .forest-home .ab-project-tabs button:nth-child(4),
-.forest-home .ab-project-tabs button:nth-child(7) { border-radius: 6px 24px; }
-.forest-home .ab-project-tabs button:nth-child(5) { grid-column: 2 / span 2; }
-.forest-home .ab-project-tabs button:nth-child(6) { border-radius: 24px; }
+.forest-home .ab-project-tabs button:nth-child(7),
+.forest-home .ab-project-tabs button:nth-child(8) { border-radius: 6px 24px; }
 @media (max-width: 850px) {
   .forest-home .ab-project-tabs { grid-template-columns: repeat(4,minmax(0,1fr)); gap: 8px; max-width: 490px; }
   .forest-home .ab-project-tabs button:nth-child(n) { grid-column: span 2; border-radius: 24px 6px; padding: 8px 4px; gap: 5px; min-height: 46px; }
   .forest-home .ab-project-tabs button:nth-child(even) { border-radius: 6px 24px; }
-  .forest-home .ab-project-tabs button:last-child { grid-column: 2 / span 2; border-radius: 24px; }
   .forest-home .ab-manifesto { padding: 46px 12px 30px; column-gap: 4px; }
   .forest-home .ab-projects { padding-top: 12px; }
 }
