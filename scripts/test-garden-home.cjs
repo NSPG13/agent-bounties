@@ -102,6 +102,19 @@ function contrast(a,b) { const values=[luminance(a),luminance(b)].sort((a,b)=>b-
       const cta=page.locator(".ab-garden-process-cta button");await cta.scrollIntoViewIfNeeded();const before=await cta.boundingBox();await cta.hover();await page.mouse.down();assert.equal(await cta.evaluate(el=>getComputedStyle(el).transform),"none","reduced motion has no press movement");await page.mouse.up();await page.waitForURL(url=>url.pathname==="/post.html");assert.equal(new URL(page.url()).hash,"#project","existing manual posting destination opens");assert.ok(before.width>0);
       assert.deepEqual(errors,[]);scenarios++;await context.close();
     }
+    // Signed in, "Account" is wider than "Join": the phone header still fits in one row (#1997 review).
+    for(const width of [320,361,390,414,430,480]) for(const lang of ["en","es"]) {
+      const context=await browser.newContext({viewport:{width,height:844},reducedMotion:"reduce"});
+      await context.addInitScript(lang=>{localStorage.setItem("agentizable.tour.home.v2","dismissed");localStorage.setItem("agentizable.lang",lang);},lang);
+      await context.route("**/*",route=>{const url=new URL(route.request().url());
+        if(url.pathname.includes("/auth/session"))return route.fulfill({json:{authenticated:true,user:{id:"fixture",name:"Fixture"},providers:{google:true}}});
+        return url.origin===origin?route.continue():route.fulfill({status:503,body:"Isolated garden fixture"});});
+      const page=await context.newPage();await page.goto(origin+"/post.html");await page.locator('.ab-site-header[data-auth="signed-in"]').waitFor();await page.evaluate(()=>document.fonts.ready);
+      const fit=await page.evaluate(()=>{const box=q=>document.querySelector(q).getBoundingClientRect(),brand=box(".ab-site-brand"),nav=box(".ab-site-header nav");
+        return {page:document.documentElement.scrollWidth,brand:brand.right,left:nav.left,right:nav.right,row:nav.top<brand.bottom,cut:[...document.querySelectorAll(".ab-site-nav a")].some(a=>a.scrollWidth>a.clientWidth+1)};});
+      assert.ok(fit.page<=width&&fit.right<=width&&fit.brand<=fit.left&&fit.row&&!fit.cut,`signed-in header fits at ${width}px ${lang}: ${JSON.stringify(fit)}`);
+      scenarios++;await context.close();
+    }
     console.log(`Garden home passed ${scenarios} width/language/theme scenarios, contrast, ornaments, header and posting flow`);
   } finally { await browser.close();server.close(); }
 })().catch(error=>{console.error(error);process.exitCode=1;server.close();});
