@@ -163,6 +163,7 @@ async function recoveryRegressions(browser, origin) {
     assert.equal(approved.review.funding_ready, true);
     assert.ok(approved.approval.hash);
     const exactTarget = page.url();
+    await page.locator("[data-draft-close]").click();
     const account = page.getByRole("navigation", { name: "Primary navigation" }).locator("[data-post-auth-start]");
     assert.equal(await account.textContent(), "Account");
     await Promise.all([page.waitForURL(origin + "/#account"), account.click()]);

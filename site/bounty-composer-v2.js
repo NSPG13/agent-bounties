@@ -331,7 +331,7 @@
       ui.approve.dataset.nextAction = "blocked";
       ui.approve.dataset.approved = String(state.approved);
       ui.approve.textContent = !state.draft ? "Prepare a proposal first" : state.reviewStale ? "Update proposal first" : state.imageError ? "Fix project image" : "Loading project image…";
-      setStatus(!state.draft ? "Prepare a proposal before approving." : state.reviewStale ? "Your brief changed. Update the proposal, then review its new terms." : state.imageError || "The project image is still loading. Approval will be available when the complete card is ready.", state.imageError ? "error" : "pending");
+      setStatus(!state.draft ? "" : state.reviewStale ? "Your brief changed. Update the proposal, then review its new terms." : state.imageError || "The project image is still loading. Approval will be available when the complete card is ready.", state.imageError ? "error" : "pending");
       return;
     }
     const action = postingPrimaryAction(state.postingAccountStatus, state.handoffReview);
@@ -1137,7 +1137,12 @@
     // The evaluation mode the person chose (Nov 30): human review is the creator's own review.
     if (ui.evaluationMode) ui.evaluationMode.textContent = `Evaluation mode: ${state.draft.benchmark?.engine === "creator_review_v1" ? "Human review" : "Code tests"}`;
     ui.reward.textContent = `${formatUsdc(state.fundingUsdc)} USDC (${formatUsdc(Number(rewards.solver) / 1_000_000)} solver + ${formatUsdc(Number(rewards.verifier) / 1_000_000)} ${state.draft.benchmark?.engine === "creator_review_v1" ? "creator-review reserve" : "verifier reward"})`;
-    if (state.budgetCurrency && state.budgetCurrency!=="usdc") ui.reward.textContent = formatUsdc(Number(rewards.solver)/1e6)+" USDC solver reward. Stripe shows the full price before you pay.";
+    if (state.budgetCurrency && state.budgetCurrency!=="usdc") {
+      // The total is the amount the person wrote, in their currency; the 10% for the review comes out of it.
+      const brief=window.AgentBountiesWorkflow.createClient(window).load()?.brief;
+      const written = brief?.budget_currency === state.budgetCurrency && brief.budget_local;
+      ui.reward.textContent = written ? `${brief.budget_local} ${state.budgetCurrency.toUpperCase()}` : `${formatUsdc(state.fundingUsdc)} USDC`;
+    }
     if (state.metaParent) ui.reward.textContent += ` · Qualifying child for: ${state.metaParent.title}`;
     ui.deadline.textContent = state.scope === "mission"
       ? `${state.taskWindowDays} days for this task · ${state.horizon.label} mission`

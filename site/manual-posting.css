@@ -144,3 +144,4 @@
 @media (max-height: 420px) {
   .posting-page .draft-dialog .bounty-card-actions { position: static; }
 }
+.posting-page .draft-dialog .draft-state { color: var(--ab-muted); }
