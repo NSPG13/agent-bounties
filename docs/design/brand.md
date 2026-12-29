@@ -33,21 +33,21 @@ Both font files are served from the site (`/assets/fonts/`). The Workspace loads
 
 ## 3. Type scale (desktop / phone)
 
-Sizes grow and shrink with the screen (owner, 2026-12-29). Write every size, space and icon in rem; the px in this guide are the size at a 16 px root (divide by 16 for the rem). One rule on `html` sets the root: about 17 px on phones and tablets, 19 px at 1440, 23 px at 1920 and 29 px at 2560. Keep px only for 1–2 px lines and for media query limits.
+Sizes grow and shrink with the screen (owner, 2026-12-29). Write every size, space and icon in rem; the px in this guide are the size at a 16 px root (divide by 16 for the rem). One rule on `html` sets the root: about 17 px on phones and tablets, 19 px at 1280, 20 px at 1440, 24 px at 1920 and 30 px at 2560. Keep px only for 1–2 px lines and for media query limits.
 
 | Level | Use | Family, weight | Size | Line height | Color |
 |---|---|---|---|---|---|
 | Hero | Home page main title, one only | Cal Sans 400 | 80 / 40 px | 1.1 | ink (one highlighted phrase in accent) |
-| Page title (h1) | Names the place you are in. One per screen. | Cal Sans 400 | 52 / 34 px | 1.1 | ink |
-| Section title (h2) | Each block in a page | Cal Sans 400 | 36 / 28 px | 1.15 | ink |
-| Card title (h3) | Cards, steps, panels | Cal Sans 400 | 24 / 20 px | 1.2 | ink |
-| Eyebrow | Category above a title. Always smaller than the title. | Satoshi 700, uppercase, letter-spacing .14em | 13 / 12 px | 1.3 | label (gold) |
-| Lead | The sentence that explains the title | Satoshi 400 | 20 / 17 px | 1.5 | muted |
-| Body | Paragraphs, descriptions | Satoshi 400 | 17 / 16 px | 1.55 | ink |
-| Status | States such as "No projects are open right now". Never a title. | Satoshi 500 | 16 / 15 px | 1.5 | muted, with a small gold dot |
-| Help / footer | Small notes, dates, legal | Satoshi 400 | 14 / 13 px | 1.5 | muted |
-| Button | Button labels | Satoshi 700 | 16 / 15 px | 1 | per button |
-| Technical | IDs, wallets, hashes | Monospace 400 | 13 / 12 px | 1.5 | muted |
+| Page title (h1) | Names the place you are in. One per screen. | Cal Sans 400 | 56 / 36 px | 1.1 | ink |
+| Section title (h2) | Each block in a page | Cal Sans 400 | 44 / 32 px | 1.15 | ink |
+| Card title (h3) | Cards, steps, panels | Cal Sans 400 | 26 / 22 px | 1.2 | ink |
+| Eyebrow | Category above a title. Always smaller than the title. | Satoshi 700, uppercase, letter-spacing .14em | 14 / 13 px | 1.3 | label (gold) |
+| Lead | The sentence that explains the title | Satoshi 400 | 22 / 19 px | 1.5 | muted |
+| Body | Paragraphs, descriptions | Satoshi 400 | 18 / 17 px | 1.55 | ink |
+| Status | States such as "No projects are open right now". Never a title. | Satoshi 500 | 17 / 16 px | 1.5 | muted, with a small gold dot |
+| Help / footer | Small notes, dates, legal | Satoshi 400 | 15 / 14 px | 1.5 | muted |
+| Button | Button labels | Satoshi 700 | 17 / 16 px | 1 | per button |
+| Technical | IDs, wallets, hashes | Monospace 400 | 14 / 13 px | 1.5 | muted |
 
 ## 4. Hierarchy rules
 
