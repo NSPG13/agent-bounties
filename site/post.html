@@ -32,7 +32,7 @@
     <link rel="stylesheet" href="button-press.css?v=3">
     <link rel="stylesheet" href="brand-guide.css?v=3">
     <link rel="stylesheet" href="firefly-cursor.css?v=2">
-    <script src="firefly-cursor.js?v=2" defer></script>
+    <script src="firefly-cursor.js?v=3" defer></script>
     <script src="forest-theme.js?v=2"></script>
     <script src="site-navigation.js?v=7" defer></script>
     <script src="i18n.js?v=28" defer></script>
@@ -203,8 +203,10 @@
           <output class="composer-status" data-composer-status aria-live="polite"></output>
           <span data-composer-hint hidden></span><button data-dictate type="button" hidden>Dictate</button>
         </form>
-        <section class="ab-review-placeholder" data-review-placeholder tabindex="-1"><h2>Your proposal will appear here</h2><p>Fill out your brief above. You’ll review the deliverables, checks, and exact costs before funding.</p></section>
         <div class="conversation-log" data-conversation-log aria-live="polite" aria-label="Project proposal">
+          <!-- The draft opens in a dialog once it is ready (owner, Dec 29). -->
+          <dialog class="draft-dialog" data-draft-dialog aria-labelledby="bounty-card-title">
+          <button class="dialog-close" type="button" data-draft-close aria-label="Close">×</button>
           <section id="bounty-preview" class="bounty-preview conversation-draft" hidden aria-labelledby="bounty-card-title">
             <article id="bounty-card" class="bounty-card">
               <div class="bounty-card-visual">
@@ -214,6 +216,15 @@
               </div>
 
               <div class="bounty-card-body">
+                <div class="bounty-card-actions chat-draft-actions" aria-label="Proposal actions">
+                  <button type="button" data-share-card hidden>Share draft</button>
+                  <button class="button primary" type="button" data-approve-card data-approved="false">Approve and pay</button>
+                  <button class="button primary" type="button" data-pay-card data-card-payment-enabled="true" hidden>Pay with credit/debit card</button>
+                  <button class="button primary" type="button" data-open-funding hidden aria-describedby="draft-recovery" disabled>Connect wallet</button>
+                  <a class="button primary" data-posted-bounty hidden>Open your project</a>
+                  <button class="button secondary" type="button" data-revise-card>Edit brief</button>
+                </div>
+                <p class="draft-dialog-status" data-draft-status role="status" hidden></p>
                 <div class="draft-card-heading">
                   <span class="draft-state" data-draft-state>Draft</span>
                   <h2 id="bounty-card-title" data-card-title></h2>
@@ -277,17 +288,10 @@
                 <details data-card-payment-terms hidden><summary>Card funding and refund terms</summary><p>Funding this draft uses the deliverable, criteria, and delivery window shown above. Before funding is reserved, you can request a full refund of a settled payment. After funding, only the reward and verification charges are refundable if the project is cancelled or expires, all claims and appeals are closed, and the funds are recovered. Posting and platform fees are retained.</p><p>For human review, the 10% review deposit returns to your card when the winner gets paid. If you reject a delivery and an appeal overturns your decision, the deposit goes to the solver. A timely delivery may be accepted after three days without a decision. Solvers have 48 hours to appeal a rejection.</p></details>
                 <p class="card-payment-status" data-card-payment-status role="status" aria-live="polite" hidden></p>
                 <p class="funding-route" data-reviewed-funding></p>
-                <div class="bounty-card-actions chat-draft-actions" aria-label="Proposal actions">
-                  <button class="button secondary" type="button" data-revise-card>Edit brief</button>
-                  <button type="button" data-share-card hidden>Share draft</button>
-                  <button class="button primary" type="button" data-approve-card data-approved="false">FUND PROJECT</button>
-                  <button class="button primary" type="button" data-pay-card data-card-payment-enabled="true" hidden>Pay with credit/debit card</button>
-                  <button class="button primary" type="button" data-open-funding hidden aria-describedby="draft-recovery" disabled>Connect wallet</button>
-                  <a class="button primary" data-posted-bounty hidden>Open your project</a>
-                </div>
               </div>
             </article>
           </section>
+          </dialog>
 
 
         </div>
@@ -396,7 +400,7 @@
     <script src="phone-wallet-config.js?v=1"></script>
     <script src="phone-wallet.js?v=9"></script>
     <script src="marketplace-workflow.js?v=18"></script>
-    <script src="open-contest.js?v=5"></script>
+    <script src="open-contest.js?v=6"></script>
     <script src="posting-session.js?v=16"></script>
     <script src="funding-readiness.js?v=4"></script>
     <script src="wallet-config.js?v=3"></script>
@@ -418,13 +422,13 @@
     <script src="funding-guide.js?v=5"></script>
     <script src="managed-service-core.js?v=20261207f"></script>
     <script src="posting-materials.js?v=3"></script>
-    <script src="bounty-composer-v2.js?v=62"></script>
+    <script src="bounty-composer-v2.js?v=63"></script>
     <script src="posting-budget.js?v=4"></script>
     <script src="posting-workspace.js?v=20"></script>
     <script src="posting-test-file.js?v=1"></script>
     <script src="posting-questions.js?v=6"></script>
     <script src="posting-ai-choice.js?v=1"></script>
-    <script src="forest-posting.js?v=8"></script>
+    <script src="forest-posting.js?v=9"></script>
     <script src="posting-drafts.js?v=3"></script>
   <!-- shared-footer:start -->
 <footer class="ab-footer">

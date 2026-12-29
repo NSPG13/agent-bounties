@@ -273,6 +273,7 @@
     "Custom": "Personalizado",
     "Use another signed-in assistant": "Usar otro asistente con sesión iniciada",
     "Copy prompt": "Copiar indicación",
+    "Preparing your payment…": "Preparando tu pago…",
     "Preview initialization message": "Vista previa del mensaje inicial",
     "Connection help": "Ayuda de conexión",
     "ChatGPT site tools work in the desktop app's built-in browser with Work or Codex, when available. Web chat can use a connected MCP integration or help draft.": "Las herramientas del sitio para ChatGPT funcionan en el navegador integrado de la app de escritorio con Work o Codex, cuando están disponibles. El chat web puede usar una integración MCP conectada o ayudarte con el borrador.",

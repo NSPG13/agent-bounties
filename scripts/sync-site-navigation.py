@@ -61,7 +61,7 @@ def sync(check=False):
 {home_atmosphere}    <link rel="stylesheet" href="{prefix}button-press.css?v=3">
     <link rel="stylesheet" href="{prefix}brand-guide.css?v=3">
     <link rel="stylesheet" href="{prefix}firefly-cursor.css?v=2">
-    <script src="{prefix}firefly-cursor.js?v=2" defer></script>
+    <script src="{prefix}firefly-cursor.js?v=3" defer></script>
     <script src="{prefix}forest-theme.js?v=2"></script>
     <script src="{prefix}site-navigation.js?v=7" defer></script>
     <script src="{prefix}i18n.js?v={i18n_version}" defer></script>

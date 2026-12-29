@@ -33,7 +33,7 @@
     "Opening Stripe Checkout…": "Abriendo Stripe Checkout…",
     "Stripe shows the solver reward, review deposit, fees, and any available currency conversion before you pay.": "Stripe muestra la recompensa, el depósito de revisión, los cargos y las conversiones disponibles antes de pagar.",
 
-    "FUND PROJECT": "Financiar proyecto",
+    "Approve and pay": "Aprobar y pagar",
     "What do you want someone to achieve?": "¿Qué quieres lograr con este proyecto?",
     "How will you know the work is done?": "¿Cómo sabrás que el trabajo está terminado?",
     "What else should the solver know? (optional)": "¿Qué más debe saber quien haga el trabajo? (opcional)",

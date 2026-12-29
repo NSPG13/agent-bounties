@@ -94,7 +94,7 @@ Contrast: body and help text at least 7:1 on bg/card, small labels at least 4.5:
 
 ## 6. Buttons
 
-- Primary: lime background, on-accent text, `box-shadow: inset 0 -5px 0 #2f7a27`. Only one per screen.
+- Primary: lime background, on-accent text, `box-shadow: inset 0 -5px 0 #2f7a27`. Only one per screen, besides the Join/Account button in the header, which is always green.
 - Secondary: transparent, 1.5px ink border, ink text.
 - Pressed (both kinds): `translateY(3px)` for the primary (inset edge 5px → 2px), plus a glow flash of about 250 ms: `0 0 0 2px var(--glow-ring), 0 0 18px var(--glow)`.
 - `prefers-reduced-motion: reduce`: no movement and no animation. Only the static ring shows while pressed.

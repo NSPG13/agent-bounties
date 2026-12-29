@@ -241,7 +241,7 @@
         const draft = helper.manualDraft(journey.brief);
         await window.AgentBountiesComposer.stage(draft);
         status.textContent = "Proposal prepared from your form. Review the exact terms and costs below before approving.";
-        document.querySelector("#bounty-preview").scrollIntoView({ block: "start", behavior: "smooth" });
+        window.AgentizableDraft?.open();
       } catch (error) { status.dataset.tone = "error"; status.textContent = error.message || "Could not prepare the proposal. Your brief is still saved."; }
       finally { submit.disabled = false; }
       return;

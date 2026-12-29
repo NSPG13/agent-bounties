@@ -166,6 +166,10 @@ body * { font-family:inherit !important; font-weight:inherit !important; }
   background:transparent; color:var(--brand-ink); border-color:var(--brand-ink);
 }
 :root[data-theme="dark"] body .ab-site-header :is(.ab-site-signin,.ab-site-workspace) { border-color:var(--brand-plant); }
+/* Join and Account are green, signed in or not (owner, Dec 29). */
+:root body .ab-site-header .ab-site-signin,
+:root body .ab-site-header[data-auth="signed-in"] .ab-site-signin,
+:root[data-theme="dark"] body .ab-site-header .ab-site-signin { background:var(--ab-accent,#8ee46b); color:var(--ab-on-accent,#0c1610); border-color:transparent; box-shadow:inset 0 -.1875rem 0 #2f7a27; }
 /* Outlined logo assets stay unmodified and isolated from one another's SVG IDs. */
 :root .ab-site-header { --site-header-height:5.5rem; min-height:5.5rem; padding:.75rem 1.5rem; flex-direction:row; flex-wrap:nowrap; }
 :root .ab-site-header .ab-site-brand { flex-shrink:0; gap:0; }

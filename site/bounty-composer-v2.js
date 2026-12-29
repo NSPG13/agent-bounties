@@ -80,7 +80,7 @@
   }
 
   function postingPrimaryAction(accountStatus, handoffReview = false) {
-    if (accountStatus === "ready") return { action: "approve", disabled: false, label: "FUND PROJECT" };
+    if (accountStatus === "ready") return { action: "approve", disabled: false, label: "Approve and pay" };
     if (accountStatus === "restoring") return { action: "wait", disabled: true, label: "Restoring saved draft…" };
     if (accountStatus === "checking") return { action: "wait", disabled: true, label: "Checking login…" };
     if (accountStatus === "unavailable") return { action: "login", disabled: false, label: "CHECK ACCOUNT TO POST" };
@@ -338,7 +338,7 @@
     if (action.action !== "approve") {
       ui.approve.dataset.nextAction = action.action;
       ui.approve.disabled = action.disabled;
-      ui.approve.textContent = state.postingAccountStatus==="signed_out" ? "FUND PROJECT" : action.label;
+      ui.approve.textContent = state.postingAccountStatus==="signed_out" ? "Approve and pay" : action.label;
       ui.fund.disabled = true; ui.fundNow.disabled = true;
       setStatus(postingAuthMessage(), "pending");
       return;
@@ -361,7 +361,7 @@
       || Boolean(postingJournal.load() && (state.canonical?.funding_confirmed || (!continuation && !resumeCreation)));
     ui.approve.disabled = action.disabled || (!wallet && (ui.card?.disabled || !cardEligible())) || (wallet && state.approved && walletUnavailable);
     ui.approve.dataset.approved = String(state.approved);
-    ui.approve.textContent = "FUND PROJECT";
+    ui.approve.textContent = "Approve and pay";
     ui.fund.disabled = action.disabled || !wallet || !state.approved || walletUnavailable;
     ui.fund.hidden = ui.fund.disabled;
     if (!ui.fund.hidden) ui.fund.textContent = resumeCreation ? "Finish posting" : continuation ? "Continue funding" : "Connect wallet";
@@ -1118,7 +1118,7 @@
     state.approved = false;
     ui.fund.disabled = true;
     ui.approve.dataset.approved = "false";
-    ui.approve.textContent = "FUND PROJECT";
+    ui.approve.textContent = "Approve and pay";
     renderCardText();
     renderMissionPlan();
     await renderAiVisualForCurrentDraft();
@@ -1775,7 +1775,7 @@
     postingSession.invalidate();
     state.approved = false;
     ui.approve.dataset.approved = "false";
-    ui.approve.textContent = "FUND PROJECT";
+    ui.approve.textContent = "Approve and pay";
     ui.fund.disabled = true;
     ui.fund.hidden = true;
     const savedGoal = ui.input.value;
