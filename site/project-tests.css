@@ -30,7 +30,7 @@
 .pt pre {max-height:19rem;overflow:auto}
 .pt details {border:0;padding:0;cursor:auto}
 .pt summary,.pt a {color:var(--pt-green);cursor:pointer}
-.pt :focus-visible {outline:2px solid #b9ff96;outline-offset:3px}
+.pt :focus-visible {outline:2px solid #b9ff96;outline-offset:.1875rem}
 .pt .pt-hint {font-size:.9rem;color:#c1cec2;margin:.7rem 0}
 .pt output {background:#132a1c;border-radius:.8rem;padding:.9rem 1rem;font-weight:550}
 .pt output[data-result=pass] {color:#b3fa8b}

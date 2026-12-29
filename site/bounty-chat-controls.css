@@ -7,7 +7,7 @@
 
 .chat-send::before {
   content: "↑";
-  font-size: 20px;
+  font-size: 1.25rem;
   font-weight: 900;
   line-height: 1;
 }

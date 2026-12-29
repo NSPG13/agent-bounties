@@ -71,7 +71,7 @@ async function main() {
       await page.locator(".ab-forest-poster").evaluate(image => image.decode());
       assert.equal(await page.locator("[data-forest-scene]").getAttribute("data-media-state"),"artwork");
       assert.equal(await page.locator("[data-forest-video]").getAttribute("src"),null,"reduced motion does not fetch the background video");
-      assert.equal(await page.locator("[data-forest-pause]").isVisible(),false,"reduced motion uses the static artwork");
+      assert.equal(await page.locator("[data-forest-pause]").count(),0,"the page has no atmosphere button");
       assert.ok(await page.locator(".ab-forest-poster").evaluate(image=>image.currentSrc.includes(innerWidth<=700?"agent-hall-loop-poster-small-v3.webp":"agent-hall-loop-poster-v3.webp")),"responsive forest artwork");
       assert.deepEqual(await page.locator(".ab-site-nav a").allTextContents(), ["Join", "Workspace"]);
       assert.equal(await page.locator(".ab-site-menu, [data-site-header] .ab-site-login").count(), 0);
@@ -165,8 +165,8 @@ async function main() {
       const examples = page.locator(".ab-manifesto + #projects");
       const tabs = examples.getByRole("tab"), panel = examples.getByRole("tabpanel");
       const note = examples.locator(".ab-project-note");
-      assert.equal(await tabs.count(), 7);
-      assert.equal(await examples.locator('[role="tabpanel"][hidden]').count(), 7);
+      assert.equal(await tabs.count(), 8);
+      assert.equal(await examples.locator('[role="tabpanel"][hidden]').count(), 8);
       assert.equal(await examples.getByRole("tab", {selected:true}).count(), 0);
       assert.equal(await panel.count(), 0);
       assert.equal(await note.isVisible(), false);
@@ -214,10 +214,8 @@ async function main() {
         clear: true, filter: "none", opacity: "1", overlay: "none",
         source: "/assets/forest/agent-hall-blender" + (width<=700 ? "-small" : "") + "-v3.mp4"
       }, "the film stays clear of the controls, filters and full-screen gradients");
-      await page.locator("[data-forest-pause]").click();
       await page.evaluate(()=>scrollTo(0,0));
       await capture(page,`home-video-${width}`);
-      await page.locator("[data-forest-pause]").click();
       await page.emulateMedia({reducedMotion:"reduce"});
       await page.locator('button[data-theme-choice="light"]').click();
       assert.equal(await page.locator("html").getAttribute("data-theme"),"light");
@@ -349,7 +347,7 @@ async function main() {
     await video.evaluate(el=>{el.currentTime=el.duration-.25;});
     await animated.waitForFunction(()=>document.querySelector("[data-forest-video]").currentTime<1);
     assert.equal(await video.evaluate(el=>el.paused),false,"the actual media repeats across its loop boundary");
-    // Pause is persistent, leaves the task intact, and never triggers wallet/account work.
+    // Suspending the background leaves the task intact, and never triggers wallet/account work.
     await animated.emulateMedia({reducedMotion:"reduce"});
     await animated.waitForFunction(()=>document.querySelector("[data-forest-scene]").dataset.mediaState==="artwork");
     assert.equal(await video.evaluate(el=>el.paused),true,"live reduced motion suspends playback");
@@ -358,14 +356,11 @@ async function main() {
     await animated.evaluate(()=>scrollTo(0,0));
     await animated.emulateMedia({reducedMotion:"no-preference"});
     await animated.waitForFunction(()=>!document.querySelector("[data-forest-video]").paused);
-    await animated.locator("[data-forest-pause]").click();
-    assert.equal(await animated.locator("[data-forest-pause]").getAttribute("aria-pressed"),"true");
-    assert.equal(await video.evaluate(el=>el.paused),true);
+    // The atmosphere button was removed, so a pause saved by an earlier visit no longer applies.
+    await animated.evaluate(()=>localStorage.setItem("agent-bounties.forest-paused","true"));
     await animated.reload();
-    assert.equal(await animated.locator("[data-forest-pause]").innerText(),"Play atmosphere");
     assert.equal(await animated.locator("#home-task").inputValue(),selectedTask);
-    assert.equal(await video.getAttribute("src"),null,"saved pause avoids loading video after reload");
-    await animated.locator("[data-forest-pause]").click();
+    assert.equal(await animated.evaluate(()=>localStorage.getItem("agent-bounties.forest-paused")),null);
     assert.equal(await animated.locator("[data-forest-scene]").getAttribute("data-forest-motion"),"running");
     await animated.waitForFunction(()=>!document.querySelector("[data-forest-video]").paused);
     await animated.locator("#projects").scrollIntoViewIfNeeded();
@@ -381,7 +376,6 @@ async function main() {
     await animated.emulateMedia({ reducedMotion: "reduce" });
     await animated.waitForFunction(()=>document.querySelector("[data-forest-scene]").dataset.mediaState==="artwork");
     assert.equal(await row.evaluate(el => getComputedStyle(el).animationName), "none");
-    assert.equal(await animated.locator("[data-forest-pause]").isVisible(),false);
     assert.equal(await animated.locator("[data-forest-scene]").getAttribute("data-forest-motion"),"paused");
     assert.equal(await video.isVisible(),false,"live reduced-motion switch returns to poster");
     await motion.close();
@@ -399,7 +393,6 @@ async function main() {
     });
     const saver=await saving.newPage();await saver.goto(origin);
     await saver.locator(".ab-forest-poster").evaluate(image=>image.decode());
-    assert.equal(await saver.locator("[data-forest-pause]").isVisible(),false);
     assert.equal(await saver.locator("[data-forest-video]").getAttribute("src"),null);
     assert.equal(movieRequests,0,"data saving avoids the movie entirely");
     await saver.evaluate(()=>{navigator.connection.saveData=false;navigator.connection.dispatchEvent(new Event("change"));});
@@ -437,13 +430,13 @@ async function main() {
       };
     });
     const manual=await blocked.newPage();await manual.goto(origin);
-    await manual.getByRole("button",{name:"Play atmosphere",exact:true}).waitFor();
+    await manual.waitForFunction(()=>document.querySelector("[data-forest-scene]").dataset.forestMotion==="paused");
     assert.equal(await manual.locator("[data-forest-video]").isVisible(),false);
-    await manual.getByRole("button",{name:"Play atmosphere",exact:true}).click();
+    await manual.locator("#hero-title").click();
     await manual.waitForFunction(()=>document.querySelector("[data-forest-scene]").dataset.mediaState==="video");
     assert.equal(await manual.locator("[data-forest-video]").evaluate(el=>el.paused),false,"a manual gesture recovers from autoplay refusal");
     await blocked.close();
-    console.log("PASS six-second Blender playback, persistent pause, resize, page and offscreen suspension, data saving, media error fallback, manual autoplay recovery, static review guidance, and live reduced-motion changes");
+    console.log("PASS six-second Blender playback, resize, page and offscreen suspension, data saving, media error fallback, manual autoplay recovery, static review guidance, and live reduced-motion changes");
   } finally {await browser.close();}
 }
 main().catch(e=>{console.error(e);process.exitCode=1;}).finally(()=>server.close());

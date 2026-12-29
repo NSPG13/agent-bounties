@@ -64,7 +64,7 @@ function contrast(a,b) { const values=[luminance(a),luminance(b)].sort((a,b)=>b-
       assert.equal(columns[0].top, columns[1].top, "footer links form two columns");
       if (width <= 700) {
         const rows = await page.locator(".ab-project-tabs button").evaluateAll(tabs=>tabs.map(t=>t.offsetTop));
-        assert.deepEqual([...new Set(rows)].map(top=>rows.filter(y=>y===top).length), [2,2,2,1]);
+        assert.deepEqual([...new Set(rows)].map(top=>rows.filter(y=>y===top).length), [2,2,2,2]);
         assert.ok(await page.locator("#manifesto-title").evaluate(h=>parseFloat(getComputedStyle(h).fontSize)>28));
         const hero = await page.locator(".ab-hero").boundingBox(), content = await page.locator(".ab-hero-content").boundingBox();
         assert.equal(hero.height, 590);

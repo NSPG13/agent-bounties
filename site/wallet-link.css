@@ -11,7 +11,7 @@
   font-family: inherit;
   box-shadow: 0 2rem 5rem #0008;
 }
-.wallet-link-dialog::backdrop { background: #020803b8; backdrop-filter: blur(5px); }
+.wallet-link-dialog::backdrop { background: #020803b8; backdrop-filter: blur(.3125rem); }
 .wallet-link-dialog header { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; }
 .wallet-link-dialog h2 { margin: .4rem 0 0; font: 700 clamp(1.8rem, 5vw, 2.4rem)/1.12 Georgia, serif; }
 .wallet-link-dialog h3 { margin: 1.5rem 0 .75rem; font-size: .95rem; }
@@ -24,7 +24,7 @@
 .wallet-choice-create { border-color: #829d4c; background: #8ee46b0c; }
 .wallet-choice:hover { background: #8ee46b15; border-color: #8ee46b; }
 .wallet-choice:disabled { opacity: .6; cursor: wait; }
-.wallet-link-dialog button:focus-visible { outline: 2px solid #8ee46b; outline-offset: 3px; }
+.wallet-link-dialog button:focus-visible { outline: 2px solid #8ee46b; outline-offset: .1875rem; }
 [data-wallet-choices] { display: grid; gap: .65rem; }
 .wallet-link-dialog .wallet-link-note { padding-top: 1rem; border-top: 1px solid #35452f; margin-bottom: 0; font-size: .75rem; }
 .wallet-link-status { font-size: .85rem; }
@@ -35,7 +35,7 @@
 .account-wallets .wallet-verified, .account-wallets li > small { grid-column: 1 / -1; font-size: .75rem; line-height: 1.45; letter-spacing: normal; text-transform: none; }
 .account-wallets li > small { color: #a9b5a5; }
 .account-wallets [data-wallet-use] { grid-column: 1 / -1; justify-self: start; }
-.account-wallets .wallet-remove { min-height: 44px; font-size: .8rem; }
+.account-wallets .wallet-remove { min-height: 2.75rem; font-size: .8rem; }
 @media (prefers-reduced-motion: reduce) { .wallet-choice { transition: none; } }
 
 .wallet-link-dialog h2 { font-family: system-ui, sans-serif; font-weight: 750; }

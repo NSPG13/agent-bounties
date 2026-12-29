@@ -13,6 +13,6 @@
 
 /* Give the translated stage names room on narrow posting screens. */
 @media (max-width: 380px) {
-  .posting-workspace .ab-post-steps { justify-content: space-between; gap: 8px; }
-  .posting-workspace .ab-post-steps button { flex-direction: column; gap: 4px; }
+  .posting-workspace .ab-post-steps { justify-content: space-between; gap: .5rem; }
+  .posting-workspace .ab-post-steps button { flex-direction: column; gap: .25rem; }
 }

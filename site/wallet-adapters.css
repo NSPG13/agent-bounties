@@ -14,7 +14,7 @@
   background: transparent;
 }
 .wallet-auth-overlay[open] { display: grid; }
-.wallet-auth-overlay::backdrop { background: rgba(0, 0, 0, 0.78); backdrop-filter: blur(4px); }
+.wallet-auth-overlay::backdrop { background: rgba(0, 0, 0, 0.78); backdrop-filter: blur(.25rem); }
 .wallet-auth-panel .wallet-auth-signin { gap: 1rem; padding: 1.25rem; border-radius: .75rem; }
 .wallet-auth-panel:focus { outline: none; }
 .wallet-auth-review { display: grid; gap: .8rem; margin: 0; min-width: 0; }

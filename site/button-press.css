@@ -17,7 +17,7 @@
 @keyframes ab-button-press-glow {
   0%, 35% {
     box-shadow: var(--ab-press-base-shadow, 0 0 0 0 transparent),
-      0 0 0 2px var(--glow-ring), 0 0 18px var(--glow);
+      0 0 0 2px var(--glow-ring), 0 0 1.125rem var(--glow);
   }
   100% {
     box-shadow: var(--ab-press-base-shadow, 0 0 0 0 transparent),

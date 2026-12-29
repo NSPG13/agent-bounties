@@ -1,4 +1,4 @@
-.recovery-page { max-width: 760px; margin: 4rem auto; padding: 1.5rem; line-height: 1.65; }
+.recovery-page { max-width: 47.5rem; margin: 4rem auto; padding: 1.5rem; line-height: 1.65; }
 .recovery-page h1 { font-size: clamp(2rem, 7vw, 3.5rem); line-height: 1.1; margin: 1.5rem 0; }
 .recovery-facts { display: grid; grid-template-columns: 10rem minmax(0, 1fr); gap: .6rem 1rem; padding: 1.3rem; border: 1px solid currentColor; border-radius: 1rem; }
 .recovery-facts dt { font-weight: 700; }
