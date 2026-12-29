@@ -32,6 +32,7 @@
     if (benchmark) benchmark.required = tests && mode.value === "manual";
   }
   function showReviewShare() {
+    // Kept for the tools that read the form; people see the split when they review the draft (owner, Dec 29).
     if (!reviewShare) return;
     if (money && money.currency !== 'usdc' && evaluationMode() === 'human_review') { reviewShare.textContent = 'Stripe shows your solver reward, review deposit, and posting costs before you pay.'; return; }
     if (money && money.currency !== "usdc" && evaluationMode()==="code_tests") {reviewShare.textContent="Stripe shows the test verification and posting fees before you pay. Code tests have no human-review deposit.";return;}

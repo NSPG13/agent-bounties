@@ -113,3 +113,16 @@
 .posting-page #bounty-composer-form :is(textarea, input), .posting-page .brief-choice, .posting-page .brief-warnings { text-align: left; }
 .posting-page #bounty-composer-form .button { margin-inline: auto; }
 .posting-page #bounty-composer-form .brief-actions .button { margin-inline: 0; }
+/* Test file: drag it in or browse; the check opens in a dialog (owner, Dec 29). */
+.posting-page .test-drop { display: grid; justify-items: center; gap: .875rem; padding: 2rem 1.25rem; border: 2px dashed var(--ab-line); border-radius: 1rem; background: var(--ab-panel); }
+.posting-page .test-drop[data-over], .posting-page .test-drop[data-ready] { border-color: var(--ab-moss, #2f6b3a); }
+.posting-page .test-drop p { margin: 0; font-weight: 700; color: var(--ab-ink); overflow-wrap: anywhere; }
+.posting-page [data-test-error]:empty { display: none; }
+.posting-page .test-check { width: min(30rem, calc(100vw - 2rem)); padding: 2rem 1.75rem; border: 1px solid var(--ab-line); border-radius: 1.25rem; background: var(--ab-panel); color: var(--ab-ink); text-align: center; }
+.posting-page .test-check::backdrop { background: #07110cb3; }
+.posting-page .test-check h2 { margin: 0 0 .75rem; font: 400 1.5rem/1.2 var(--ab-display); outline: none; }
+.posting-page .test-check p { margin: 0 0 1rem; color: var(--ab-ink); }
+.posting-page .test-check ul { margin: 0 0 1.25rem; padding-left: 1.25rem; text-align: left; line-height: 1.5; }
+.posting-page .test-check progress { width: 100%; accent-color: var(--ab-moss, #72b870); }
+.posting-page .test-check [hidden] { display: none; }
+.posting-page .test-check-actions { display: flex; justify-content: center; }

@@ -5,15 +5,14 @@
   const q=s=>f.querySelector(s), mode=q("[data-brief-mode]"), next=q("[data-guided-next]"), back=q("[data-guided-back]"), submit=q("[data-composer-submit]"), count=q("[data-question-count]"), bar=q("progress");
   const find=(sel,closest=".brief-field")=>{const el=q(sel);return closest?el?.closest(closest):el;};
   const steps=[
-    ["mode",find("#brief-mode")],["objective",find("#brief-objective")],["description",find("#bounty-composer-input")],["criteria",find("#brief-criteria")],
-    ["images",q("[data-bounty-images]")],["files",q("[data-brief-files]")],["evaluation",q(".brief-choice")],["tests",find("#brief-benchmark")],["schema",find("#brief-evidence-schema")],
+    ["mode",find("#brief-mode")],["objective",find("#brief-objective")],["description",find("#bounty-composer-input")],
+    // Who checks the work comes before how it is checked; the test and its evidence schema share one step (owner, Dec 29).
+    ["evaluation",q(".brief-choice")],["tests",q("[data-code-tests]")],["criteria",find("#brief-criteria")],
+    ["images",q("[data-bounty-images]")],["files",q("[data-brief-files]")],
     ["budget",find("#brief-budget")],["days",find("#brief-days")]
   ].filter(([,el])=>el);
   let active="mode";const isTests=()=>q("[value=code_tests]").checked;
-  function list(){const manual=mode.value==="manual";return steps.filter(([key,el])=> (key!=="mode"||!mode.disabled) && (!["objective","criteria","evaluation","tests","schema"].includes(key)||manual) && (!["tests","schema"].includes(key)||isTests()) && (!["images","files"].includes(key)||!el.hidden));}
-  function fundingOptions(){
-    q("[data-evaluation-funding-note]").hidden=!(mode.value==="manual" && isTests());
-  }
+  function list(){const manual=mode.value==="manual";return steps.filter(([key,el])=> (key!=="mode"||!mode.disabled) && (!["objective","criteria","evaluation","tests"].includes(key)||manual) && (key!=="tests"||isTests()) && (!["images","files"].includes(key)||!el.hidden));}
   // The select says who fills in the form. The extension works on the form itself, so it keeps "manual", and its
   // button is only marked once the person picks it. Continue without a choice goes on to the form.
   let extension=false;
@@ -28,7 +27,6 @@
   function draw(key,focus=false){
     pressed();
     const l=list();let i=l.findIndex(s=>s[0]===key);if(i<0)i=0; active=l[i][0];
-    if(active==="budget")fundingOptions();
     for(const [n,el] of steps)el.toggleAttribute("data-question-off",n!==active);
     for(const sec of f.querySelectorAll(".brief-group"))sec.toggleAttribute("data-question-off",!sec.contains(l[i][1]));
     q("[data-guided-progress]").hidden=false;bar.max=l.length;bar.value=i+1;count.textContent=document.documentElement.lang==="es"?"Pregunta "+(i+1)+" de "+l.length:"Question "+(i+1)+" of "+l.length;
@@ -49,7 +47,13 @@
     for(const node of el.querySelectorAll("input,textarea,select")) if(!node.disabled && !node.hidden && node.type!=="hidden" && !node.reportValidity())return false;
     return true;
   }
-  function step(delta){const l=list(),i=l.findIndex(x=>x[0]===active);if((delta<0||valid())&&l[i+delta])draw(l[i+delta][0],true);}
+  function move(delta){const l=list(),i=l.findIndex(x=>x[0]===active);if(l[i+delta])draw(l[i+delta][0],true);}
+  function step(delta){
+    if(delta>0&&!valid())return;
+    // The test file is checked in a dialog before the next question.
+    if(delta>0&&active==="tests"&&window.AgentizableTestFile){window.AgentizableTestFile.review(()=>move(1));return;}
+    move(delta);
+  }
   next.addEventListener("click",()=>step(1));back.addEventListener("click",()=>step(-1));
   f.addEventListener("input",e=>{if(e.target.matches("[data-guided-amount],[data-budget-unit]")){q("[data-budget-unit]").setCustomValidity("");q("[data-guided-amount]").setCustomValidity("");}});
   f.addEventListener("keydown",e=>{if(e.key!=="Enter"||e.isComposing||e.target.matches("textarea,select,button,summary,[type=file]")||next.hidden)return;e.preventDefault();step(1);});
@@ -60,7 +64,7 @@
   document.querySelector("[data-form-jump]")?.addEventListener("click",()=>draw("objective",true));
   window.addEventListener("agent-bounties:journey",()=>draw(active));
   window.addEventListener("agent-bounties:language",()=>draw(active));
-  window.addEventListener("posting-form-filled",e=>{const field=e.detail?.field;draw(({benchmark:"tests",delivery_window_days:"days",delivery_deadline:"days",objective:"objective",budget_currency:"budget",total_budget_usdc:"budget",acceptance_criteria:"criteria"})[field] || (field?"objective":"days"),true);});
+  window.addEventListener("posting-form-filled",e=>{const field=e.detail?.field;draw(({benchmark:"tests",evidence_schema:"tests",delivery_window_days:"days",delivery_deadline:"days",objective:"objective",budget_currency:"budget",total_budget_usdc:"budget",acceptance_criteria:"criteria"})[field] || (field?"objective":"days"),true);});
   // Buttons for "How would you like to prepare it?" (owner, Dec 29): a browser extension or an AI app, each with its logos.
   const choices=[...f.querySelectorAll("[data-brief-mode-choice]")];
   for(const c of choices)c.addEventListener("click",()=>{

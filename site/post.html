@@ -138,13 +138,19 @@
               </fieldset>
               <div class="brief-code-tests" data-code-tests>
                 <div class="brief-field">
-                  <label for="brief-benchmark">Tests (JSON)</label>
-                  <textarea id="brief-benchmark" name="benchmark" data-brief-benchmark rows="6" maxlength="20000" spellcheck="false" placeholder='{"source": {"kind": "github_commit", "repository": "owner/repo", "commit": "…", "subdirectory": "tests"}, "runner_manifest": {"command": ["npm", "test"], "image": "node@sha256:…"}}'></textarea>
-                  <small>At least one test: the public repository commit and the command that runs it.</small>
+                  <label for="test-file">Upload your test</label>
+                  <div class="test-drop" data-test-drop>
+                    <p data-test-file-name>Drag your file here</p>
+                    <button class="button secondary" type="button" data-test-browse>Browse</button>
+                    <input id="test-file" type="file" data-test-file accept=".js,.mjs,.cjs,.py,.json" hidden>
+                  </div>
+                  <small>JavaScript, Python or JSON. Up to 20 KB.</small>
+                  <output class="brief-status" data-test-error data-tone="error" aria-live="polite"></output>
+                  <textarea id="brief-benchmark" name="benchmark" data-brief-benchmark hidden aria-hidden="true" tabindex="-1"></textarea>
                 </div>
                 <div class="brief-field">
-                  <label for="brief-evidence-schema">Evidence schema (JSON)</label>
-                  <textarea id="brief-evidence-schema" name="evidence_schema" data-brief-evidence-schema rows="4" maxlength="20000" spellcheck="false"></textarea>
+                  <label for="brief-evidence-schema">Evidence schema (optional)</label>
+                  <textarea id="brief-evidence-schema" name="evidence_schema" data-brief-evidence-schema rows="4" maxlength="20000" spellcheck="false" placeholder='{"type": "object"}'></textarea>
                 </div>
               </div>
             </section>
@@ -154,9 +160,8 @@
                 <label for="brief-local-amount">Total budget</label>
                 <div class="guided-money"><select id="brief-currency" aria-label="Budget currency" data-budget-unit><optgroup label="Card"><option value="usd" selected>USD · US dollar</option><option value="mxn">MXN · Mexican peso</option><option value="eur">EUR · Euro</option><option value="gbp">GBP · British pound</option><option value="cad">CAD · Canadian dollar</option><option value="jpy">JPY · Japanese yen</option></optgroup><optgroup label="Wallet"><option value="usdc">USDC on Base</option></optgroup></select><input id="brief-local-amount" data-guided-amount type="number" step=".01" min="2.22" inputmode="decimal" placeholder="20.00" required aria-describedby="brief-currency-help"></div>
                 <input id="brief-budget" name="total_budget_usdc" data-brief-budget type="hidden">
-                <small data-evaluation-funding-note hidden>You can draft a code-test project in fiat or USDC. Card checkout opens only when the approved test verifiers are available.</small>
                 <small id="brief-currency-help" data-budget-help aria-live="polite"></small><button type="button" class="button secondary" data-retry-budget hidden>Retry exchange rate</button>
-                <small data-manual-only data-brief-review-share>10% of the total is your review reward, set automatically.</small>
+                <small data-brief-review-share hidden></small>
               </div>
             </section>
             <section class="brief-group" aria-labelledby="brief-group-time">
@@ -379,6 +384,13 @@
         <p>Post your own project.</p>
       </section>
     </main>
+  <dialog class="test-check" data-test-check aria-labelledby="test-check-title">
+    <h2 id="test-check-title" data-test-check-title tabindex="-1"></h2>
+    <progress data-test-check-progress aria-label="Checking"></progress>
+    <p data-test-check-text></p>
+    <ul data-test-check-list hidden></ul>
+    <div class="test-check-actions"><button class="button secondary" type="button" data-test-check-close>Change the file</button><button class="button primary" type="button" data-test-check-continue>Continue</button></div>
+  </dialog>
 
     <script src="posting-auth.js?v=4"></script>
     <script src="phone-wallet-config.js?v=1"></script>
@@ -407,8 +419,9 @@
     <script src="managed-service-core.js?v=20261207f"></script>
     <script src="posting-materials.js?v=3"></script>
     <script src="bounty-composer-v2.js?v=62"></script>
-    <script src="posting-budget.js?v=3"></script>
-    <script src="posting-workspace.js?v=19"></script>
+    <script src="posting-budget.js?v=4"></script>
+    <script src="posting-workspace.js?v=20"></script>
+    <script src="posting-test-file.js?v=1"></script>
     <script src="posting-questions.js?v=6"></script>
     <script src="posting-ai-choice.js?v=1"></script>
     <script src="forest-posting.js?v=8"></script>
