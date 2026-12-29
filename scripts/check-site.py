@@ -241,6 +241,8 @@ REQUIRED_FILES = {
     "cancel.html",
     "evm.js",
     "favicon.svg",
+    "assets/brand/agentizable-icon-claro.svg",
+    "assets/brand/agentizable-icon-oscuro.svg",
     "generated/github-participation.json",
     "generated/public-metrics-policy.json",
     "index.html",
@@ -1868,7 +1870,7 @@ def main() -> int:
             [
                 "<title>",
                 '<meta name="description"',
-                f'<link rel="icon" href="{prefix}favicon.svg" type="image/svg+xml">',
+                f'<link rel="icon" href="{prefix}favicon.svg?v=2" type="image/svg+xml">',
                 f'<link rel="canonical" href="{canonical}">',
             ],
         )

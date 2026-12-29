@@ -208,3 +208,9 @@ html:lang(es) [data-brand-copy="en"],html:not(:lang(es)) [data-brand-copy="es"] 
 @media(prefers-reduced-motion:reduce) {
   :root body :is(.ab-button--primary,.button.primary,a.button:not(.secondary),.market-button-primary,.about-button.primary):active:not(:disabled) { transform:none; }
 }
+
+/* The brand icon: the A with its plant (owner, Dec 29). Dialogs use it instead of the old hexagon. */
+:root .ab-icon { width:auto; height:72px; margin-inline:auto; }
+:root .ab-icon-light, :root[data-theme="light"] .ab-icon-dark { display:none; }
+:root .ab-icon-dark, :root[data-theme="light"] .ab-icon-light { display:block; }
+:root body :is(.auth-rune,.bounty-launcher-rune) { width:auto; height:72px; }
