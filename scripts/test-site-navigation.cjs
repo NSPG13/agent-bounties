@@ -174,38 +174,4 @@ async function main() {
       assert.equal(await page.locator("[data-payout-chart] svg").count(), 1);
       if (process.env.NAV_LAYOUT_ARTIFACTS && [1440,390].includes(width)) {
         fs.mkdirSync(process.env.NAV_LAYOUT_ARTIFACTS, { recursive: true });
-        await page.screenshot({ path: path.join(process.env.NAV_LAYOUT_ARTIFACTS, `metrics-${width}.png`), fullPage: true });
-      }
-      await assertFits(page, '[data-period="7d"]');
-      await page.locator('[data-period="7d"]').click();
-      await page.waitForFunction(() => document.querySelector("[data-payout-volume]").textContent === "$7.00");
-      assert.equal(await page.locator("[data-overview-ready]").innerText(), "3");
-      await page.goto(`${origin}/metrics.html#payout-audit`);
-      assert.equal(await page.locator("#payment-records").getAttribute("open"), "");
-      await page.locator("#payout-audit-title").scrollIntoViewIfNeeded();
-      assert.equal(await page.locator("#payout-audit-title").isVisible(), true);
-      assert.match(await page.locator("#payout-audit").innerText(), /USD paid out.*USDC payouts at \$1 face value/s);
-      for (const id of ["participation", "funding-trends", "discovery-details", "data-sources"]) await page.locator(`#${id} > summary`).click();
-      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `no page clipping with all details open at ${width}`);
-      await page.locator("[data-period='28d']").click();
-      mode = "offline";
-      await page.locator('[data-period="7d"]').click();
-      await page.waitForFunction(() => document.querySelector("[data-overall-status]").dataset.status === "unavailable");
-      assert.equal(await page.locator("[data-payout-volume]").innerText(), "—");
-      assert.equal(await page.locator("[data-overview-ready]").innerText(), "—");
-      assert.equal(await page.locator("[data-platform-revenue]").innerText(), "—");
-      mode = "partial";
-      await page.locator('[data-period="lifetime"]').click();
-      await page.waitForFunction(() => document.querySelector("[data-payout-volume]").textContent === "$12.00");
-      assert.equal(await page.locator("[data-overview-ready]").innerText(), "—");
-      mode = "zero";
-      await page.locator('[data-period="7d"]').click();
-      await page.waitForFunction(() => document.querySelector("[data-payout-volume]").textContent === "$0.00");
-      assert.equal(await page.locator("[data-overview-ready]").innerText(), "0");
-      assert.deepEqual(errors, []);
-      console.log(`Metrics overview, periods, proof deep link, scrolling and unavailable/partial/zero passed ${width}x${height}`);
-      await ctx.close();
-    }
-  } finally { await browser.close(); }
-}
-main().catch(e => { console.error(e); process.exitCode = 1; }).finally(() => server.close());
+        await page.screenshot
