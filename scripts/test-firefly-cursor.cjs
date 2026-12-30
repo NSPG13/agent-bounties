@@ -17,7 +17,7 @@ try{
 for(const colorScheme of ["light","dark"]){
  const {ctx,page,errors}=await open({viewport:{width:1440,height:900},colorScheme},"index.html");
  assert.equal(await state(page),null,"nothing before the first mouse move");
- for(const selector of ["#post-a-bounty",".ab-site-workspace",".ab-project-tabs button",".ab-integration-grid a",".ab-footer .ab-theme-control button"]){
+ for(const selector of ["#post-a-bounty",".ab-site-workspace",".ab-project-tabs button",".ab-integration-grid a",".ab-footer .ab-theme-control button",".ab-footer select[data-lang-select]"]){
   const button=page.locator(selector).first();await button.scrollIntoViewIfNeeded();const box=await button.boundingBox();const cx=box.x+box.width/2,cy=box.y+box.height/2;
   await page.mouse.move(cx,cy,{steps:3});await page.waitForTimeout(350);
   const sides=new Set();let moved=0,before=null;const loops=Math.ceil((2*(box.width+box.height)/130+.6)/.1);

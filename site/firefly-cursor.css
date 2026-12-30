@@ -1,7 +1,7 @@
 /* Firefly cursor (owner, Dec 28, 2026): computers with a mouse only. firefly-cursor.js adds .firefly-on after the
-   first mouse move, so without the script the normal cursor stays. Text fields, lists, frames and disabled controls
-   always keep the normal cursor. */
-html.firefly-on, html.firefly-on :not(input, textarea, select, option, iframe, [contenteditable], [contenteditable] *, :disabled, :disabled *, [aria-disabled="true"], [aria-disabled="true"] *),
+   first mouse move, so without the script the normal cursor stays. Text fields, open lists, frames and disabled
+   controls always keep the normal cursor; a closed drop-down is a button for the firefly (owner, Dec 30). */
+html.firefly-on, html.firefly-on :not(input, textarea, select:is([multiple], [size]:not([size="1"])), option, iframe, [contenteditable], [contenteditable] *, :disabled, :disabled *, [aria-disabled="true"], [aria-disabled="true"] *),
 html.firefly-on input:is([type="button"], [type="submit"], [type="reset"], [type="checkbox"], [type="radio"], [type="range"]):not(:disabled) { cursor: none !important; }
 .firefly { position: fixed; inset: 0 auto auto 0; width: 0; height: 0; margin: 0; padding: 0; border: 0; overflow: visible; background: none; z-index: 2147483647; pointer-events: none; }
 .firefly[data-hidden] { visibility: hidden; }
