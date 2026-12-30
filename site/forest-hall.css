@@ -60,6 +60,8 @@
 .forest-home .ab-hero { padding-top: 3.875rem; }
 .forest-home .ab-hero h1 { max-width: 66.25rem; font-size: var(--brand-h1); line-height: 1.26; }
 .forest-home .ab-hero h1 > .ab-title-line { display: block; margin: 0; text-wrap: balance; }
+/* Let “Buy guaranteed” fit together at 320px within the hero padding. */
+.forest-home .ab-hero h1 > .ab-title-line[data-home-copy="en"]:first-child { margin-inline: -.875rem; }
 html:lang(es) .forest-home .ab-hero [data-home-copy="en"],
 html:not(:lang(es)) .forest-home .ab-hero [data-home-copy="es"],
 html:lang(es) .forest-home .ab-manifesto [data-home-copy="en"],

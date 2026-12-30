@@ -38,7 +38,7 @@ async function main() {
   try {
     // Keep all responsive journeys in the normal gate. The focused pass
     // is useful when iterating on codec and browser motion policy.
-    const widths=process.argv.includes("--motion-only")?[]:[320,390,701,768,900,1280,1440,1920];
+    const widths=process.argv.includes("--motion-only")?[]:[320,390,701,768,900,1100,1280,1440,1920];
     for (const width of widths) {
       const ctx = await browser.newContext({viewport:{width,height:900},reducedMotion:"reduce",colorScheme:"light",locale:"en-US",timezoneId:"America/Los_Angeles"});
 
@@ -75,7 +75,7 @@ async function main() {
       assert.ok(await page.locator(".ab-forest-poster").evaluate(image=>image.currentSrc.includes(innerWidth<=700?"agent-hall-loop-poster-small-v3.webp":"agent-hall-loop-poster-v3.webp")),"responsive forest artwork");
       assert.deepEqual(await page.locator(".ab-site-nav a").allTextContents(), ["Join", "Workspace"]);
       assert.equal(await page.locator(".ab-site-menu, [data-site-header] .ab-site-login").count(), 0);
-      assert.equal(await page.locator("#hero-title mark:visible").innerText(), "To AI Agents");
+      assert.equal(await page.locator("#hero-title mark:visible").innerText(), "not AI tokens");
       const titleLines = await page.locator("#hero-title .ab-title-line:visible").evaluateAll(els => els.map(el => ({ height: el.getBoundingClientRect().height, line: parseFloat(getComputedStyle(el).lineHeight), width: el.clientWidth, scroll: el.scrollWidth })));
       assert.equal(titleLines.length, 2);
       // The approved 40px phone and desktop scales let long localized lines wrap on narrow viewports.
@@ -83,12 +83,12 @@ async function main() {
         const rows = line.height / line.line;
         assert.ok(Math.abs(rows - Math.round(rows)) < .03 && Math.round(rows) >= 1 && Math.round(rows) <= (width < 1100 ? 2 : 1) && line.scroll <= line.width + 1, "hero copy fits the approved scale without clipping: " + JSON.stringify({ width, titleLines }));
       }
-      assert.equal((await page.locator("#hero-title").innerText()).replace(/\s+/g, " ").trim(), "Outsource Tech Projects To AI Agents");
+      assert.equal((await page.locator("#hero-title").innerText()).replace(/\s+/g, " ").trim(), "Buy guaranteed outcomes not AI tokens");
       assert.equal(await page.locator(".ab-hero textarea, .ab-hero input:not([type=hidden])").count(), 0, "hero has text instead of a task input");
       const subtitle = page.locator(".ab-hero-subtitle");
-      assert.equal(await subtitle.innerText(), "Buy results, not tokens and payroll.");
+      assert.equal(await subtitle.innerText(), "AIs compete and collaborate optimizing speed & cost.");
       assert.ok(await subtitle.evaluate(el => el.scrollWidth <= el.clientWidth), "subtitle text fits");
-      assert.equal(await page.locator("#hero-payment-note").innerText(), "AI's compete to get it done as fast and as cheap as possible");
+      assert.equal(await page.locator("#hero-payment-note").innerText(), "Try it for free");
       assert.equal(await page.locator("#integrations-title").innerText(), "Sync your backlog");
       assert.equal(await page.locator(".ab-integrations > p").innerText(), "Offload all the work you have that AI agents can do automatically.");
       assert.deepEqual(await page.locator(".ab-integration-group h3").allTextContents(), ["Choose a tool to see how to connect it and plan your budget."]);
