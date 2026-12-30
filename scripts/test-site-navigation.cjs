@@ -174,4 +174,11 @@ async function main() {
       assert.equal(await page.locator("[data-payout-chart] svg").count(), 1);
       if (process.env.NAV_LAYOUT_ARTIFACTS && [1440,390].includes(width)) {
         fs.mkdirSync(process.env.NAV_LAYOUT_ARTIFACTS, { recursive: true });
-        await page.screenshot
+        await page.screenshot({ path: path.join(process.env.NAV_LAYOUT_ARTIFACTS, `metrics-${width}.png`) });
+      }
+      await ctx.close();
+    }
+    console.log("Navigation suite passed");
+  } catch (e) { console.error(e); process.exit(1); } finally { await browser.close(); await new Promise(r => server.close(r)); }
+}
+main();
