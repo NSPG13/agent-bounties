@@ -579,9 +579,5 @@ html:lang(es) .forest-home .ab-manifesto h2 em { font-style:normal; }
 .forest-home .ab-projects-heading h2 { margin: 0; color: var(--ab-ink); font: 400 var(--brand-h2)/1.15 var(--ab-display); }
 .forest-home .ab-projects-heading p { margin: .75rem 0 0; color: var(--ab-muted); font-size: var(--brand-lead); line-height: 1.5; }
 
-/* The statement is the second largest title; each section intro is a lead (owner, Dec 29 and 30). */
-@media (min-width: 851px) {
-  .forest-home #manifesto-title { --brand-h2: var(--brand-h1); }
-  .forest-home .ab-manifesto .ab-project-intro { max-width: 40ch; }
-}
-.forest-home :is(.ab-manifesto .ab-project-intro, .ab-projects-heading p) { --brand-body-size: var(--brand-lead); }
+/* The statement's subtitle keeps a short line (owner, Dec 29). */
+@media (min-width: 851px) { .forest-home .ab-manifesto .ab-project-intro { max-width: 40ch; } }
