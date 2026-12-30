@@ -63,7 +63,7 @@ The site and the Workspace use five sizes and no others (owner, 2026-12-30): 80,
 ## Motion (owner, Dec 28, 2026)
 
 - Footer river: only the water moves. Each water line draws itself with the current, stays a moment and flows away. The tree, stones and plants stay still.
-- Cursor: a firefly with a blinking yellow-green light, on computers with a mouse only, on the site and in the Workspace. Over any button it flies around the button's edge while a small dot marks the click point. Text fields, lists and disabled controls keep the normal cursor.
+- Cursor: a firefly with a blinking yellow-green light, on computers with a mouse only, on the site and in the Workspace. Over any button or drop-down it flies around the button's edge while a small dot marks the click point. Text fields, open lists and disabled controls keep the normal cursor.
 - With reduced motion the river stands still and the cursor is the normal one.
 
 ## 5. Colors

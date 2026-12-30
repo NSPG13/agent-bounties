@@ -4,8 +4,8 @@
   "use strict";
   if (!window.matchMedia) return;
   const allowed = [matchMedia("(hover: hover) and (pointer: fine)"), matchMedia("(prefers-reduced-motion: no-preference)"), matchMedia("(forced-colors: none)")];
-  const BUTTON = 'button, input[type="button"], input[type="submit"], input[type="reset"], [role="button"], a[class*="button"], .ab-site-nav a, .ab-integration-grid a';
-  const NATIVE = 'input:not([type="button"], [type="submit"], [type="reset"], [type="checkbox"], [type="radio"], [type="range"]), textarea, select, option, iframe, [contenteditable], :disabled, [aria-disabled="true"]';
+  const BUTTON = 'button, input[type="button"], input[type="submit"], input[type="reset"], [role="button"], a[class*="button"], .ab-site-nav a, .ab-integration-grid a, select';
+  const NATIVE = 'input:not([type="button"], [type="submit"], [type="reset"], [type="checkbox"], [type="radio"], [type="range"]), textarea, select:is([multiple], [size]:not([size="1"])), option, iframe, [contenteditable], :disabled, [aria-disabled="true"]';
   const REST = -40, GAP = 9, SPEED = 130, TURN = .16;
   const root = document.documentElement;
   let layer, bug, point, button = null, x = 0, y = 0, shown = false, frame = 0, last = 0, blend = 0, travel = 0, top = null, leaving = null;
