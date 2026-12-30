@@ -69,7 +69,7 @@ nav {
   align-items: center;
   gap: 1.125rem;
   color: var(--muted);
-  font-size: .875rem;
+  font-size: var(--brand-small);
 }
 
 nav a {
@@ -115,7 +115,7 @@ nav a:hover {
 .eyebrow {
   margin: 0 0 1rem;
   color: var(--accent);
-  font-size: .75rem;
+  font-size: var(--brand-small);
   font-weight: 800;
   letter-spacing: 0;
   text-transform: uppercase;
@@ -134,27 +134,27 @@ p {
 
 h1 {
   margin-bottom: 1.25rem;
-  font-size: 6rem;
+  font-size: var(--brand-hero);
   line-height: 0.9;
   letter-spacing: 0;
 }
 
 h2 {
   margin-bottom: 0;
-  font-size: 3rem;
+  font-size: var(--brand-h2);
   line-height: 1;
   letter-spacing: 0;
 }
 
 h3 {
   margin-bottom: .625rem;
-  font-size: 1.25rem;
+  font-size: var(--brand-lead);
 }
 
 .lede {
   max-width: 38.75rem;
   color: #d7e1e4;
-  font-size: 1.375rem;
+  font-size: var(--brand-lead);
   line-height: 1.5;
 }
 
@@ -177,13 +177,13 @@ h3 {
   border-radius: .375rem;
   background: rgba(16, 25, 31, 0.78);
   color: #d7e1e4;
-  font-size: .875rem;
+  font-size: var(--brand-small);
   font-weight: 800;
 }
 
 .live-label {
   color: #8ee0cb;
-  font-size: .75rem;
+  font-size: var(--brand-small);
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
@@ -240,7 +240,7 @@ h3 {
   display: block;
   min-height: 2.125rem;
   color: #f0f4c3;
-  font-size: 1.75rem;
+  font-size: var(--brand-h3);
   font-weight: 850;
   font-variant-numeric: tabular-nums;
   line-height: 1.15;
@@ -255,7 +255,7 @@ h3 {
   display: block;
   margin-top: .3125rem;
   color: #bdc9cc;
-  font-size: .75rem;
+  font-size: var(--brand-small);
   line-height: 1.35;
 }
 
@@ -266,7 +266,7 @@ h3 {
   max-width: 48.75rem;
   margin: .625rem 0 0;
   color: #9fb3b8;
-  font-size: .75rem;
+  font-size: var(--brand-small);
   line-height: 1.45;
 }
 
@@ -346,7 +346,7 @@ h3 {
   gap: .5rem;
   justify-items: end;
   color: var(--muted);
-  font-size: .875rem;
+  font-size: var(--brand-small);
   text-align: right;
 }
 
@@ -441,7 +441,7 @@ h3 {
 
 .opportunity-method {
   font-family: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace;
-  font-size: .8125rem;
+  font-size: var(--brand-small);
 }
 
 .opportunity-empty {
@@ -459,13 +459,13 @@ h3 {
 .bounty-disclosure {
   padding-left: .75rem;
   border-left: .1875rem solid #a36400;
-  font-size: .875rem;
+  font-size: var(--brand-small);
 }
 
 .inventory-note {
   max-width: 73.75rem;
   margin: 1.25rem auto 0;
-  font-size: .875rem;
+  font-size: var(--brand-small);
 }
 
 .leaderboard-section {
@@ -524,7 +524,7 @@ h3 {
 
 .leaderboard-label time {
   color: var(--muted);
-  font-size: .8125rem;
+  font-size: var(--brand-small);
 }
 
 .leaderboard-table {
@@ -553,7 +553,7 @@ h3 {
 .leaderboard-columns {
   min-height: 2.375rem;
   color: var(--muted);
-  font-size: .75rem;
+  font-size: var(--brand-small);
   font-weight: 800;
   text-transform: uppercase;
 }
@@ -575,14 +575,14 @@ h3 {
   margin-top: 1.5rem;
   margin-bottom: 0;
   color: var(--muted);
-  font-size: .875rem;
+  font-size: var(--brand-small);
   line-height: 1.6;
 }
 
 .copy,
 .steps {
   color: var(--muted);
-  font-size: 1.125rem;
+  font-size: var(--brand-body-size);
   line-height: 1.7;
 }
 
@@ -697,7 +697,7 @@ footer a {
   border-radius: .375rem;
   background: var(--panel);
   color: var(--muted);
-  font-size: .875rem;
+  font-size: var(--brand-small);
   font-weight: 800;
 }
 
@@ -713,7 +713,7 @@ footer a {
 
 .page-head h1,
 .policy h1 {
-  font-size: 4rem;
+  font-size: var(--brand-h1);
   line-height: 0.95;
 }
 
@@ -721,14 +721,14 @@ footer a {
 .policy p,
 .policy li {
   color: var(--muted);
-  font-size: 1.125rem;
+  font-size: var(--brand-body-size);
   line-height: 1.7;
 }
 
 .policy h2 {
   margin-top: 2.625rem;
   margin-bottom: .75rem;
-  font-size: 1.75rem;
+  font-size: var(--brand-h3);
 }
 
 .funding-form {
@@ -784,7 +784,7 @@ label {
   display: grid;
   gap: .5rem;
   color: var(--muted);
-  font-size: .875rem;
+  font-size: var(--brand-small);
   font-weight: 800;
 }
 
@@ -854,13 +854,13 @@ textarea {
 
 .legal-consent-heading h3 {
   margin: 0;
-  font-size: 1.125rem;
+  font-size: var(--brand-body-size);
   line-height: 1.3;
 }
 
 .legal-consent-step {
   color: var(--accent-strong);
-  font-size: .75rem;
+  font-size: var(--brand-small);
   font-weight: 850;
   text-transform: uppercase;
 }
@@ -872,7 +872,7 @@ textarea {
   margin: 0;
   padding-left: 1.25rem;
   color: #344148;
-  font-size: .875rem;
+  font-size: var(--brand-small);
   line-height: 1.5;
 }
 
@@ -884,7 +884,7 @@ textarea {
   padding-top: .875rem;
   border-top: 1px solid #cbd6d4;
   color: var(--ink);
-  font-size: .9375rem;
+  font-size: var(--brand-small);
   line-height: 1.5;
 }
 
@@ -953,7 +953,7 @@ textarea {
 }
 
 .policy-summary h2 {
-  font-size: 1.75rem;
+  font-size: var(--brand-h3);
 }
 
 .policy-summary li,
@@ -988,7 +988,7 @@ textarea {
 
 .compact-output {
   margin-top: 1rem;
-  font-size: .875rem;
+  font-size: var(--brand-small);
 }
 
 .refill-topbar {
@@ -997,7 +997,7 @@ textarea {
 
 .refill-private-label {
   color: var(--muted);
-  font-size: .8125rem;
+  font-size: var(--brand-small);
   font-weight: 800;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -1025,7 +1025,7 @@ textarea {
 
 .refill-summary h2 {
   margin: .25rem 0 .625rem;
-  font-size: clamp(2.625rem, 7vw, 4.75rem);
+  font-size: var(--brand-hero);
   line-height: 0.95;
 }
 
@@ -1049,7 +1049,7 @@ textarea {
 .refill-facts dt,
 .refill-commitments dt {
   color: var(--muted);
-  font-size: .75rem;
+  font-size: var(--brand-small);
   font-weight: 850;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -1083,7 +1083,7 @@ textarea {
   display: block;
   margin-top: .3125rem;
   color: var(--muted);
-  font-size: .75rem;
+  font-size: var(--brand-small);
   overflow-wrap: anywhere;
 }
 
@@ -1102,7 +1102,7 @@ textarea {
   width: 100%;
   min-height: 3.625rem;
   justify-content: center;
-  font-size: 1.0625rem;
+  font-size: var(--brand-body-size);
 }
 
 @media (max-width: 720px) {
@@ -1144,7 +1144,7 @@ textarea {
 
 .bounty-row > p:nth-of-type(1) {
   color: var(--accent-strong);
-  font-size: .875rem;
+  font-size: var(--brand-small);
   font-weight: 800;
 }
 
@@ -1227,7 +1227,7 @@ code {
   padding: 0;
   background: transparent;
   font-family: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace;
-  font-size: .9375rem;
+  font-size: var(--brand-small);
   line-height: 1.6;
 }
 
@@ -1313,16 +1313,16 @@ code {
   }
 
   h1 {
-    font-size: 4rem;
+    font-size: var(--brand-h1);
   }
 
   h2 {
-    font-size: 2.375rem;
+    font-size: var(--brand-h2);
   }
 
   .page-head h1,
   .policy h1 {
-    font-size: 3.25rem;
+    font-size: var(--brand-h1);
   }
 
   .protocol-head {
@@ -1422,7 +1422,7 @@ code {
 
   .hero .lede {
     margin-bottom: 0;
-    font-size: 1.25rem;
+    font-size: var(--brand-lead);
     line-height: 1.4;
   }
 
@@ -1450,16 +1450,16 @@ code {
   }
 
   h1 {
-    font-size: 3rem;
+    font-size: var(--brand-h2);
   }
 
   h2 {
-    font-size: 2rem;
+    font-size: var(--brand-h3);
   }
 
   .page-head h1,
   .policy h1 {
-    font-size: 2.75rem;
+    font-size: var(--brand-h2);
   }
 
   .button {
@@ -1469,6 +1469,6 @@ code {
   .leaderboard-row {
     grid-template-columns: 2.625rem minmax(0, 1fr) 3.625rem 4.25rem;
     gap: .5rem;
-    font-size: .8125rem;
+    font-size: var(--brand-small);
   }
 }

@@ -1,10 +1,9 @@
 "use strict";
-// Saved drafts on post.html: a signed-in person sees their account drafts, opens one by
-// its first-party link, and deletes only drafts the server marks deletable.
+// "Post a project" starts empty; a saved draft opens only by its own first-party link.
 const assert = require("node:assert/strict"), fs = require("node:fs"), path = require("node:path"), http = require("node:http");
 const { createHash } = require("node:crypto"), { stable } = require("../site/posting-session.js");
 const { chromium } = require("../tools/browser-layout/node_modules/playwright");
-const site = path.resolve(__dirname, "../site"), shots = process.env.SAVED_DRAFTS_SHOTS || "";
+const site = path.resolve(__dirname, "../site");
 const A = "12345678-1234-4234-8234-123456789abc", B = "22345678-1234-4234-8234-123456789abc";
 const GRANT_OPERATION = "32345678-1234-4234-8234-123456789abc";
 const GRANT = { operation_id: GRANT_OPERATION, expires_at: "2028-01-01T00:00:00Z",
@@ -35,7 +34,7 @@ const drafts = (origin) => ({ schema_version: "agent-bounties/account-drafts-v1"
   const origin = `http://127.0.0.1:${server.address().port}`;
   const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || undefined });
   async function open({ width, theme = "light", signedIn = true, list = "ok", grantsAvailable = true }) {
-    const context = await browser.newContext({ viewport: { width, height: 900 }, deviceScaleFactor: shots ? 2 : 1, reducedMotion: "reduce" });
+    const context = await browser.newContext({ viewport: { width, height: 900 }, reducedMotion: "reduce" });
     await context.addInitScript((value) => { try { localStorage.setItem("agent-bounties.theme", value); } catch (_) {} }, theme);
     const calls = [];
     await context.route("**/*", (route) => {
@@ -83,44 +82,42 @@ const drafts = (origin) => ({ schema_version: "agent-bounties/account-drafts-v1"
     return { context, page, calls, errors };
   }
   try {
-    for (const width of [1440, 390]) for (const theme of ["light", "dark"]) {
-      const { context, page, calls, errors } = await open({ width, theme });
-      const panel = page.locator("[data-saved-drafts]");
-      await panel.locator(".saved-draft").first().waitFor();
-      assert.equal(await panel.evaluate((node) => node.open), true, "with no draft in this tab the list starts open");
-      assert.equal(await panel.locator("[data-saved-drafts-count]").innerText(), "2");
-      assert.equal(await panel.getByRole("link", { name: "Research three competitors" }).getAttribute("href"), `${origin}/post.html?operation_id=${A}#bounty-preview`);
-      assert.equal(await panel.getByRole("link", { name: /Translate the onboarding guide/ }).getAttribute("href"), `${origin}/post.html?operation_id=${B}#bounty-preview`);
-      assert.equal(await panel.locator("[data-saved-draft-delete]").count(), 1, "only the server-deletable draft offers Delete");
-      assert.equal(await panel.locator(`[data-operation-id="${B}"] [data-saved-draft-delete]`).count(), 0);
-      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, "no horizontal scroll");
-      if (shots) {
-        await page.evaluate(() => document.fonts.ready); await panel.scrollIntoViewIfNeeded();
-        await page.screenshot({ path: path.join(shots, `saved-drafts-${width}-${theme}.png`) });
-      }
-      if (width === 1440 && theme === "light") {
-        await panel.getByRole("button", { name: "Delete draft “Research three competitors”" }).click();
-        await panel.getByRole("button", { name: "Delete draft", exact: true }).click();
-        await page.waitForFunction(() => /Deleted/.test(document.querySelector("[data-saved-drafts-status]").textContent));
-        assert.deepEqual(calls.filter((call) => call.method === "POST").map((call) => [call.path, JSON.parse(call.body)]), [[`/v1/site-auth/posting-drafts/${A}/delete`, { expected_revision: 2 }]]);
-        assert.equal(await panel.locator(".saved-draft").count(), 1); assert.equal(await panel.locator("[data-saved-drafts-count]").innerText(), "1");
-        // Opening a saved draft continues that exact operation on this page.
-        await Promise.all([page.waitForURL(`**/post.html?operation_id=${B}#bounty-preview`), panel.getByRole("link", { name: /Translate the onboarding guide/ }).click()]);
-        await panel.locator(".saved-draft").first().waitFor({ state: "attached" });
-        assert.equal(await panel.evaluate((node) => node.open), false, "with a draft open here, the form stays first and the list starts collapsed");
-        await panel.locator("summary").click();
-        assert.equal(await panel.locator(`[data-operation-id="${B}"] .saved-draft-chip`).innerText(), "Open now");
-        assert.equal(await panel.locator(`[data-operation-id="${B}"] [data-saved-draft-delete]`).count(), 0, "the open draft is never deleted from the list");
-      }
+    // "Post a project" opens an empty form: no list of drafts, and nothing from an earlier draft (owner, Dec 30).
+    const START = `${origin}/post.html?mode=manual#project`, objective = "#brief-objective";
+    const settled = (page) => page.evaluate(() => window.AgentBountiesComposer.ready().catch(() => {}));
+    const write = async (page, text) => {
+      await page.locator('[data-brief-mode-choice="manual"]').click(); await page.locator("[data-guided-next]").click(); await page.locator(objective).fill(text);
+    };
+    for (const width of [1440, 390]) for (const signedIn of [true, false]) {
+      const { context, page, calls, errors } = await open({ width, signedIn });
+      assert.equal(await page.locator("[data-saved-drafts]").count(), 0, "no saved-drafts box");
+      await page.goto(`${origin}/post.html?operation_id=${GRANT_OPERATION}`); await settled(page);
+      if (signedIn) await page.waitForFunction(() => document.querySelector("#brief-objective").value === "Publish reproducible benchmarks");
+      else await write(page, "An older idea");
+      calls.length = 0;
+      await page.goto("about:blank"); await page.goto(START); await settled(page);
+      assert.equal(await page.locator(objective).inputValue(), "", "Post a project starts empty");
+      assert.equal(await page.locator("#bounty-preview").isVisible(), false);
+      assert.equal(await page.locator("[data-draft-dialog]").evaluate((el) => el.open), false);
+      assert.equal(await page.locator('[data-brief-mode-choice="manual"]').isVisible(), true, "at the first question");
+      assert.equal(new URL(page.url()).search, "", "the start marker is used once");
+      assert.deepEqual(calls.filter((call) => /delete$/.test(call.path)), [], "saved drafts stay in the account");
+      // A reload, or a return to this address after signing in or adding money, keeps the new work.
+      await write(page, "A new idea");
+      await page.reload(); await settled(page);
+      assert.equal(await page.locator(objective).inputValue(), "A new idea", "a reload keeps the work");
+      const here = page.url(); await page.goto("about:blank"); await page.goto(here); await settled(page);
+      assert.equal(await page.locator(objective).inputValue(), "A new idea", "returning to the same address keeps the work");
+      // A recorded wallet step is never set aside.
+      await page.evaluate(() => window.AgentBountiesWorkflow.createPostingJournal(window).prepare({ predicted_bounty_contract: `0x${"2".repeat(40)}`, bounty_id: `0x${"1".repeat(64)}` }));
+      await page.goto("about:blank"); await page.goto(START); await settled(page);
+      assert.equal(await page.evaluate(() => Boolean(window.AgentBountiesWorkflow.createPostingJournal(window).load())), true);
+      assert.equal(await page.evaluate(() => window.AgentBountiesWorkflow.createClient(window).load()?.brief?.objective), "A new idea");
       assert.deepEqual(errors, []);
       await context.close();
     }
     {
-      const { context, page, calls, errors } = await open({ width: 390 });
-      // Owner review (Dec 17): no agent-grant block and no "Saved to your account" note in the list.
-      await page.locator("[data-saved-drafts]").getByRole("link", { name: "Research three competitors" }).waitFor();
-      assert.equal(await page.locator("[data-agent-draft-grant]").count(), 0);
-      assert.equal((await page.locator("[data-saved-drafts]").innerText()).includes("Open one to continue it here"), false);
+      const { context, page, errors } = await open({ width: 390 });
       await page.goto(`${origin}/post.html?operation_id=${GRANT_OPERATION}`);
       await page.waitForFunction(() => document.querySelector("#brief-objective")?.value === "Publish reproducible benchmarks");
       assert.equal(await page.locator("#brief-criteria").inputValue(), "Pin the environment\nInclude the results");
@@ -136,53 +133,6 @@ const drafts = (origin) => ({ schema_version: "agent-bounties/account-drafts-v1"
       assert.deepEqual(errors, []);
       await context.close();
     }
-    {
-      const { context, page, calls } = await open({ width: 390, grantsAvailable: false });
-      const panel = page.locator("[data-saved-drafts]");
-      await panel.getByRole("link", { name: "Research three competitors" }).waitFor();
-      assert.equal(await panel.locator("[data-agent-draft-grant]").count(), 0);
-      assert.equal(calls.some((call) => call.path.startsWith("/v1/site-auth/posting-draft-grants")), false);
-      await context.close();
-    }
-    {
-      const { context, page, calls } = await open({ width: 390, list: "eligible" });
-      const row = page.locator(`[data-saved-drafts] [data-operation-id="${B}"]`);
-      await row.locator("[data-saved-draft-delete]").click();
-      assert.equal(calls.some(call => call.method === "POST"), false);
-      await row.locator("[data-saved-draft-delete-confirm]").click();
-      await row.waitFor({ state: "detached" });
-      assert.deepEqual(calls.filter(call => call.method === "POST").map(call => [call.path, JSON.parse(call.body)]),
-        [[`/v1/site-auth/posting-drafts/${B}/delete`, { expected_revision: 5 }]]);
-      await context.close();
-    }
-    {
-      // Deleting a loaded draft shifts the server's OFFSET pages; "Load older drafts" must not skip one.
-      const { context, page, calls } = await open({ width: 1440, list: "paged" });
-      const panel = page.locator("[data-saved-drafts]");
-      await panel.locator(".saved-draft").first().waitFor();
-      await panel.getByRole("button", { name: "Delete draft “Research three competitors”" }).click();
-      await panel.getByRole("button", { name: "Delete draft", exact: true }).click();
-      await page.waitForFunction(() => /Deleted/.test(document.querySelector("[data-saved-drafts-status]").textContent));
-      await panel.getByRole("button", { name: "Load older drafts" }).click();
-      await panel.getByRole("link", { name: "An older draft" }).waitFor();
-      assert.equal(await panel.locator(".saved-draft").count(), 1);
-      assert.deepEqual(calls.filter((call) => call.method === "GET").map((call) => call.search), ["", "?offset=49"]);
-      await context.close();
-    }
-    {
-      const { context, page, calls } = await open({ width: 1440, signedIn: false });
-      await page.waitForFunction(() => document.querySelector("[data-saved-drafts]") && true);
-      await page.waitForTimeout(500);
-      assert.ok(calls.length >= 1, "the list was requested");
-      assert.equal(await page.locator("[data-saved-drafts]").isVisible(), false, "signed out: no saved-drafts list");
-      await context.close();
-    }
-    {
-      const { context, page } = await open({ width: 390, list: "down" });
-      await page.waitForFunction(() => /temporarily unavailable/.test(document.querySelector("[data-saved-drafts-status]")?.textContent || ""));
-      assert.equal(await page.locator("[data-saved-drafts]").isVisible(), true, "an unavailable list is said, not hidden as zero drafts");
-      await context.close();
-    }
-    console.log("Saved drafts: listed, opened and deleted on post.html at 1440px and 390px, light and dark");
+    console.log("Posting entry: starts empty, keeps new work, opens a saved draft by its link, at 1440px and 390px");
   } finally { await browser.close(); server.close(); }
 })().catch((error) => { console.error(error); process.exitCode = 1; });

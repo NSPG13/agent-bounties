@@ -48,7 +48,8 @@ const ES = {
 
     // The guided form shows one field at a time.
     if (!await page.locator('textarea[name="description"]').isVisible()) {
-      if (await page.locator('[data-brief-mode-choice="manual"]').isVisible()) await page.locator("[data-guided-next]").click();
+      if (await page.locator('[data-brief-mode-choice="manual"]').isVisible()) await page.locator('[data-brief-mode-choice="manual"]').click();
+      await page.locator("[data-guided-next]").click();
       await page.locator('[data-brief-objective]').fill("Compare support options");
       await page.locator('[data-guided-next]').click();
     }

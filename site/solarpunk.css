@@ -192,14 +192,14 @@ html[data-scene-ready="false"] .scene-plate {
 
 .brand strong {
   font-family: Georgia, "Times New Roman", serif;
-  font-size: 1.19rem;
+  font-size: var(--brand-body-size);
   line-height: 1;
   letter-spacing: .01em;
 }
 
 .brand small {
   color: #a8b5a6;
-  font-size: .75rem;
+  font-size: var(--brand-small);
   font-weight: 800;
   letter-spacing: .18em;
 }
@@ -222,7 +222,7 @@ html[data-scene-ready="false"] .scene-plate {
   border-bottom: 1px solid rgba(223, 234, 213, .24);
   background: transparent;
   color: #d8dfd5;
-  font-size: .83rem;
+  font-size: var(--brand-small);
   font-weight: 720;
   letter-spacing: .02em;
   text-decoration: none;
@@ -292,7 +292,7 @@ html[data-scene-ready="false"] .scene-plate {
     linear-gradient(90deg, rgba(8, 21, 14, .5), rgba(21, 29, 20, .66), rgba(8, 21, 14, .5));
   color: #e9eee3;
   font-family: Georgia, "Times New Roman", serif;
-  font-size: clamp(.82rem, 1.1vw, .98rem);
+  font-size: var(--brand-small);
   font-style: italic;
   letter-spacing: .035em;
   box-shadow: inset 0 1px rgba(255, 255, 255, .08), 0 .5rem 1.75rem rgba(0, 0, 0, .22);
@@ -302,12 +302,11 @@ html[data-scene-ready="false"] .scene-plate {
   margin: 0;
   color: var(--stone-top);
   font-family: "Iowan Old Style", Baskerville, "Palatino Linotype", "Book Antiqua", Georgia, serif;
-  font-size: clamp(2.85rem, 4.15vw, 4.35rem);
+  font-size: var(--brand-hero);
   font-feature-settings: "kern" 1, "liga" 1;
   font-kerning: normal;
   font-weight: 600;
   line-height: .96;
-  letter-spacing: -.035em;
   text-rendering: optimizeLegibility;
   text-wrap: balance;
   -webkit-font-smoothing: antialiased;
@@ -431,7 +430,7 @@ html[data-scene-ready="false"] .scene-plate {
 .metric-pair article > span {
   color: #d9e3d3;
   font-family: Georgia, "Times New Roman", serif;
-  font-size: clamp(.9rem, 1.25vw, 1.1rem);
+  font-size: var(--brand-body-size);
   letter-spacing: .02em;
   text-transform: uppercase;
 }
@@ -439,7 +438,7 @@ html[data-scene-ready="false"] .scene-plate {
 .metric-pair output {
   color: #f0f0df;
   font-family: Georgia, "Times New Roman", serif;
-  font-size: clamp(2.2rem, 3.1vw, 3rem);
+  font-size: var(--brand-h2);
   font-weight: 700;
   line-height: 1;
   text-shadow: 0 .1875rem 0 rgba(0, 0, 0, .5), 0 0 1.5rem rgba(255, 137, 53, .16);
@@ -448,7 +447,7 @@ html[data-scene-ready="false"] .scene-plate {
 .metric-pair small {
   min-height: 1.2em;
   color: #aebca9;
-  font-size: .75rem;
+  font-size: var(--brand-small);
   line-height: 1.2;
 }
 
@@ -476,7 +475,7 @@ html[data-scene-ready="false"] .scene-plate {
 .metric-market-value b {
   color: var(--rune);
   font-family: Inter, ui-sans-serif, system-ui, sans-serif;
-  font-size: .75rem;
+  font-size: var(--brand-small);
   letter-spacing: .12em;
 }
 
@@ -503,7 +502,7 @@ html[data-scene-ready="false"] .scene-plate {
     repeating-linear-gradient(90deg, rgba(255, 255, 255, .08) 0 1px, transparent 1px .4375rem);
   color: #0b170e;
   font-family: Georgia, "Times New Roman", serif;
-  font-size: 1.68rem;
+  font-size: var(--brand-h3);
   font-weight: 800;
   letter-spacing: .015em;
   text-transform: uppercase;
@@ -520,7 +519,7 @@ html[data-scene-ready="false"] .scene-plate {
   max-width: 26.25rem;
   margin: 0;
   color: #c6d1c2;
-  font-size: .75rem;
+  font-size: var(--brand-small);
   letter-spacing: .025em;
   text-align: center;
   text-shadow: 0 2px .5rem #000;
@@ -534,7 +533,7 @@ html[data-scene-ready="false"] .scene-plate {
   max-width: 27.5rem;
   margin: 0;
   color: rgba(219, 227, 215, .68);
-  font-size: .75rem;
+  font-size: var(--brand-small);
   line-height: 1.3;
   text-align: right;
   text-shadow: 0 1px .3125rem #000;
@@ -607,7 +606,7 @@ html[data-scene-ready="false"] .scene-plate {
   border-top: 1px solid rgba(197, 218, 180, .12);
   background: #040b08;
   color: #89978b;
-  font-size: .75rem;
+  font-size: var(--brand-small);
 }
 
 .site-footer nav {
@@ -739,7 +738,7 @@ html[data-scene-ready="false"] .scene-plate {
 .auth-heading p {
   margin: 0 0 .4375rem;
   color: #a7cc5c;
-  font-size: .75rem;
+  font-size: var(--brand-small);
   font-weight: 850;
   letter-spacing: .17em;
   text-transform: uppercase;
@@ -748,17 +747,16 @@ html[data-scene-ready="false"] .scene-plate {
 .auth-heading h2 {
   margin: 0;
   font-family: "Iowan Old Style", Baskerville, Georgia, serif;
-  font-size: clamp(2rem, 6vw, 2.55rem);
+  font-size: var(--brand-h2);
   font-weight: 600;
   line-height: 1;
-  letter-spacing: -.025em;
 }
 
 .auth-heading > span {
   display: block;
   margin-top: .625rem;
   color: #aab6aa;
-  font-size: .8rem;
+  font-size: var(--brand-small);
   line-height: 1.45;
 }
 
@@ -777,7 +775,7 @@ html[data-scene-ready="false"] .scene-plate {
   gap: .4375rem;
   margin-bottom: 1rem;
   color: #bdc8ba;
-  font-size: .75rem;
+  font-size: var(--brand-small);
   font-weight: 730;
   letter-spacing: .035em;
 }
@@ -823,7 +821,7 @@ html[data-scene-ready="false"] .scene-plate {
   outline: 0;
   background: transparent;
   color: #edf3e9;
-  font-size: .94rem;
+  font-size: var(--brand-small);
 }
 
 .auth-input-shell input::placeholder {
@@ -853,7 +851,7 @@ html[data-scene-ready="false"] .scene-plate {
   border: 0;
   background: transparent;
   color: #b5c0b3;
-  font-size: .75rem;
+  font-size: var(--brand-small);
 }
 
 .auth-recovery:hover,
@@ -864,7 +862,7 @@ html[data-scene-ready="false"] .scene-plate {
 .auth-legal {
   margin: .8125rem 0 0;
   color: #7f8d82;
-  font-size: .75rem;
+  font-size: var(--brand-small);
   line-height: 1.5;
   text-align: center;
 }
@@ -885,7 +883,7 @@ html[data-scene-ready="false"] .scene-plate {
   background: linear-gradient(180deg, #b8d95c, #6d9e31);
   color: #0a160d;
   font-family: "Iowan Old Style", Baskerville, Georgia, serif;
-  font-size: 1.12rem;
+  font-size: var(--brand-body-size);
   font-weight: 800;
   letter-spacing: .02em;
   box-shadow: inset 0 1px rgba(255, 255, 255, .38), inset 0 -.1875rem rgba(35, 69, 23, .32), 0 .8125rem 1.75rem rgba(0, 0, 0, .28);
@@ -904,7 +902,7 @@ html[data-scene-ready="false"] .scene-plate {
   gap: .875rem;
   margin: 1.6875rem 0 1.3125rem;
   color: #7d8c81;
-  font-size: .75rem;
+  font-size: var(--brand-small);
   letter-spacing: .07em;
   text-transform: uppercase;
 }
@@ -1002,7 +1000,7 @@ html[data-scene-ready="false"] .scene-plate {
   align-items: center;
   gap: 1.375rem;
   color: #b7c0b4;
-  font-size: .78rem;
+  font-size: var(--brand-small);
 }
 
 .legal-header nav a,
@@ -1021,7 +1019,7 @@ html[data-scene-ready="false"] .scene-plate {
   gap: .6875rem;
   color: #edf1e8;
   font-family: "Iowan Old Style", Baskerville, Georgia, serif;
-  font-size: 1.12rem;
+  font-size: var(--brand-body-size);
   font-weight: 700;
   text-decoration: none;
 }
@@ -1061,7 +1059,7 @@ html[data-scene-ready="false"] .scene-plate {
 .legal-eyebrow {
   margin: 0 0 .875rem;
   color: #a7cc5c;
-  font-size: .75rem;
+  font-size: var(--brand-small);
   font-weight: 800;
   letter-spacing: .16em;
   text-transform: uppercase;
@@ -1072,10 +1070,9 @@ html[data-scene-ready="false"] .scene-plate {
   margin: 0;
   color: #f1f1e6;
   font-family: "Iowan Old Style", Baskerville, Georgia, serif;
-  font-size: clamp(3rem, 8vw, 5.4rem);
+  font-size: var(--brand-hero);
   font-weight: 600;
   line-height: .94;
-  letter-spacing: -.045em;
 }
 
 .legal-main .legal-lede {
@@ -1083,7 +1080,7 @@ html[data-scene-ready="false"] .scene-plate {
   margin: 1.6875rem 0 1.125rem;
   color: #ced7c9;
   font-family: "Iowan Old Style", Baskerville, Georgia, serif;
-  font-size: clamp(1.22rem, 3vw, 1.55rem);
+  font-size: var(--brand-h3);
   line-height: 1.5;
 }
 
@@ -1097,14 +1094,14 @@ html[data-scene-ready="false"] .scene-plate {
   margin: 0 0 .8125rem;
   color: #e5eadc;
   font-family: "Iowan Old Style", Baskerville, Georgia, serif;
-  font-size: clamp(1.42rem, 3vw, 1.9rem);
+  font-size: var(--brand-h3);
   font-weight: 600;
 }
 
 .legal-main p,
 .legal-main li {
   color: #aeb9ad;
-  font-size: .96rem;
+  font-size: var(--brand-small);
   line-height: 1.82;
 }
 
@@ -1144,7 +1141,7 @@ html[data-scene-ready="false"] .scene-plate {
   min-height: 5.375rem;
   border-top: 1px solid rgba(215, 233, 196, .12);
   color: #77857b;
-  font-size: .75rem;
+  font-size: var(--brand-small);
 }
 
 @media (max-width: 640px) {
@@ -1172,14 +1169,14 @@ html[data-scene-ready="false"] .scene-plate {
 }
 
 .auth-dialog [hidden] { display: none !important; }
-.account-setup-steps { display: flex; flex-wrap: wrap; gap: .75rem 1.5rem; list-style: none; padding: 0; margin: 1.5rem 0 .5rem; font: 600 .875rem/1.5 system-ui, sans-serif; color: #a9b9ab; }
+.account-setup-steps { display: flex; flex-wrap: wrap; gap: .75rem 1.5rem; list-style: none; padding: 0; margin: 1.5rem 0 .5rem; font: 600 var(--brand-small)/1.5 system-ui, sans-serif; color: #a9b9ab; }
 .account-setup-steps li { display: flex; align-items: center; gap: .5625rem; }
 .account-setup-steps li[aria-current="step"] { color: #d8f29c; }
 .account-setup-steps span { display: grid; place-items: center; width: 1.875rem; height: 1.875rem; border: 1px solid #52654a; border-radius: 50%; }
 .account-setup-steps [data-complete] span { background: #234632; color: #bff199; }
-.account-setup-note { color: #c2d1bd; font: 400 .875rem/1.6 system-ui, sans-serif; margin: 1.125rem 0 0; }
+.account-setup-note { color: #c2d1bd; font: 400 var(--brand-small)/1.6 system-ui, sans-serif; margin: 1.125rem 0 0; }
 .account-setup-retry { padding: .625rem 1rem; margin-top: .75rem; border: 1px solid #718958; border-radius: .625rem; background: #193b2c; color: #e6f2d1; min-height: 2.75rem; cursor: pointer; }
-.auth-dialog[data-view="setup"] .account-wallets > header > button { min-height: 2.75rem; background: #c7ed8b; color: #122c1d; font-size: .875rem; }
+.auth-dialog[data-view="setup"] .account-wallets > header > button { min-height: 2.75rem; background: #c7ed8b; color: #122c1d; font-size: var(--brand-small); }
 
 .account-identity {
   display: grid;
@@ -1205,7 +1202,7 @@ html[data-scene-ready="false"] .scene-plate {
     linear-gradient(145deg, #6e9e35, #173d2f);
   color: #f2f5df;
   font-family: "Iowan Old Style", Baskerville, Georgia, serif;
-  font-size: .86rem;
+  font-size: var(--brand-small);
   font-weight: 800;
   letter-spacing: .03em;
   box-shadow: inset 0 0 1.125rem rgba(3, 14, 9, .3), 0 0 1.125rem rgba(111, 205, 101, .09);
@@ -1241,13 +1238,13 @@ html[data-scene-ready="false"] .scene-plate {
 .account-identity strong {
   color: #f0f2e9;
   font-family: "Iowan Old Style", Baskerville, Georgia, serif;
-  font-size: 1.05rem;
+  font-size: var(--brand-body-size);
 }
 
 .account-identity > div span,
 .account-identity small {
   color: #9fac9e;
-  font-size: .75rem;
+  font-size: var(--brand-small);
 }
 
 .account-identity button:not(.ab-button) {
@@ -1256,7 +1253,7 @@ html[data-scene-ready="false"] .scene-plate {
   border-radius: 2px .625rem 2px .625rem;
   background: rgba(4, 14, 9, .58);
   color: #d9e6d2;
-  font-size: .75rem;
+  font-size: var(--brand-small);
 }
 
 .account-identity button:not(.ab-button):hover {
@@ -1280,14 +1277,14 @@ html[data-scene-ready="false"] .scene-plate {
   margin: 0;
   color: #e9eee3;
   font-family: "Iowan Old Style", Baskerville, Georgia, serif;
-  font-size: .92rem;
+  font-size: var(--brand-small);
   font-weight: 650;
 }
 
 .account-wallets header p {
   margin: .25rem 0 0;
   color: #849188;
-  font-size: .75rem;
+  font-size: var(--brand-small);
   line-height: 1.4;
 }
 
@@ -1299,7 +1296,7 @@ html[data-scene-ready="false"] .scene-plate {
   border-radius: 2px .75rem 2px .75rem;
   background: rgba(153, 193, 72, .1);
   color: #dcecaf;
-  font-size: .75rem;
+  font-size: var(--brand-small);
   font-weight: 760;
   letter-spacing: .03em;
   transition: background 160ms ease, border-color 160ms ease, transform 160ms ease;
@@ -1340,20 +1337,20 @@ html[data-scene-ready="false"] .scene-plate {
   overflow: hidden;
   color: #d5ded0;
   font-family: "Cascadia Mono", "SFMono-Regular", Consolas, monospace;
-  font-size: .75rem;
+  font-size: var(--brand-small);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .wallet-verified {
   color: #a9cf67;
-  font-size: .75rem;
+  font-size: var(--brand-small);
   font-weight: 800;
   letter-spacing: .075em;
   text-transform: uppercase;
 }
 
-.wallet-pending { color: #dbca91; font-size: .75rem; }
+.wallet-pending { color: #dbca91; font-size: var(--brand-small); }
 .account-wallets [data-wallet-access] { grid-column: 1 / -1; justify-self: start; }
 
 .account-wallets .wallet-remove {
@@ -1362,7 +1359,7 @@ html[data-scene-ready="false"] .scene-plate {
   border-bottom: 1px solid transparent;
   background: transparent;
   color: #7f8d82;
-  font-size: .75rem;
+  font-size: var(--brand-small);
 }
 
 .account-wallets .wallet-remove:hover,
@@ -1378,13 +1375,13 @@ html[data-scene-ready="false"] .scene-plate {
   border-left: 0;
   background: none;
   color: #7f8d82;
-  font-size: .75rem;
+  font-size: var(--brand-small);
 }
 
 .wallet-proof-note {
   margin: .6875rem 0 0;
   color: #76847a;
-  font-size: .75rem;
+  font-size: var(--brand-small);
   line-height: 1.4;
 }
 
@@ -1392,7 +1389,7 @@ html[data-scene-ready="false"] .scene-plate {
   min-height: 1.25em;
   margin: .4375rem 0 0;
   color: #afd06d;
-  font-size: .75rem;
+  font-size: var(--brand-small);
   line-height: 1.4;
 }
 
@@ -1422,7 +1419,7 @@ html[data-scene-ready="false"] .scene-plate {
 .account-stats dt {
   min-height: 2.4em;
   color: #aab7aa;
-  font-size: .75rem;
+  font-size: var(--brand-small);
   font-weight: 760;
   letter-spacing: .055em;
   line-height: 1.2;
@@ -1435,10 +1432,9 @@ html[data-scene-ready="false"] .scene-plate {
   overflow: hidden;
   color: #f1f2e8;
   font-family: "Iowan Old Style", Baskerville, Georgia, serif;
-  font-size: clamp(1.25rem, 2.9vw, 1.75rem);
+  font-size: var(--brand-h3);
   font-variant-numeric: tabular-nums;
   font-weight: 650;
-  letter-spacing: -.035em;
   line-height: 1;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1446,7 +1442,7 @@ html[data-scene-ready="false"] .scene-plate {
 
 .account-stats span {
   color: #748178;
-  font-size: .75rem;
+  font-size: var(--brand-small);
   line-height: 1.25;
 }
 
@@ -1483,14 +1479,14 @@ html[data-scene-ready="false"] .scene-plate {
   margin: 0;
   color: #e9eee3;
   font-family: "Iowan Old Style", Baskerville, Georgia, serif;
-  font-size: .95rem;
+  font-size: var(--brand-small);
   font-weight: 650;
 }
 
 .account-activity header span {
   flex: 0 0 auto;
   color: #94b957;
-  font-size: .75rem;
+  font-size: var(--brand-small);
   letter-spacing: .05em;
   text-transform: uppercase;
 }
@@ -1510,7 +1506,7 @@ html[data-scene-ready="false"] .scene-plate {
   padding: .5625rem 0;
   border-top: 1px solid rgba(196, 221, 176, .08);
   color: #cfd8cb;
-  font-size: .75rem;
+  font-size: var(--brand-small);
   line-height: 1.35;
 }
 
@@ -1523,7 +1519,7 @@ html[data-scene-ready="false"] .scene-plate {
 
 .account-activity li span {
   color: #7f8d82;
-  font-size: .75rem;
+  font-size: var(--brand-small);
   white-space: nowrap;
 }
 
@@ -1541,7 +1537,7 @@ html[data-scene-ready="false"] .scene-plate {
   border-radius: 2px .75rem 2px .75rem;
   background: rgba(112, 151, 56, .055);
   color: #99a696;
-  font-size: .75rem;
+  font-size: var(--brand-small);
   line-height: 1.45;
 }
 
@@ -1560,7 +1556,7 @@ html[data-scene-ready="false"] .scene-plate {
 .auth-switch {
   margin: 1.5rem 0 0;
   color: #8f9c91;
-  font-size: .75rem;
+  font-size: var(--brand-small);
   text-align: center;
 }
 
@@ -1576,7 +1572,7 @@ html[data-scene-ready="false"] .scene-plate {
   min-height: 1.25em;
   margin: .75rem 0 -2px;
   color: #a9cf67;
-  font-size: .75rem;
+  font-size: var(--brand-small);
   line-height: 1.35;
   text-align: center;
 }
@@ -1677,7 +1673,7 @@ html[data-scene-ready="false"] .scene-plate {
 .bounty-launcher-heading > p {
   margin: 0 0 .4375rem;
   color: #b9df65;
-  font-size: .75rem;
+  font-size: var(--brand-small);
   font-weight: 800;
   letter-spacing: .16em;
   text-transform: uppercase;
@@ -1687,9 +1683,8 @@ html[data-scene-ready="false"] .scene-plate {
   margin: 0;
   color: #f1f2e8;
   font-family: "Iowan Old Style", Baskerville, Georgia, serif;
-  font-size: clamp(2.25rem, 5vw, 3.4rem);
+  font-size: var(--brand-h1);
   font-weight: 620;
-  letter-spacing: -.045em;
   line-height: .98;
 }
 
@@ -1698,7 +1693,7 @@ html[data-scene-ready="false"] .scene-plate {
   max-width: 29.375rem;
   margin-top: .75rem;
   color: #aab6aa;
-  font-size: .78rem;
+  font-size: var(--brand-small);
   line-height: 1.5;
 }
 
@@ -1740,7 +1735,7 @@ html[data-scene-ready="false"] .scene-plate {
   border-radius: 50%;
   color: #c5e477;
   font-family: ui-monospace, "Cascadia Code", monospace;
-  font-size: .9rem;
+  font-size: var(--brand-small);
   font-weight: 700;
   box-shadow: inset 0 0 1rem rgba(178, 222, 91, .035);
 }
@@ -1777,21 +1772,20 @@ html[data-scene-ready="false"] .scene-plate {
 
 .bounty-assistant-list strong {
   font-family: "Iowan Old Style", Baskerville, Georgia, serif;
-  font-size: 1.08rem;
+  font-size: var(--brand-body-size);
   font-weight: 650;
-  letter-spacing: -.01em;
 }
 
 .bounty-assistant-list small {
   margin-top: .1875rem;
   color: #859188;
-  font-size: .75rem;
+  font-size: var(--brand-small);
   line-height: 1.3;
 }
 
 .bounty-assistant-list em {
   color: #8fa35f;
-  font-size: .75rem;
+  font-size: var(--brand-small);
   font-style: normal;
   font-weight: 760;
   letter-spacing: .08em;
@@ -1824,7 +1818,7 @@ html[data-scene-ready="false"] .scene-plate {
   padding: .5625rem 0 .8125rem;
   color: #a8b3a9;
   cursor: pointer;
-  font-size: .75rem;
+  font-size: var(--brand-small);
   font-weight: 720;
   letter-spacing: .04em;
 }
@@ -1838,7 +1832,7 @@ html[data-scene-ready="false"] .scene-plate {
   background: rgba(0, 7, 4, .48);
   color: #cbd5c8;
   font-family: ui-monospace, "Cascadia Code", monospace;
-  font-size: .75rem;
+  font-size: var(--brand-small);
   line-height: 1.55;
   white-space: pre-wrap;
 }
@@ -1863,7 +1857,7 @@ html[data-scene-ready="false"] .scene-plate {
   border-radius: .1875rem .875rem .1875rem .875rem;
   background: rgba(174, 218, 83, .08);
   color: #dcebc1;
-  font-size: .75rem;
+  font-size: var(--brand-small);
   font-weight: 760;
   text-decoration: none;
 }
@@ -1881,7 +1875,7 @@ html[data-scene-ready="false"] .scene-plate {
 .bounty-launch-note {
   margin: 1.0625rem 0 0;
   color: #7f8c82;
-  font-size: .75rem;
+  font-size: var(--brand-small);
   line-height: 1.45;
 }
 
@@ -1889,7 +1883,7 @@ html[data-scene-ready="false"] .scene-plate {
   min-height: 1.3em;
   margin: .625rem 0 0;
   color: #b6dc65;
-  font-size: .75rem;
+  font-size: var(--brand-small);
   line-height: 1.4;
 }
 
@@ -2017,7 +2011,7 @@ html[data-scene-ready="false"] .scene-plate {
   }
 
   .stone-title {
-    font-size: clamp(2.7rem, 6.5vw, 3.7rem);
+    font-size: var(--brand-h1);
   }
 
   .market-proof {
@@ -2080,14 +2074,14 @@ html[data-scene-ready="false"] .scene-plate {
   }
 
   .brand strong {
-    font-size: .92rem;
+    font-size: var(--brand-small);
   }
 
   .login-preview {
     min-width: 3.625rem !important;
     min-height: 2.25rem !important;
     padding: 0 .375rem !important;
-    font-size: .75rem !important;
+    font-size: var(--brand-small) !important;
   }
 
   .hero {
@@ -2099,11 +2093,11 @@ html[data-scene-ready="false"] .scene-plate {
     min-height: 1.75rem;
     margin-bottom: .625rem;
     padding: .25rem .875rem;
-    font-size: .75rem;
+    font-size: var(--brand-small);
   }
 
   .stone-title {
-    font-size: clamp(1.9rem, 8.2vw, 2.15rem);
+    font-size: var(--brand-h2);
     line-height: .98;
   }
 
@@ -2139,16 +2133,16 @@ html[data-scene-ready="false"] .scene-plate {
   }
 
   .metric-pair article > span {
-    font-size: .75rem;
+    font-size: var(--brand-small);
     line-height: 1.1;
   }
 
   .metric-pair output {
-    font-size: 2rem;
+    font-size: var(--brand-h3);
   }
 
   .metric-pair small {
-    font-size: .75rem;
+    font-size: var(--brand-small);
   }
 
   .metric-pair > i {
@@ -2164,7 +2158,7 @@ html[data-scene-ready="false"] .scene-plate {
   }
 
   .metric-market-value b {
-    font-size: .75rem;
+    font-size: var(--brand-small);
   }
 
   .hero-action {
@@ -2175,17 +2169,17 @@ html[data-scene-ready="false"] .scene-plate {
     min-width: min(19.375rem, calc(100vw - 1.75rem));
     min-height: 3.75rem;
     padding-inline: 1.75rem;
-    font-size: 1.28rem;
+    font-size: var(--brand-lead);
   }
 
   .hero-action p {
     width: min(20rem, calc(100vw - 1.75rem));
-    font-size: .75rem;
+    font-size: var(--brand-small);
   }
 
   .payment-boundary {
     bottom: .5625rem;
-    font-size: .75rem;
+    font-size: var(--brand-small);
   }
 
   .site-footer {
@@ -2214,12 +2208,12 @@ html[data-scene-ready="false"] .scene-plate {
   }
 
   .bounty-launcher-heading h2 {
-    font-size: 2.35rem;
+    font-size: var(--brand-h2);
   }
 
   .bounty-launcher-heading > span {
     max-width: 19.375rem;
-    font-size: .75rem;
+    font-size: var(--brand-small);
   }
 
   .bounty-assistant-list {
@@ -2242,7 +2236,7 @@ html[data-scene-ready="false"] .scene-plate {
   }
 
   .bounty-launch-note {
-    font-size: .75rem;
+    font-size: var(--brand-small);
   }
 
   .auth-rune {
@@ -2334,7 +2328,7 @@ html[data-scene-ready="false"] .scene-plate {
   }
 
   .account-stats dd {
-    font-size: 1.42rem;
+    font-size: var(--brand-lead);
   }
 
   .account-activity {
@@ -2360,7 +2354,7 @@ html[data-scene-ready="false"] .scene-plate {
   }
 
   .stone-title {
-    font-size: clamp(2.65rem, 4.5vw, 3.55rem);
+    font-size: var(--brand-h1);
   }
 
   .market-proof {
@@ -2395,9 +2389,9 @@ html[data-scene-ready="false"] .scene-plate {
 /* Account review email preferences. */
 body .account-review-emails { padding: 1.125rem; border: 1px solid var(--ab-line); border-radius: 1rem; background: var(--ab-bg); }
 body .account-review-emails h3 { margin: 0 0 .75rem; color: var(--ab-ink); font-family: var(--ab-display); font-weight: 400; }
-body .account-review-emails label { display: flex; align-items: flex-start; gap: .625rem; color: var(--ab-ink); font: 400 .875rem/1.5 var(--ab-body); cursor: pointer; }
+body .account-review-emails label { display: flex; align-items: flex-start; gap: .625rem; color: var(--ab-ink); font: 400 var(--brand-small)/1.5 var(--ab-body); cursor: pointer; }
 body .account-review-emails input { width: 1.125rem; height: 1.125rem; margin: 2px 0 0; accent-color: var(--ab-ink); flex-shrink: 0; }
-body .account-review-emails p { margin: .625rem 0 0; color: var(--ab-muted); font: 400 .75rem/1.5 var(--ab-body); overflow-wrap: anywhere; }
+body .account-review-emails p { margin: .625rem 0 0; color: var(--ab-muted); font: 400 var(--brand-small)/1.5 var(--ab-body); overflow-wrap: anywhere; }
 body .review-email-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .75rem; }
 body .review-email-actions:has(button:not([hidden])) { min-height: 2.5rem; }
 body .review-email-actions button { padding: .5rem .875rem; border: 1px solid var(--ab-line); border-radius: 999px; background: var(--ab-soft); color: var(--ab-ink); cursor: pointer; }
@@ -2408,7 +2402,7 @@ body .review-email-actions button { padding: .5rem .875rem; border: 1px solid va
 .account-inbox ul { list-style: none; margin: 0; padding: 0; }
 .account-inbox li { display: grid; gap: .375rem; padding: .875rem 0; border-bottom: 1px solid var(--ab-line, rgba(196, 221, 176, .16)); overflow-wrap: anywhere; }
 .account-inbox a { color: var(--ab-ink, #dceebf); text-decoration: underline; font-weight: 650; }
-.account-inbox strong { color: var(--ab-ink, #e9eee3); font-size: .85rem; }
+.account-inbox strong { color: var(--ab-ink, #e9eee3); font-size: var(--brand-small); }
 .account-inbox p, .account-inbox small { margin: 0; color: var(--ab-muted, #b8c6b4); line-height: 1.5; }
 .account-inbox button:not(.ab-button) { margin-top: .75rem; padding: .625rem .875rem; }
 
@@ -2418,7 +2412,7 @@ body .review-email-actions button { padding: .5rem .875rem; border: 1px solid va
 .account-inbox-group + .account-inbox-group { margin-top: .375rem; }
 .account-inbox li { gap: .25rem; padding: .75rem 0; }
 .account-inbox-row-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .375rem .75rem; min-width: 0; }
-.account-inbox-chip { flex: 0 0 auto; padding: 2px .625rem; border: 1px solid var(--ab-line, rgba(196, 221, 176, .3)); border-radius: 999px; font-size: .78rem; color: var(--ab-ink, #e9eee3); }
+.account-inbox-chip { flex: 0 0 auto; padding: 2px .625rem; border: 1px solid var(--ab-line, rgba(196, 221, 176, .3)); border-radius: 999px; font-size: var(--brand-small); color: var(--ab-ink, #e9eee3); }
 .account-inbox-tools { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
 .account-inbox .account-inbox-more { margin-top: .25rem; }
 .account-inbox-row-head:has([data-draft-delete]) { flex-wrap: nowrap; align-items: center; }
@@ -2446,12 +2440,12 @@ body .account-collapsible > summary h3 { margin: 0; }
 .account-collapsible.account-review-emails,
 .account-collapsible.account-settings { padding: .75rem 0; border: 0; border-bottom: 1px solid var(--ab-line, rgba(196, 221, 176, .14)); border-radius: 0; background: none; }
 .account-settings > section { padding: 0; border: 0; }
-.account-settings h4 { margin: 0 0 .25rem; color: var(--ab-ink, #e9eee3); font-size: .95rem; }
+.account-settings h4 { margin: 0 0 .25rem; color: var(--ab-ink, #e9eee3); font-size: var(--brand-small); }
 .account-identity .account-signout { justify-self: end; white-space: nowrap; }
 @media (prefers-reduced-motion: reduce) { .account-collapsible > summary::after, .account-inbox-group > summary::after { transition: none; } }
 /* The three section headings read as one set, and their containers stay plain. */
 body .auth-dialog .account-collapsible { background: none; }
-body .auth-dialog .account-collapsible > summary h3 { margin: 0; color: var(--ab-ink, #e9eee3); font: 400 1.15rem/1.25 var(--ab-display, system-ui); letter-spacing: -.01em; }
+body .auth-dialog .account-collapsible > summary h3 { margin: 0; color: var(--ab-ink, #e9eee3); font: 400 var(--brand-h3)/1.25 var(--ab-display, system-ui); }
 body .auth-dialog .account-settings > section { background: none; }
 /* With Sign out beside it, the provider line wraps instead of cutting "Connected with Google". */
 .account-identity small { white-space: normal; overflow-wrap: anywhere; }

@@ -7,10 +7,10 @@ body #auth-dialog[data-view="onboarding"] { width: min(46.25rem, calc(100vw - 1.
 .onboarding-progress { appearance: none; width: 100%; height: .3125rem; border: 0; border-radius: .5rem; background: var(--onb-border); accent-color: #8de05f; }
 .onboarding-progress::-webkit-progress-bar { border-radius: .5rem; background: var(--onb-border); }
 .onboarding-progress::-webkit-progress-value { border-radius: .5rem; background: #8de05f; }
-.onboarding-counter { margin: .625rem 0 1.375rem; color: var(--ab-muted,#b5c3af); font: 500 .8125rem/1.4 system-ui,sans-serif; }
+.onboarding-counter { margin: .625rem 0 1.375rem; color: var(--ab-muted,#b5c3af); font: 500 var(--brand-small)/1.4 system-ui,sans-serif; }
 .onboarding-fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
-.onboarding-question { margin: 0; padding: 0; width: 100%; font: 700 clamp(1.375rem,3vw,1.75rem)/1.2 var(--ab-display,system-ui); letter-spacing: -.02em; }
-.onboarding-hint { margin: .75rem 0 1.125rem; color: var(--ab-muted,#b5c3af); font-size: .875rem; }
+.onboarding-question { margin: 0; padding: 0; width: 100%; font: 700 var(--brand-h3)/1.2 var(--ab-display,system-ui); }
+.onboarding-hint { margin: .75rem 0 1.125rem; color: var(--ab-muted,#b5c3af); font-size: var(--brand-small); }
 .onboarding-choices { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: .75rem; }
 .onboarding-card { position: relative; display: flex; flex-direction: column; gap: .875rem; justify-content: center; min-width: 0; min-height: 7.875rem; padding: 1.25rem 1rem; border: 1px solid var(--onb-border); border-radius: 1rem; background: var(--onb-card); cursor: pointer; box-sizing: border-box; }
 .onboarding-card:hover { border-color: #73b34b; }
@@ -19,16 +19,16 @@ body #auth-dialog[data-view="onboarding"] { width: min(46.25rem, calc(100vw - 1.
 .onboarding-card:focus-within { outline: .1875rem solid #8de05f; outline-offset: .1875rem; }
 .onboarding-card input { position: absolute; right: 1rem; top: 1rem; width: 1.375rem; height: 1.375rem; opacity: 0; }
 .onboarding-icon svg { display: block; width: 1.875rem; height: 1.875rem; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
-.onboarding-choice-label { font: 600 .9375rem/1.35 system-ui,sans-serif; color: inherit; overflow-wrap: anywhere; }
-.onboarding-check { position: absolute; right: .75rem; top: .75rem; display: grid; place-items: center; width: 1.3125rem; height: 1.3125rem; border: 1px solid var(--onb-border); border-radius: 50%; color: transparent; font-size: .875rem; }
+.onboarding-choice-label { font: 600 var(--brand-small)/1.35 system-ui,sans-serif; color: inherit; overflow-wrap: anywhere; }
+.onboarding-check { position: absolute; right: .75rem; top: .75rem; display: grid; place-items: center; width: 1.3125rem; height: 1.3125rem; border: 1px solid var(--onb-border); border-radius: 50%; color: transparent; font-size: var(--brand-small); }
 .onboarding-card:has(input:checked) .onboarding-check { background: #8de05f; border-color: #8de05f; color: #172c1b; }
 .onboarding-actions { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-top: 1.625rem; }
-.onboarding-actions button,.account-onboarding > button { min-height: 2.875rem; border-radius: 999px; padding: .75rem 1.5rem; font: 650 .9375rem/1.3 system-ui,sans-serif; cursor: pointer; }
+.onboarding-actions button,.account-onboarding > button { min-height: 2.875rem; border-radius: 999px; padding: .75rem 1.5rem; font: 650 var(--brand-small)/1.3 system-ui,sans-serif; cursor: pointer; }
 .onboarding-back { border: 1px solid var(--onb-border); background: transparent; color: inherit; }
 .onboarding-next { border: 1px solid #7ac351; background: #8de05f; color: #132817; }
 .account-onboarding button:disabled { cursor: default; opacity: .45; }
 .account-onboarding button:focus-visible { outline: .1875rem solid #8de05f; outline-offset: .1875rem; }
-.onboarding-note-label { display: grid; gap: .5rem; margin-top: 1.25rem; font: 600 .875rem/1.4 system-ui,sans-serif; }
-.onboarding-note-label textarea { width: 100%; box-sizing: border-box; padding: .75rem; border: 1px solid var(--onb-border); border-radius: .75rem; color: inherit; background: var(--onb-card); font: 400 1rem/1.4 system-ui,sans-serif; }
-.onboarding-error { border: 1px solid #b66a54; border-radius: .625rem; padding: .75rem; font: 500 .875rem/1.4 system-ui,sans-serif; }
-@media (max-width: 600px) { .onboarding-choices { grid-template-columns: repeat(2,minmax(0,1fr)); } .onboarding-choices[data-count="3"] { grid-template-columns: 1fr; } .onboarding-choices[data-count="3"] .onboarding-card { flex-direction: row; align-items: center; justify-content: flex-start; min-height: 4.875rem; padding-right: 2.625rem; } .onboarding-card { min-height: 7rem; padding: 1rem .75rem; } .onboarding-card:has(input:checked) { padding: .9375rem .6875rem; } .onboarding-choices[data-count="3"] .onboarding-card:has(input:checked) { padding-right: 2.5625rem; } .onboarding-choice-label { font-size: .875rem; } }
+.onboarding-note-label { display: grid; gap: .5rem; margin-top: 1.25rem; font: 600 var(--brand-small)/1.4 system-ui,sans-serif; }
+.onboarding-note-label textarea { width: 100%; box-sizing: border-box; padding: .75rem; border: 1px solid var(--onb-border); border-radius: .75rem; color: inherit; background: var(--onb-card); font: 400 var(--brand-small)/1.4 system-ui,sans-serif; }
+.onboarding-error { border: 1px solid #b66a54; border-radius: .625rem; padding: .75rem; font: 500 var(--brand-small)/1.4 system-ui,sans-serif; }
+@media (max-width: 600px) { .onboarding-choices { grid-template-columns: repeat(2,minmax(0,1fr)); } .onboarding-choices[data-count="3"] { grid-template-columns: 1fr; } .onboarding-choices[data-count="3"] .onboarding-card { flex-direction: row; align-items: center; justify-content: flex-start; min-height: 4.875rem; padding-right: 2.625rem; } .onboarding-card { min-height: 7rem; padding: 1rem .75rem; } .onboarding-card:has(input:checked) { padding: .9375rem .6875rem; } .onboarding-choices[data-count="3"] .onboarding-card:has(input:checked) { padding-right: 2.5625rem; } .onboarding-choice-label { font-size: var(--brand-small); } }

@@ -22,7 +22,7 @@
 .board-hero p:not(.eyebrow) {
   max-width: 45rem;
   color: var(--guild-muted, var(--simple-muted));
-  font-size: 1.125rem;
+  font-size: var(--brand-body-size);
   line-height: 1.55;
 }
 
@@ -38,7 +38,7 @@
 body.guild-interior .cancel-hero h1 {
   max-width: 42.5rem;
   margin-bottom: .625rem;
-  font-size: 3rem;
+  font-size: var(--brand-h2);
   line-height: 1.05;
 }
 
@@ -98,7 +98,7 @@ body.guild-interior .cancel-hero h1 {
 
 .board-task-card h2 {
   margin: .75rem 0 .625rem;
-  font-size: clamp(1.375rem, 3vw, 1.875rem);
+  font-size: var(--brand-h3);
   line-height: 1.08;
 }
 
@@ -124,7 +124,7 @@ body.guild-interior .cancel-hero h1 {
   border: 1px solid rgba(190, 238, 74, .2);
   border-radius: 999px;
   color: #e8f0e8;
-  font-size: .75rem;
+  font-size: var(--brand-small);
   font-weight: 750;
 }
 
@@ -182,7 +182,7 @@ body.guild-interior .cancel-hero h1 {
   padding: 1.125rem 1.375rem;
   color: var(--guild-text, #f6f7ef);
   cursor: pointer;
-  font-size: 1.0625rem;
+  font-size: var(--brand-body-size);
   font-weight: 850;
   list-style: none;
 }
@@ -194,7 +194,7 @@ body.guild-interior .cancel-hero h1 {
 .inline-workflow > summary::after {
   content: "+";
   color: var(--simple-lime);
-  font-size: 1.5rem;
+  font-size: var(--brand-lead);
 }
 
 .inline-workflow[open] > summary::after {
@@ -253,7 +253,7 @@ body.guild-interior .cancel-hero h1 {
 
 .post-workflow-head p:last-child {
   color: var(--simple-muted);
-  font-size: 1.0625rem;
+  font-size: var(--brand-body-size);
   line-height: 1.6;
 }
 
@@ -291,7 +291,7 @@ body.guild-interior .cancel-hero h1 {
   margin-right: auto;
   margin-left: auto;
   color: var(--simple-muted);
-  font-size: 1.25rem;
+  font-size: var(--brand-lead);
   line-height: 1.55;
 }
 
@@ -325,14 +325,14 @@ body.guild-interior .cancel-hero h1 {
   display: block;
   margin-bottom: .5rem;
   color: var(--simple-lime);
-  font-size: 1.25rem;
+  font-size: var(--brand-lead);
 }
 
 .simple-word p,
 .simple-step p {
   margin: 0;
   color: var(--simple-muted);
-  font-size: 1rem;
+  font-size: var(--brand-small);
   line-height: 1.55;
 }
 
@@ -373,7 +373,7 @@ body.guild-interior .cancel-hero h1 {
   }
 
   body.guild-interior .cancel-hero h1 {
-    font-size: 2.25rem;
+    font-size: var(--brand-h2);
   }
 
   .board-create-button,

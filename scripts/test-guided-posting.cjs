@@ -61,17 +61,18 @@ const server = http.createServer((req, res) => {
       if (width === 320) {
         const language = page.locator("select[data-lang-select]");
         await language.selectOption("es");
-        await page.getByRole("button", {name: "Continuar", exact: true}).waitFor();
+        await page.getByRole("button", {name: "Usar mi app de IA", exact: true}).waitFor();
         const step = page.locator('[data-stage-target="fund"]');
         assert.match(await step.innerText(), /Financiar/);
         assert.ok(await step.evaluate(el => el.getBoundingClientRect().right <= document.documentElement.clientWidth),
           "the Spanish funding step fits on narrow screens");
         await language.selectOption("en");
-        await page.getByRole("button", {name: "Continue", exact: true}).waitFor();
+        await page.getByRole("button", {name: "Use my AI app", exact: true}).waitFor();
       }
       const next=()=>form.locator('[data-guided-next]').click();
       const user=page.locator('#brief-objective');
-      await next();await user.fill('Map the streets walked in my neighborhood');await next();
+      assert.equal(await form.locator('[data-guided-next]').isVisible(),false,"choosing answers the first question");
+      await form.locator('[data-brief-mode-choice="manual"]').click();await next();await user.fill('Map the streets walked in my neighborhood');await next();
       await page.locator('#bounty-composer-input').fill('An Android walking app');await next();
       if(currency==="cad"){
         const profile=require("../crates/verifier-sdk/regression-profiles-v1.json").profiles.find(p=>p.status==="approved");

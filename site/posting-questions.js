@@ -5,36 +5,43 @@
   const q=s=>f.querySelector(s), mode=q("[data-brief-mode]"), next=q("[data-guided-next]"), back=q("[data-guided-back]"), submit=q("[data-composer-submit]"), count=q("[data-question-count]"), bar=q("progress");
   const find=(sel,closest=".brief-field")=>{const el=q(sel);return closest?el?.closest(closest):el;};
   const steps=[
-    ["mode",find("#brief-mode")],["objective",find("#brief-objective")],["description",find("#bounty-composer-input")],
+    ["mode",find("#brief-mode")],["assistant",q("[data-ai-choice]")],["objective",find("#brief-objective")],["description",find("#bounty-composer-input")],
     // Who checks the work comes before how it is checked; the test and its evidence schema share one step (owner, Dec 29).
     ["evaluation",q(".brief-choice")],["tests",q("[data-code-tests]")],["criteria",find("#brief-criteria")],
     ["images",q("[data-bounty-images]")],["files",q("[data-brief-files]")],
     ["budget",find("#brief-budget")],["days",find("#brief-days")]
   ].filter(([,el])=>el);
+  // Someone who comes back to written work goes to it, not to "How would you like to prepare it?".
+  const work=()=>list().find(([key])=>!["mode","assistant"].includes(key))[0];
+  const chosen=()=>extension||mode.value==="ai";
   let active="mode";const isTests=()=>q("[value=code_tests]").checked;
-  function list(){const manual=mode.value==="manual";return steps.filter(([key,el])=> (key!=="mode"||!mode.disabled) && (!["objective","criteria","evaluation","tests"].includes(key)||manual) && (key!=="tests"||isTests()) && (!["images","files"].includes(key)||!el.hidden));}
+  function list(){const manual=mode.value==="manual";return steps.filter(([key,el])=> (key!=="mode"||!mode.disabled) && (key!=="assistant"||(!mode.disabled&&chosen())) && (!["objective","criteria","evaluation","tests"].includes(key)||manual) && (key!=="tests"||isTests()) && (!["images","files"].includes(key)||!el.hidden));}
   // The select says who fills in the form. The extension works on the form itself, so it keeps "manual", and its
-  // button is only marked once the person picks it. Continue without a choice goes on to the form.
+  // button is only marked once the person picks it.
   let extension=false;
   function pressed(){
     if(mode.value==="ai")extension=false;
     for(const c of f.querySelectorAll("[data-brief-mode-choice]")){
       const on=c.dataset.briefModeChoice==="ai"?mode.value==="ai":extension;
-      c.setAttribute("aria-pressed",String(on));c.setAttribute("aria-expanded",String(on));c.disabled=mode.disabled;
+      c.setAttribute("aria-pressed",String(on));c.disabled=mode.disabled;
     }
     q("[data-ai-extensions]")?.toggleAttribute("hidden",!extension);q("[data-ai-apps]")?.toggleAttribute("hidden",mode.value!=="ai");
   }
   function draw(key,focus=false){
     pressed();
-    const l=list();let i=l.findIndex(s=>s[0]===key);if(i<0)i=0; active=l[i][0];
+    const l=list();let i=l.findIndex(s=>s[0]===key);if(i<0)i=l.findIndex(s=>s[0]===work()); active=l[i][0];
     for(const [n,el] of steps)el.toggleAttribute("data-question-off",n!==active);
     for(const sec of f.querySelectorAll(".brief-group"))sec.toggleAttribute("data-question-off",!sec.contains(l[i][1]));
-    q("[data-guided-progress]").hidden=false;bar.max=l.length;bar.value=i+1;count.textContent=document.documentElement.lang==="es"?"Pregunta "+(i+1)+" de "+l.length:"Question "+(i+1)+" of "+l.length;
-    back.hidden=i===0;next.hidden=i===l.length-1;submit.hidden=!next.hidden;
-    // The box for the AI's draft shows at the last step, and right away when "Use my AI app" is chosen.
-    const aiNow=active==="mode"&&mode.value==="ai";
-    const ai=q("[data-ai-options]");if(ai)ai.toggleAttribute("data-question-off",!(next.hidden||aiNow));
-    if(focus)l[i][1].querySelector("textarea:not([disabled]), input:not([type=hidden]):not([hidden]):not([disabled]), select:not([disabled]):not([hidden]), button:not([hidden]):not([disabled])")?.focus();
+    q("[data-guided-progress]").hidden=false;// The logos are a question too, counted before the first choice adds them.
+    const total=l.length+(active==="mode"&&!chosen()?1:0);bar.max=total;bar.value=i+1;count.textContent=document.documentElement.lang==="es"?"Pregunta "+(i+1)+" de "+total:"Question "+(i+1)+" of "+total;
+    // Choosing answers the first question, so it has no Continue (owner, Dec 30).
+    const last=i===l.length-1;back.hidden=i===0;next.hidden=last||active==="mode";submit.hidden=!last;
+    // The box for the AI's draft shows at the last step, and with the app logos when "Use my AI app" is chosen.
+    const aiNow=active==="assistant"&&mode.value==="ai";
+    const ai=q("[data-ai-options]");if(ai)ai.toggleAttribute("data-question-off",!(last||aiNow));
+    if(focus)l[i][1].querySelector("textarea:not([disabled]), input:not([type=hidden]):not([hidden]):not([disabled]), select:not([disabled]):not([hidden]), button:not([hidden]):not([disabled])")?.focus({preventScroll:true});
+    // The next question starts under the header, with its title in view.
+    if(focus){const top=q("[data-guided-progress]").getBoundingClientRect().top,edge=(document.querySelector(".ab-site-header")?.offsetHeight||0)+16;if(top<edge)window.scrollBy({top:top-edge,behavior:"instant"});}
   }
   function valid(){
     const el=steps.find(([n])=>n===active)[1];
@@ -57,10 +64,10 @@
   next.addEventListener("click",()=>step(1));back.addEventListener("click",()=>step(-1));
   f.addEventListener("input",e=>{if(e.target.matches("[data-guided-amount],[data-budget-unit]")){q("[data-budget-unit]").setCustomValidity("");q("[data-guided-amount]").setCustomValidity("");}});
   f.addEventListener("keydown",e=>{if(e.key!=="Enter"||e.isComposing||e.target.matches("textarea,select,button,summary,[type=file]")||next.hidden)return;e.preventDefault();step(1);});
-  document.addEventListener("submit",e=>{if(e.target===f&&!next.hidden){e.preventDefault();e.stopImmediatePropagation();step(1);}},true);
+  document.addEventListener("submit",e=>{if(e.target===f&&submit.hidden){e.preventDefault();e.stopImmediatePropagation();if(!next.hidden)step(1);}},true);
   f.addEventListener("invalid",e=>{const pair=steps.find(([,el])=>el.contains(e.target));if(pair&&active!==pair[0])draw(pair[0]);},true);
   for(const c of [mode,...f.querySelectorAll("[data-brief-evaluation]")])c.addEventListener("change",()=>draw(active));
-  document.querySelector("[data-revise-card]")?.addEventListener("click",()=>draw(list()[0][0],true));
+  document.querySelector("[data-revise-card]")?.addEventListener("click",()=>draw(work(),true));
   document.querySelector("[data-form-jump]")?.addEventListener("click",()=>draw("objective",true));
   window.addEventListener("agent-bounties:journey",()=>draw(active));
   window.addEventListener("agent-bounties:language",()=>draw(active));
@@ -71,13 +78,13 @@
     if(mode.disabled)return;
     extension=c.dataset.briefModeChoice==="manual";
     if(mode.value!==c.dataset.briefModeChoice){mode.value=c.dataset.briefModeChoice;mode.dispatchEvent(new Event("change",{bubbles:true}));}
-    pressed();
-    if(extension)return;
+    if(extension){draw("assistant",true);return;}
     const idea=(q("#bounty-composer-input")?.value||"").trim()||(document.documentElement.lang==="es"?"Quiero publicar un proyecto en Agentizable.ai. Pregúntame qué resultado necesito y prepara el brief.":"I want to post a project on Agentizable.ai. Ask me what result I need, then prepare the brief.");
     try{window.AgentBountyAI?.show(idea);}catch(_){/* The AI panel shows its own status. */}
-    draw(active);
+    draw("assistant",true);
   });
   mode.addEventListener("change",pressed);
   new MutationObserver(pressed).observe(mode,{attributes:true,attributeFilter:["disabled"]});
-  f.dataset.guided="true";pressed();draw(active);
+  const brief=window.AgentBountiesWorkflow?.createClient(window).load()?.brief;
+  f.dataset.guided="true";pressed();draw(brief?.objective||brief?.description||brief?.goal?work():active);
 })();
