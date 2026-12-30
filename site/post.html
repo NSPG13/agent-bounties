@@ -14,23 +14,23 @@
     <meta property="og:description" content="Prepare a project with the AI account that already knows you, then review and post it on Agentizable.ai.">
     <meta property="og:url" content="https://agentizable.ai/post">
     <link rel="stylesheet" href="styles.css">
-    <link rel="stylesheet" href="bounty-composer.css?v=4">
-    <link rel="stylesheet" href="bounty-composer-v2.css?v=5">
-    <link rel="stylesheet" href="ai-bounty-handoff.css?v=5">
-    <link rel="stylesheet" href="posting-questions.css?v=4">
-    <link rel="stylesheet" href="phone-wallet.css?v=6">
-    <link rel="stylesheet" href="wallet-link.css?v=6">
-    <link rel="stylesheet" href="wallet-adapters.css?v=7">
-    <link rel="stylesheet" href="posting-workspace.css?v=9">
-    <link rel="stylesheet" href="marketplace-theme.css?v=6">
-    <link rel="stylesheet" href="funding-guide.css?v=1">
-    <link rel="stylesheet" href="manual-posting.css?v=13">
-    <script src="i18n/es-post.js?v=16" defer></script>
-    <link rel="stylesheet" href="open-entry-default.css?v=3">
-    <link rel="stylesheet" href="site-navigation.css?v=12">
-    <link rel="stylesheet" href="forest-ui.css?v=18">
+    <link rel="stylesheet" href="bounty-composer.css?v=5">
+    <link rel="stylesheet" href="bounty-composer-v2.css?v=6">
+    <link rel="stylesheet" href="ai-bounty-handoff.css?v=6">
+    <link rel="stylesheet" href="posting-questions.css?v=5">
+    <link rel="stylesheet" href="phone-wallet.css?v=7">
+    <link rel="stylesheet" href="wallet-link.css?v=7">
+    <link rel="stylesheet" href="wallet-adapters.css?v=8">
+    <link rel="stylesheet" href="posting-workspace.css?v=10">
+    <link rel="stylesheet" href="marketplace-theme.css?v=7">
+    <link rel="stylesheet" href="funding-guide.css?v=2">
+    <link rel="stylesheet" href="manual-posting.css?v=14">
+    <script src="i18n/es-post.js?v=17" defer></script>
+    <link rel="stylesheet" href="open-entry-default.css?v=4">
+    <link rel="stylesheet" href="site-navigation.css?v=13">
+    <link rel="stylesheet" href="forest-ui.css?v=19">
     <link rel="stylesheet" href="button-press.css?v=3">
-    <link rel="stylesheet" href="brand-guide.css?v=4">
+    <link rel="stylesheet" href="brand-guide.css?v=5">
     <link rel="stylesheet" href="firefly-cursor.css?v=2">
     <script src="firefly-cursor.js?v=3" defer></script>
     <script src="forest-theme.js?v=2"></script>
@@ -56,11 +56,6 @@
     <main class="posting-workspace" aria-label="Draft and review your project">
       <section class="conversation-panel">
         <p class="posting-receipt" data-recorded-posting hidden>A wallet step is recorded. <a data-posting-receipt-link>Check funding and return to the board →</a></p>
-        <details class="saved-drafts" data-saved-drafts hidden>
-          <summary>Your saved drafts (<span data-saved-drafts-count>0</span>)</summary>
-          <ul class="saved-drafts-list" data-saved-drafts-list></ul>
-          <p class="saved-drafts-status" data-saved-drafts-status role="status"></p>
-        </details>
 
         <ol class="ab-post-steps" aria-label="Create a project"><li><button type="button" data-stage-target="details" aria-current="step"><span>1</span>Details</button></li><li><button type="button" data-stage-target="review"><span>2</span>Review</button></li><li><button type="button" data-stage-target="fund" disabled><span>3</span>Fund</button></li></ol>
         <form id="bounty-composer-form" class="chat-composer-form">
@@ -69,11 +64,16 @@
           <div data-posting-funding-info hidden><span></span><a id="contest-link" href="open-contest.html">Post an open competition</a></div>
           <div class="guided-progress" data-guided-progress hidden><span data-question-count role="status"></span><progress aria-label="Posting progress" value="1" max="7"></progress></div>
           <div class="brief-field brief-mode-field" role="group" aria-labelledby="brief-mode-title">
-            <span class="brief-mode-title" id="brief-mode-title">How would you like to prepare it?</span>
+            <h3 class="brief-mode-title" id="brief-mode-title">How would you like to prepare it?</h3>
             <div class="brief-mode-choices">
-              <button type="button" class="brief-mode-choice" data-brief-mode-choice="manual" aria-pressed="false" aria-expanded="false" aria-controls="ai-extensions"><strong>Use a browser extension</strong></button>
-              <button type="button" class="brief-mode-choice" data-brief-mode-choice="ai" aria-pressed="false" aria-expanded="false" aria-controls="ai-apps"><strong>Use my AI app</strong></button>
+              <button type="button" class="brief-mode-choice" data-brief-mode-choice="manual" aria-pressed="false"><strong>Use a browser extension</strong></button>
+              <button type="button" class="brief-mode-choice" data-brief-mode-choice="ai" aria-pressed="false"><strong>Use my AI app</strong></button>
             </div>
+            <!-- The choice still lives in this select, which the posting scripts read; the buttons set it. -->
+            <select id="brief-mode" data-brief-mode hidden aria-hidden="true" tabindex="-1"><option value="manual">Fill in the form</option><option value="ai">Use my AI app</option></select>
+          </div>
+          <div class="brief-field brief-mode-field" data-ai-choice role="group" aria-labelledby="ai-choice-title">
+            <h3 class="brief-mode-title" id="ai-choice-title">Choose your AI</h3>
             <div class="ai-choice-panel" id="ai-extensions" data-ai-extensions hidden>
               <div class="ai-choices" role="group" aria-label="Choose your AI extension">
                 <button type="button" class="ai-choice" data-ai-extension="chatgpt" aria-pressed="false"><img class="ai-logo ai-logo--chatgpt" src="assets/solarpunk/provider-openai.svg" alt="" width="40" height="40"><strong data-i18n-skip>ChatGPT</strong></button>
@@ -92,8 +92,6 @@
               <p class="ai-choice-status" data-ai-app-status role="status"></p>
               <a class="ai-choice-link" data-ai-app-link hidden target="_blank" rel="noopener noreferrer">Get the app</a>
             </div>
-            <!-- The choice still lives in this select, which the posting scripts read; the buttons set it. -->
-            <select id="brief-mode" data-brief-mode hidden aria-hidden="true" tabindex="-1"><option value="manual">Fill in the form</option><option value="ai">Use my AI app</option></select>
           </div>
           <fieldset class="brief-details">
             <legend>Project details</legend>
@@ -400,6 +398,7 @@
     <script src="phone-wallet-config.js?v=1"></script>
     <script src="phone-wallet.js?v=9"></script>
     <script src="marketplace-workflow.js?v=18"></script>
+    <script src="posting-entry.js?v=1"></script>
     <script src="open-contest.js?v=6"></script>
     <script src="posting-session.js?v=16"></script>
     <script src="funding-readiness.js?v=4"></script>
@@ -426,10 +425,9 @@
     <script src="posting-budget.js?v=4"></script>
     <script src="posting-workspace.js?v=20"></script>
     <script src="posting-test-file.js?v=1"></script>
-    <script src="posting-questions.js?v=6"></script>
+    <script src="posting-questions.js?v=7"></script>
     <script src="posting-ai-choice.js?v=1"></script>
     <script src="forest-posting.js?v=9"></script>
-    <script src="posting-drafts.js?v=3"></script>
   <!-- shared-footer:start -->
 <footer class="ab-footer">
   <div class="ab-footer-main">

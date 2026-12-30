@@ -15,9 +15,8 @@
 .ai-handoff h2 {
   margin: .1875rem 0 .5rem;
   color: var(--chat-text);
-  font-size: clamp(1.25rem, 4vw, 1.75rem);
+  font-size: var(--brand-h3);
   line-height: 1.18;
-  letter-spacing: -0.035em;
 }
 
 .ai-handoff p { line-height: 1.5; }
@@ -26,13 +25,13 @@
 .ai-safety-note {
   margin: 0;
   color: var(--chat-muted);
-  font-size: .8125rem;
+  font-size: var(--brand-small);
 }
 
 .ai-handoff-eyebrow {
   margin: 0;
   color: var(--chat-lime);
-  font-size: .75rem;
+  font-size: var(--brand-small);
   font-weight: 850;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -48,7 +47,7 @@
 
 .ai-original span {
   color: var(--chat-muted);
-  font-size: .75rem;
+  font-size: var(--brand-small);
   font-weight: 750;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -91,8 +90,8 @@
 
 .ai-provider-grid strong,
 .ai-provider-grid span { display: block; }
-.ai-provider-grid strong { color: var(--chat-lime); font-size: .9375rem; }
-.ai-provider-grid span { margin-top: .3125rem; color: var(--chat-muted); font-size: .75rem; }
+.ai-provider-grid strong { color: var(--chat-lime); font-size: var(--brand-small); }
+.ai-provider-grid span { margin-top: .3125rem; color: var(--chat-muted); font-size: var(--brand-small); }
 
 .ai-connector-setup,
 .ai-prompt-details,
@@ -105,7 +104,7 @@
 .ai-connector-setup summary,
 .ai-prompt-details summary {
   color: #eaf0e7;
-  font-size: .8125rem;
+  font-size: var(--brand-small);
   font-weight: 750;
   cursor: pointer;
 }
@@ -113,7 +112,7 @@
 .ai-connector-setup p,
 .ai-connector-setup ul {
   color: var(--chat-muted);
-  font-size: .75rem;
+  font-size: var(--brand-small);
   line-height: 1.5;
 }
 
@@ -135,7 +134,7 @@
 .ai-mcp-row button,
 .ai-prompt-details > button {
   padding: .5rem .6875rem;
-  font-size: .75rem;
+  font-size: var(--brand-small);
 }
 
 .ai-prompt-details textarea,
@@ -148,17 +147,17 @@
   padding: .6875rem;
   background: #06100b;
   color: #dce5dc;
-  font: .75rem/1.45 ui-monospace, SFMono-Regular, Consolas, monospace;
+  font: var(--brand-small)/1.45 ui-monospace, SFMono-Regular, Consolas, monospace;
 }
 
-.ai-return label { color: #eef3eb; font-size: .8125rem; }
+.ai-return label { color: #eef3eb; font-size: var(--brand-small); }
 .ai-return .button { min-height: 2.5rem; }
 
 [data-ai-import-status] {
   display: block;
   margin-top: .5rem;
   color: var(--chat-muted);
-  font-size: .75rem;
+  font-size: var(--brand-small);
 }
 
 [data-ai-import-status][data-tone="success"] { color: var(--chat-lime); }

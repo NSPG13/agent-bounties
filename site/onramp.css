@@ -87,7 +87,7 @@
 
 .onramp-facts dt,
 .onramp-balances dt {
-  font-size: 0.78rem;
+  font-size: var(--brand-small);
   letter-spacing: 0.08em;
   text-transform: uppercase;
   opacity: 0.72;

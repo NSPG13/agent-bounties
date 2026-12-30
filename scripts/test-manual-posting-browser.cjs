@@ -37,7 +37,7 @@ const server = http.createServer((req, res) => {
       await page.waitForFunction(() => /parent competition|could not be verified/.test(document.querySelector("[data-bounty-launch-status]").textContent));
       // Older links to #post-a-bounty go straight to the form.
       await page.goto(origin + "/#post-a-bounty");
-      await page.waitForURL("**/post.html?mode=manual#project");
+      await page.waitForURL(/\/post\.html(?:\?mode=manual)?#project$/);
       // All homepage entry points use the same label and open the same form.
       for (const selector of ["#post-a-bounty", "#how-it-works [data-bounty-open]", ".ab-closing [data-bounty-open]", "[data-footer-post]"]) {
         await page.goto(origin);
@@ -45,7 +45,7 @@ const server = http.createServer((req, res) => {
         assert.equal(await entry.innerText(), "Post a project");
         assert.equal(await entry.getAttribute("aria-haspopup"), null, "the entry no longer announces a dialog");
         await entry.click();
-        await page.waitForURL("**/post.html?mode=manual#project");
+        await page.waitForURL(/\/post\.html(?:\?mode=manual)?#project$/);
       }
       // Owner, Dec 29: no card box, no extension column; the section is centered.
       assert.equal(await page.locator(".posting-ai-help").count(), 0);
@@ -53,13 +53,18 @@ const server = http.createServer((req, res) => {
       const heading = await page.locator("#project").evaluate(el => { const r = document.createRange(); r.selectNodeContents(el); const b = r.getBoundingClientRect(), m = document.querySelector('main').getBoundingClientRect(); return b.left + b.width / 2 - m.left - m.width / 2; });
       assert.ok(Math.abs(heading) <= 2, `the title is centered (${heading})`);
       assert.equal(await page.locator("[data-brief-mode]").inputValue(), "manual");
-      // Owner, Dec 29: a browser extension or an AI app, shown with their logos. Continue goes on to the form.
+      // Owner, Dec 29: a browser extension or an AI app, and then their logos. Dec 30: choosing answers the question.
       const choices = page.locator("[data-brief-mode-choice]");
       assert.deepEqual(await choices.evaluateAll(els => els.map(el => [el.dataset.briefModeChoice, el.getAttribute("aria-pressed")])), [["manual", "false"], ["ai", "false"]]);
       assert.equal(await page.locator("[data-brief-mode]").isVisible(), false, "the dropdown is gone");
       assert.deepEqual(await choices.allInnerTexts(), ["Use a browser extension", "Use my AI app"]);
+      assert.equal(await page.locator("[data-guided-next]").isVisible(), false, "the first question has no Continue");
+      assert.equal(await page.locator("[data-composer-submit]").isVisible(), false);
+      const steps = await page.locator("[data-question-count]").innerText();
       await page.locator('[data-brief-mode-choice="manual"]').click();
       assert.equal(await page.locator("[data-brief-mode]").inputValue(), "manual");
+      assert.equal(await page.locator("[data-brief-mode-choice]:visible").count(), 0, "choosing goes on to the logos");
+      assert.equal(await page.locator("[data-question-count]").innerText(), steps.replace("1", "2"), "the number of questions stays the same");
       assert.deepEqual(await page.locator("[data-ai-extension]:visible").allInnerTexts(), ["ChatGPT", "Claude"]);
       await page.locator('[data-ai-extension="claude"]').click();
       await page.locator("[data-ai-extension-link]").waitFor({ state: "visible" });
@@ -116,6 +121,7 @@ const server = http.createServer((req, res) => {
       await page.reload();
       assert.equal(await page.locator('[name="evaluation_mode"]:checked').inputValue(), "human_review", "the choice is saved with the brief");
       assert.equal(await page.locator("[data-brief-objective]").inputValue(), "Compare competitor prices");
+      assert.equal(await page.locator("[data-brief-objective]").isVisible(), true, "written work opens at the work, not at the first question");
       assert.equal(await page.locator("[data-manual-review-consent]").count(), 0, "no separate review checkbox");
       assert.equal(await page.locator("[data-posting-basics]").count(), 0, "the form opens without the explainer box");
       await visit("[data-composer-submit]");await page.locator("[data-composer-submit]").click();
@@ -152,6 +158,7 @@ const server = http.createServer((req, res) => {
       await page.screenshot({path:`target/manual-posting/review-${width}.png`,fullPage:true});
       await page.locator("[data-brief-mode]").evaluate(el => { el.value = "ai"; el.dispatchEvent(new Event("change", { bubbles: true })); });
       assert.equal(await page.locator("[data-brief-objective]").isVisible(), false, "AI mode hides the manual fields");
+      await page.locator("[data-draft-close]").click();
       await visit("[data-ai-options] > summary");assert.equal(await page.locator("[data-ai-options] > summary").isVisible(), true, "AI mode shows the AI handoff");
       assert.deepEqual(externalWrites, [], "preparation never calls a model, publishes or requests payment");
       assert.deepEqual(errors, []);

@@ -5,7 +5,7 @@
 }
 .ab-integrations h2 {
   margin: 0;
-  font: 400 clamp(1.875rem, 4.5vw, 3.25rem)/1.12 var(--ab-display);
+  font: 400 var(--brand-h1)/1.12 var(--ab-display);
   text-align: center;
   text-wrap: balance;
 }
@@ -18,7 +18,7 @@
 .ab-integration-group h3 {
   margin: 0 0 .625rem;
   color: var(--ab-muted);
-  font: 700 .875rem/1.4 var(--ab-body);
+  font: 700 var(--brand-small)/1.4 var(--ab-body);
 }
 .ab-integration-grid {
   display: grid;
@@ -58,7 +58,7 @@
 
 /* Cinematic forest atmosphere, independent of task/account/payment state. */
 .forest-home .ab-hero { padding-top: 3.875rem; }
-.forest-home .ab-hero h1 { max-width: 66.25rem; font-size: clamp(1.625rem, 7.5vw, 3.375rem); line-height: 1.26; }
+.forest-home .ab-hero h1 { max-width: 66.25rem; font-size: var(--brand-h1); line-height: 1.26; }
 .forest-home .ab-hero h1 > .ab-title-line { display: block; margin: 0; text-wrap: balance; }
 html:lang(es) .forest-home .ab-hero [data-home-copy="en"],
 html:not(:lang(es)) .forest-home .ab-hero [data-home-copy="es"],
@@ -68,7 +68,7 @@ html:lang(es) .forest-home .ab-closing [data-home-copy="en"],
 html:not(:lang(es)) .forest-home .ab-closing [data-home-copy="es"] { display: none; }
 .forest-home:lang(es) .ab-hero h1 {
   max-width: 67.5rem;
-  font-size: clamp(1.875rem, 5vw, 4rem);
+  font-size: var(--brand-h1);
   line-height: 1.12;
 }
 .forest-home .ab-hero-subtitle { margin-top: 1.75rem; margin-bottom: 1rem; text-wrap: balance; }
@@ -93,7 +93,7 @@ html:not(:lang(es)) .forest-home .ab-closing [data-home-copy="es"] { display: no
 .forest-home .ab-task-form { display: flex; flex-direction: column; gap: 1.25rem; }
 .forest-home .ab-task-actions { --ab-post-width: 22.5rem; --ab-post-height: 4.02rem; margin-top: 0; }
 .forest-home .ab-task-actions .ab-button { width: min(100%, var(--ab-post-width)); min-width: 0; min-height: var(--ab-post-height); }
-.ab-payment-note { margin: 0; text-wrap: balance; color: var(--ab-muted); font-size: clamp(.875rem, 1.15vw, 1rem); line-height: 1.5; text-shadow: 0 2px .75rem #000; }
+.ab-payment-note { margin: 0; text-wrap: balance; color: var(--ab-muted); font-size: var(--brand-small); line-height: 1.5; text-shadow: 0 2px .75rem #000; }
 .forest-home .ab-ai-shortcut { color: #edf1e8; background: #07110ca6; border-radius: 1.25rem; padding: .4375rem .9375rem; }
 /* Retain the open view of the actors without compositing a transparent
    hero-sized tile over the canvas. */
@@ -127,13 +127,13 @@ html:not(:lang(es)) .forest-home .ab-closing [data-home-copy="es"] { display: no
 .forest-home .ab-closing .ab-closing-title--es,
 .forest-home .ab-closing .ab-closing-title--en {
   max-width: 53.75rem;
-  font-size: clamp(2.25rem, 6vw, 4.75rem);
+  font-size: var(--brand-hero);
   text-wrap: balance;
 }
 .forest-home .ab-closing .ab-closing-title--es strong,
 .forest-home .ab-closing .ab-closing-title--en strong { font-weight: inherit; color: var(--ab-accent); }
 @media (max-width: 700px) {
-  .forest-home .ab-closing h2[data-home-copy] { font-size: min(2.25rem, 9.4vw); }
+  .forest-home .ab-closing h2[data-home-copy] { font-size: var(--brand-h2); }
   .forest-home .ab-hero { padding-top: 2rem; }
   .forest-home .ab-task-actions { --ab-post-width: 20rem; }
   .ab-forest-poster, .ab-forest-video { object-position: center bottom; }
@@ -173,12 +173,12 @@ html:not(:lang(es)) .forest-home .ab-closing [data-home-copy="es"] { display: no
 /* One shared size: the designed size, or smaller when the longest value (counted by solarpunk-home.js) would leave its cell. */
 .forest-home .ab-metric { container-type: inline-size; }
 .forest-home .ab-metric strong, .forest-home .ab-metric output { --ab-metric-size: clamp(2.25rem, 4vw, 4rem); font-size: var(--ab-metric-size); font-size: min(var(--ab-metric-size), calc(100cqi / (var(--ab-metric-chars, 1) * .62))); color: var(--ab-moss); }
-.forest-home .ab-metric span { font-size: 1.0625rem; margin-top: .875rem; }
+.forest-home .ab-metric span { font-size: var(--brand-body-size); margin-top: .875rem; }
 .forest-home [data-market-status][hidden] { display: none; }
 
 /* A quiet forest invitation with independent firefly glows. */
 .ab-manifesto { position: relative; isolation: isolate; max-width: 100rem; margin: 0 auto; padding: clamp(4.375rem, 7vw, 6.75rem) 3.75rem 0; text-align: center; background: radial-gradient(ellipse at 50% 60%, #8ccd690e, transparent 66%); }
-.ab-manifesto h2 { scroll-margin-top: 2rem; position: relative; margin: 0 auto; max-width: 75rem; font: 400 clamp(2.125rem, 4.7vw, 4.75rem)/1.14 var(--ab-display); letter-spacing: -.025em; text-wrap: balance; }
+.ab-manifesto h2 { scroll-margin-top: 2rem; position: relative; margin: 0 auto; max-width: 75rem; font: 400 var(--brand-hero)/1.14 var(--ab-display); text-wrap: balance; }
 .ab-manifesto h2 strong { display: block; margin-top: .3em; font-weight: 400; color: #07110c; }
 .ab-manifesto h2 strong span { background: var(--ab-accent); padding: .03em .06em .07em; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 .ab-manifesto h2 em { font-style: normal; color: var(--ab-ink); text-decoration: underline; text-decoration-color: var(--ab-moss); text-decoration-thickness: 2px; text-underline-offset: .12em; }
@@ -198,20 +198,20 @@ html:lang(es) .ab-manifesto h2 strong { font-weight: 700; }
 @media (min-width: 1100px) {
   .forest-home .ab-hero { padding-top: 3.375rem; }
   .forest-home .ab-hero-content { max-width: 90rem; }
-  .forest-home .ab-hero h1 { max-width: 88.75rem; font-size: clamp(4rem, 4.5vw, 5.375rem); line-height: 1.18; }
-  .forest-home .ab-hero-subtitle { max-width: 66.25rem; margin: 2.125rem auto 1rem; font-size: clamp(1.5rem, 1.6vw, 1.875rem); }
+  .forest-home .ab-hero h1 { max-width: 88.75rem; font-size: var(--brand-hero); line-height: 1.18; }
+  .forest-home .ab-hero-subtitle { max-width: 66.25rem; margin: 2.125rem auto 1rem; font-size: var(--brand-h3); }
   .forest-home .ab-task-form { max-width: 70rem; }
   .forest-home .ab-task-actions { --ab-post-width: 28rem; --ab-post-height: 4.8rem; }
-  .forest-home .ab-button:not(.ab-button--compact) { min-height: 4rem; padding: 1.125rem 1.875rem; font-size: 1.375rem; }
+  .forest-home .ab-button:not(.ab-button--compact) { min-height: 4rem; padding: 1.125rem 1.875rem; font-size: var(--brand-lead); }
   .forest-home .ab-process { max-width: 92.5rem; }
-  .forest-home .ab-section-title { max-width: 68.75rem; font-size: clamp(4.5rem, 5vw, 5.5rem); }
-  .forest-home .ab-overline, .forest-home .ab-step-number { font-size: 1.125rem; }
-  .forest-home .ab-faq h2 { font-size: 4rem; max-width: 68.75rem; }
+  .forest-home .ab-section-title { max-width: 68.75rem; font-size: var(--brand-hero); }
+  .forest-home .ab-overline, .forest-home .ab-step-number { font-size: var(--brand-body-size); }
+  .forest-home .ab-faq h2 { font-size: var(--brand-h1); max-width: 68.75rem; }
   .forest-home .ab-faq { max-width: 87.5rem; }
-  .forest-home .ab-faq h3 { font-size: 1.5625rem; }
-  .forest-home .ab-faq p { font-size: 1.1875rem; }
-  .forest-home .ab-closing h2 { font-size: 4.75rem; }
-  .forest-home .ab-closing p { font-size: 1.5rem; }
+  .forest-home .ab-faq h3 { font-size: var(--brand-h3); }
+  .forest-home .ab-faq p { font-size: var(--brand-body-size); }
+  .forest-home .ab-closing h2 { font-size: var(--brand-hero); }
+  .forest-home .ab-closing p { font-size: var(--brand-lead); }
 }
 @media (min-width: 701px) and (max-width: 1099px) {
   .forest-home .ab-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -226,9 +226,9 @@ html:lang(es) .ab-manifesto h2 strong { font-weight: 700; }
   .forest-home .ab-metric + .ab-metric { border-left: 0; border-top: 1px solid var(--ab-line); }
   .forest-home .ab-metric + .ab-metric::before { top: -.1875rem; left: calc(50% - 2px); }
   .forest-home .ab-metric strong, .forest-home .ab-metric output { --ab-metric-size: 2.625rem; }
-  .forest-home .ab-metric span { font-size: 1rem; margin-top: .5625rem; }
+  .forest-home .ab-metric span { font-size: var(--brand-small); margin-top: .5625rem; }
   .ab-manifesto { padding: 4rem 1.125rem 0; }
-  .ab-manifesto h2 { font-size: clamp(1.875rem, 8vw, 2.625rem); }
+  .ab-manifesto h2 { font-size: var(--brand-h2); }
   .ab-manifesto-branch { width: 29%; opacity: .14; }
 }
 
@@ -237,7 +237,7 @@ html:lang(es) .ab-manifesto h2 strong { font-weight: 700; }
   margin: 0 auto;
   padding: 1.75rem 1.25rem 0;
   color: var(--ab-muted);
-  font-size: clamp(1.0625rem, 1.45vw, 1.4375rem);
+  font-size: var(--brand-lead);
   text-align: center;
   text-wrap: balance;
   scroll-margin-top: 6.875rem;
@@ -252,8 +252,7 @@ html:lang(es) .ab-manifesto h2 strong { font-weight: 700; }
 .ab-process > #process-title {
   margin: 0;
   color: var(--ab-ink);
-  font: 400 clamp(1.875rem, 3vw, 2.75rem)/1.15 var(--ab-display);
-  letter-spacing: -.02em;
+  font: 400 var(--brand-h2)/1.15 var(--ab-display);
 }
 .ab-review-steps {
   display: grid;
@@ -264,10 +263,10 @@ html:lang(es) .ab-manifesto h2 strong { font-weight: 700; }
   padding: 0;
   text-align: left;
 }
-.ab-review-steps .ab-step-number { display: flex; align-items: center; gap: .875rem; font-weight: 700; font-size: 1rem; }
+.ab-review-steps .ab-step-number { display: flex; align-items: center; gap: .875rem; font-weight: 700; font-size: var(--brand-small); }
 .ab-review-steps .ab-step-number::after { content: ""; flex: 1; height: 1px; background: var(--ab-line); }
-.ab-review-steps h3 { font-size: clamp(1.5rem, 2vw, 2rem); margin: 1rem 0 .625rem; text-wrap: balance; }
-.ab-review-steps p:not(.ab-overline) { margin: 0; font-size: clamp(1.0625rem, 1.28vw, 1.25rem); line-height: 1.5; text-wrap: pretty; }
+.ab-review-steps h3 { font-size: var(--brand-h3); margin: 1rem 0 .625rem; text-wrap: balance; }
+.ab-review-steps p:not(.ab-overline) { margin: 0; font-size: var(--brand-lead); line-height: 1.5; text-wrap: pretty; }
 @media (max-width: 850px) {
   .forest-home .ab-process { width: min(88%, 33.75rem); }
   .ab-review-steps { grid-template-columns: 1fr; gap: 1.5rem; margin: 1.75rem 0; }
@@ -285,7 +284,7 @@ html:lang(es) .ab-manifesto h2 strong { font-weight: 700; }
   gap: .75rem;
   padding: .375rem .3125rem 1.375rem;
   color: var(--ab-muted);
-  font: 600 clamp(.9375rem, 1.18vw, 1.1875rem)/1.3 var(--ab-body);
+  font: 600 var(--brand-body-size)/1.3 var(--ab-body);
   background: none;
   border: 0;
   border-bottom: .1875rem solid var(--ab-line);
@@ -323,38 +322,38 @@ html:lang(es) .ab-manifesto h2 strong { font-weight: 700; }
   align-items: center;
 }
 .ab-project-panel h3, .ab-project-panel h4 { margin: 0; font-family: var(--ab-display); font-weight: 400; text-wrap: balance; }
-.ab-project-panel h3 { font-size: clamp(1.875rem, 3vw, 2.875rem); line-height: 1.12; letter-spacing: -.02em; }
-.ab-project-panel h4 { font-size: clamp(1.3125rem, 1.7vw, 1.6875rem); line-height: 1.2; }
+.ab-project-panel h3 { font-size: var(--brand-h2); line-height: 1.12; }
+.ab-project-panel h4 { font-size: var(--brand-h3); line-height: 1.2; }
 .ab-project-panel p { margin: .75rem 0 1.25rem; color: var(--ab-muted); line-height: 1.5; text-wrap: pretty; }
-.ab-project-brief p { font-size: clamp(1.0625rem, 1.42vw, 1.3125rem); max-width: 48ch; }
+.ab-project-brief p { font-size: var(--brand-lead); max-width: 48ch; }
 .ab-project-check { padding: clamp(1.25rem, 2.25vw, 2rem); border-radius: 1.375rem; border: 1px solid var(--ab-line); background: var(--ab-panel); }
 .ab-project-check h4 { color: var(--ab-moss); }
-.ab-project-check p { color: var(--ab-ink); font-size: clamp(1rem, 1.25vw, 1.1875rem); }
+.ab-project-check p { color: var(--ab-ink); font-size: var(--brand-body-size); }
 .ab-sample-actions { display: flex; flex-wrap: wrap; gap: .625rem; }
 .ab-sample-actions select, .ab-project-tools textarea {
   border-radius: .75rem; color: var(--ab-ink); background: var(--ab-bg); border: 1px solid var(--ab-line);
-  font: 500 1rem/1.4 var(--ab-body); min-width: 0; max-width: 100%; padding: .625rem;
+  font: 500 var(--brand-small)/1.4 var(--ab-body); min-width: 0; max-width: 100%; padding: .625rem;
 }
 .ab-sample-actions select { flex: 1 1 9.0625rem; border-radius: 1.375rem; padding-inline: .875rem; }
-.ab-project-panel .ab-button--compact { font-size: 1rem; min-height: 2.75rem; }
+.ab-project-panel .ab-button--compact { font-size: var(--brand-small); min-height: 2.75rem; }
 .ab-sample-actions button { flex: 1 0 auto; border-color: var(--ab-moss); }
-.ab-result, .ab-project-tools small { font-size: .9375rem; color: var(--ab-muted); line-height: 1.45; }
+.ab-result, .ab-project-tools small { font-size: var(--brand-small); color: var(--ab-muted); line-height: 1.45; }
 .ab-result:not(:empty) { margin-top: .8125rem; }
 .ab-result[data-state="pass"] { color: var(--ab-moss); font-weight: 700; }
 .ab-result[data-state="fail"], .ab-result[data-state="error"] { color: var(--ab-amber); font-weight: 700; }
 .ab-project-tools { grid-column: 1 / -1; border-block: 1px solid var(--ab-line); }
-.ab-project-tools summary { cursor: pointer; padding: 1.125rem 0; color: var(--ab-ink); font-size: 1.0625rem; font-weight: 700; }
+.ab-project-tools summary { cursor: pointer; padding: 1.125rem 0; color: var(--ab-ink); font-size: var(--brand-body-size); font-weight: 700; }
 .ab-project-tools summary::marker, .ab-project-tools a { color: var(--ab-moss); }
 .ab-project-tool-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 2.125rem; padding: .75rem 0 1.875rem; }
 .ab-project-tools textarea { display: block; width: 100%; margin: .625rem 0 1rem; resize: vertical; }
 .ab-project-tools textarea[hidden] { display: none; }
-.ab-project-tools code { overflow-wrap: anywhere; font-size: .875rem; }
+.ab-project-tools code { overflow-wrap: anywhere; font-size: var(--brand-small); }
 .ab-project-tools input[type=file] { display: block; width: 100%; max-width: 100%; padding: .75rem 0; }
 .ab-project-downloads { display: flex; flex-wrap: wrap; gap: .375rem 1.125rem; margin: 0 0 1.25rem; }
-.ab-project-downloads button { font: 600 1rem/1.5 var(--ab-body); min-height: 2.25rem; text-decoration: underline; text-underline-offset: .25rem; color: var(--ab-moss); border: 0; background: transparent; padding: 0; }
-.ab-project-note { color: var(--ab-muted); text-align: center; text-wrap: balance; margin: 1rem auto; font-size: .9375rem; }
+.ab-project-downloads button { font: 600 var(--brand-small)/1.5 var(--ab-body); min-height: 2.25rem; text-decoration: underline; text-underline-offset: .25rem; color: var(--ab-moss); border: 0; background: transparent; padding: 0; }
+.ab-project-note { color: var(--ab-muted); text-align: center; text-wrap: balance; margin: 1rem auto; font-size: var(--brand-small); }
 @media (max-width: 1024px) {
-  .ab-project-tabs button { font-size: .875rem; }
+  .ab-project-tabs button { font-size: var(--brand-small); }
 }
 @media (max-width: 850px) {
   .ab-project-tabs { row-gap: .625rem; }
@@ -366,7 +365,7 @@ html:lang(es) .ab-manifesto h2 strong { font-weight: 700; }
 }
 @media (max-width: 540px) {
   .ab-project-tabs { row-gap: 2px; }
-  .ab-project-tabs button { flex: 0 0 50%; flex-direction: row; font-size: clamp(.75rem, 3.6vw, .9375rem); line-height: 1.15; padding: .5625rem 2px; text-align: left; }
+  .ab-project-tabs button { flex: 0 0 50%; flex-direction: row; font-size: var(--brand-small); line-height: 1.15; padding: .5625rem 2px; text-align: left; }
   .ab-project-tabs svg { flex: none; width: 1.875rem; height: 1.875rem; padding: .375rem; }
   .ab-sample-actions > * { width: 100%; }
   .ab-project-brief .ab-button { width: 100%; }
@@ -401,69 +400,69 @@ html:not(:lang(es)) .forest-home [data-home-copy="es"] { display: none; }
 .forest-home .ab-metric + .ab-metric::before { content: none; }
 .forest-home .ab-metric + .ab-metric { border-left: 1px solid var(--ab-line); }
 .forest-home .ab-metric > div, .forest-home .ab-metric a { display: flex; flex-direction: column; align-items: center; gap: .375rem; }
-.forest-home .ab-metric output, .forest-home .ab-metric strong { color: var(--garden-label); font: 400 2.5rem/1.2 var(--ab-display); font-size: min(2.5rem, calc(100cqi / (var(--ab-metric-chars, 1) * .62))); }
+.forest-home .ab-metric output, .forest-home .ab-metric strong { color: var(--garden-label); font: 400 var(--brand-h2)/1.2 var(--ab-display); font-size: min(var(--brand-h2), calc(100cqi / (var(--ab-metric-chars, 1) * .62))); }
 .forest-home .ab-metric span { color: var(--ab-muted); }
-.forest-home .ab-metric span { font-size: .9375rem; }
+.forest-home .ab-metric span { font-size: var(--brand-small); }
 .ab-garden-arch { position: absolute; top: .5625rem; width: 2.875rem; height: 2.875rem; color: var(--garden-gold); pointer-events: none; }
 .ab-garden-arch--left { left: .5625rem; }
 .ab-garden-arch--right { right: .5625rem; transform: scaleX(-1); }
 .ab-garden-plant, .ab-garden-vine, .ab-garden-sprig { color: var(--garden-plant); pointer-events: none; flex-shrink: 0; }
 .ab-garden-vine { display: block; width: 12.5rem; max-width: 70%; height: 3.125rem; margin: 0 auto .875rem; }
 .forest-home .ab-manifesto { position: relative; max-width: 80rem; margin: auto; padding: 7.5rem 10rem 4rem; overflow: hidden; text-align: center; }
-.forest-home .ab-manifesto h2 { position: relative; z-index: 1; margin: 0; font-size: clamp(2.375rem,5.6vw,4.5rem); }
+.forest-home .ab-manifesto h2 { position: relative; z-index: 1; margin: 0; font-size: var(--brand-hero); }
 .forest-home .ab-manifesto h2 em { text-decoration-color: var(--garden-plant); }
-.forest-home .ab-manifesto .ab-project-intro { margin: 1.5rem auto 0; font-size: 1.1875rem; color: var(--ab-muted); max-width: 42ch; }
+.forest-home .ab-manifesto .ab-project-intro { margin: 1.5rem auto 0; font-size: var(--brand-body-size); color: var(--ab-muted); max-width: 42ch; }
 .ab-garden-lily { position: absolute; top: 5rem; width: 6.875rem; height: 11rem; }
 .ab-garden-lily--left { left: 3rem; }
 .ab-garden-lily--right { right: 3rem; transform: scaleX(-1); }
 .forest-home .ab-projects { width: min(calc(100% - 3rem),65rem); max-width: 65rem; padding: 1.75rem 0 5.5rem; margin: auto; }
 .forest-home .ab-project-tabs { display: flex; flex-wrap: wrap; justify-content: center; gap: .625rem; margin: 0 0 1.75rem; }
-.forest-home .ab-project-tabs button { display: inline-flex; flex: 0 1 auto; flex-direction: row; align-items: center; gap: .5rem; padding: .6875rem 1.125rem .8125rem; border: 1px solid var(--ab-line); border-radius: 999px; background: var(--ab-panel); color: var(--ab-ink); font-size: .9375rem; line-height: 1.3; text-align: center; }
+.forest-home .ab-project-tabs button { display: inline-flex; flex: 0 1 auto; flex-direction: row; align-items: center; gap: .5rem; padding: .6875rem 1.125rem .8125rem; border: 1px solid var(--ab-line); border-radius: 999px; background: var(--ab-panel); color: var(--ab-ink); font-size: var(--brand-small); line-height: 1.3; text-align: center; }
 .forest-home .ab-project-tabs button svg { width: 1.125rem; height: 1.125rem; padding: 0; border: 0; background: none; border-radius: 0; color: var(--garden-plant); }
 .forest-home .ab-project-tabs button[aria-selected="true"] { background: var(--ab-accent); color: var(--ab-on-accent); border-color: transparent; box-shadow: inset 0 -.25rem 0 #2f7a27; }
 .forest-home .ab-project-tabs button[aria-selected="true"] svg { color: currentColor; }
 .forest-home .ab-project-panel { grid-template-columns: minmax(0,1.1fr) minmax(0,1fr); align-items: stretch; gap: 1.25rem; padding: 0; }
 .forest-home .ab-project-brief { padding: 3.25rem 2.125rem 2.125rem; border: 1.5px solid var(--garden-gold); border-radius: 6.25rem 6.25rem 1.125rem 1.125rem; background: var(--ab-panel); }
-.forest-home .ab-project-panel h3 { font-size: 1.75rem; line-height: 1.2; }
-.forest-home .ab-project-brief p { font-size: 1rem; }
+.forest-home .ab-project-panel h3 { font-size: var(--brand-h3); line-height: 1.2; }
+.forest-home .ab-project-brief p { font-size: var(--brand-small); }
 .forest-home .ab-project-check { border: 1.5px dashed var(--garden-gold); border-radius: 1.25rem; padding: 2rem 1.875rem; background: var(--garden-soft); }
-.forest-home .ab-project-check h4 { color: var(--ab-ink); font-size: 1.375rem; }
-.forest-home .ab-project-check p { font-size: 1rem; color: var(--ab-muted); }
+.forest-home .ab-project-check h4 { color: var(--ab-ink); font-size: var(--brand-lead); }
+.forest-home .ab-project-check p { font-size: var(--brand-small); color: var(--ab-muted); }
 .forest-home .ab-project-tools { border-color: var(--ab-line); }
 .forest-home .ab-process { width: auto; max-width: none; padding: 5rem max(1.5rem,calc((100vw - 48.75rem)/2)); margin: 0; background: var(--garden-soft); }
-.forest-home .ab-process > h2 { margin: 0 auto 3rem; color: var(--ab-ink); font: 400 clamp(2rem,4vw,3rem)/1.15 var(--ab-display); text-align: center; text-transform: none; letter-spacing: -.02em; }
+.forest-home .ab-process > h2 { margin: 0 auto 3rem; color: var(--ab-ink); font: 400 var(--brand-h2)/1.15 var(--ab-display); text-align: center; text-transform: none; }
 .forest-home .ab-review-steps { display: block; padding: 0; margin: 0; }
 .forest-home .ab-review-steps li { position: relative; display: block; padding: 0 0 2.375rem; border: 0; }
 .forest-home .ab-review-steps li::before { content: none; }
-.forest-home .ab-step-number { display: flex; align-items: center; gap: 1rem; margin: 0 0 .875rem; color: var(--garden-label); font: 700 1.125rem/1.2 var(--ab-body); }
+.forest-home .ab-step-number { display: flex; align-items: center; gap: 1rem; margin: 0 0 .875rem; color: var(--garden-label); font: 700 var(--brand-body-size)/1.2 var(--ab-body); }
 .forest-home .ab-step-number::after { content: none; }
 .forest-home .ab-step-number svg { flex: 1; min-width: 0; height: clamp(1.625rem, 7vw, 2.625rem); color: var(--garden-plant); stroke-width: 1.25; }
-.forest-home .ab-review-steps h3 { margin: 0 0 .75rem; font: 400 1.875rem/1.15 var(--ab-display); }
-.forest-home .ab-review-steps p { margin: 0; color: var(--ab-muted); font-size: 1.125rem; }
+.forest-home .ab-review-steps h3 { margin: 0 0 .75rem; font: 400 var(--brand-h3)/1.15 var(--ab-display); }
+.forest-home .ab-review-steps p { margin: 0; color: var(--ab-muted); font-size: var(--brand-body-size); }
 .ab-garden-process-cta { display: flex; align-items: center; justify-content: center; gap: 1.5rem; margin-top: 1.375rem; }
-.ab-garden-process-cta > .ab-button { flex-shrink: 0; min-width: 19.375rem; font-size: 1.25rem; padding: 1.1875rem 1.875rem 1.375rem; }
+.ab-garden-process-cta > .ab-button { flex-shrink: 0; min-width: 19.375rem; font-size: var(--brand-lead); padding: 1.1875rem 1.875rem 1.375rem; }
 .ab-garden-process-cta > svg { width: clamp(5rem,12vw,10.625rem); height: auto; }
 .ab-garden-sprig--right { transform: scaleX(-1); }
 .forest-home .ab-faq { position: relative; width: min(calc(100% - 3rem),58.375rem); margin: 5.5rem auto 0; padding: 3.875rem 3.5rem 3rem; border: 1.5px solid var(--garden-gold); border-radius: 18.75rem 18.75rem 1.5rem 1.5rem; background: var(--ab-panel); }
-.forest-home .ab-faq h2 { margin: 0 auto 1.875rem; font-size: clamp(2.375rem,4.5vw,3.5rem); line-height: 1.05; }
+.forest-home .ab-faq h2 { margin: 0 auto 1.875rem; font-size: var(--brand-h1); line-height: 1.05; }
 .forest-home .ab-faq-list { display: block; }
 .forest-home .ab-faq-list article { display: grid; grid-template-columns: 1.75rem minmax(0,1fr); gap: .5rem; border-top: 1px solid var(--ab-line); padding: 0; }
 .forest-home .ab-faq-list article:last-child { border-bottom: 1px solid var(--ab-line); }
-.forest-home .ab-faq-list article > span { border: 0; padding: 1.5rem 0; font-size: .875rem; font-weight: 700; color: var(--garden-label); }
-.forest-home .ab-faq-list h3 { font: 700 1.125rem/1.4 var(--ab-body); padding: 1.3125rem 0; }
+.forest-home .ab-faq-list article > span { border: 0; padding: 1.5rem 0; font-size: var(--brand-small); font-weight: 700; color: var(--garden-label); }
+.forest-home .ab-faq-list h3 { font: 700 var(--brand-body-size)/1.4 var(--ab-body); padding: 1.3125rem 0; }
 .forest-home .ab-faq-list h3::after { border-color: var(--garden-label); }
-.forest-home .ab-faq-list p { margin: 0 0 1.5rem; font-size: 1rem; }
+.forest-home .ab-faq-list p { margin: 0 0 1.5rem; font-size: var(--brand-small); }
 .ab-garden-faq-divider { display: flex; justify-content: center; width: min(22.5rem,85%); margin: 1.5rem auto 4.5rem; }
 .ab-garden-faq-divider svg { width: 50%; }
 .forest-home .ab-closing { width: 100%; max-width: none; margin: 0; border-radius: 0; padding: 6.25rem max(3rem,calc((100vw - 60rem)/2)); }
 .forest-home .ab-closing::before, .forest-home .ab-closing::after { content: none; }
-.forest-home .ab-closing h2 { position: relative; max-width: 56.25rem; font-size: clamp(2.25rem,4.5vw,3.625rem); }
+.forest-home .ab-closing h2 { position: relative; max-width: 56.25rem; font-size: var(--brand-h1); }
 .ab-garden-closing-lily, .ab-garden-closing-flower { position: absolute; bottom: 0; width: 6.25rem; height: 10rem; color: #8ccd69; }
 .ab-garden-closing-lily { left: 2.1875rem; }
 .ab-garden-closing-flower { right: 2.1875rem; }
 .forest-home .ab-integrations { max-width: none; padding: 5rem max(1.5rem,calc((100vw - 53.75rem)/2)); background: var(--garden-soft); }
-.forest-home .ab-integration-group h3 { text-align: center; color: var(--ab-ink); font-size: .9375rem; }
-.forest-home .ab-integration-grid a { display: flex; align-items: center; justify-content: flex-start; min-height: 4.625rem; padding: .875rem 1.125rem; gap: .75rem; border-color: var(--ab-line); border-radius: 1.125rem; font-size: 1.0625rem;
+.forest-home .ab-integration-group h3 { text-align: center; color: var(--ab-ink); font-size: var(--brand-small); }
+.forest-home .ab-integration-grid a { display: flex; align-items: center; justify-content: flex-start; min-height: 4.625rem; padding: .875rem 1.125rem; gap: .75rem; border-color: var(--ab-line); border-radius: 1.125rem; font-size: var(--brand-body-size);
   --ab-press-base-shadow: inset 0 -2px 0 var(--ab-line);
   font-weight: 700 !important;
   box-shadow: inset 0 -.3125rem 0 var(--ab-line);
@@ -501,17 +500,17 @@ html:not(:lang(es)) .forest-home [data-home-copy="es"] { display: none; }
   .forest-home .ab-projects { width: calc(100% - 2.5rem); padding-bottom: 3.5rem; }
 
   .forest-home .ab-process { padding: 3.5rem 1.25rem 4rem; }
-  .forest-home .ab-process > h2 { font-size: 2.125rem; }
-  .forest-home .ab-review-steps h3 { font-size: 1.6875rem; }
-  .forest-home .ab-review-steps p { font-size: 1rem; }
+  .forest-home .ab-process > h2 { font-size: var(--brand-h2); }
+  .forest-home .ab-review-steps h3 { font-size: var(--brand-h3); }
+  .forest-home .ab-review-steps p { font-size: var(--brand-small); }
   .ab-garden-process-cta { gap: 0; }
-  .ab-garden-process-cta > .ab-button { width: 100%; min-width: 0; padding-inline: 1.125rem; font-size: 1.1875rem; }
+  .ab-garden-process-cta > .ab-button { width: 100%; min-width: 0; padding-inline: 1.125rem; font-size: var(--brand-body-size); }
   .forest-home .ab-faq { width: calc(100% - 2rem); padding: 3.125rem 1.375rem 1.75rem; }
   .forest-home .ab-faq-list article { grid-template-columns: 1.5rem minmax(0,1fr); }
-  .forest-home .ab-faq-list h3 { font-size: 1rem; }
+  .forest-home .ab-faq-list h3 { font-size: var(--brand-small); }
   .forest-home .ab-closing { padding: 4rem 1.5rem; }
   .forest-home .ab-integrations { padding: 3.5rem 1.25rem 4rem; }
-  .forest-home .ab-integration-grid a { padding: .75rem; gap: .625rem; font-size: .9375rem; }
+  .forest-home .ab-integration-grid a { padding: .75rem; gap: .625rem; font-size: var(--brand-small); }
 }
 @media (prefers-reduced-motion: reduce) {
   .forest-home .ab-button--primary { transition: none; }
@@ -523,7 +522,7 @@ html:not(:lang(es)) .forest-home [data-home-copy="es"] { display: none; }
 .forest-home .ab-manifesto h2 em { font-style:normal; }
 html:lang(es) .forest-home .ab-manifesto h2 strong { font-weight:400; }
 html:lang(es) .forest-home .ab-manifesto h2 em { font-style:normal; }
-.forest-home .ab-process > #process-title { margin:0 auto 3rem; font:400 clamp(2rem,4vw,3rem)/1.15 var(--ab-display); }
+.forest-home .ab-process > #process-title { margin:0 auto 3rem; font:400 var(--brand-h2)/1.15 var(--ab-display); }
 .forest-home .ab-manifesto .ab-project-intro { padding-top:0; }
 .forest-home .ab-metric span { margin-top:0; }
 .forest-home .ab-metric:nth-child(n) { border-top:0; }
@@ -555,7 +554,7 @@ html:lang(es) .forest-home .ab-manifesto h2 em { font-style:normal; }
 
 /* Mirror each pair of leaves around the centre of the tab list. */
 .forest-home .ab-project-tabs { display: grid; grid-template-columns: repeat(8,minmax(0,1fr)); max-width: 56.25rem; margin-inline: auto; }
-.forest-home .ab-project-tabs button { grid-column: span 2; justify-content: center; min-height: 3.125rem; padding: .625rem .5rem; border-radius: 1.5rem .375rem; }
+.forest-home .ab-project-tabs button { grid-column: span 2; justify-content: center; min-height: 3.125rem; padding: .625rem .25rem; border-radius: 1.5rem .375rem; }
 .forest-home .ab-project-tabs button:nth-child(3),
 .forest-home .ab-project-tabs button:nth-child(4),
 .forest-home .ab-project-tabs button:nth-child(7),
@@ -568,21 +567,21 @@ html:lang(es) .forest-home .ab-manifesto h2 em { font-style:normal; }
   .forest-home .ab-projects { padding-top: .75rem; }
 }
 @media (max-width: 700px) {
-  .forest-home #manifesto-title { --brand-h2: clamp(1.875rem, 9.5vw, 2.75rem); }
+  .forest-home #manifesto-title { --brand-h2: min(2rem, 8.8vw); }
   .forest-home .ab-garden-lily { width: clamp(1.4375rem, 7vw, 2.375rem); height: auto; }
   .forest-home .ab-garden-lily path { vector-effect: non-scaling-stroke; stroke-width: 1px; }
   .forest-home .ab-garden-arch { width: 1.8125rem; height: 1.8125rem; }
-  .forest-home .ab-project-tabs button { --brand-button: clamp(.8125rem, 3.75vw, 1rem); }
+  .forest-home .ab-project-tabs button { --brand-button: var(--brand-small); }
 }
 
 /* Says what the category buttons are (owner, Dec 28): the examples stay closed until one is chosen. */
 .forest-home .ab-projects-heading { max-width: 52rem; margin: 0 auto 2.25rem; padding: 0 1.25rem; text-align: center; }
-.forest-home .ab-projects-heading h2 { margin: 0; color: var(--ab-ink); font: 400 clamp(1.75rem,3.2vw,2.25rem)/1.15 var(--ab-display); letter-spacing: -.02em; }
-.forest-home .ab-projects-heading p { margin: .75rem 0 0; color: var(--ab-muted); font-size: clamp(1.0625rem,1.4vw,1.25rem); line-height: 1.5; }
+.forest-home .ab-projects-heading h2 { margin: 0; color: var(--ab-ink); font: 400 var(--brand-h2)/1.15 var(--ab-display); }
+.forest-home .ab-projects-heading p { margin: .75rem 0 0; color: var(--ab-muted); font-size: var(--brand-lead); line-height: 1.5; }
 
-/* Larger statement and section intros (owner, Dec 29). */
+/* The statement is the second largest title; each section intro is a lead (owner, Dec 29 and 30). */
 @media (min-width: 851px) {
-  .forest-home #manifesto-title { --brand-h2: 4rem; }
-  .forest-home .ab-manifesto .ab-project-intro { --brand-lead: 1.625rem; --brand-body-size: 1.625rem; max-width: 40ch; }
-  .forest-home .ab-projects-heading p { --brand-body-size: 1.375rem; }
+  .forest-home #manifesto-title { --brand-h2: var(--brand-h1); }
+  .forest-home .ab-manifesto .ab-project-intro { max-width: 40ch; }
 }
+.forest-home :is(.ab-manifesto .ab-project-intro, .ab-projects-heading p) { --brand-body-size: var(--brand-lead); }

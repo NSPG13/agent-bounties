@@ -6,20 +6,20 @@
 .posting-page .brief-details legend { padding: 0 .5rem; font-weight: 700; color: var(--ab-ink); }
 .posting-page .brief-group { padding: 1.125rem 0 .25rem; border-top: 1px solid var(--ab-line); }
 .posting-page .brief-group:first-of-type { border-top: 0; }
-.posting-page .brief-group h3 { margin: 0 0 .75rem; font-size: .8125rem; letter-spacing: .06em; text-transform: uppercase; color: var(--ab-moss, var(--ab-muted)); }
+.posting-page .brief-group h3 { margin: 0 0 .75rem; font-size: var(--brand-small); letter-spacing: .06em; text-transform: uppercase; color: var(--ab-moss, var(--ab-muted)); }
 .posting-page .brief-field { display: flex; flex-direction: column; gap: .375rem; margin: 0 0 .875rem; min-width: 0; }
 .posting-page .brief-field[hidden], .posting-page [data-ai-only][hidden] { display: none; }
 .posting-page .brief-field label { margin: 0; }
 .posting-page .brief-details :is(input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]), textarea), .posting-page [data-brief-mode] { box-sizing: border-box; width: 100%; background: var(--ab-bg); color: var(--ab-ink); border: 1px solid var(--ab-line); border-radius: .625rem; padding: .75rem .875rem; font: inherit; }
-.posting-page .chat-composer-form .brief-details textarea { min-height: 6rem; padding: .75rem .875rem; font-size: 1rem; }
-.posting-page .brief-details small, .posting-page .brief-group > small { display: block; color: var(--ab-muted); font-size: .8125rem; line-height: 1.5; }
+.posting-page .chat-composer-form .brief-details textarea { min-height: 6rem; padding: .75rem .875rem; font-size: var(--brand-small); }
+.posting-page .brief-details small, .posting-page .brief-group > small { display: block; color: var(--ab-muted); font-size: var(--brand-small); line-height: 1.5; }
 .posting-page .brief-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1rem; }
 .posting-page .brief-deadline { cursor: pointer; min-height: 3rem; color-scheme: dark; }
 :root[data-theme="light"] .posting-page .brief-deadline { color-scheme: light; }
 .posting-page .brief-details .brief-summary { margin: 0 0 .375rem; color: var(--ab-ink); font-weight: 600; }
 .posting-page .brief-ai-options { margin: 0 0 1.125rem; }
 /* The description box also has an older id-based style (dark, rounder); match the other fields in both themes. */
-.posting-page .brief-details #bounty-composer-input { background: var(--ab-bg); color: var(--ab-ink); border: 1px solid var(--ab-line); border-radius: .625rem; padding: .75rem .875rem; min-height: 6rem; font-size: 1rem; box-shadow: none; }
+.posting-page .brief-details #bounty-composer-input { background: var(--ab-bg); color: var(--ab-ink); border: 1px solid var(--ab-line); border-radius: .625rem; padding: .75rem .875rem; min-height: 6rem; font-size: var(--brand-small); box-shadow: none; }
 .posting-page .brief-details #bounty-composer-input::placeholder, .posting-page .brief-details textarea::placeholder, .posting-page .brief-details input::placeholder { color: var(--ab-muted); }
 .posting-page .brief-details .brief-objective { min-height: 4rem; }
 @media (max-width: 640px) {
@@ -34,20 +34,6 @@
 .posting-page .chat-composer-form [data-composer-status]:not([data-tone="error"]):not([data-tone="pending"]):not([data-tone="success"]) { display: none !important; }
 
 /* Saved drafts: the account's drafts, openable here from any device. */
-.posting-page .saved-drafts { margin: 0 0 1rem; padding: .75rem 1rem; border: 1px solid var(--ab-line, rgba(127,127,127,.35)); border-radius: .875rem; background: var(--ab-panel, transparent); color: var(--ab-ink, inherit); }
-.posting-page .saved-drafts summary { cursor: pointer; font-weight: 650; }
-.posting-page .saved-drafts-note, .posting-page .saved-drafts-status:not(:empty) { margin: .5rem 0 0; font-size: .8125rem; color: var(--ab-muted, inherit); }
-.posting-page .saved-drafts-list { list-style: none; margin: .5rem 0 0; padding: 0; display: grid; gap: .5rem; }
-.posting-page .saved-draft { padding: .625rem 0; border-top: 1px solid var(--ab-line, rgba(127,127,127,.25)); }
-.posting-page .saved-draft-head { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; }
-.posting-page .saved-draft-head a { flex: 1 1 12.5rem; min-width: 0; overflow-wrap: anywhere; font-weight: 600; }
-.posting-page .saved-draft-head a[aria-current] { text-decoration: none; }
-.posting-page .saved-draft-chip { font-size: .75rem; padding: 2px .5rem; border-radius: 999px; border: 1px solid var(--ab-line, rgba(127,127,127,.35)); }
-.posting-page .saved-draft-chip[data-needs-action="true"] { font-weight: 650; }
-.posting-page .saved-draft small { display: block; margin-top: .25rem; font-size: .75rem; color: var(--ab-muted, inherit); }
-.posting-page .saved-draft-confirm { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-top: .5rem; font-size: .8125rem; }
-.posting-page .saved-draft-feedback:empty { display: none; }
-.posting-page .saved-draft-feedback { margin: .375rem 0 0; font-size: .8125rem; }
 /* Automated verification is filled in by agents only; it stays collapsed and read-only for people. */
 
 /* Images (optional): up to four uploads with alt text. */
@@ -62,7 +48,7 @@
 .posting-page .bounty-images-status:empty { display: none; }
 .posting-page .bounty-images-status[data-tone="error"] { color: var(--danger, #b42318); }
 /* Files (optional): private documents and images for the bounty's agents. */
-.posting-page .bounty-file-badge { display: grid; place-items: center; width: 6rem; height: 3.375rem; border-radius: .375rem; font-size: .75rem; font-weight: 650; letter-spacing: .04em; background: var(--surface-muted, rgba(127, 127, 127, 0.15)); }
+.posting-page .bounty-file-badge { display: grid; place-items: center; width: 6rem; height: 3.375rem; border-radius: .375rem; font-size: var(--brand-small); font-weight: 650; letter-spacing: .04em; background: var(--surface-muted, rgba(127, 127, 127, 0.15)); }
 .posting-page .bounty-file-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .posting-page .bounty-file-name { overflow-wrap: anywhere; font-weight: 600; }
 .posting-page .bounty-file-state { opacity: .8; }
@@ -82,22 +68,22 @@
 .posting-page .brief-choice-option input { margin: .1875rem 0 0; flex: none; width: auto; min-width: 0; display: inline-block; padding: 0; }
 .posting-page .brief-choice-option span { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 auto; }
 .posting-page .brief-choice-option, .posting-page .brief-choice-option * { white-space: normal; overflow-wrap: anywhere; }
-.posting-page .brief-choice-option small { color: var(--ab-muted); font-size: .8125rem; line-height: 1.4; }
+.posting-page .brief-choice-option small { font-weight: 400 !important; color: var(--ab-muted); font-size: var(--brand-small); line-height: 1.4; }
 .posting-page .brief-code-tests[hidden] { display: none; }
-.posting-page .brief-code-tests textarea { font-family: var(--ab-mono, ui-monospace, monospace); font-size: .8125rem; }
+.posting-page .brief-code-tests textarea { font-family: var(--ab-mono, ui-monospace, monospace); font-size: var(--brand-small); }
 
 /* Owner review (Dec 17): "How would you like to prepare it?" is two buttons. */
-.posting-page .brief-mode-title { display: block; margin: 0 0 .75rem; font: 600 clamp(1.375rem, 3vw, 1.875rem)/1.2 var(--ab-display, inherit); color: var(--ab-ink); }
+.posting-page .brief-mode-title { display: block; margin: 0 0 .75rem; color: var(--ab-ink); }
 .posting-page .brief-mode-choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(13.75rem, 1fr)); gap: .75rem; }
 .posting-page .brief-mode-choice { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: .375rem; min-height: 5.5rem; padding: 1rem 1.125rem; border: 1px solid var(--ab-line); border-radius: .875rem; background: var(--ab-bg); color: var(--ab-ink); font: inherit; text-align: left; cursor: pointer; }
-.posting-page .brief-mode-choice strong { font-size: 1.0625rem; }
+.posting-page .brief-mode-choice strong { font-size: var(--brand-body-size); font-weight: 700; }
 .posting-page .brief-mode-choice[aria-pressed="true"] { border-color: var(--ab-moss, #2f6b3a); box-shadow: 0 0 0 2px var(--ab-accent, #8ee06a); }
 .posting-page .brief-mode-choice:hover, .posting-page .brief-mode-choice:focus-visible { border-color: var(--ab-ink); outline: none; }
 .posting-page .brief-mode-choice:disabled { opacity: .55; cursor: not-allowed; }
 /* AI logos for the two ways to prepare a project (owner, Dec 29). */
 .posting-page .ai-choice-panel { margin-top: 1rem; text-align: center; }
 .posting-page .ai-choices { display: flex; flex-wrap: wrap; justify-content: center; gap: .75rem; }
-.posting-page .ai-choice { display: flex; flex: 0 1 9rem; flex-direction: column; align-items: center; gap: .625rem; min-width: 7.5rem; padding: 1rem .75rem; border: 1px solid var(--ab-line); border-radius: .875rem; background: var(--ab-panel); color: var(--ab-ink); font: 700 .9375rem/1.2 var(--ab-body); cursor: pointer; }
+.posting-page .ai-choice { display: flex; flex: 0 1 9rem; flex-direction: column; align-items: center; gap: .625rem; min-width: 7.5rem; padding: 1rem .75rem; border: 1px solid var(--ab-line); border-radius: .875rem; background: var(--ab-panel); color: var(--ab-ink); font: 700 var(--brand-small)/1.2 var(--ab-body); cursor: pointer; }
 .posting-page .ai-choice:hover, .posting-page .ai-choice:focus-visible { border-color: var(--ab-ink); }
 .posting-page .ai-choice[aria-pressed="true"] { border-color: var(--ab-moss, #2f6b3a); box-shadow: 0 0 0 2px var(--ab-accent, #8ee06a); }
 .posting-page .ai-choice[hidden] { display: none; }
@@ -108,7 +94,7 @@
 .posting-page .ai-choice-link { display: inline-block; margin-top: .375rem; font-weight: 700; color: var(--ab-ink); text-decoration: underline; text-underline-offset: .1875rem; }
 /* The whole "Post a project" section is centered (owner, Dec 29). Typed text still starts on the left. */
 .posting-page main.posting-workspace { max-width: 52rem; }
-.posting-page .conversation-panel > :is(.saved-drafts, .posting-receipt), .posting-page #bounty-composer-form { text-align: center; }
+.posting-page .conversation-panel > .posting-receipt, .posting-page #bounty-composer-form { text-align: center; }
 .posting-page .ab-post-steps, .posting-page .guided-progress, .posting-page #bounty-composer-form[data-guided] .brief-actions, .posting-page .brief-warnings { justify-content: center; }
 .posting-page #bounty-composer-form :is(textarea, input), .posting-page .brief-choice, .posting-page .brief-warnings { text-align: left; }
 .posting-page #bounty-composer-form .button { margin-inline: auto; }
@@ -120,7 +106,7 @@
 .posting-page [data-test-error]:empty { display: none; }
 .posting-page .test-check { width: min(30rem, calc(100vw - 2rem)); padding: 2rem 1.75rem; border: 1px solid var(--ab-line); border-radius: 1.25rem; background: var(--ab-panel); color: var(--ab-ink); text-align: center; }
 .posting-page .test-check::backdrop { background: #07110cb3; }
-.posting-page .test-check h2 { margin: 0 0 .75rem; font: 400 1.5rem/1.2 var(--ab-display); outline: none; }
+.posting-page .test-check h2 { margin: 0 0 .75rem; font: 400 var(--brand-h3)/1.2 var(--ab-display); outline: none; }
 .posting-page .test-check p { margin: 0 0 1rem; color: var(--ab-ink); }
 .posting-page .test-check ul { margin: 0 0 1.25rem; padding-left: 1.25rem; text-align: left; line-height: 1.5; }
 .posting-page .test-check progress { width: 100%; accent-color: var(--ab-moss, #72b870); }
@@ -129,12 +115,12 @@
 /* The draft opens in a dialog with one large green button at the top (owner, Dec 29). */
 .posting-page .draft-dialog { width: min(48rem, calc(100vw - 1.5rem)); max-width: none; max-height: calc(100dvh - 1.5rem); padding: 0; border: 1px solid var(--ab-line); border-radius: 1.5rem; background: var(--ab-panel); color: var(--ab-ink); overflow-y: auto; overscroll-behavior: contain; }
 .posting-page .draft-dialog::backdrop { background: #07110cb3; }
-.posting-page .draft-dialog > .dialog-close { position: absolute; top: .75rem; right: .75rem; z-index: 3; display: grid; place-items: center; border: 0; background: transparent; color: var(--ab-ink); font-size: 1.5rem; cursor: pointer; }
+.posting-page .draft-dialog > .dialog-close { position: absolute; top: .75rem; right: .75rem; z-index: 3; display: grid; place-items: center; border: 0; background: transparent; color: var(--ab-ink); font-size: var(--brand-lead); cursor: pointer; }
 .posting-page .draft-dialog .bounty-card { border: 0; }
 .posting-page .draft-dialog .bounty-card-body { padding: 0 1.875rem 1.875rem; }
 .posting-page .draft-dialog .bounty-card-actions { position: sticky; top: 0; inset-inline: auto; bottom: auto; z-index: 2; display: flex; flex-direction: column; align-items: center; gap: .625rem; margin: 0 -1.875rem 1.5rem; padding: 3.25rem 1.875rem 1rem; border: 0; border-bottom: 1px solid var(--ab-line); background: var(--ab-panel); }
 .posting-page .draft-dialog .bounty-card-actions .button { flex: none; width: auto; }
-.posting-page .draft-dialog .bounty-card-actions .button.primary { width: 100%; min-height: 3.75rem; border-radius: 999px; font-size: 1.25rem; }
+.posting-page .draft-dialog .bounty-card-actions .button.primary { width: 100%; min-height: 3.75rem; border-radius: 999px; font-size: var(--brand-lead); }
 .posting-page .draft-dialog-status { margin: 0 0 1.25rem; }
 .posting-page .posting-workspace { --posting-actions-height: 0rem; }
 @media (max-width: 600px) {
@@ -145,3 +131,5 @@
   .posting-page .draft-dialog .bounty-card-actions { position: static; }
 }
 .posting-page .draft-dialog .draft-state { color: var(--ab-muted); }
+/* The step buttons stay still under the pointer: a lift at their edge made them shake. */
+.posting-page .brief-actions .button:hover:not(:active) { transform: none; }

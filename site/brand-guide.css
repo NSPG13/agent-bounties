@@ -5,51 +5,54 @@
    grow or shrink together with the screen (owner, Dec 29). About 17px on phones and tablets,
    19px at 1280, 20px at 1440, 24px at 1920 and 30px at 2560. The rem part keeps the reader's own text setting. */
 html { font-size: clamp(max(1rem, min(4.35vw, 1.0625rem)), .5rem + .86vw, 2.5rem); }
+/* Seven sizes for the whole site (owner, Dec 30): 80, 56, 44, 26, 22, 18 and 16; phones 40, 36, 32, 22, 19, 17 and 15. */
 :root {
   --brand-body:Satoshi,sans-serif; --brand-title:"Cal Sans",sans-serif;
   --brand-mono:ui-monospace,"Cascadia Mono",Consolas,monospace;
+  --brand-title-space:.015em; /* Cal Sans sets its letters very close; every title gets the same little air. */
   --brand-hero:5rem; --brand-h1:3.5rem; --brand-h2:2.75rem; --brand-h3:1.625rem;
-  --brand-eyebrow:.875rem; --brand-lead:1.375rem; --brand-body-size:1.125rem;
-  --brand-status:1.0625rem; --brand-help:.9375rem; --brand-button:1.0625rem; --brand-code:.875rem;
+  --brand-lead:1.375rem; --brand-body-size:1.125rem; --brand-small:1rem;
+  --brand-status:var(--brand-body-size); --brand-button:var(--brand-body-size);
+  --brand-help:var(--brand-small); --brand-eyebrow:var(--brand-small); --brand-code:var(--brand-small);
   --brand-bg:#0c1610; --brand-card:#16241b; --brand-soft:#101d15;
   --brand-ink:#efe8d6; --brand-muted:#c2baa4; --brand-label:#d8b46a;
   --brand-accent-text:#8ee46b; --brand-plant:#8ccd69; --brand-gold:#c9a25a; --brand-line:#5b543d;
 }
 :root[data-theme="light"] {
   --brand-bg:#f3efe2; --brand-card:#fbf8ef; --brand-soft:#ebe5d2;
-  --brand-ink:#173322; --brand-muted:#3a4a37; --brand-label:#6b4e15;
+  --brand-ink:#173322; --brand-muted:#3a4a37; --brand-label:#5e4311;
   --brand-accent-text:#245028; --brand-plant:#3f8a3a; --brand-gold:#a8823a; --brand-line:#d6c9a8;
 }
 @media(prefers-color-scheme:light) {
   /* Isolated fallback pages have no theme script and follow the browser. */
   :root:not([data-theme]) {
     --brand-bg:#f3efe2; --brand-card:#fbf8ef; --brand-soft:#ebe5d2;
-    --brand-ink:#173322; --brand-muted:#3a4a37; --brand-label:#6b4e15;
+    --brand-ink:#173322; --brand-muted:#3a4a37; --brand-label:#5e4311;
     --brand-accent-text:#245028; --brand-plant:#3f8a3a; --brand-gold:#a8823a; --brand-line:#d6c9a8;
   }
 }
 :root body {
   font-family:var(--brand-body) !important; font-weight:400;
-  font-size:var(--brand-body-size); line-height:1.55;
+  font-size:var(--brand-body-size); line-height:1.5;
   background:var(--brand-bg); color:var(--brand-ink);
 }
 /* Inheritance keeps spans in titles, buttons and technical fields in their family. */
 body * { font-family:inherit !important; font-weight:inherit !important; }
-:root body :is(p,li,dt,dd) { font-size:var(--brand-body-size) !important; line-height:1.55 !important; }
+:root body :is(p,li,dt,dd) { font-size:var(--brand-body-size) !important; line-height:1.5 !important; }
 :root body :is(h1,h2,h3,h4,h5,h6) {
   font-family:var(--brand-title) !important; font-weight:400 !important;
-  font-style:normal; color:inherit; overflow-wrap:anywhere;
+  font-style:normal; color:inherit; overflow-wrap:anywhere; letter-spacing:var(--brand-title-space) !important;
 }
 :root body h1 { font-size:var(--brand-h1) !important; line-height:1.1 !important; }
 :root body h2 { font-size:var(--brand-h2) !important; line-height:1.15 !important; }
 :root body :is(h3,h4,h5,h6) { font-size:var(--brand-h3) !important; line-height:1.2 !important; }
 :root body :is(h1,h2,h3,h4,h5,h6) :is(span,strong,b,em,mark,a) {
-  font-family:inherit !important; font-size:inherit !important; font-weight:inherit !important;
+  font-family:inherit !important; font-size:inherit !important; font-weight:inherit !important; letter-spacing:inherit !important;
 }
 :root body .ab-hero h1 { font-size:var(--brand-hero) !important; line-height:1.1 !important; }
 :root body :is(strong,b,label,legend,th) { font-weight:700 !important; }
 :root body :is(input,textarea,select) { font-weight:400 !important; }
-:root body :is(.eyebrow,.kicker,.market-eyebrow,.guild-eyebrow,.ab-section-kicker,.feed-eyebrow,.install-eyebrow,.about-eyebrow,.blog-eyebrow,.pt-kicker) {
+:root body :is(.eyebrow,.kicker,.market-eyebrow,.guild-eyebrow,.ab-section-kicker,.feed-eyebrow,.install-eyebrow,.about-eyebrow,.blog-eyebrow,.pt-kicker,.about-kicker,.section-kicker,.metrics-kicker) {
   font-family:var(--brand-body) !important; font-size:var(--brand-eyebrow) !important;
   font-weight:700 !important; line-height:1.3 !important; letter-spacing:.14em !important;
   text-transform:uppercase; color:var(--brand-label) !important;
@@ -65,6 +68,7 @@ body * { font-family:inherit !important; font-weight:inherit !important; }
   font-size:var(--brand-help) !important; font-weight:400; line-height:1.5 !important;
 }
 :root body :is(time,.blog-card footer,.blog-card footer *) { font-size:var(--brand-help) !important; color:var(--ab-muted,var(--brand-muted)) !important; }
+:root body .post-type { color:var(--brand-accent-text) !important; }
 :root body .ab-step-number { font-size:var(--brand-eyebrow) !important; font-weight:700 !important; }
 :root body .about-skip { background:var(--brand-ink); color:var(--brand-bg); }
 :root body :is(.install-status,.install-boundary) { background:var(--brand-soft); color:var(--brand-muted) !important; border-color:var(--brand-line); }
@@ -106,11 +110,11 @@ body * { font-family:inherit !important; font-weight:inherit !important; }
 :root body.metrics-page :is(.headline-metric > p:last-child,.source-item p,.metrics-notice,.metrics-detail > summary small) {
   font-size:var(--brand-help) !important; color:var(--brand-muted) !important;
 }
-:root body.metrics-page .source-state { font-size:var(--brand-help) !important; font-weight:500 !important; }
+:root body.metrics-page .source-state { font-size:var(--brand-help) !important; font-weight:400 !important; }
 :root body.metrics-page .source-state:is([data-status="partial"],[data-status="delayed"]) { color:var(--brand-label) !important; }
 :root body :is(.brand-status,.feed-summary,.feed-notice,[role="status"]) {
   font-family:var(--brand-body) !important; font-size:var(--brand-status) !important;
-  font-weight:500 !important; line-height:1.5 !important; color:var(--ab-muted,var(--brand-muted));
+  font-weight:400 !important; line-height:1.5 !important; color:var(--ab-muted,var(--brand-muted));
 }
 .brand-status::before { content:""; display:inline-block; width:.375rem; height:.375rem; margin-inline-end:.5625rem; border-radius:50%; background:var(--brand-gold); vertical-align:middle; }
 :root body :is(code,pre,kbd,samp,.monospace,.mono,.wallet-address) {
@@ -119,7 +123,11 @@ body * { font-family:inherit !important; font-weight:inherit !important; }
 }
 :root body :is(.ab-metric output,.ab-metric strong,.headline-metric > output,
     .opportunity-reward,.garden-reward dd,.funded-amount,.ab-countdown output) {
-  font-family:var(--brand-title) !important; font-weight:400 !important;
+  font-family:var(--brand-title) !important; font-weight:400 !important; letter-spacing:var(--brand-title-space) !important;
+}
+:root body :is(.brief-mode-title,[data-guided] .brief-field > label:first-child,[data-guided] .brief-field > div:first-child > :is(label,.bounty-images-label),[data-guided] .brief-choice > legend) {
+  font-family:var(--brand-title) !important; font-size:var(--brand-h3) !important; font-weight:400 !important;
+  line-height:1.2 !important; letter-spacing:var(--brand-title-space);
 }
 :root body .ab-metric :is(output,strong) { color:var(--ab-ink,var(--brand-ink)) !important; }
 :root body :is(.garden-card-header h2,.ab-example-card h3,.auth-heading h2,
@@ -194,11 +202,12 @@ html:lang(es) [data-brand-copy="en"],html:not(:lang(es)) [data-brand-copy="es"] 
 .brand-canary section { background:var(--brand-card); color:var(--brand-ink); border-color:var(--brand-line); }
 /* At the 80px tablet scale, a third title line needs more room above the actors. */
 @media(min-width:701px) and (max-width:850px) { :root .forest-home .ab-hero { min-height:56.25rem; } }
+/* On tablets the hero takes the next size down, so it stays in two lines above the film. */
+@media(min-width:701px) and (max-width:1023px) { :root { --brand-hero:var(--brand-h1); } }
 @media(min-width:1100px) { :root .ab-site-header { padding-inline:2.25rem; } }
 @media(max-width:700px) {
   :root { --brand-hero:2.5rem; --brand-h1:2.25rem; --brand-h2:2rem; --brand-h3:1.375rem;
-    --brand-eyebrow:.8125rem; --brand-lead:1.1875rem; --brand-body-size:1.0625rem;
-    --brand-status:1rem; --brand-help:.875rem; --brand-button:1rem; --brand-code:.8125rem; }
+    --brand-lead:1.1875rem; --brand-body-size:1.0625rem; --brand-small:.9375rem; }
   :root .ab-site-header { padding-inline:1rem; gap:.625rem; }
   :root .ab-footer-main:not(:has(.ab-footer-identity)) .ab-footer-links { padding-top:6.25rem; }
 }

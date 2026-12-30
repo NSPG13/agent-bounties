@@ -134,15 +134,14 @@ body.guild-interior .brand {
 }
 
 .guild-shell-brand-copy strong {
-  font-size: .875rem;
-  letter-spacing: -0.035em;
+  font-size: var(--brand-small);
 }
 
 .guild-shell-brand-copy small {
   justify-self: end;
   margin-top: .1875rem;
   color: #d3dbd1;
-  font-size: .75rem;
+  font-size: var(--brand-small);
   font-weight: 620;
 }
 
@@ -153,7 +152,7 @@ body.guild-interior .topbar nav {
   gap: clamp(.8125rem, 2vw, 1.5625rem);
   min-width: 0;
   color: #edf1e9;
-  font-size: .75rem;
+  font-size: var(--brand-small);
   font-weight: 610;
 }
 
@@ -201,7 +200,7 @@ body.guild-interior .topbar nav a[aria-current="page"]::after {
   border-radius: 999px;
   background: rgba(4, 13, 9, 0.82);
   color: white;
-  font-size: .75rem;
+  font-size: var(--brand-small);
   font-weight: 760;
   text-decoration: none;
   white-space: nowrap;
@@ -274,7 +273,7 @@ body.guild-interior .protocol-head::after {
   right: clamp(2.125rem, 6vw, 4.875rem);
   bottom: 1.6875rem;
   color: rgba(142, 228, 107, 0.36);
-  font-size: 1.625rem;
+  font-size: var(--brand-h3);
   text-shadow: -3rem -1.25rem 0 rgba(24, 217, 172, 0.18), 2.625rem -4.5rem 0 rgba(232, 189, 38, 0.14);
 }
 
@@ -288,10 +287,9 @@ body.guild-interior .policy h1 {
   max-width: 56.25rem;
   margin: 0 0 1.125rem;
   color: var(--guild-text);
-  font-size: clamp(2.875rem, 7vw, 4.875rem);
+  font-size: var(--brand-hero);
   font-weight: 760;
   line-height: 0.94;
-  letter-spacing: -0.055em;
   text-wrap: balance;
 }
 
@@ -304,7 +302,7 @@ body.guild-interior .policy li {
 body.guild-interior .protocol-head > div > p:not(.eyebrow) {
   max-width: 43.125rem;
   margin-bottom: 0;
-  font-size: clamp(1rem, 2vw, 1.25rem);
+  font-size: var(--brand-lead);
   line-height: 1.55;
 }
 
@@ -315,7 +313,7 @@ body.guild-interior .eyebrow {
   width: fit-content;
   margin: 0 0 .875rem;
   color: var(--guild-lime-bright);
-  font-size: .75rem;
+  font-size: var(--brand-small);
   font-weight: 840;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -333,10 +331,9 @@ body.guild-interior .eyebrow::before {
 
 body.guild-interior h2 {
   color: var(--guild-text);
-  font-size: clamp(1.875rem, 4.2vw, 3rem);
+  font-size: var(--brand-h2);
   font-weight: 710;
   line-height: 1.02;
-  letter-spacing: -0.045em;
   text-wrap: balance;
 }
 
@@ -352,7 +349,7 @@ body.guild-interior .protocol-status {
   border-radius: 999px;
   background: rgba(3, 14, 9, 0.76);
   color: var(--guild-muted);
-  font-size: .75rem;
+  font-size: var(--brand-small);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
 }
 
@@ -415,9 +412,8 @@ body.guild-interior .button {
   min-height: 2.6875rem;
   padding: 0 1.125rem;
   border-radius: 999px;
-  font-size: .75rem;
+  font-size: var(--brand-small);
   font-weight: 820;
-  letter-spacing: -0.01em;
   box-shadow: none;
   transition: transform 150ms ease, box-shadow 150ms ease, border-color 150ms ease, background 150ms ease;
 }
@@ -503,7 +499,7 @@ body.guild-interior .advanced summary {
 body.guild-interior label,
 body.guild-interior legend {
   color: var(--guild-muted);
-  font-size: .8125rem;
+  font-size: var(--brand-small);
 }
 
 body.guild-interior input,
@@ -698,7 +694,6 @@ body.guild-interior .objective-intro .eyebrow {
 
 body.guild-interior .objective-intro h1 {
   color: var(--guild-text);
-  letter-spacing: -0.055em;
 }
 
 body.guild-interior .objective-intro > p:not(.eyebrow),
@@ -844,7 +839,7 @@ body.guild-interior .cta::after {
   right: 1.75rem;
   bottom: 1.125rem;
   color: rgba(142, 228, 107, 0.22);
-  font-size: 3rem;
+  font-size: var(--brand-h2);
 }
 
 body.guild-interior .cta > * {
@@ -868,7 +863,7 @@ body.guild-interior footer {
   border-top: 1px solid rgba(181, 226, 70, 0.17);
   background: rgba(1, 8, 5, 0.72);
   color: var(--guild-dim);
-  font-size: .75rem;
+  font-size: var(--brand-small);
   text-align: center;
 }
 
@@ -915,7 +910,7 @@ body.guild-interior main.policy {
     justify-content: flex-start;
     gap: 1rem;
     overflow-x: auto;
-    font-size: .75rem;
+    font-size: var(--brand-small);
     scrollbar-width: none;
   }
 
@@ -1023,11 +1018,11 @@ body.guild-interior main.policy {
   body.guild-interior .page-head h1,
   body.guild-interior .policy h1,
   body.guild-interior .objective-intro h1 {
-    font-size: clamp(2.5rem, 13vw, 3.625rem);
+    font-size: var(--brand-h1);
   }
 
   body.guild-interior h2 {
-    font-size: 2rem;
+    font-size: var(--brand-h3);
   }
 
   body.guild-interior .form-row,

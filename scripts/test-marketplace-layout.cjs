@@ -250,10 +250,10 @@ async function main() {
         }, { contract, id: item.bounty_id });
         await page.locator(".feed-heading [data-new-bounty]").click();
         // "+ Post a project" reaches the posting form directly.
-        await page.waitForURL("**/post.html?mode=manual#project");
+        await page.waitForURL(/\/post\.html(?:\?mode=manual)?#project$/);
         await page.goto(`${origin}/post.html`);
         assert.equal(await page.evaluate(() => window.AgentBountiesWorkflow.createPostingJournal(window).load()), null);
-        assert.equal(await page.evaluate(() => window.AgentBountiesWorkflow.createClient(window).load().goal), "");
+        assert.equal(await page.evaluate(() => window.AgentBountiesWorkflow.createClient(window).load()?.goal || ""), "");
         await page.evaluate(({ contract, id }) => {
           const flow = window.AgentBountiesWorkflow, journal = flow.createPostingJournal(window);
           journal.prepare({ predicted_bounty_contract: contract, bounty_id: id }); journal.checkpoint("authorized");
@@ -262,7 +262,7 @@ async function main() {
         await page.goto(`${origin}/earn.html`);
         await page.locator(".feed-heading [data-new-bounty]").click();
         // "+ Post a project" reaches the posting form directly.
-        await page.waitForURL("**/post.html?mode=manual#project");
+        await page.waitForURL(/\/post\.html(?:\?mode=manual)?#project$/);
         await page.goto(`${origin}/post.html`);
         await page.locator("[data-recorded-posting]").waitFor();
         assert.equal(await page.evaluate(() => window.AgentBountiesWorkflow.createPostingJournal(window).load().phase), "authorized");

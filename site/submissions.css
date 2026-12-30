@@ -3,20 +3,20 @@
 .submissions-toolbar button { margin-left: auto; }
 [data-submissions-status] { display: block; margin: 1rem 0; }
 .submission-overview, .submission-criteria, .submission-card { padding: clamp(1.25rem, 4vw, 2rem); margin: 1.25rem 0; border: 1px solid color-mix(in srgb, currentColor 22%, transparent); border-radius: 1.25rem; overflow-wrap: anywhere; }
-.submission-overview h1 { font-size: clamp(1.8rem, 5vw, 2.8rem); line-height: 1.15; margin: 0 0 1rem; }
+.submission-overview h1 { font-size: var(--brand-h2); line-height: 1.15; margin: 0 0 1rem; }
 .submission-overview > a { margin: .5rem 1rem .5rem 0; }
 .submission-criteria li { padding: .4rem 0; line-height: 1.6; }
 .submission-card { scroll-margin-top: 6rem; }
 .submission-card header { display: flex; flex-wrap: wrap; gap: .75rem; justify-content: space-between; align-items: center; }
 .submission-card h2 { margin: 0; }
-.submission-wallet { font-family: monospace; font-size: .9rem; }
+.submission-wallet { font-family: monospace; font-size: var(--brand-small); }
 .submission-winner { border: 2px solid #6c9f62; }
 .submission-result { border-top: 1px solid color-mix(in srgb, currentColor 22%, transparent); margin-top: 1.5rem; padding-top: 1rem; }
 [data-submissions-page] p { line-height: 1.65; }
 [data-submissions-page] details { margin-top: 1.25rem; }
 [data-submissions-page] summary { cursor: pointer; padding: .5rem 0; font-weight: 600; }
-[data-submissions-page] pre { white-space: pre-wrap; overflow-wrap: anywhere; padding: 1rem; border-radius: .6rem; background: color-mix(in srgb, currentColor 6%, transparent); font-size: .85rem; }
-[data-submissions-page] dd { margin: .3rem 0 1rem; font-family: monospace; font-size: .85rem; }
+[data-submissions-page] pre { white-space: pre-wrap; overflow-wrap: anywhere; padding: 1rem; border-radius: .6rem; background: color-mix(in srgb, currentColor 6%, transparent); font-size: var(--brand-small); }
+[data-submissions-page] dd { margin: .3rem 0 1rem; font-family: monospace; font-size: var(--brand-small); }
 .submission-work { padding: 1.15rem; border-radius: 1rem; background: color-mix(in srgb, currentColor 5%, transparent); }
 .submission-work h3 { margin: 0; }
 .submission-work p { margin: .4rem 0; }
@@ -24,12 +24,12 @@
 .submission-card .market-button { white-space: normal; height: auto; text-align: center; margin: .75rem .5rem .5rem 0; max-width: 100%; }
 [data-find] { padding: .75rem; margin: .5rem 0; width: 100%; background: transparent; color: inherit; border: 1px solid; border-radius: .7rem; }
 [data-durable-evidence] { overflow-wrap: anywhere; }
-.submission-list-item h2 { font-size: 1.2rem; line-height: 1.35; }
+.submission-list-item h2 { font-size: var(--brand-body-size); line-height: 1.35; }
 .submission-card:target { scroll-margin-top: 10rem; }
 @media (max-width: 540px) {
   .submissions-shell { padding-top: 1rem; }
-  .submissions-toolbar { margin-bottom: 1rem; gap: .65rem; font-size: .9rem; }
+  .submissions-toolbar { margin-bottom: 1rem; gap: .65rem; font-size: var(--brand-small); }
   .submissions-toolbar a:nth-child(3), .submissions-toolbar a:nth-child(4) { display: none; }
-  .submissions-toolbar button { font-size: .85rem; padding: .55rem .9rem; }
-  .submission-overview h1 { font-size: 1.55rem; }
+  .submissions-toolbar button { font-size: var(--brand-small); padding: .55rem .9rem; }
+  .submission-overview h1 { font-size: var(--brand-h3); }
 }

@@ -1,12 +1,12 @@
 /* Two persistent navigation actions, also usable without JavaScript. */
 :root { --site-header-height: 5rem; }
-.ab-site-header { position: sticky; top: 0; z-index: 40; display: flex; justify-content: space-between; align-items: center; min-height: var(--site-header-height); padding: 1rem 1.5rem; gap: 1.25rem; background: var(--ab-bg, #07110c); border-bottom: 1px solid var(--ab-line, #2c4032); font: 500 .9375rem/1.2 var(--ab-body, system-ui); }
+.ab-site-header { position: sticky; top: 0; z-index: 40; display: flex; justify-content: space-between; align-items: center; min-height: var(--site-header-height); padding: 1rem 1.5rem; gap: 1.25rem; background: var(--ab-bg, #07110c); border-bottom: 1px solid var(--ab-line, #2c4032); font: 500 var(--brand-small)/1.2 var(--ab-body, system-ui); }
 .ab-site-header .ab-site-brand { display: inline-flex; align-items: center; gap: .5625rem; color: var(--ab-ink, #edf1e8); text-decoration: none; border: 0; }
 .ab-site-brand svg { width: 1.8125rem; height: 2rem; flex-shrink: 0; }
-.ab-site-brand strong { font: 400 1.5rem/1 var(--ab-display, system-ui); letter-spacing: -.025em; white-space: nowrap; }
+.ab-site-brand strong { font: 400 var(--brand-h3)/1 var(--ab-display, system-ui); white-space: nowrap; }
 .ab-brand-domain { color: var(--ab-muted, #aab9ae); }
 .ab-site-header .ab-site-nav { display: flex; align-items: center; gap: .75rem; }
-.ab-site-header .ab-site-nav a { display: inline-flex; align-items: center; justify-content: center; min-height: 2.75rem; padding: .75rem 1.125rem; border: 1px solid var(--ab-line, #2c4032); border-radius: 999px; color: var(--ab-ink, #edf1e8); text-decoration: none; white-space: nowrap; font-size: .875rem; font-weight: 700; }
+.ab-site-header .ab-site-nav a { display: inline-flex; align-items: center; justify-content: center; min-height: 2.75rem; padding: .75rem 1.125rem; border: 1px solid var(--ab-line, #2c4032); border-radius: 999px; color: var(--ab-ink, #edf1e8); text-decoration: none; white-space: nowrap; font-size: var(--brand-small); font-weight: 700; }
 /* One primary action: Log in when signed out (also without JavaScript), Workspace when signed in. */
 .ab-site-header .ab-site-nav .ab-site-signin,
 .ab-site-header[data-auth="signed-in"] .ab-site-nav .ab-site-workspace { background: var(--ab-accent, #8ee46b); color: var(--ab-on-accent, #07110c); border-color: transparent; }
@@ -18,17 +18,17 @@
 @media (min-width: 1100px) {
   :root { --site-header-height: 6rem; }
   .ab-site-header { padding: 1.25rem 2.25rem; }
-  .ab-site-brand strong { font-size: 1.875rem; }
+  .ab-site-brand strong { font-size: var(--brand-h3); }
   .ab-site-brand svg { width: 2.1875rem; height: 2.4375rem; }
-  .ab-site-header .ab-site-nav a { min-height: 3.25rem; padding: .875rem 1.5rem; font-size: 1.0625rem; }
+  .ab-site-header .ab-site-nav a { min-height: 3.25rem; padding: .875rem 1.5rem; font-size: var(--brand-body-size); }
 }
 @media (max-width: 700px) {
   :root { --site-header-height: 7rem; }
   .ab-site-header { flex-direction: column; justify-content: center; padding: .625rem .75rem; gap: .625rem; }
-  .ab-site-brand strong { font-size: 1.125rem; }
+  .ab-site-brand strong { font-size: var(--brand-body-size); }
   .ab-site-brand svg { width: 1.4375rem; height: 1.5625rem; }
   .ab-site-header .ab-site-nav { gap: .5rem; }
-  .ab-site-header .ab-site-nav a { font-size: .8125rem; padding: .6875rem 1rem; }
+  .ab-site-header .ab-site-nav a { font-size: var(--brand-small); padding: .6875rem 1rem; }
   .feed-heading { flex-wrap: wrap; }
 }
 

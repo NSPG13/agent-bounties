@@ -18,7 +18,7 @@
 .wallet-auth-panel .wallet-auth-signin { gap: 1rem; padding: 1.25rem; border-radius: .75rem; }
 .wallet-auth-panel:focus { outline: none; }
 .wallet-auth-review { display: grid; gap: .8rem; margin: 0; min-width: 0; }
-.wallet-auth-review dt { color: #b6c2b2; font-size: .8rem; margin-bottom: .2rem; }
+.wallet-auth-review dt { color: #b6c2b2; font-size: var(--brand-small); margin-bottom: .2rem; }
 .wallet-auth-review dd { margin: 0; overflow-wrap: anywhere; line-height: 1.4; }
 .wallet-auth-panel {
   width: min(100%, 36rem);
@@ -62,7 +62,7 @@
   background: transparent;
   cursor: pointer;
   font: inherit;
-  font-size: 1.35rem;
+  font-size: var(--brand-lead);
 }
 
 .wallet-auth-method-warning,
@@ -72,7 +72,7 @@
 .wallet-auth-linked {
   padding: 0.85rem;
   border-radius: 0.75rem;
-  font-size: 0.9rem;
+  font-size: var(--brand-small);
 }
 
 .wallet-auth-method-warning {
@@ -101,7 +101,7 @@
 .wallet-auth-account span,
 .wallet-auth-linked > strong {
   color: #9eaba2;
-  font-size: 0.78rem;
+  font-size: var(--brand-small);
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
@@ -142,7 +142,7 @@
 }
 .wallet-auth-actions > button.primary { color: #102015; background: #8ee46b; }
 .wallet-auth-actions > button:disabled { opacity: .5; cursor: default; }
-.wallet-auth-message { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 12rem; overflow: auto; font-size: .8rem; }
+.wallet-auth-message { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 12rem; overflow: auto; font-size: var(--brand-small); }
 
 .wallet-auth-back,
 .wallet-auth-signout {

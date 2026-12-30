@@ -11,7 +11,7 @@
 .mission-context-kicker {
   margin: 0 0 .3125rem;
   color: var(--composer-mint);
-  font-size: .75rem;
+  font-size: var(--brand-small);
   font-weight: 850;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -20,7 +20,7 @@
 .mission-context h3 {
   margin: 0;
   color: var(--composer-text);
-  font-size: 1.15rem;
+  font-size: var(--brand-body-size);
 }
 
 .mission-context > p {
@@ -36,7 +36,7 @@
   border-radius: 999px;
   padding: .375rem .625rem;
   color: var(--composer-lime);
-  font-size: .75rem;
+  font-size: var(--brand-small);
   font-weight: 780;
 }
 
@@ -90,7 +90,7 @@
   color: rgba(255,255,255,.78);
   background: rgba(1, 10, 6, .68);
   backdrop-filter: blur(.5625rem);
-  font-size: .75rem;
+  font-size: var(--brand-small);
   font-weight: 760;
 }
 
@@ -103,7 +103,7 @@
   max-width: 45rem;
   margin: .75rem auto 0;
   color: #849088;
-  font-size: .78rem;
+  font-size: var(--brand-small);
   line-height: 1.45;
 }
 
