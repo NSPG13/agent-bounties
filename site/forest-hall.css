@@ -576,6 +576,13 @@ html:lang(es) .forest-home .ab-manifesto h2 em { font-style:normal; }
 }
 
 /* Says what the category buttons are (owner, Dec 28): the examples stay closed until one is chosen. */
-.forest-home .ab-projects-heading { max-width: 40rem; margin: 0 auto 2rem; padding: 0 1.25rem; text-align: center; }
+.forest-home .ab-projects-heading { max-width: 52rem; margin: 0 auto 2.25rem; padding: 0 1.25rem; text-align: center; }
 .forest-home .ab-projects-heading h2 { margin: 0; color: var(--ab-ink); font: 400 clamp(1.75rem,3.2vw,2.25rem)/1.15 var(--ab-display); letter-spacing: -.02em; }
 .forest-home .ab-projects-heading p { margin: .75rem 0 0; color: var(--ab-muted); font-size: clamp(1.0625rem,1.4vw,1.25rem); line-height: 1.5; }
+
+/* Larger statement and section intros (owner, Dec 29). */
+@media (min-width: 851px) {
+  .forest-home #manifesto-title { --brand-h2: 4rem; }
+  .forest-home .ab-manifesto .ab-project-intro { --brand-lead: 1.625rem; --brand-body-size: 1.625rem; max-width: 40ch; }
+  .forest-home .ab-projects-heading p { --brand-body-size: 1.375rem; }
+}

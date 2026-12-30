@@ -136,16 +136,16 @@ async function main() {
           return { text: el.textContent.trim(), href: url.pathname + url.search + url.hash };
         }));
         assert.deepEqual(links, [{ text: "Join", href: file === "post.html" ? "/?postReturn=1#login" : "/#login" }, { text: "Workspace", href: "/workspace" }], file);
-        // The approved brand guide reserves the accent for the page action. Both header links stay secondary.
+        // Join/Account is green, signed in or not; Workspace stays outlined (owner, Dec 29).
         const looks = await page.locator(".ab-site-nav a").evaluateAll(els => els.map(el => getComputedStyle(el).backgroundColor));
-        assert.deepEqual(looks, ["rgba(0, 0, 0, 0)", "rgba(0, 0, 0, 0)"], `signed-out header links are secondary: ${file}`);
+        assert.deepEqual(looks, ["rgb(142, 228, 107)", "rgba(0, 0, 0, 0)"], `Join is green and Workspace is outlined (owner, Dec 29): ${file}`);
         const appearance = await page.locator("[data-site-header]").evaluate(el => {
           const css = getComputedStyle(el), brand = [...el.querySelectorAll(".ab-wordmark")].find(img => img.getBoundingClientRect().width > 0);
-          return { height: el.getBoundingClientRect().height, background: css.backgroundImage, padding: css.padding, brand: brand ? new URL(brand.src).pathname : null, brandHeight: brand?.getBoundingClientRect().height, decoded: !!brand?.naturalWidth, alt: brand?.alt };
+          return { height: el.getBoundingClientRect().height, background: css.backgroundImage, padding: css.padding, brand: brand ? new URL(brand.src).pathname : null, brandHeight: Math.round(brand?.getBoundingClientRect().height * 16 / parseFloat(getComputedStyle(document.documentElement).fontSize)), decoded: !!brand?.naturalWidth, alt: brand?.alt };
         });
         assert.equal(appearance.decoded, true, `outlined wordmark loaded: ${file}`);
         assert.equal(appearance.alt, "Agentizable");
-        assert.equal(appearance.brandHeight, width <= 480 ? 46 : 64);
+        assert.equal(appearance.brandHeight, width <= 370 ? 40 : width <= 480 ? 46 : 64);
         if (!reference) reference = appearance;
         assert.deepEqual(appearance, reference, `same homepage header: ${file} at ${width}`);
         assert.equal(await page.locator(".ab-site-menu, [data-site-header] .ab-site-login").count(), 0);
@@ -227,7 +227,7 @@ async function main() {
       console.log(`Metrics overview, periods, proof deep link, scrolling and unavailable/partial/zero passed ${width}x${height}`);
       await ctx.close();
     }
-    // Signing in changes labels and destinations while keeping secondary header styling.
+    // Signing in changes labels and destinations and keeps the green account button.
     for (const width of [1280, 390, 320]) {
       const ctx = await context({ viewport: { width, height: 800 } });
       await ctx.route("**/auth/session", route => route.fulfill({ json: { authenticated: true, user: { id: "ab".repeat(32), name: "Nav Test" }, providers: { google: true } } }));
@@ -237,7 +237,7 @@ async function main() {
         await page.waitForFunction(() => document.querySelector("[data-site-header]")?.dataset.auth === "signed-in");
         const nav = await page.locator(".ab-site-nav a").evaluateAll(els => els.map(el => ({ text: el.textContent.trim(), background: getComputedStyle(el).backgroundColor })));
         assert.deepEqual(nav.map(item => item.text), ["Account", "Workspace"], file);
-        assert.ok(nav.every(item => item.background === "rgba(0, 0, 0, 0)"), `signed-in header links are secondary: ${file} ${JSON.stringify(nav)}`);
+        assert.deepEqual(nav.map(item => item.background), ["rgb(142, 228, 107)", "rgba(0, 0, 0, 0)"], `Account is green and Workspace is outlined: ${file} ${JSON.stringify(nav)}`);
         for (const n of [1, 2]) await assertFits(page, `.ab-site-nav a:nth-of-type(${n})`);
       }
       console.log(`Header: account labels and secondary actions when signed in, ${width}px`);

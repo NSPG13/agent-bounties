@@ -447,7 +447,7 @@ async function guidedTopupRegressions(browser, origin) {
       assert.equal(await page.locator("#onramp-title").textContent(), "Add money to your wallet");
       assert.equal(await page.locator("[data-topup-address]").textContent(), wallet.address);
       assert.match(await page.locator("[data-topup-connection]").textContent(), /Wallet connected.*Base/);
-      assert.equal(await page.locator("[data-topup-wallet-buy]").evaluate(el => Math.round(160 * parseFloat(getComputedStyle(el).fontSize) / parseFloat(getComputedStyle(document.documentElement).fontSize)) / 10), width <= 700 ? 15 : 16, "wallet action follows the approved button scale");
+      assert.equal(await page.locator("[data-topup-wallet-buy]").evaluate(el => Math.round(160 * parseFloat(getComputedStyle(el).fontSize) / parseFloat(getComputedStyle(document.documentElement).fontSize)) / 10), width <= 700 ? 16 : 17, "wallet action follows the approved button scale");
       await page.waitForFunction(() => document.querySelector("[data-topup-needed]").textContent === "2.01 USDC still needed");
       if (process.env.POSTING_LAYOUT_SCREENSHOTS) await page.screenshot({ path: path.join(process.env.POSTING_LAYOUT_SCREENSHOTS, `topup-guide-${width}.png`) });
       await page.getByRole("button", { name: "Use my wallet app", exact: true }).click();

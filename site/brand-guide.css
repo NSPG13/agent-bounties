@@ -3,14 +3,14 @@
 @font-face { font-family:"Cal Sans"; src:url("assets/fonts/CalSans-Regular.ttf") format("truetype"); font-weight:400; font-style:normal; font-display:swap; }
 /* Every size on the site is in rem, so this one rule makes text, buttons, icons and spacing
    grow or shrink together with the screen (owner, Dec 29). About 17px on phones and tablets,
-   19px at 1440, 23px at 1920 and 29px at 2560. The rem part keeps the reader's own text setting. */
-html { font-size: clamp(max(1rem, min(4.35vw, 1.0625rem)), .375rem + .9vw, 2.5rem); }
+   19px at 1280, 20px at 1440, 24px at 1920 and 30px at 2560. The rem part keeps the reader's own text setting. */
+html { font-size: clamp(max(1rem, min(4.35vw, 1.0625rem)), .5rem + .86vw, 2.5rem); }
 :root {
   --brand-body:Satoshi,sans-serif; --brand-title:"Cal Sans",sans-serif;
   --brand-mono:ui-monospace,"Cascadia Mono",Consolas,monospace;
-  --brand-hero:5rem; --brand-h1:3.25rem; --brand-h2:2.25rem; --brand-h3:1.5rem;
-  --brand-eyebrow:.8125rem; --brand-lead:1.25rem; --brand-body-size:1.0625rem;
-  --brand-status:1rem; --brand-help:.875rem; --brand-button:1rem; --brand-code:.8125rem;
+  --brand-hero:5rem; --brand-h1:3.5rem; --brand-h2:2.75rem; --brand-h3:1.625rem;
+  --brand-eyebrow:.875rem; --brand-lead:1.375rem; --brand-body-size:1.125rem;
+  --brand-status:1.0625rem; --brand-help:.9375rem; --brand-button:1.0625rem; --brand-code:.875rem;
   --brand-bg:#0c1610; --brand-card:#16241b; --brand-soft:#101d15;
   --brand-ink:#efe8d6; --brand-muted:#c2baa4; --brand-label:#d8b46a;
   --brand-accent-text:#8ee46b; --brand-plant:#8ccd69; --brand-gold:#c9a25a; --brand-line:#5b543d;
@@ -196,9 +196,9 @@ html:lang(es) [data-brand-copy="en"],html:not(:lang(es)) [data-brand-copy="es"] 
 @media(min-width:701px) and (max-width:850px) { :root .forest-home .ab-hero { min-height:56.25rem; } }
 @media(min-width:1100px) { :root .ab-site-header { padding-inline:2.25rem; } }
 @media(max-width:700px) {
-  :root { --brand-hero:2.5rem; --brand-h1:2.125rem; --brand-h2:1.75rem; --brand-h3:1.25rem;
-    --brand-eyebrow:.75rem; --brand-lead:1.0625rem; --brand-body-size:1rem;
-    --brand-status:.9375rem; --brand-help:.8125rem; --brand-button:.9375rem; --brand-code:.75rem; }
+  :root { --brand-hero:2.5rem; --brand-h1:2.25rem; --brand-h2:2rem; --brand-h3:1.375rem;
+    --brand-eyebrow:.8125rem; --brand-lead:1.1875rem; --brand-body-size:1.0625rem;
+    --brand-status:1rem; --brand-help:.875rem; --brand-button:1rem; --brand-code:.8125rem; }
   :root .ab-site-header { padding-inline:1rem; gap:.625rem; }
   :root .ab-footer-main:not(:has(.ab-footer-identity)) .ab-footer-links { padding-top:6.25rem; }
 }
@@ -222,3 +222,12 @@ html:lang(es) [data-brand-copy="en"],html:not(:lang(es)) [data-brand-copy="es"] 
 :root .ab-icon-light, :root[data-theme="light"] .ab-icon-dark { display:none; }
 :root .ab-icon-dark, :root[data-theme="light"] .ab-icon-light { display:block; }
 :root body :is(.auth-rune,.bounty-launcher-rune) { width:auto; height:4.5rem; }
+/* Signed in, "Account" is wider than "Join": the narrow header keeps the logo and both buttons in one row. */
+@media(max-width:420px) {
+  :root .ab-site-header { padding-inline:.5rem; gap:.375rem; }
+  :root .ab-site-header .ab-site-nav a { padding-inline:.375rem; }
+}
+@media(max-width:370px) {
+  :root .ab-wordmark { height:2.5rem; }
+  :root .ab-site-header .ab-site-nav a { padding-inline:2px; }
+}

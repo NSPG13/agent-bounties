@@ -43,7 +43,7 @@ function contrast(a,b) { const values=[luminance(a),luminance(b)].sort((a,b)=>b-
       const wordmark = await page.locator(".ab-site-brand img:visible").evaluate(img => ({alt:img.alt,src:img.getAttribute("src"),height:Math.round(img.getBoundingClientRect().height*16/parseFloat(getComputedStyle(document.documentElement).fontSize)),decoded:img.naturalWidth>0}));
       assert.equal(wordmark.alt,"Agentizable");assert.equal(wordmark.decoded,true);
       assert.ok(wordmark.src.endsWith(`agentizable-wordmark-${theme === "light" ? "claro" : "oscuro"}.svg?v=2`));
-      assert.equal(wordmark.height,width<=480?46:64);
+      assert.equal(wordmark.height, width <= 370 ? 40 : width <= 480 ? 46 : 64);
       assert.equal(await page.locator(".ab-metric").count(),4);
       assert.equal(await page.locator(".ab-manifesto .ab-garden-lily").count(),2);
       assert.equal(await page.locator(".ab-review-steps > li").count(),3);
@@ -101,6 +101,19 @@ function contrast(a,b) { const values=[luminance(a),luminance(b)].sort((a,b)=>b-
       if(shots&&[390,1440].includes(width)){await page.locator(".ab-integrations").scrollIntoViewIfNeeded();await page.locator(".ab-integration-grid img").evaluateAll(images=>Promise.all(images.map(img=>img.decode())));fs.mkdirSync(shots,{recursive:true});await page.evaluate(()=>scrollTo(0,0));await page.screenshot({path:path.join(shots,`home-${width}-${lang}-${theme}.png`),fullPage:true,animations:"disabled"});}
       const cta=page.locator(".ab-garden-process-cta button");await cta.scrollIntoViewIfNeeded();const before=await cta.boundingBox();await cta.hover();await page.mouse.down();assert.equal(await cta.evaluate(el=>getComputedStyle(el).transform),"none","reduced motion has no press movement");await page.mouse.up();await page.waitForURL(url=>url.pathname==="/post.html");assert.equal(new URL(page.url()).hash,"#project","existing manual posting destination opens");assert.ok(before.width>0);
       assert.deepEqual(errors,[]);scenarios++;await context.close();
+    }
+    // Signed in, "Account" is wider than "Join": the phone header still fits in one row (#1997 review).
+    for(const width of [320,361,390,414,430,480]) for(const lang of ["en","es"]) {
+      const context=await browser.newContext({viewport:{width,height:844},reducedMotion:"reduce"});
+      await context.addInitScript(lang=>{localStorage.setItem("agentizable.tour.home.v2","dismissed");localStorage.setItem("agentizable.lang",lang);},lang);
+      await context.route("**/*",route=>{const url=new URL(route.request().url());
+        if(url.pathname.includes("/auth/session"))return route.fulfill({json:{authenticated:true,user:{id:"fixture",name:"Fixture"},providers:{google:true}}});
+        return url.origin===origin?route.continue():route.fulfill({status:503,body:"Isolated garden fixture"});});
+      const page=await context.newPage();await page.goto(origin+"/post.html");await page.locator('.ab-site-header[data-auth="signed-in"]').waitFor();await page.evaluate(()=>document.fonts.ready);
+      const fit=await page.evaluate(()=>{const box=q=>document.querySelector(q).getBoundingClientRect(),brand=box(".ab-site-brand"),nav=box(".ab-site-header nav");
+        return {page:document.documentElement.scrollWidth,brand:brand.right,left:nav.left,right:nav.right,row:nav.top<brand.bottom,cut:[...document.querySelectorAll(".ab-site-nav a")].some(a=>a.scrollWidth>a.clientWidth+1)};});
+      assert.ok(fit.page<=width&&fit.right<=width&&fit.brand<=fit.left&&fit.row&&!fit.cut,`signed-in header fits at ${width}px ${lang}: ${JSON.stringify(fit)}`);
+      scenarios++;await context.close();
     }
     console.log(`Garden home passed ${scenarios} width/language/theme scenarios, contrast, ornaments, header and posting flow`);
   } finally { await browser.close();server.close(); }
