@@ -48,6 +48,7 @@ const entry = { protocol, network, bounty_contract:"0x"+"33".repeat(20), funded:
     await fresh.waitForSelector("#bounty-composer-form[data-guided]");
     assert.equal(await fresh.inputValue("[data-budget-unit]"),"usd");
     await fresh.click('[data-brief-mode-choice="manual"]');
+    await fresh.click("[data-guided-self]");
     for (let i=0; i<10 && !await fresh.isVisible("[data-budget-unit]"); ++i) {
       if (await fresh.isVisible("#brief-objective")) await fresh.fill("#brief-objective","Ship the working prototype");
       if (await fresh.isVisible("#bounty-composer-input")) await fresh.fill("#bounty-composer-input","Use a self-contained public demo");

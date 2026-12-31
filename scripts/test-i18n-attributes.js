@@ -60,8 +60,8 @@ test("placeholders and accessible labels on every Español page have Spanish", (
 test("a multi-line placeholder keeps its line breaks in Spanish", () => {
   const html = fs.readFileSync(path.join(site, "post.html"), "utf8");
   const i18n = dictionaryFor(path.join(site, "post.html"), html);
-  assert.equal(i18n.translate("One check per line, e.g.\nLanding page loads on mobile\nIncludes a contact form"),
-    "Una comprobación por línea, p. ej.:\nLa página carga en el móvil\nIncluye un formulario de contacto");
+  assert.equal(i18n.translate("One per line, e.g.\nThe page loads on mobile\nIt includes a contact form"),
+    "Uno por línea, por ejemplo:\nLa página carga en el celular\nIncluye un formulario de contacto");
 });
 
 test("the Spanish card funding notice and refund details stay attached to their own text", () => {

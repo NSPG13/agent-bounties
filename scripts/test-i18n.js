@@ -91,7 +91,7 @@ test("the account group translates the service order page and its statuses, neve
   require("../site/i18n/es-account.js");
   for (const group of [].concat(globalThis.AgentBountiesI18nQueue)) i18n.extend(group.entries, group.patterns);
   for (const [en, es] of Object.entries({
-    "Your service order": "Tu pedido de servicio",
+    "Your project": "Tu proyecto",
     "Accept quote": "Aceptar cotización",
     "Payment received. Project funding has not started.": "Pago recibido. El financiamiento del proyecto aún no empieza.",
     "Stripe has confirmed your payment. It can take several days for the funds to become available. Your project opens when Base confirms funding. You can request a full refund under your order terms until funding is reserved.": "Stripe confirmó tu pago. Los fondos pueden tardar varios días en estar disponibles. Tu proyecto se abre cuando la red Base confirma el financiamiento. Puedes pedir un reembolso completo según las condiciones de tu pedido hasta que se aparten los fondos.",

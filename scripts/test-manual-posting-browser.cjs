@@ -68,11 +68,14 @@ const server = http.createServer((req, res) => {
       assert.deepEqual(await page.locator("[data-ai-extension]:visible").allInnerTexts(), ["ChatGPT", "Claude"]);
       await page.locator('[data-ai-extension="claude"]').click();
       await page.locator("[data-ai-extension-link]").waitFor({ state: "visible" });
-      assert.match(await page.locator("[data-ai-extension-status]").innerText(), /couldn’t confirm Claude/);
+      assert.match(await page.locator("[data-ai-extension-status]").innerText(), /^Open the Claude extension to continue\.$/, "a page can't see extensions, so it never says one is missing");
+      const asked = await page.locator("[data-ai-prompt]").inputValue();
+      for (const question of ["goal", "context", "check the work", "success criteria", "budget", "Days"]) assert.ok(asked.includes(question), question);
+      assert.equal(await page.locator("[data-guided-next]").isVisible(), false, "the AI goes on from here");
       assert.equal(await page.locator("[data-ai-extension-link]").getAttribute("href"), "https://chromewebstore.google.com/detail/claude/fcoeoabgfenejglbffodgkkbkcdhcgfn");
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "no horizontal overflow");
-      await page.locator("[data-guided-next]").click();
-      assert.equal(await page.locator("[data-brief-objective]").isVisible(), true, "Continue goes on to the form");
+      await page.locator("[data-guided-self]").click();
+      assert.equal(await page.locator("[data-brief-objective]").isVisible(), true, "filling it in alone is still possible");
       assert.equal(await page.locator('[name="title"]').count(), 0, "one field holds the title and the objective");
       const next = () => page.locator("[data-guided-next]").click();
       const visit = async selector => {
@@ -87,7 +90,7 @@ const server = http.createServer((req, res) => {
       // Owner, Dec 29: the test is a file, checked in a dialog; the evidence schema is on the same step.
       await next();
       assert.equal(await page.locator("[data-brief-benchmark]").isVisible(), false, "no JSON box for the tests");
-      assert.equal(await page.locator("[data-test-drop]").isVisible() && await page.locator("[data-brief-evidence-schema]").isVisible(), true);
+      assert.equal(await page.locator("[data-test-drop]").isVisible() && await page.locator("[data-evidence-drop]").isVisible(), true);
       await next(); assert.equal(await page.locator("[data-test-error]").innerText(), "Add your test file.");
       const upload = (name, text) => page.locator("[data-test-file]").setInputFiles({ name, mimeType: "text/plain", buffer: Buffer.from(text) });
       const checked = async state => { await page.locator(`[data-test-check][open][data-state="${state}"]`).waitFor(); };
@@ -103,7 +106,7 @@ const server = http.createServer((req, res) => {
       assert.equal(await page.evaluate(() => JSON.stringify({ ...sessionStorage, ...localStorage }).includes("dropped.js")), false);
       await page.keyboard.press("Escape"); assert.equal(await page.locator("[data-brief-benchmark]").inputValue(), "", "closing the dialog adds nothing");
       await next(); await checked("passed"); await page.locator("[data-test-check-continue]").click();
-      assert.equal(await page.locator("[data-brief-criteria]").isVisible(), true, "Continue goes on after the check");
+      assert.equal(await page.locator("[data-guided-amount]").isVisible(), true, "Continue goes on after the check; tests need no criteria");
       assert.deepEqual(JSON.parse(await page.locator("[data-brief-benchmark]").inputValue()).command, ["node", "dropped.js"]);
       while (!await page.locator('[name="evaluation_mode"]').first().isVisible()) await page.locator("[data-guided-back]").click();
       await page.locator('[name="evaluation_mode"][value="human_review"]').check();
@@ -112,12 +115,16 @@ const server = http.createServer((req, res) => {
       await page.locator("[data-brief-criteria]").fill("Includes prices and services\nDelivered as a table\nInclude 20 competitors");
       await visit("[data-guided-amount]");
       assert.equal(await page.locator("[data-budget-help]").innerText(), "Card posting takes 2–3 business days.");
-      await page.locator("#brief-currency").selectOption("usdc");
       await page.locator("[data-guided-amount]").fill("20.01");
+      await page.locator("#brief-currency").selectOption("usdc");
+      assert.equal(await page.locator("[data-guided-amount]").inputValue(), "20.01", "the amount stays when the currency changes");
+      await page.evaluate(() => {window.ethereum={isMetaMask:true,on(){},request:async({method})=>method==="eth_requestAccounts"||method==="eth_accounts"?["0x"+"a".repeat(40)]:method==="eth_chainId"?"0x2105":method==="personal_sign"?"0xsigned":Promise.reject(new Error("Unexpected "+method))};});
       assert.equal(await page.locator("[data-brief-reserve]").count(),0);
       await page.waitForFunction(() => /20 minutes/.test(document.querySelector("[data-budget-help]").textContent));
       assert.equal(await page.locator("[data-brief-review-share]").isVisible(), false, "the budget step has one short line");
-      await visit("[data-delivery-days]");await page.locator("[data-delivery-days]").fill("7");
+      await next();await page.locator(".wallet-link-dialog[open]").getByRole("button", { name: /^MetaMask/ }).click();await page.getByRole("button", { name: /^MetaMask in this browser/ }).click();
+      await page.locator("[data-delivery-days]").waitFor();await page.locator("[data-delivery-days]").fill("7");
+      await page.locator("[data-guided-back]").click();await page.locator("#brief-currency").selectOption("usd");
       await page.reload();
       assert.equal(await page.locator('[name="evaluation_mode"]:checked').inputValue(), "human_review", "the choice is saved with the brief");
       assert.equal(await page.locator("[data-brief-objective]").inputValue(), "Compare competitor prices");
@@ -140,12 +147,21 @@ const server = http.createServer((req, res) => {
       assert.equal(draft.benchmark.engine, "creator_review_v1");
       assert.deepEqual(draft.acceptance_criteria, ["Includes prices and services", "Delivered as a table", "Include 20 competitors"]);
       assert.equal(await page.locator("[data-open-funding]").isDisabled(), true, "preparing does not approve or fund");
+      // Owner, Dec 31: "Edit brief" puts a pencil on each part and stays in the dialog.
+      const edit = part => page.locator(`[data-edit-part="${part}"]`), editor = page.locator(".draft-editor"), save = () => editor.locator(".primary").click();
+      assert.equal(await page.locator("[data-edit-part]:visible").count(), 0, "no pencils until Edit brief");
+      const button = await page.locator("[data-approve-card]").boundingBox(), dialogBox = await page.locator("[data-draft-dialog]").boundingBox();
+      if (width > 600) assert.ok(button.width < dialogBox.width / 2, "Approve and pay is not a full-width bar");
       await page.locator("[data-revise-card]").click();
-      await visit("#bounty-composer-input");assert.equal(await page.locator("#bounty-composer-input").inputValue(),"");
-      await visit("[data-brief-criteria]");
-      await page.locator("[data-brief-criteria]").fill("Includes prices and services\nDelivered as a table\nInclude 25 competitors");
-      assert.equal(await page.evaluate(() => window.AgentBountiesWorkflow.createClient(window).load().draft_stale), true);
-      await visit("[data-composer-submit]");await page.locator("[data-composer-submit]").click();
+      assert.deepEqual(await page.locator("[data-edit-part]:visible").evaluateAll(els => els.map(el => el.dataset.editPart)), ["goal", "context", "budget", "days", "criteria", "review"]);
+      await edit("criteria").click(); await editor.locator("textarea").fill(""); await save();
+      await page.waitForFunction(() => document.querySelector(".draft-editor-error")?.textContent);
+      assert.match(await page.locator("[data-brief-criteria]").inputValue(), /20 competitors/, "a change that is not valid leaves the draft as it was");
+      await editor.locator("textarea").fill("Includes prices and services\nDelivered as a table\nInclude 25 competitors"); await save(); await editor.waitFor({ state: "detached" });
+      await edit("days").click(); await editor.locator("input").fill("9"); await save(); await editor.waitFor({ state: "detached" });
+      assert.match(await page.locator("[data-card-deadline]").textContent(), /^9 calendar days/);
+      assert.equal(await page.locator("[data-draft-dialog]").evaluate(el => el.open), true);
+      await page.locator("[data-revise-card]").click(); assert.equal(await page.locator("[data-edit-part]:visible").count(), 0);
       await page.waitForFunction(() => document.querySelector("[data-card-criteria]").textContent.includes("25 competitors"));
       assert.equal(await page.evaluate(() => window.AgentBountiesWorkflow.createClient(window).load().draft.goal), "Compare competitor prices", "editing criteria does not copy them into the goal");
       await page.reload();
@@ -159,14 +175,13 @@ const server = http.createServer((req, res) => {
       await page.locator("[data-brief-mode]").evaluate(el => { el.value = "ai"; el.dispatchEvent(new Event("change", { bubbles: true })); });
       assert.equal(await page.locator("[data-brief-objective]").isVisible(), false, "AI mode hides the manual fields");
       await page.locator("[data-draft-close]").click();
-      await visit("[data-ai-options] > summary");assert.equal(await page.locator("[data-ai-options] > summary").isVisible(), true, "AI mode shows the AI handoff");
       assert.deepEqual(externalWrites, [], "preparation never calls a model, publishes or requests payment");
       assert.deepEqual(errors, []);
       // "Use my AI app" shows the apps right away, in a fresh tab with no draft yet.
       const fresh = await context.newPage(); fresh.on("pageerror", e => errors.push(e.message));
       await fresh.goto(origin + "/post.html?mode=manual#project");
       await fresh.locator('[data-brief-mode-choice="ai"]').click();
-      assert.equal(await fresh.locator("[data-brief-mode]").inputValue(), "ai");
+      assert.equal(await fresh.locator("[data-brief-mode]").inputValue(), "manual", "the AI fills in the same questions");
       assert.equal(await fresh.locator('[data-brief-mode-choice="ai"]').getAttribute("aria-pressed"), "true");
       assert.deepEqual(await fresh.locator("[data-ai-app]:visible").allInnerTexts(), ["ChatGPT", "Claude", "Antigravity", "Cursor"]);
       assert.equal(await fresh.locator("[data-ai-app] img").evaluateAll(images => images.every(image => image.complete && image.naturalWidth > 0)), true, "each app shows its logo");
@@ -183,9 +198,19 @@ const server = http.createServer((req, res) => {
       assert.equal(await fresh.locator("[data-ai-app-link]").isVisible(), false);
       await fresh.locator('[data-ai-app="claude"]').click();
       await fresh.locator("[data-ai-app-link]").waitFor({ state: "visible", timeout: 6000 });
-      assert.match(await fresh.locator("[data-ai-app-status]").innerText(), /couldn’t find Claude/);
+      assert.match(await fresh.locator("[data-ai-app-status]").innerText(), /couldn’t open Claude/);
       assert.equal(await fresh.locator("[data-ai-app-link]").getAttribute("href"), "https://claude.com/download");
-      assert.match(await fresh.locator("[data-ai-prompt]").inputValue(), /Ask me what result I need/);
+      assert.match(await fresh.locator("[data-ai-prompt]").inputValue(), /Ask me these questions one at a time[\s\S]*post\.html#ai-draft=/);
+      assert.equal(await fresh.locator("[data-guided-next]").isVisible(), false);
+      // Owner, Dec 31: the link the AI gives back opens the project ready to review; the box takes the same answers.
+      const answers = { goal: "Get more customers", context: "A café in Puebla", review: "human", criteria: ["It loads on mobile"], budget: "20", currency: "usd", days: 5 };
+      const ready = await context.newPage(); ready.on("pageerror", e => errors.push(e.message));
+      await ready.goto(`${origin}/post.html#ai-draft=${encodeURIComponent(JSON.stringify(answers))}`);
+      await ready.locator("[data-draft-dialog][open]").waitFor();
+      assert.deepEqual(await ready.evaluate(() => [document.querySelector("[data-card-title]").textContent, document.querySelector("[data-card-reward]").textContent, document.querySelector("#brief-days").value, location.hash.includes("ai-draft")]), ["Get more customers", "20 USD", "5", false]);
+      await fresh.locator("[data-ai-draft-import]").evaluate((node, text) => { node.closest("details").open = true; node.value = text; }, JSON.stringify({ ...answers, goal: "Another goal" }));
+      await fresh.locator("[data-import-ai-draft]").click(); await fresh.locator("[data-draft-dialog][open]").waitFor();
+      assert.equal(await fresh.locator("[data-card-title]").textContent(), "Another goal");
       assert.deepEqual(errors, []);
       await context.close(); console.log(`Manual entry, validation, native review, editing and recovery pass at ${width}px`);
     }

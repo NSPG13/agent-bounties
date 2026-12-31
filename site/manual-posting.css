@@ -112,7 +112,7 @@
 .posting-page .test-check progress { width: 100%; accent-color: var(--ab-moss, #72b870); }
 .posting-page .test-check [hidden] { display: none; }
 .posting-page .test-check-actions { display: flex; justify-content: center; }
-/* The draft opens in a dialog with one large green button at the top (owner, Dec 29). */
+/* The draft opens in a dialog with one green button at the top (owner, Dec 29; smaller, Dec 31). */
 .posting-page .draft-dialog { width: min(48rem, calc(100vw - 1.5rem)); max-width: none; max-height: calc(100dvh - 1.5rem); padding: 0; border: 1px solid var(--ab-line); border-radius: 1.5rem; background: var(--ab-panel); color: var(--ab-ink); overflow-y: auto; overscroll-behavior: contain; }
 .posting-page .draft-dialog::backdrop { background: #07110cb3; }
 .posting-page .draft-dialog > .dialog-close { position: absolute; top: .75rem; right: .75rem; z-index: 3; display: grid; place-items: center; border: 0; background: transparent; color: var(--ab-ink); font-size: var(--brand-lead); cursor: pointer; }
@@ -120,7 +120,7 @@
 .posting-page .draft-dialog .bounty-card-body { padding: 0 1.875rem 1.875rem; }
 .posting-page .draft-dialog .bounty-card-actions { position: sticky; top: 0; inset-inline: auto; bottom: auto; z-index: 2; display: flex; flex-direction: column; align-items: center; gap: .625rem; margin: 0 -1.875rem 1.5rem; padding: 3.25rem 1.875rem 1rem; border: 0; border-bottom: 1px solid var(--ab-line); background: var(--ab-panel); }
 .posting-page .draft-dialog .bounty-card-actions .button { flex: none; width: auto; }
-.posting-page .draft-dialog .bounty-card-actions .button.primary { width: 100%; min-height: 3.75rem; border-radius: 999px; font-size: var(--brand-lead); }
+.posting-page .draft-dialog .bounty-card-actions .button.primary { width: auto; min-width: 14rem; max-width: 100%; min-height: 3.125rem; padding-inline: 1.75rem; border-radius: 999px; font-size: var(--brand-button); }
 .posting-page .draft-dialog-status { margin: 0 0 1.25rem; }
 .posting-page .posting-workspace { --posting-actions-height: 0rem; }
 @media (max-width: 600px) {
@@ -133,3 +133,48 @@
 .posting-page .draft-dialog .draft-state { color: var(--ab-muted); }
 /* The step buttons stay still under the pointer: a lift at their edge made them shake. */
 .posting-page .brief-actions .button:hover:not(:active) { transform: none; }
+
+/* The person's own AI asks the questions (owner, Dec 31). */
+.posting-page .ai-next { display: grid; gap: .5rem; width: fit-content; max-width: 34rem; margin: 1rem auto 0; padding-left: 1.5rem; text-align: left; }
+.posting-page .ai-next[hidden] { display: none; }
+.posting-page [data-ai-choice] .brief-ai-options { margin: 1.25rem 0 0; }
+.posting-page .ai-copy { margin-top: 1rem; }
+/* Files: one box to drag in or browse, and a small × to take a file out (owner, Dec 31). */
+.posting-page .context-files { margin-top: 1rem; }
+.posting-page .file-remove { display: grid; place-items: center; flex: none; width: 2rem; height: 2rem; padding: 0; border: 1px solid var(--ab-line); border-radius: 50%; background: transparent; color: var(--ab-ink); font: 400 var(--brand-lead)/1 var(--ab-body); cursor: pointer; }
+.posting-page .file-remove[hidden] { display: none; }
+.posting-page .file-remove:hover, .posting-page .file-remove:focus-visible { border-color: var(--ab-ink); }
+.posting-page .test-drop { position: relative; }
+.posting-page .test-drop > .file-remove { position: absolute; top: .625rem; right: .625rem; }
+.posting-page .test-drop > p { padding-inline: 1.75rem; }
+.posting-page .file-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem; margin: .75rem 0 0; padding: 0; list-style: none; }
+.posting-page .file-chips[hidden] { display: none; }
+.posting-page .file-chips li { display: flex; align-items: center; gap: .5rem; max-width: 100%; padding: .25rem .25rem .25rem .875rem; border: 1px solid var(--ab-line); border-radius: 999px; background: var(--ab-panel); overflow-wrap: anywhere; }
+/* "Example" opens a short guide. */
+.posting-page .example-button { display: block; width: fit-content; min-height: 2.5rem; margin: .5rem auto .875rem; padding: .375rem 1.125rem; font-size: var(--brand-small); }
+.posting-page .example-dialog { width: min(42rem, calc(100vw - 2rem)); max-height: calc(100dvh - 2rem); overflow-y: auto; text-align: left; }
+.posting-page .example-dialog h2 { padding-right: 2.5rem; }
+.posting-page .example-dialog h3 { margin: 1.25rem 0 .5rem; font: 700 var(--brand-body-size)/1.4 var(--ab-body); }
+.posting-page .example-dialog pre { margin: 0 0 1rem; padding: 1rem; border: 1px solid var(--ab-line); border-radius: .75rem; background: var(--ab-bg); color: var(--ab-ink); font: 400 var(--brand-small)/1.5 var(--ab-mono, ui-monospace, monospace); white-space: pre-wrap; overflow-wrap: anywhere; }
+.posting-page .example-dialog > .dialog-close { position: absolute; top: .75rem; right: .75rem; }
+/* Wallet linked for a USDC budget. */
+.posting-page .wallet-linked { margin: .5rem 0 0; }
+.posting-page .text-button { padding: 0 .25rem; border: 0; background: none; color: var(--ab-ink); font: 700 var(--brand-small)/1.5 var(--ab-body); text-decoration: underline; text-underline-offset: .1875rem; cursor: pointer; }
+/* Edit brief: a pencil on each part of the draft. */
+.posting-page .draft-title-row { display: flex; align-items: flex-start; gap: .5rem; min-width: 0; }
+.posting-page .draft-title-row > :first-child { min-width: 0; margin-block: 0; }
+.posting-page .draft-pencil { display: none; }
+.posting-page .draft-dialog[data-editing] .draft-pencil { display: grid; place-items: center; flex: none; width: 2.25rem; height: 2.25rem; padding: 0; border: 1px solid var(--ab-line); border-radius: 50%; background: var(--ab-bg); color: var(--ab-ink); cursor: pointer; }
+.posting-page .draft-pencil:hover, .posting-page .draft-pencil:focus-visible { border-color: var(--ab-ink); }
+.posting-page .draft-pencil svg { width: 1.125rem; height: 1.125rem; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+.posting-page .draft-editor { display: grid; gap: .75rem; margin: .75rem 0 1.25rem; padding: 1rem; border: 1px solid var(--ab-moss, #2f6b3a); border-radius: .875rem; background: var(--ab-bg); }
+.posting-page .draft-editor :is(textarea, input:not([type="file"]), select) { width: 100%; min-width: 0; padding: .75rem .875rem; border: 1px solid var(--ab-line); border-radius: .625rem; background: var(--ab-panel); color: var(--ab-ink); font: 400 var(--brand-body-size)/1.5 var(--ab-body); }
+.posting-page .draft-editor [hidden] { display: none; }
+.posting-page .draft-editor-row { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; }
+.posting-page .draft-editor-row > :is(select, input) { flex: 1 1 11rem; }
+.posting-page .draft-editor-row > span { flex: 1 1 11rem; overflow-wrap: anywhere; }
+.posting-page .draft-editor-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .625rem; }
+.posting-page .draft-editor-error { margin: 0; color: var(--ab-danger, #b42318); font-weight: 700; }
+.posting-page .draft-editor-error:empty { display: none; }
+@media (max-width: 640px) { .posting-page .draft-dialog[data-editing] .bounty-card-stats { grid-template-columns: 1fr; } }
+.posting-page [data-question-count] { white-space: nowrap; }

@@ -334,9 +334,10 @@ async function recoveryRegressions(browser, origin) {
     const partialPage = await partialContext.newPage();
     await partialPage.goto(origin + "/post.html"); await awaitPosting(partialPage);
     await partialPage.locator('[data-brief-mode-choice="ai"]').click();
-    await partialPage.locator("[data-guided-next]").click();
-    await partialPage.locator("#bounty-composer-input").fill("A short video of the homepage background");
-    await partialPage.locator("[data-guided-next]").click();
+    await partialPage.locator("[data-guided-self]").click();
+    await partialPage.locator("#brief-objective").fill("A short video of the homepage background");
+    await partialPage.locator("#bounty-composer-input").evaluate((node) => { node.value = "A short video of the homepage background"; node.dispatchEvent(new Event("input", { bubbles: true })); });
+    await partialPage.evaluate(() => window.AgentizableQuestions.show("budget"));
     await partialPage.locator("[data-budget-unit]").selectOption("usdc");
     await partialPage.locator("[data-guided-amount]").fill("5");
     await partialPage.waitForFunction(() => window.AgentBountiesPostingSession.create(window).snapshot().status === "saved");
@@ -812,7 +813,8 @@ async function main() {
       await page.keyboard.press("Tab");
       await page.locator("[data-revise-card]").click();
       assert.equal(await page.locator("#bounty-composer-input").inputValue(), fixture.goal);
-      assert.equal(await page.evaluate(() => document.activeElement.matches("#brief-objective, #bounty-composer-input")), true, "editing goes to the written work");
+      assert.equal(await page.locator("[data-draft-dialog]").evaluate(el => el.open), true, "editing stays in the draft");
+      assert.ok(await page.locator("[data-edit-part]:visible").count() >= 5, "each part has a pencil");
       await noHorizontalOverflow(page);
       assert.deepEqual(await page.evaluate(() => window.__walletWrites), []);
       assert.deepEqual(errors, [], "No browser runtime errors");

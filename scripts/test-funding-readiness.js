@@ -97,7 +97,7 @@ function postingWalletFixture({ balanceFailure = false } = {}) {
   // The saved wallet in these fixtures was linked from a phone wallet, as the account records it.
   const state = { linkedWallets: [{ address: wallet, wallet_type: "mobile", provider_id: "walletconnect" }], account: wallet, provider: null, approved: true, fundingUsdc: 2.01, balances: { usdc: 99999999n } };
   const helper = helperContext();
-  const window = { AgentBountiesPhoneWallet: { provider: phone }, AgentBountiesWalletLink: { select: async () => ({ provider: phone, kind: "phone", label: "Phone wallet" }) },
+  const window = { addEventListener() {}, AgentBountiesPhoneWallet: { provider: phone }, AgentBountiesWalletLink: { select: async () => ({ provider: phone, kind: "phone", label: "Phone wallet" }) },
     AgentBountiesFundingReadiness: { ...helper, readBalances: async (input) => {
       balanceReads.push(input);
       if (balanceFailure) throw new Error("Base balance check timed out");

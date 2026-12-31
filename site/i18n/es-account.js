@@ -7,10 +7,10 @@
     "Stripe shows the full price before you pay.": "Stripe muestra el precio total antes de pagar.",
     "Continuing saves these project terms and opens Stripe Checkout. You decide whether to pay there.": "Al continuar, se guardan las condiciones de tu proyecto y se abre Stripe Checkout. Ahí decides si pagas.",
 
-    "Your service order — Agentizable": "Tu pedido de servicio — Agentizable",
+    "Your project — Agentizable": "Tu proyecto — Agentizable",
     "Private service order": "Pedido de servicio privado",
     "YOUR DELIVERABLE · YOUR AGREED PRICE": "TU ENTREGABLE · TU PRECIO ACORDADO",
-    "Your service order": "Tu pedido de servicio",
+    "Your project": "Tu proyecto",
     "Agentizable delivers your agreed digital service and is responsible for delivery and customer remedies.": "Agentizable entrega el servicio digital que acordaste y responde por la entrega y las soluciones al cliente.",
     "Order access and status": "Acceso y estado del pedido",
     "Loading your order…": "Cargando tu pedido…",

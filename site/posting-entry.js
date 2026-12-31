@@ -4,7 +4,9 @@
 (() => {
   "use strict";
   const url = new URL(window.location.href), flow = window.AgentBountiesWorkflow;
-  if (!flow || !url.searchParams.has("mode") || url.searchParams.has("operation_id") || url.hash === "#bounty-preview") return;
+  // So does the link a person's AI gives with a finished project (posting-answers.js).
+  const answers = url.hash.startsWith("#ai-draft=");
+  if (!flow || !(answers || url.searchParams.has("mode")) || url.searchParams.has("operation_id") || url.hash === "#bounty-preview") return;
   // A recorded wallet step is never set aside.
   if (!flow.createPostingJournal(window).load()) {
     try {

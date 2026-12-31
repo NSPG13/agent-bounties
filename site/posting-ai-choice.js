@@ -1,7 +1,8 @@
-/* "Use a browser extension" and "Use my AI app" on the posting page (owner, Dec 29).
- * A web page cannot list a person's extensions or apps. This checks what the browser does allow:
- * the public file an extension exposes, and whether the app takes the focus after its own link opens.
- * Nothing is checked before the person picks a logo, and nothing is sent or stored. */
+/* "Use a browser extension" and "Use my AI app" (owner, Dec 29 and 31): the person's own AI asks the questions, fills in the
+ * project and leaves it ready to review and pay.
+ * A web page can neither see nor open an extension: browsers hide them on purpose, even while one is working on the page.
+ * So nobody is told that an extension is missing; the message is copied and the steps to open it are shown.
+ * An app opens with its own link, and the page can tell whether something took the focus. */
 (() => {
   "use strict";
   const form = document.getElementById("bounty-composer-form");
@@ -9,61 +10,59 @@
   if (!extensions || !apps) return;
   const STORE = "https://chromewebstore.google.com/detail/";
   const EXTENSIONS = {
-    chatgpt: { name: "ChatGPT", id: "hehggadaopoacecdllhhajmbjkdcmajg", store: STORE + "chatgpt/hehggadaopoacecdllhhajmbjkdcmajg", files: [] },
-    claude: { name: "Claude", id: "fcoeoabgfenejglbffodgkkbkcdhcgfn", store: STORE + "claude/fcoeoabgfenejglbffodgkkbkcdhcgfn",
-      files: ["assets/accessibility-tree.js-D39zjmMD.js"] },
+    chatgpt: { name: "ChatGPT", store: STORE + "chatgpt/hehggadaopoacecdllhhajmbjkdcmajg" },
+    claude: { name: "Claude", store: STORE + "claude/fcoeoabgfenejglbffodgkkbkcdhcgfn" },
   };
   const encoded = (base, name, text) => base + (base.includes("?") ? "&" : "?") + name + "=" + encodeURIComponent(text);
   // Each app's documented link for a new chat with the text ready. The person reviews and sends it.
   const APPS = {
-    chatgpt: { name: "ChatGPT", get: "https://chatgpt.com/download", web: text => encoded("https://chatgpt.com/", "prompt", text),
-      link: text => encoded(encoded("codex://threads/new", "prompt", text), "browserUrl", "https://agentizable.ai/post.html?from=webmcp") },
-    claude: { name: "Claude", get: "https://claude.com/download", web: text => encoded("https://claude.ai/new", "q", text),
-      link: text => encoded("claude://claude.ai/new", "q", text) },
+    chatgpt: { name: "ChatGPT", get: "https://chatgpt.com/download", web: text => encoded("https://chatgpt.com/", "prompt", text), link: text => encoded("codex://threads/new", "prompt", text) },
+    claude: { name: "Claude", get: "https://claude.com/download", web: text => encoded("https://claude.ai/new", "q", text), link: text => encoded("claude://claude.ai/new", "q", text) },
     antigravity: { name: "Antigravity", get: "https://antigravity.google/download", link: text => encoded("antigravity://open", "prompt", text) },
     cursor: { name: "Cursor", get: "https://cursor.com/download", link: text => encoded("cursor://anysphere.cursor-deeplink/prompt", "text", text) },
   };
   const LINK_LIMIT = 2000; // Windows drops longer app links without a message.
-  const phone = () => matchMedia("(hover: none) and (pointer: coarse)").matches;
   const spanish = () => document.documentElement.lang === "es";
+  // The same questions as the form, in the same order, whichever way the person chose.
+  const QUESTIONS = ["1. What's your goal?", "2. Any additional context, links or files?", "3. Who will check the work: human review or code tests?",
+    "4. Human review: define the success criteria. Code tests: the test file and, if any, the evidence schema.",
+    "5. Total budget and currency (USD, MXN, EUR, GBP, CAD, JPY or USDC)?", "6. Days to deliver (1 to 30)?"];
+  const ANSWER = '{"goal":"","context":"","review":"human","criteria":[""],"budget":"20","currency":"usd","days":7}';
+  const ask = () => `Help me post a project on Agentizable. Ask me these questions one at a time, in ${spanish() ? "Spanish" : "my language"}:\n${QUESTIONS.join("\n")}\nThen sum up my project. When I agree, `;
+  const rules = "For code tests use \"review\":\"tests\" and add \"test\":{\"name\":\"\",\"content\":\"\"}. Never ask for passwords or keys. I review and pay myself.";
+  const message = {
+    extension: () => `${ask()}write this JSON with my answers in the box "Draft from your AI" on the open Agentizable tab and select "Use this draft":\n${ANSWER}\n${rules}`,
+    app: () => `${ask()}give me one link: https://agentizable.ai/post.html#ai-draft= followed by this JSON, URL-encoded:\n${ANSWER}\n${rules}`,
+  };
+  const phone = () => matchMedia("(hover: none) and (pointer: coarse)").matches;
   const say = (node, en, es) => { node.textContent = spanish() ? es : en; };
   const press = (group, chosen) => { for (const button of group.querySelectorAll(".ai-choice")) button.setAttribute("aria-pressed", String(button === chosen)); };
-  let turn = 0;
+  const box = form.querySelector("[data-ai-options]"), prompt = form.querySelector("[data-ai-prompt]"), again = form.querySelector("[data-ai-copy]");
+  let turn = 0, kind = null;
 
-  async function installed(extension) {
-    if (document.querySelector(`[src*="${extension.id}"], [href*="chrome-extension://${extension.id}"]`)) return true;
-    for (const file of extension.files) {
-      try { if ((await fetch(`chrome-extension://${extension.id}/${file}`)).ok) return true; } catch (_) { /* Not visible to this page. */ }
-    }
-    return false;
+  async function copy() {
+    prompt.value = message[kind]();
+    try { await navigator.clipboard.writeText(prompt.value); return true; } catch (_) { return false; }
   }
-
-  const extensionStatus = form.querySelector("[data-ai-extension-status]"), storeLink = form.querySelector("[data-ai-extension-link]");
+  function open(way) {
+    kind = way; box.toggleAttribute("data-question-off", false); again.hidden = false;
+    // The extension writes in this box, so it is open and in view for it.
+    box.open = way === "extension";
+  }
+  const extensionStatus = form.querySelector("[data-ai-extension-status]"), storeLink = form.querySelector("[data-ai-extension-link]"), extensionSteps = form.querySelector("[data-ai-extension-steps]");
   for (const button of extensions.querySelectorAll("[data-ai-extension]")) button.addEventListener("click", async () => {
     const extension = EXTENSIONS[button.dataset.aiExtension], id = ++turn;
     press(extensions, button);
-    storeLink.hidden = true;
-    if (phone()) { say(extensionStatus, "Extensions work on a computer.", "Las extensiones funcionan en computadora."); return; }
-    say(extensionStatus, "Checking…", "Comprobando…");
-    const found = await installed(extension);
+    if (phone()) { say(extensionStatus, "Extensions work on a computer.", "Las extensiones funcionan en computadora."); storeLink.hidden = extensionSteps.hidden = true; return; }
+    open("extension");
+    const copied = await copy();
     if (id !== turn) return;
-    if (found) { say(extensionStatus, `${extension.name} is installed. Open it and select Continue.`, `${extension.name} está instalada. Ábrela y elige Continuar.`); return; }
-    say(extensionStatus, `We couldn’t confirm ${extension.name}. If you have it, open it and select Continue.`,
-      `No pudimos confirmar ${extension.name}. Si ya la tienes, ábrela y elige Continuar.`);
-    storeLink.href = extension.store;
-    storeLink.hidden = false;
+    if (copied) say(extensionStatus, `Open the ${extension.name} extension to continue.`, `Abre la extensión de ${extension.name} para continuar.`);
+    else say(extensionStatus, `Copy the message below and open the ${extension.name} extension.`, `Copia el mensaje de abajo y abre la extensión de ${extension.name}.`);
+    extensionSteps.hidden = false;
+    storeLink.href = extension.store; storeLink.hidden = false;
   });
 
-  function shortPrompt(link) {
-    const start = "Help me post a project on https://agentizable.ai/post.html. Read https://agentizable.ai/llms.txt first. "
-      + "Ask me one question at a time and fill in the form or give me the draft. Do not publish or pay without my approval.";
-    let idea = [...(form.querySelector("#bounty-composer-input")?.value || "").trim()];
-    for (;;) {
-      const text = idea.length ? `${start} My idea: ${idea.join("")}` : start;
-      if (link(text).length <= LINK_LIMIT || !idea.length) return text;
-      idea = idea.slice(0, Math.floor(idea.length * .8));
-    }
-  }
   // The window loses the focus when the app, or the browser's "Open app?" question, comes up.
   function leaves(milliseconds) {
     return new Promise(resolve => {
@@ -73,30 +72,46 @@
       addEventListener("blur", yes); document.addEventListener("visibilitychange", hidden);
     });
   }
-  function open(url) {
+  function launch(url) {
     const anchor = document.createElement("a");
     anchor.href = url; anchor.hidden = true;
     document.body.append(anchor); anchor.click(); anchor.remove();
   }
-  const appStatus = form.querySelector("[data-ai-app-status]"), appLink = form.querySelector("[data-ai-app-link]");
+  const appStatus = form.querySelector("[data-ai-app-status]"), appLink = form.querySelector("[data-ai-app-link]"), appSteps = form.querySelector("[data-ai-app-steps]");
   for (const button of apps.querySelectorAll("[data-ai-app]")) button.addEventListener("click", async () => {
     const app = APPS[button.dataset.aiApp], id = ++turn;
     press(apps, button);
     appLink.hidden = true;
-    // The full instructions go to the clipboard, because an app link only holds a short text.
-    navigator.clipboard?.writeText(form.querySelector("[data-ai-prompt]")?.value || "").catch(() => { /* The prompt stays below to copy. */ });
-    if (phone() && app.web) { window.open(app.web(shortPrompt(app.web)), "_blank", "noopener,noreferrer"); appStatus.textContent = ""; return; }
+    open("app");
+    void copy();
+    const text = message.app();
+    appSteps.hidden = false;
+    if (phone() && app.web) { window.open(app.web(text), "_blank", "noopener,noreferrer"); say(appStatus, `Continue in ${app.name}.`, `Continúa en ${app.name}.`); return; }
     say(appStatus, `Opening ${app.name}…`, `Abriendo ${app.name}…`);
-    const left = leaves(3000);
-    open(app.link(shortPrompt(app.link)));
+    const left = leaves(3000), url = app.link(text);
+    launch(url.length <= LINK_LIMIT ? url : app.link(spanish() ? "Pega aquí el mensaje de Agentizable" : "Paste the Agentizable message here"));
     const opened = await left;
     if (id !== turn) return;
     if (opened) { say(appStatus, `Continue in ${app.name}.`, `Continúa en ${app.name}.`); return; }
-    say(appStatus, `We couldn’t find ${app.name} on this computer.`, `No encontramos ${app.name} en este equipo.`);
+    say(appStatus, `We couldn’t open ${app.name} on this computer.`, `No pudimos abrir ${app.name} en este equipo.`);
     appLink.href = app.get;
     appLink.hidden = false;
   });
+  again.addEventListener("click", async () => {
+    const done = await copy(), status = kind === "app" ? appStatus : extensionStatus;
+    if (done) say(status, "Message copied. Paste it in your AI.", "Mensaje copiado. Pégalo en tu IA.");
+    else say(status, "Select the message below and copy it.", "Selecciona el mensaje de abajo y cópialo.");
+  });
+  // Another way to prepare it starts over with its own logos.
+  for (const choice of form.querySelectorAll("[data-brief-mode-choice]")) choice.addEventListener("click", () => {
+    turn++; kind = null;
+    for (const node of [extensionStatus, appStatus]) node.textContent = "";
+    for (const node of [storeLink, appLink, extensionSteps, appSteps, again]) node.hidden = true;
+    box.toggleAttribute("data-question-off", true); press(extensions, null); press(apps, null);
+  });
+  box.toggleAttribute("data-question-off", true);
   // Cursor and Antigravity open from a computer.
   if (phone()) for (const key of ["antigravity", "cursor"]) apps.querySelector(`[data-ai-app="${key}"]`).hidden = true;
-  window.addEventListener("agent-bounties:language", () => { turn++; extensionStatus.textContent = appStatus.textContent = ""; storeLink.hidden = appLink.hidden = true; });
+  window.addEventListener("agent-bounties:language", () => { turn++; extensionStatus.textContent = appStatus.textContent = ""; if (kind) prompt.value = message[kind](); });
+  window.AgentizableAIMessage = Object.freeze({ extension: message.extension, app: message.app, LINK_LIMIT });
 })();

@@ -40,7 +40,8 @@
     if(id===epoch){pending=false;announce();}
   }
   local.addEventListener("input",()=>{sync();canonical.dispatchEvent(new Event("input",{bubbles:true}));});
-  unit.addEventListener("change",()=>{select(false);announce();});retry.addEventListener("click",()=>select(true));
+  // The amount the person typed stays when the currency changes (owner, Dec 31).
+  unit.addEventListener("change",()=>{select(true);announce();});retry.addEventListener("click",()=>select(true));
   window.AgentizableBudget={get currency(){return unit.value},get local(){return local.value},get ready(){return !!valid&&!pending},restore(code,amount){if(!known(code))return;if(unit.value!==code){unit.value=code;select(false,amount);}else if(document.activeElement!==local && amount!=null){local.value=amount;sync();}},select};
   select(true);
 })();

@@ -86,7 +86,7 @@ const drafts = (origin) => ({ schema_version: "agent-bounties/account-drafts-v1"
     const START = `${origin}/post.html?mode=manual#project`, objective = "#brief-objective";
     const settled = (page) => page.evaluate(() => window.AgentBountiesComposer.ready().catch(() => {}));
     const write = async (page, text) => {
-      await page.locator('[data-brief-mode-choice="manual"]').click(); await page.locator("[data-guided-next]").click(); await page.locator(objective).fill(text);
+      await page.locator('[data-brief-mode-choice="manual"]').click(); await page.locator("[data-guided-self]").click(); await page.locator(objective).fill(text);
     };
     for (const width of [1440, 390]) for (const signedIn of [true, false]) {
       const { context, page, calls, errors } = await open({ width, signedIn });

@@ -167,7 +167,7 @@
   }
   function compose(form) {
     const f = form.elements, profiles = release.test_profiles || [];
-    let busy = false, prepared;
+    let busy = false, prepared, draftDays = null;
     const prompt = new Option('Choose how to verify entries', '');
     prompt.disabled = true;
     f.mode.add(prompt, 0);
@@ -193,9 +193,9 @@
       const profile = profiles.find(p => p.id === f.profile.value);
       ui('scope').textContent = tests() && profile ? [profile.claim,profile.limitations].join(' ') : '';
       ui('policy').textContent = rules(tests());
-      ui('fees').textContent = card() ? 'Review the full price and fees before you pay. Card settlement can take several days.' : 'You approve the prize amount, then fund the competition on Base.';
+      ui('fees').textContent = card() ? 'Stripe shows the full price and fees before you pay. Card settlement can take several days.' : 'You approve the prize amount, then fund the competition on Base.';
       ui('amount').textContent = card() ? 'Prize in USD' : 'Prize in USDC';
-      ui('next').textContent = card() ? 'Review card payment' : 'Review wallet funding';
+      ui('next').textContent = card() ? 'Pay by card' : 'Review wallet funding';
       if (!card() && !tests()) {
         ui('policy').textContent = 'The first approval wins. You can review up to 64 pending entries, each with its own deadline.';
         ui('fees').textContent = 'Choose the review reserve and submission bond on the next screen. No payment is made here.';
@@ -224,7 +224,7 @@
         submission_cutoff:Math.floor(new Date(f.deadline.value).getTime()/1000),winner_rule:'first_valid',metric:null,
         ...choice};
     }
-    form.oninput = () => {prepared = null; sync();};
+    form.oninput = event => {prepared = null; if (event?.target===f.deadline) draftDays = null; sync();};
     form.onchange = form.oninput;
     form.onsubmit = async event => {
       event.preventDefault();
@@ -245,13 +245,10 @@
           return;
         }
         const brief=capture(card() ? '0x'+'0'.repeat(40) : await wallet());
-        const result=await (method==='card' ? request('/card-quotes',{currency:'usd',brief}) : request('/prepare',brief));
-        if (method!==f.funding.value || JSON.stringify(brief)!==JSON.stringify(capture(brief.creator))) throw Error('Your draft changed. Review it again.');
-        if (method==='card') {
-          if (!workflow.UUID.test(result.quote_id)) throw Error('Invalid quote reference.');
-          location.assign('account.html?managed_quote='+result.quote_id);
-          return;
-        }
+        const unchanged=()=>method===f.funding.value && JSON.stringify(brief)===JSON.stringify(capture(brief.creator));
+        if (method==='card') {await payByCard(brief, draftDays, unchanged); return;}
+        const result=await request('/prepare',brief);
+        if (!unchanged()) throw Error('Your draft changed. Review it again.');
         if (brief.test_document) {
           const frozen=await tools.published(result.terms);
           if (frozen.source!==brief.test_document || method!==f.funding.value ||
@@ -292,6 +289,7 @@
       f.reward.value=copied.reward;
       const end=new Date(Date.now()+copied.days*86400000);
       f.deadline.value=new Date(end-end.getTimezoneOffset()*60000).toISOString().slice(0,16);
+      draftDays=copied.days;
       if (release[copied.funding]) {
         f.funding.value=copied.funding; sync();
         const mode=[...f.mode.options].find(o=>o.value===copied.mode);
@@ -303,6 +301,73 @@
     if (agreed && !ui('next').disabled) {status('Preparing your payment…'); form.requestSubmit(); return;}
     status(copied ? 'Only the objective and criteria were copied. Check them, then choose the prize, deadline and review method. Your original draft is unchanged.' :
       'Solvers can enter while other submissions are being checked.');
+  }
+  // A card competition checked by its owner: the brief, its quote, and whether a quote matches it. The posting page uses it to go
+  // straight to Stripe; nothing is accepted or charged here.
+  function cardBrief({objective,criteria,reward,days}) {
+    if (!/^\d+(\.\d{1,2})?$/.test(reward) || !Number.isInteger(days) || days<1 || days>30 || !objective.trim() || objective.length>4000 ||
+        !criteria.length || criteria.length>20 || criteria.some(s=>!s.trim() || s.length>1000)) throw Error('Check your goal, success criteria, budget and days.');
+    return {creator:'0x'+'0'.repeat(40),objective:objective.trim(),criteria,reward_units:Math.round(Number(reward)*1e6),
+      submission_cutoff:Math.floor(Date.now()/1000)+days*86400,winner_rule:'first_valid',metric:null,verification:{kind:'human'}};
+  }
+  async function cardQuote(brief) {
+    const result=await request('/card-quotes',{currency:'usd',brief});
+    if (!workflow.UUID.test(result.quote_id)) throw Error('Invalid quote reference.');
+    return result.quote_id;
+  }
+  const matches = brief => q => q.input.solver_reward_micro_usdc===brief.reward_units && q.input.bounty.verification_setup==='open-competition-v4';
+  window.AgentizableCompetition = Object.freeze({cardBrief, cardQuote, matches, card:() => Boolean(release?.available && release.default_posting && release.card && release.card_modes?.human)});
+  // One order per buyer and brief in this tab: Back, a second click or an interrupted request continues the same quote and
+  // order (review of #2003). A deadline counted in days moves with the clock, so those briefs compare by their days.
+  const ORDER_KEY='agent-bounties.contest-order.v1';
+  const sameBrief=(a,b,saved,days)=>{
+    const {submission_cutoff:x,...left}=a, {submission_cutoff:y,...right}=b;
+    return JSON.stringify(left)===JSON.stringify(right) && (x===y || (Boolean(days) && days===saved.days));
+  };
+  function savedOrder(owner, brief, days) {
+    try {
+      const saved=JSON.parse(sessionStorage.getItem(ORDER_KEY));
+      if (!saved || (saved.owner && owner && saved.owner!==owner) || !sameBrief(saved.brief,brief,saved,days)) return null;
+      return window.ManagedService.target('?'+saved.kind+'='+saved.id) && saved;
+    } catch { return null; }
+  }
+  const forget=()=>{try {sessionStorage.removeItem(ORDER_KEY);} catch { /* Nothing was saved. */ }};
+  // Straight to Stripe. The order page is only the way back when this browser still has to sign in or Stripe does not answer.
+  async function payByCard(brief, days, unchanged) {
+    const core=window.ManagedService, call=async (path,body)=>{
+      const response=await fetch(origin+path,{method:body===undefined?'GET':'POST',credentials:'include',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(15000),
+        headers:body===undefined?{Accept:'application/json'}:{Accept:'application/json','Content-Type':'application/json'},...(body===undefined?{}:{body:JSON.stringify(body)})});
+      if (!response.ok) throw Object.assign(Error('Checkout could not be confirmed.'),{status:response.status});
+      return response.json();
+    };
+    let owner=null;
+    try {owner=core.session(await call('/v1/site-auth/session'));} catch { /* The order page asks to sign in. */ }
+    let saved=savedOrder(owner,brief,days);
+    for (let attempt=0; attempt<2; attempt++) {
+      const resumed=Boolean(saved);
+      const remember=(kind,id)=>{
+        saved={owner,brief:saved?.brief || brief,days:saved ? saved.days : days,kind,id};
+        try {sessionStorage.setItem(ORDER_KEY,JSON.stringify(saved));} catch { /* The order also stays in the account. */ }
+      };
+      if (!saved) {
+        const id=await cardQuote(brief);
+        remember('managed_quote',id); // Before anything is accepted.
+        if (!unchanged()) {forget(); throw Error('Your draft changed. Review it again.');}
+      }
+      status('Opening Stripe Checkout…');
+      let result={};
+      if (owner) try {
+        result=await core.continueCheckout({kind:saved.kind,id:saved.id,owner,live:location.origin==='https://agentizable.ai',request:call,
+          remember,current:()=>true,expect:matches(brief)});
+      } catch(e) {
+        // A quote that expired before it was accepted made no order, so it is replaced. Anything else keeps the same one.
+        if (resumed && saved.kind==='managed_quote' && [404,410].includes(e.status)) {forget(); saved=null; continue;}
+      }
+      // Only a payment the order records as failed or expired gets a new price; a closed Checkout may already be paid.
+      if (resumed && ['payment_failed','payment_expired'].includes(result.status)) {forget(); saved=null; continue;}
+      location.assign(result.url || 'account.html?'+saved.kind+'='+saved.id);
+      return;
+    }
   }
   async function start() {
     const link=ui('link');

@@ -15,13 +15,13 @@ const server = http.createServer((req, res) => {
 });
 const EN = {
   objective: "What result do you want? e.g. Get more customers to contact my business",
-  description: "Context agents need: links, background, preferences.",
-  acceptance_criteria: "One check per line, e.g.\nLanding page loads on mobile\nIncludes a contact form",
+  description: "Optional: links, background, preferences.",
+  acceptance_criteria: "One per line, e.g.\nThe page loads on mobile\nIt includes a contact form",
 };
 const ES = {
   objective: "¿Qué quieres lograr con este proyecto?",
-  description: "Contexto que necesitan los agentes: enlaces, antecedentes, preferencias.",
-  acceptance_criteria: "Una comprobación por línea, p. ej.:\nLa página carga en el móvil\nIncluye un formulario de contacto",
+  description: "Opcional: enlaces, antecedentes, preferencias.",
+  acceptance_criteria: "Uno por línea, por ejemplo:\nLa página carga en el celular\nIncluye un formulario de contacto",
 };
 
 (async () => {
@@ -49,7 +49,7 @@ const ES = {
     // The guided form shows one field at a time.
     if (!await page.locator('textarea[name="description"]').isVisible()) {
       if (await page.locator('[data-brief-mode-choice="manual"]').isVisible()) await page.locator('[data-brief-mode-choice="manual"]').click();
-      await page.locator("[data-guided-next]").click();
+      await page.locator("[data-guided-self]").click();
       await page.locator('[data-brief-objective]').fill("Compare support options");
       await page.locator('[data-guided-next]').click();
     }

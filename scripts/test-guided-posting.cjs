@@ -14,7 +14,7 @@ const server = http.createServer((req, res) => {
   const origin = `http://127.0.0.1:${server.address().port}`;
   const browser = await chromium.launch({headless:true, executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || undefined});
   try {
-    for (const [width,currency] of [[390,"usd"],[1440,"mxn"],[390,"usdc"],[320,"eur"],[390,"jpy"],[390,"cad"],[1440,"cad"]]) {
+    for (const [width,currency,competition] of [[1280,"usd",true],[390,"usd"],[1440,"mxn"],[390,"usdc"],[320,"eur"],[390,"jpy"],[390,"cad"],[1440,"cad"]]) {
       const context = await browser.newContext({viewport:{width,height:1000},reducedMotion:"reduce"});
       const externalWrites = [], errors = [];
       const quoteRequests=[], checkoutCalls=[], drafts=new Map(); let offer;
@@ -32,6 +32,21 @@ const server = http.createServer((req, res) => {
           const row={...data,operation_id:id,draft_hash:hash,revision:(old?.revision||0)+1,updated_at:new Date().toISOString()};drafts.set(id,row);return route.fulfill({json:row});
         }
         if(url.pathname.includes("/budget-rate/"))return route.fulfill({json:{currency:url.pathname.split("/").pop(),digits:currency==="jpy"?0:2,increment:1,basis:{minor_units_per_usdc_numerator:currency==="mxn"?2000:currency==="jpy"?150:100,minor_units_per_usdc_denominator:1,valid_until:Math.floor(Date.now()/1000)+600}}});
+        if(competition && url.pathname.endsWith("/open-competition-v4/release"))return route.fulfill({json:{available:true,chain_id:8453,entry_policy_version:3,wallet:true,card:true,checks:true,default_posting:true,card_modes:{human:true,tests:false},test_profiles:[]}});
+        if(competition && url.pathname.endsWith("/open-competition-v4/card-quotes")){
+          quoteRequests.push(req.postDataJSON());
+          const q=structuredClone(require('../site/fixtures/managed-service-quote.json').quote), i=q.input, now=Math.floor(Date.now()/1000);
+          Object.assign(i,{issued_at:now-1,expires_at:now+600,currency:"usd",solver_reward_micro_usdc:quoteRequests[0].brief.reward_units,verifier_reserve_micro_usdc:0,additional_costs:[]});
+          i.price_basis.valid_until=now+600;i.price_basis.minor_units_per_usdc_numerator=100;i.terms.delivery_deadline=now+7*86400;
+          i.bounty={competition_calldata:"0x231968de0102",...i.bounty,verification_setup:"open-competition-v4",funding_deadline:now+3600};
+          q.platform_fee_micro_usdc=1350000;q.bounty_target_micro_usdc=18000000;
+          q.lines=[["solver_reward","Solver reward",18000000],["platform_fee","Platform fee (7.5% of solver reward)",1350000]].map(([code,label,n])=>({code,label,amount_minor:n/10000,amount_micro_usdc:n}));
+          q.total_minor=1935;
+          offer={quote:q,quote_digest:require("node:crypto").createHash("sha256").update("agent-bounties:managed-service-quote:v2\0"+JSON.stringify(q)).digest("hex")};
+          return route.fulfill({json:{quote_id:i.quote_id}});
+        }
+        if(offer && req.method()==="GET" && url.pathname.endsWith("/managed-service/orders/"+orderId))return route.fulfill({json:{order:{order_id:orderId,quote:offer.quote,quote_digest:offer.quote_digest,accepted_at:offer.quote.input.issued_at,status:"awaiting_payment"}}});
+        if(competition && req.method()==="GET" && url.pathname.includes("/managed-service/quotes/"))return route.fulfill({json:{quote:offer.quote,quote_digest:offer.quote_digest}});
         if(url.pathname.endsWith("/funding-options"))return route.fulfill({json:{card_code_tests_configured:width===1440}});
         if(url.pathname.endsWith("/bounty-quotes")){
           const data=req.postDataJSON();quoteRequests.push(data);
@@ -51,6 +66,8 @@ const server = http.createServer((req, res) => {
         if(url.pathname.endsWith("/checkout")){checkoutCalls.push("checkout");assert.ok(url.pathname.includes(orderId));return route.fulfill({json:{order_id:orderId,checkout:{status:"bound",session_id:"cs_test_fixture",checkout_url:"https://checkout.stripe.com/c/pay/cs_test_fixture"}}});}
         if(url.origin==="https://checkout.stripe.com")return route.fulfill({contentType:"text/html",body:"<h1>Synthetic Stripe Checkout</h1>"});
         if (url.origin === origin) return route.continue();
+        if(url.pathname.endsWith("/wallet/challenge"))return route.fulfill({json:{challenge_id:orderId,message:"Link this wallet"}});
+        if(url.pathname.endsWith("/wallet/verify")){const body=req.postDataJSON();assert.equal(body.signature,"0xsigned");return route.fulfill({json:{linked:true,wallets:[{address:body.address,wallet_type:"metamask"}]}});}
         if (req.method() !== "GET") externalWrites.push(url.href);
         if (url.pathname.endsWith("/session")) return route.fulfill({json:{authenticated:false,providers:{google:true,microsoft:true,github:true},posting_drafts_enabled:false}});
         return route.fulfill({status:503,body:"Isolated browser test"});
@@ -72,7 +89,7 @@ const server = http.createServer((req, res) => {
       const next=()=>form.locator('[data-guided-next]').click();
       const user=page.locator('#brief-objective');
       assert.equal(await form.locator('[data-guided-next]').isVisible(),false,"choosing answers the first question");
-      await form.locator('[data-brief-mode-choice="manual"]').click();await next();await user.fill('Map the streets walked in my neighborhood');await next();
+      await form.locator('[data-brief-mode-choice="manual"]').click();await form.locator('[data-guided-self]').click();await user.fill('Map the streets walked in my neighborhood');await next();
       await page.locator('#bounty-composer-input').fill('An Android walking app');await next();
       if(currency==="cad"){
         const profile=require("../crates/verifier-sdk/regression-profiles-v1.json").profiles.find(p=>p.status==="approved");
@@ -80,9 +97,11 @@ const server = http.createServer((req, res) => {
         await page.locator('[data-test-file]').setInputFiles({name:"tests.json",mimeType:"application/json",buffer:Buffer.from(JSON.stringify({engine:"sandboxed_regression_v1",source:profile.sources[0],runner_manifest:profile.runner_manifest,
           evidence_schema:{type:"object",required:["source_snapshot_digest"],properties:{source_snapshot_digest:{type:"string",pattern:"^sha256:[0-9a-f]{64}$"}}}}))});await next();
         await page.locator('[data-test-check][data-state="passed"] [data-test-check-continue]').click();
-      }else{await page.locator('[value=human_review]').check();await next();}
-      await page.locator('#brief-criteria').fill('Show visited blocks on a map.');await next();
-      if(await page.locator('[data-bounty-image-add]').isVisible())await next();
+        assert.equal(await page.locator('#brief-criteria').isVisible(),false,"code tests decide, so there are no criteria to write");
+      }else{
+        await page.locator('[value=human_review]').check();await next();
+        await page.locator('#brief-criteria').fill('Show visited blocks on a map.');await next();
+      }
       if(currency==="eur"){
         await page.route("**/budget-rate/gbp",r=>r.fulfill({status:503,json:{}}));
         await page.locator("#brief-currency").selectOption("gbp");
@@ -91,6 +110,16 @@ const server = http.createServer((req, res) => {
         assert.equal(await page.locator("#brief-budget").inputValue(),"");
       }
       await page.locator('#brief-currency').selectOption(currency);await page.locator('#brief-local-amount').fill(currency==="mxn"?"400.00":currency==="jpy"?"3000":"20.00");await next();
+      if(currency==="usdc"){
+        // Owner, Dec 31: USDC does not go on without a wallet.
+        const chooser=page.locator(".wallet-link-dialog[open]");await chooser.waitFor();await page.keyboard.press("Escape");
+        await page.waitForFunction(()=>document.querySelector("[data-wallet-gate-status]").textContent==="Link a wallet to continue with USDC.");
+        assert.equal(await page.locator("#brief-days").isVisible(),false,"no wallet, no next question");
+        await page.evaluate(()=>{window.ethereum={isMetaMask:true,on(){},request:async({method})=>method==="eth_requestAccounts"||method==="eth_accounts"?["0x"+"a".repeat(40)]:method==="eth_chainId"?"0x2105":method==="personal_sign"?"0xsigned":Promise.reject(new Error("Unexpected "+method))};});
+        await next();await chooser.waitFor();await chooser.getByRole("button",{name:/^MetaMask/}).click();await chooser.getByRole("button",{name:/^MetaMask in this browser/}).click();
+        await page.locator("#brief-days").waitFor();
+        assert.match(await page.locator("[data-wallet-linked-text]").textContent(),/0xaaaa…aaaa/);
+      }
       await form.locator('[data-guided-back]').click();assert.equal(await page.locator('#brief-currency').inputValue(),currency);await next();
       await page.locator('#brief-days').fill('31');await form.locator('[data-composer-submit]').click();
       assert.equal(await page.locator('#brief-days').evaluate(e=>e.validity.rangeOverflow),true);
@@ -108,14 +137,24 @@ const server = http.createServer((req, res) => {
       }else if(currency==="usd"||currency==="cad"){
         await page.waitForURL("https://checkout.stripe.com/c/pay/cs_test_fixture",{timeout:6000});
         assert.equal(quoteRequests.length,1);assert.deepEqual(checkoutCalls,["accept","checkout"]);
+        // Owner, Dec 31: nothing between Approve and pay and Stripe; Back returns to the draft and opens the same order.
+        if(competition)assert.deepEqual([quoteRequests[0].currency,quoteRequests[0].brief.reward_units,quoteRequests[0].brief.verification.kind,quoteRequests[0].brief.criteria],["usd",18000000,"human",["Show visited blocks on a map."]]);
+        await page.goBack();await page.locator("#bounty-preview:not([hidden])").waitFor();
+        assert.equal(new URL(page.url()).pathname,"/post.html");
+        await page.waitForFunction(()=>document.querySelector("[data-approve-card]").textContent.trim()==="Approve and pay"&&!document.querySelector("[data-approve-card]").disabled);
+        await page.locator("[data-approve-card]").click();await page.waitForURL("https://checkout.stripe.com/c/pay/cs_test_fixture",{timeout:6000});
+        assert.equal(quoteRequests.length,1,"a second approval asks for no new price");assert.deepEqual(checkoutCalls,["accept","checkout","checkout"],"and accepts no second order");
+        await page.goBack();await page.locator("#bounty-preview:not([hidden])").waitFor();
       }else if(currency!=="usdc"){await page.waitForFunction(()=>document.querySelector('[data-card-payment-status]').textContent.includes('422'));assert.equal(quoteRequests.length,1);assert.deepEqual(quoteRequests[0].document.benchmark,{engine:'customer_review_v1',delivery_window_days:7});assert.equal(quoteRequests[0].solver_reward_micro_usdc,18000000);assert.equal(await page.locator('#funding-dialog').isVisible(),false);}else{await page.locator("#funding-dialog").waitFor({state:"visible"}).catch(async()=>{throw Error(JSON.stringify(await page.locator("[data-composer-status],[data-payment-status],[data-draft-sync-status],[data-card-payment-status]").allTextContents())+" drafts="+drafts.size+" errors="+errors.join(","));});assert.equal(quoteRequests.length,0);}
       if(currency==="usdc"){
         await page.keyboard.press("Escape");
         await page.locator("[data-revise-card]").click();
-        for(let i=0;i<10 && !await page.locator("#brief-currency").isVisible();i++)await next();
-        await page.locator("#brief-currency").selectOption("usd");
-        assert.equal(await page.locator("#brief-local-amount").inputValue(),"");
-        assert.equal(await page.evaluate(()=>AgentBountiesWorkflow.createClient(window).load().draft_stale),true);
+        await page.locator('[data-edit-part="budget"]').click();
+        await page.locator(".draft-editor select").selectOption("usd");
+        assert.equal(await page.locator(".draft-editor input").inputValue(),"20.00","the amount stays when the currency changes");
+        await page.locator(".draft-editor .primary").click();await page.locator(".draft-editor").waitFor({state:"detached"});
+        assert.equal(await page.locator("[data-card-reward]").textContent(),"20.00 USD");
+        assert.equal(await page.locator("[data-draft-dialog]").evaluate(el=>el.open),true,"editing stays in the draft");
         assert.equal(await page.evaluate(()=>AgentBountiesPostingSession.create(window).approved()),false);
       }
       assert.deepEqual(errors,[]);assert.deepEqual(externalWrites,[]);
