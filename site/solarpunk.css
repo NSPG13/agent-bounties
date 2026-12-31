@@ -1393,37 +1393,28 @@ html[data-scene-ready="false"] .scene-plate {
   line-height: 1.4;
 }
 
+/* Three totals per row, two on phones, so no label runs into the next one in either language (owner, Dec 31). */
 .account-stats {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.25rem 1rem;
   margin: 0;
   padding: 1.375rem 0 1.25rem;
-  border-bottom: 1px solid rgba(196, 221, 176, .14);
 }
 
 .account-stats > div {
+  display: grid;
+  grid-row: span 3;
+  grid-template-rows: subgrid;
+  row-gap: 0;
   min-width: 0;
-  padding: 0 .8125rem;
-  border-left: 1px solid rgba(196, 221, 176, .11);
-}
-
-.account-stats > div:first-child {
-  padding-left: 0;
-  border-left: 0;
-}
-
-.account-stats > div:last-child {
-  padding-right: 0;
 }
 
 .account-stats dt {
-  min-height: 2.4em;
   color: #aab7aa;
   font-size: var(--brand-small);
   font-weight: 760;
-  letter-spacing: .055em;
   line-height: 1.2;
-  text-transform: uppercase;
 }
 
 .account-stats dd {
@@ -1448,85 +1439,6 @@ html[data-scene-ready="false"] .scene-plate {
 
 .account-stats[aria-busy="true"] dd {
   color: #9eb16f;
-}
-
-.account-activity {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0;
-  padding: 1.375rem 0 .25rem;
-}
-
-.account-activity > section {
-  min-width: 0;
-  padding-right: 1.375rem;
-}
-
-.account-activity > section + section {
-  padding-right: 0;
-  padding-left: 1.375rem;
-  border-left: 1px solid rgba(196, 221, 176, .12);
-}
-
-.account-activity header {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: .75rem;
-}
-
-.account-activity h3 {
-  margin: 0;
-  color: #e9eee3;
-  font-family: "Iowan Old Style", Baskerville, Georgia, serif;
-  font-size: var(--brand-small);
-  font-weight: 650;
-}
-
-.account-activity header span {
-  flex: 0 0 auto;
-  color: #94b957;
-  font-size: var(--brand-small);
-  letter-spacing: .05em;
-  text-transform: uppercase;
-}
-
-.account-activity ul {
-  display: grid;
-  gap: 0;
-  margin: .625rem 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.account-activity li {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: .75rem;
-  padding: .5625rem 0;
-  border-top: 1px solid rgba(196, 221, 176, .08);
-  color: #cfd8cb;
-  font-size: var(--brand-small);
-  line-height: 1.35;
-}
-
-.account-activity li strong {
-  overflow: hidden;
-  font-weight: 620;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.account-activity li span {
-  color: #7f8d82;
-  font-size: var(--brand-small);
-  white-space: nowrap;
-}
-
-.account-activity li.account-empty {
-  display: block;
-  min-height: 2.8125rem;
-  color: #7f8d82;
 }
 
 .account-evidence {
@@ -2299,52 +2211,10 @@ html[data-scene-ready="false"] .scene-plate {
 
   .account-stats {
     grid-template-columns: 1fr 1fr;
-    row-gap: 1.125rem;
-  }
-
-  .account-stats > div {
-    padding-inline: .75rem;
-  }
-
-  .account-stats > div:nth-child(odd) {
-    padding-left: 0;
-    border-left: 0;
-  }
-
-  .account-stats > div:nth-child(even) {
-    padding-right: 0;
-    border-left: 1px solid rgba(196, 221, 176, .11);
-  }
-
-  .account-stats > div:last-child {
-    grid-column: 1 / -1;
-    padding-top: .9375rem;
-    padding-right: 0;
-    border-top: 1px solid rgba(196, 221, 176, .1);
-  }
-
-  .account-stats dt {
-    min-height: auto;
   }
 
   .account-stats dd {
     font-size: var(--brand-lead);
-  }
-
-  .account-activity {
-    grid-template-columns: 1fr;
-    gap: 1.125rem;
-  }
-
-  .account-activity > section,
-  .account-activity > section + section {
-    padding: 0;
-    border-left: 0;
-  }
-
-  .account-activity > section + section {
-    padding-top: 1.125rem;
-    border-top: 1px solid rgba(196, 221, 176, .12);
   }
 }
 
