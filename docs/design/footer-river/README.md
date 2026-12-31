@@ -8,6 +8,10 @@ The initially approved image is [approved-river.png](approved-river.png). The ow
 
 The shared footer uses [river-wide.svg](../../../site/assets/ornaments/river-wide.svg) and [river-phone.svg](../../../site/assets/ornaments/river-phone.svg) up to 700 px. Both keep the original canvas sizes. All strokes use the dark-surface plant green `#8ccd69`. The middle pool starts at the left foot of the stone shelf and curves back towards the lower falls. The reflection uses the same ink. Run `node scripts/test-garden-home.cjs` to check the responsive sources and two columns of links.
 
+## Guinea pigs (Dec 31)
+
+Ailyn chose option 4, "Cruza por las piedritas". Do not edit the two published SVG files by hand: the line art is in [river-wide-base.svg](river-wide-base.svg) and [river-phone-base.svg](river-phone-base.svg), and `node docs/design/footer-river/build-guinea-pigs.cjs` adds the stones and the guinea pigs and writes both files. Positions for each drawing are at the top of that script. It is all CSS inside the SVG, because the footer shows it as an image. After a change, raise `?v=` in `scripts/templates/site-footer.html` and run `python3 scripts/sync-site-navigation.py`. `node scripts/test-firefly-cursor.cjs` checks that the files match the script and that everything stands still with reduced motion.
+
 ## Previous PNG implementation
 
 The two responsive compositions use the approved line style and scene elements; their separate PNG exports preserve those compositions' geometry. Only the cream background and ink colors are adapted for their surface; these are raster exports, not vector recreations. `footer-stream-{desktop,movil}-light.png` uses plant `#3f8a3a` and gold `#a8823a` for cream surfaces. The corresponding `-dark.png` exports use plant `#8ccd69` and gold `#c9a25a`. All four exports have transparent backgrounds and preserve the separate gold reflection. The background mask excludes bright cream from the gold ink to avoid a faint rectangular backdrop.
