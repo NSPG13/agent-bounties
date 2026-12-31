@@ -124,7 +124,7 @@ test("503 then retry handles and removes the OAuth callback once, retaining unre
     await recover();
     assert.equal(events.dialogs, 1);
     assert.deepEqual(events.history, ["/?keep=1#login"]);
-    assert.deepEqual(events.status, [result === "success" ? "Signed in with GitHub." : "Sign-in was cancelled before access was granted."]);
+    assert.deepEqual(events.status, [result === "success" ? "" : "Sign-in was cancelled before access was granted."]);
     assert.deepEqual(events.analytics, result === "success" ? ["auth_completed"] : []);
     await recover();
     assert.equal(events.dialogs, 1);

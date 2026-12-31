@@ -303,7 +303,8 @@
         if (authResult !== "success" && authResult !== "error") return;
         setStatus(authResult === "success" && getState().accountStatus !== "ready"
           ? "You’re signed in. We couldn’t confirm your account yet; check again to continue."
-          : authResultMessage(authResult, authParams.get("provider"), authParams.get("reason")));
+          // The account menu already shows who is signed in, so only a problem gets a line (owner, Dec 31).
+          : authResult === "success" ? "" : authResultMessage(authResult, authParams.get("provider"), authParams.get("reason")));
         if (authResult === "success") win.agentBountiesAnalytics?.track("auth_completed");
         showDialog();
         authParams.delete("auth");
@@ -1069,11 +1070,6 @@ ${competitionChildBrief(item)}`;
       const accountEarned = dialog.querySelector("[data-account-earned]");
       const accountSpent = dialog.querySelector("[data-account-spent]");
       const accountRank = dialog.querySelector("[data-account-rank]");
-      const accountParticipatingCount = dialog.querySelector("[data-account-participating-count]");
-      const accountCompletedCount = dialog.querySelector("[data-account-completed-count]");
-      const accountParticipatingList = dialog.querySelector("[data-account-participating-list]");
-      const accountCompletedList = dialog.querySelector("[data-account-completed-list]");
-      const accountEvidence = dialog.querySelector("[data-account-evidence]");
       const walletLinkButton = dialog.querySelector("[data-wallet-link]");
       const walletList = dialog.querySelector("[data-wallet-list]");
       const walletCount = dialog.querySelector("[data-wallet-count]");
@@ -1109,7 +1105,6 @@ ${competitionChildBrief(item)}`;
       const reviewEmailSignin = dialog.querySelector("[data-review-email-signin]");
       const reviewEmailWallet = dialog.querySelector("[data-review-email-wallet]");
       const reviewEmailRetry = dialog.querySelector("[data-review-email-retry]");
-      const accountActivity = dialog.querySelector(".account-activity");
       const heading = dialog.querySelector("#auth-title");
       const description = dialog.querySelector("#auth-description");
       let accountMode = "signup";
@@ -1269,7 +1264,7 @@ ${competitionChildBrief(item)}`;
           setupSteps.querySelector("[data-setup-signin]")?.setAttribute("aria-current", currentUser ? "false" : "step");
           setupSteps.querySelector("[data-setup-wallet]")?.setAttribute("aria-current", currentUser ? "step" : "false");
         }
-        [accountStats, accountActivity, accountEvidence].forEach(node => { if (node) node.hidden = !solverReady; });
+        if (accountStats) accountStats.hidden = !solverReady;
         if (setupNote) {
           setupNote.hidden = ready;
           setupNote.textContent = state === "checking" ? "Checking your account setup…"
@@ -1286,27 +1281,6 @@ ${competitionChildBrief(item)}`;
           if (setupSteps) setupSteps.hidden = true;
           if (onboardingHost) onboardingHost.hidden = false;
         }
-      };
-
-      const replaceActivityList = (list, items, emptyMessage) => {
-        if (!list) return;
-        list.replaceChildren();
-        if (!items.length) {
-          const empty = doc.createElement("li");
-          empty.className = "account-empty";
-          empty.textContent = emptyMessage;
-          list.append(empty);
-          return;
-        }
-        items.forEach((item) => {
-          const row = doc.createElement("li");
-          const title = doc.createElement("strong");
-          const itemStatus = doc.createElement("span");
-          title.textContent = item.title;
-          itemStatus.textContent = item.status;
-          row.append(title, itemStatus);
-          list.append(row);
-        });
       };
 
       const renderWallets = (wallets, loading = false) => {
@@ -1550,23 +1524,6 @@ ${competitionChildBrief(item)}`;
         if (accountEarned) accountEarned.textContent = view.earned;
         if (accountSpent) accountSpent.textContent = view.spent;
         if (accountRank) accountRank.textContent = view.rank;
-        if (accountParticipatingCount) accountParticipatingCount.textContent = view.participatingCount;
-        if (accountCompletedCount) accountCompletedCount.textContent = view.completedCount;
-        replaceActivityList(
-          accountParticipatingList,
-          view.participatingItems,
-          view.available
-            ? "You’re not working on any projects right now."
-            : view.wallets.length ? "Canonical activity is temporarily unavailable." : "Wallet activity appears here after you link a wallet. Card orders stay on their order page.",
-        );
-        replaceActivityList(
-          accountCompletedList,
-          view.completedItems,
-          view.available
-            ? "None of your posted projects have been completed yet."
-            : view.wallets.length ? "Settlement history is temporarily unavailable." : "Wallet settlements appear here after you link a wallet.",
-        );
-        if (accountEvidence) accountEvidence.textContent = view.message;
       };
 
       const renderAccountLoading = () => {
@@ -1574,12 +1531,7 @@ ${competitionChildBrief(item)}`;
         if (accountStats) accountStats.setAttribute("aria-busy", "true");
         [accountParticipating, accountCompletedPosts, accountEarned, accountSpent, accountRank]
           .forEach((node) => { if (node) node.textContent = "—"; });
-        if (accountParticipatingCount) accountParticipatingCount.textContent = "— active";
-        if (accountCompletedCount) accountCompletedCount.textContent = "— settled";
-        replaceActivityList(accountParticipatingList, [], "Checking marketplace activity…");
-        replaceActivityList(accountCompletedList, [], "Checking settlement evidence…");
         renderWallets(verifiedWallets, true);
-        if (accountEvidence) accountEvidence.textContent = "Verifying marketplace activity…";
       };
 
       const renderProviderAvailability = () => {

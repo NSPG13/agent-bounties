@@ -178,3 +178,5 @@
 .posting-page .draft-editor-error:empty { display: none; }
 @media (max-width: 640px) { .posting-page .draft-dialog[data-editing] .bounty-card-stats { grid-template-columns: 1fr; } }
 .posting-page [data-question-count] { white-space: nowrap; }
+/* Short options, centered under the question (owner, Dec 31). */
+.posting-page .brief-choice-option { width: 100%; max-width: 27rem; margin-inline: auto; }
