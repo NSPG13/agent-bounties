@@ -76,11 +76,31 @@
     const title = find("test-check-title"), text = find("test-check-text"), list = find("test-check-list"), progress = find("test-check-progress"), close = find("test-check-close"), next = find("test-check-continue");
     label.toggleAttribute("data-i18n-skip", true);
     let file = null, proceed = null, passed = null, own = false;
+    const remove = find("test-remove"), area = find("evidence-drop"), evidenceInput = find("evidence-file"), evidenceName = find("evidence-file-name"), evidenceError = find("evidence-error"), evidenceRemove = find("evidence-remove");
+    evidenceName.toggleAttribute("data-i18n-skip", true); evidenceError.toggleAttribute("data-i18n-skip", true);
+    let evidenceFile = "";
+    function showEvidence() {
+      const saved = schema.value.trim();
+      if (!saved) evidenceFile = "";
+      evidenceName.textContent = saved ? evidenceFile || tr("Schema added", "Esquema agregado") : tr("Drag your file here", "Arrastra tu archivo aquí");
+      area.toggleAttribute("data-ready", Boolean(saved)); evidenceRemove.hidden = !saved;
+    }
+    async function takeEvidence(chosen) {
+      if (!chosen) return;
+      evidenceError.textContent = "";
+      let value = null;
+      const content = chosen.size > MAX ? "" : await chosen.text();
+      try { value = JSON.parse(content); } catch (_) { /* Explained below. */ }
+      if (!value || typeof value !== "object" || Array.isArray(value)) { evidenceError.textContent = tr("Use one JSON object of up to 20 KB. Example shows the format.", "Usa un solo objeto JSON de hasta 20 KB. En Ejemplo puedes ver el formato."); return; }
+      evidenceFile = chosen.name; put(schema, JSON.stringify(value, null, 2)); showEvidence();
+    }
     const savedName = value => { try { return Object.keys(JSON.parse(value).files || {})[0] || ""; } catch (_) { return ""; } };
     function show() {
       const saved = field.value.trim();
       label.textContent = file ? file.name : savedName(saved) ? savedName(saved) : saved ? tr("Test added", "Prueba agregada") : tr("Drag your file here", "Arrastra tu archivo aquí");
       drop.toggleAttribute("data-ready", Boolean(file || saved));
+      remove.hidden = !(file || saved);
+      showEvidence();
     }
     function put(node, value) { own = true; node.value = value; node.dispatchEvent(new Event("input", { bubbles: true })); own = false; }
     async function take(chosen) {
@@ -89,6 +109,14 @@
       file = { name: chosen.name, text: chosen.size > MAX * 4 ? "x".repeat(MAX + 1) : await chosen.text() };
       put(field, ""); show();
     }
+    // A wrong file can be taken out again (owner, Dec 31).
+    remove.addEventListener("click", () => { file = null; error.textContent = ""; put(field, ""); show(); find("test-browse").focus(); });
+    evidenceRemove.addEventListener("click", () => { evidenceError.textContent = ""; put(schema, ""); showEvidence(); find("evidence-browse").focus(); });
+    find("evidence-browse").addEventListener("click", () => evidenceInput.click());
+    evidenceInput.addEventListener("change", () => { void takeEvidence(evidenceInput.files[0]); evidenceInput.value = ""; });
+    for (const type of ["dragenter", "dragover"]) area.addEventListener(type, event => { event.preventDefault(); area.toggleAttribute("data-over", true); });
+    area.addEventListener("dragleave", event => { if (!area.contains(event.relatedTarget)) area.removeAttribute("data-over"); });
+    area.addEventListener("drop", event => { event.preventDefault(); area.removeAttribute("data-over"); void takeEvidence(event.dataTransfer?.files[0]); });
     find("test-browse").addEventListener("click", () => input.click());
     input.addEventListener("change", () => { take(input.files[0]); input.value = ""; });
     for (const type of ["dragenter", "dragover"]) drop.addEventListener(type, event => { event.preventDefault(); drop.toggleAttribute("data-over", true); });
@@ -134,7 +162,7 @@
     }
     for (const type of ["agent-bounties:language", "agent-bounties:journey", "posting-form-filled"]) document.defaultView.addEventListener(type, () => { if (field.value.trim() && !own) file = null; show(); });
     show();
-    return { analyze, review };
+    return { analyze, review, take, name: () => file ? file.name : field.value.trim() ? label.textContent : "" };
   }
   return { analyze, mount, MAX };
 });

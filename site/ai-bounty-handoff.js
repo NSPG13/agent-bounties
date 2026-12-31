@@ -282,6 +282,13 @@
 
   panel.querySelector("[data-import-ai-draft]")?.addEventListener("click", async () => {
     try {
+      let answers = null;
+      try { answers = JSON.parse(stripCodeFence(importInput.value)); } catch (_error) { /* parseDraft explains what is wrong. */ }
+      if (window.AgentizableAnswers?.isAnswers(answers)) {
+        await window.AgentizableAnswers.apply(answers);
+        setImportStatus("");
+        return;
+      }
       const draft = parseDraft(importInput.value);
       const brief=currentContext?.brief;
       if (brief?.delivery_window_days!=null && (draft.delivery_window_days!==brief.delivery_window_days || draft.budget_currency!==brief.budget_currency))

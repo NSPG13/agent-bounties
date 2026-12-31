@@ -193,9 +193,9 @@
       const profile = profiles.find(p => p.id === f.profile.value);
       ui('scope').textContent = tests() && profile ? [profile.claim,profile.limitations].join(' ') : '';
       ui('policy').textContent = rules(tests());
-      ui('fees').textContent = card() ? 'Review the full price and fees before you pay. Card settlement can take several days.' : 'You approve the prize amount, then fund the competition on Base.';
+      ui('fees').textContent = card() ? 'Stripe shows the full price and fees before you pay. Card settlement can take several days.' : 'You approve the prize amount, then fund the competition on Base.';
       ui('amount').textContent = card() ? 'Prize in USD' : 'Prize in USDC';
-      ui('next').textContent = card() ? 'Review card payment' : 'Review wallet funding';
+      ui('next').textContent = card() ? 'Pay by card' : 'Review wallet funding';
       if (!card() && !tests()) {
         ui('policy').textContent = 'The first approval wins. You can review up to 64 pending entries, each with its own deadline.';
         ui('fees').textContent = 'Choose the review reserve and submission bond on the next screen. No payment is made here.';
@@ -249,7 +249,8 @@
         if (method!==f.funding.value || JSON.stringify(brief)!==JSON.stringify(capture(brief.creator))) throw Error('Your draft changed. Review it again.');
         if (method==='card') {
           if (!workflow.UUID.test(result.quote_id)) throw Error('Invalid quote reference.');
-          location.assign('account.html?managed_quote='+result.quote_id);
+          status('Opening Stripe Checkout…');
+          await openStripe(result.quote_id, brief);
           return;
         }
         if (brief.test_document) {
@@ -303,6 +304,37 @@
     if (agreed && !ui('next').disabled) {status('Preparing your payment…'); form.requestSubmit(); return;}
     status(copied ? 'Only the objective and criteria were copied. Check them, then choose the prize, deadline and review method. Your original draft is unchanged.' :
       'Solvers can enter while other submissions are being checked.');
+  }
+  // A card competition checked by its owner: the brief, its quote, and whether a quote matches it. The posting page uses it to go
+  // straight to Stripe; nothing is accepted or charged here.
+  function cardBrief({objective,criteria,reward,days}) {
+    if (!/^\d+(\.\d{1,2})?$/.test(reward) || !Number.isInteger(days) || days<1 || days>30 || !objective.trim() || objective.length>4000 ||
+        !criteria.length || criteria.length>20 || criteria.some(s=>!s.trim() || s.length>1000)) throw Error('Check your goal, success criteria, budget and days.');
+    return {creator:'0x'+'0'.repeat(40),objective:objective.trim(),criteria,reward_units:Math.round(Number(reward)*1e6),
+      submission_cutoff:Math.floor(Date.now()/1000)+days*86400,winner_rule:'first_valid',metric:null,verification:{kind:'human'}};
+  }
+  async function cardQuote(brief) {
+    const result=await request('/card-quotes',{currency:'usd',brief});
+    if (!workflow.UUID.test(result.quote_id)) throw Error('Invalid quote reference.');
+    return result.quote_id;
+  }
+  const matches = brief => q => q.input.solver_reward_micro_usdc===brief.reward_units && q.input.bounty.verification_setup==='open-competition-v4';
+  window.AgentizableCompetition = Object.freeze({cardBrief, cardQuote, matches, card:() => Boolean(release?.available && release.default_posting && release.card && release.card_modes?.human)});
+  // Straight to Stripe. The order page is only the way back when this browser still has to sign in or Stripe does not answer.
+  async function openStripe(quoteId, brief) {
+    const core=window.ManagedService, call=async (path,body)=>{
+      const response=await fetch(origin+path,{method:body===undefined?'GET':'POST',credentials:'include',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(15000),
+        headers:body===undefined?{Accept:'application/json'}:{Accept:'application/json','Content-Type':'application/json'},...(body===undefined?{}:{body:JSON.stringify(body)})});
+      if (!response.ok) throw Error('Checkout could not be confirmed.');
+      return response.json();
+    };
+    let path='account.html?managed_quote='+quoteId, url=null;
+    try {
+      const owner=core.session(await call('/v1/site-auth/session'));
+      ({url}=await core.continueCheckout({kind:'managed_quote',id:quoteId,owner,live:location.origin==='https://agentizable.ai',request:call,
+        remember:(kind,id)=>{path='account.html?'+kind+'='+id;},current:()=>true,expect:matches(brief)}));
+    } catch (_) { /* The same order continues there. */ }
+    location.assign(url || path);
   }
   async function start() {
     const link=ui('link');

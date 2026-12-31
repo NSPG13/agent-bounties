@@ -135,6 +135,8 @@
     // The title comes from the objective; an older brief without one keeps its own title.
     const title = hasObjective ? titleFromObjective(brief.objective) : String(brief.title || "").trim();
     const criteria = String(brief.criteria || "").split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+    // Code tests decide on their own; a project without written criteria says so in its terms (owner, Dec 31).
+    if (!criteria.length && brief.evaluation_mode === "code_tests") criteria.push("The delivery passes the project's code tests.");
     const goal = String(brief.goal || "").trim() || fallbackGoal(title, criteria);
     if (!title || utf8Length(title) > TITLE_MAX_BYTES) throw fieldError("title_required", "title", "Enter a title of up to 200 characters.");
     if (!goal) throw fieldError("description_required", "description", "Describe the work in up to 4,000 characters.");

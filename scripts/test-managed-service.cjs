@@ -210,3 +210,27 @@ test('Fund bounty takes the reviewed draft to its bound Stripe session and prese
   }
   await assert.rejects(core.checkoutFromDraft({...args,request:async()=>({authenticated:true,user:{id:'b'.repeat(64)}})}));assert.equal(writes.length,2);
 });
+
+test('an existing quote or order continues to the same Stripe session', async () => {
+  const q = copy().quote, now = Math.floor(Date.now()/1000), i = q.input;
+  Object.assign(i,{issued_at:now-10,expires_at:now+600}); i.price_basis.valid_until=now+600; i.bounty.funding_deadline=now+86400;
+  if (i.terms.delivery_deadline) i.terms.delivery_deadline=now+86400;
+  const digest=hash(q), oid='22222222-2222-4222-8222-222222222222', url='https://checkout.stripe.com/c/pay/cs_test_fixture';
+  const writes=[],recovery=[]; let status='awaiting_payment', replies=[{status:'busy'},{status:'bound',session_id:'cs_test_fixture',checkout_url:url}];
+  const order=()=>({order_id:oid,quote:q,quote_digest:digest,accepted_at:now,status});
+  const args={kind:'managed_quote',id:i.quote_id,owner:account,live:false,current:()=>true,wait:async()=>{},remember:(...pair)=>recovery.push(pair),request:async (path,body)=>{
+    if(path.endsWith('/session'))return {authenticated:true,user:{id:account}};
+    if(body===undefined)return path.includes('/orders/')?{order:order()}:{quote:q,quote_digest:digest};
+    writes.push(path);
+    return path.endsWith('/accept')?{order:order()}:{order_id:oid,checkout:replies.shift()};
+  }};
+  assert.deepEqual(await core.continueCheckout(args),{status:'open',url});
+  assert.deepEqual(recovery,[['managed_quote',i.quote_id],['managed_order',oid]]);
+  assert.equal(writes.filter(path=>path.endsWith('/accept')).length,1,'a busy Checkout is asked again, never accepted again');
+  for(const change of [{live:true},{owner:'b'.repeat(64)},{current:()=>false},{expect:()=>false}]){
+    const before=writes.length;await assert.rejects(core.continueCheckout({...args,...change}));assert.equal(writes.length,before);
+  }
+  status='payment_pending';const before=writes.length;
+  assert.deepEqual(await core.continueCheckout({...args,kind:'managed_order',id:oid}),{status:'payment_pending',url:null});
+  assert.equal(writes.length,before,'a paid order never opens another Checkout');
+});

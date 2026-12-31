@@ -30,6 +30,8 @@
     const tests = evaluationMode() === "code_tests";
     if (codeTests) codeTests.hidden = !tests;
     if (benchmark) benchmark.required = tests && mode.value === "manual";
+    // The tests decide on their own, so they need no written criteria (owner, Dec 31).
+    if (criteria) criteria.required = !tests && mode.value === "manual";
   }
   function showReviewShare() {
     // Kept for the tools that read the form; people see the split when they review the draft (owner, Dec 29).
@@ -74,8 +76,8 @@
     }
     for (const block of aiOnly) block.hidden = manual;
     goal.required = !manual;
-    if (goalLabel) goalLabel.textContent = manual ? "What else should the solver know? (optional)" : "What do you want delivered?";
-    goal.placeholder = manual ? "Context agents need: links, background, preferences." : "Describe the result you need.";
+    if (goalLabel) goalLabel.textContent = manual ? "Additional context and files" : "What do you want delivered?";
+    goal.placeholder = manual ? "Optional: links, background, preferences." : "Describe the result you need.";
     form.querySelector("[data-composer-submit]").textContent = manual ? "Review draft" : "Continue with my AI →";
     showEvaluation();
   }
@@ -214,8 +216,6 @@
     status.textContent = result.error || (changed && current.draft ? "Brief updated. Prepare the updated proposal before approving funding." : "Brief saved. Prepare your proposal when the details are ready.");
   }
   mode.addEventListener("change", () => {
-    const url = new URL(window.location.href); url.searchParams.set("mode", mode.value);
-    window.history?.replaceState?.(null, "", url);
     setMode(); save();
   });
   window.addEventListener("guided-budget-change",()=>{if(!restoring)save();});
@@ -228,6 +228,35 @@
     const brief = client.load()?.brief || {};
     goal.value = mode.value === "manual" && Object.prototype.hasOwnProperty.call(brief, "description") ? brief.description : ownGoal(goal.value, client.load());
   });
+  // The proposal from what the form holds now; the review card shows it. Throws with the field to correct.
+  async function review() {
+    save();
+    if ((money && !money.ready) || !budget.value) throw helper.fieldError("invalid_budget", "budget_currency", "Choose a currency and enter a valid budget.");
+    const journey = client.load();
+    if (journey?.meta_child || journey?.draft?.meta_child || protectedHandoff) throw new Error("This linked project requires its existing reviewed policy. Continue with that proposal.");
+    await window.AgentBountiesComposer.stage(helper.manualDraft(journey.brief));
+    status.textContent = "Proposal prepared from your form. Review the exact terms and costs below before approving.";
+    window.AgentizableDraft?.open();
+  }
+  // Fills in the form as a person would. Fields that are not named keep what they have.
+  async function fill(values) {
+    if (protectedHandoff) throw new Error("This linked project requires its existing reviewed policy. Continue with that proposal.");
+    // Starting a journey restores the form from it, so it goes first.
+    if (!client.load()) client.start({ role: "post" });
+    if (mode.value !== "manual") { mode.value = "manual"; setMode(); }
+    const put = (field, value) => { if (field && value !== undefined) field.value = value; };
+    if (values.evaluation) setEvaluation(values.evaluation);
+    put(objective, values.objective); put(goal, values.description); put(criteria, values.criteria);
+    put(benchmark, values.benchmark); put(evidenceSchema, values.evidence_schema); put(days, values.days);
+    showEvaluation(); save();
+    if (values.budget !== undefined) {
+      const unit = document.querySelector("[data-budget-unit]");
+      if (values.currency) unit.value = values.currency;
+      await money.select(true, values.budget);
+      save();
+    }
+  }
+  window.AgentizableForm = Object.freeze({ fill, review, values: () => ({ manual: mode.value === "manual" && !protectedHandoff, objective: objective.value, description: goal.value, criteria: criteria.value, evaluation: evaluationMode(), benchmark: benchmark.value, days: days.value, budget: money?.local, currency: money?.currency }) });
   form.addEventListener("submit", async (event) => {
     event.preventDefault(); event.stopImmediatePropagation(); save();
     if (!form.reportValidity()) return;
@@ -237,11 +266,7 @@
       const submit = form.querySelector("[data-composer-submit]");
       submit.disabled = true;
       try {
-        if (journey?.meta_child || journey?.draft?.meta_child || protectedHandoff) throw new Error("This linked project requires its existing reviewed policy. Continue with that proposal.");
-        const draft = helper.manualDraft(journey.brief);
-        await window.AgentBountiesComposer.stage(draft);
-        status.textContent = "Proposal prepared from your form. Review the exact terms and costs below before approving.";
-        window.AgentizableDraft?.open();
+        await review();
       } catch (error) { status.dataset.tone = "error"; status.textContent = error.message || "Could not prepare the proposal. Your brief is still saved."; }
       finally { submit.disabled = false; }
       return;

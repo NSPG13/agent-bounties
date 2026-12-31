@@ -175,6 +175,41 @@
     requireValue(c?.status === 'bound' && new RegExp('^cs_' + (i.livemode ? 'live' : 'test') + '_[a-zA-Z0-9]+$').test(c.session_id));
     return c.checkout_url === null ? null : checkoutURL(c.checkout_url, c.session_id);
   }
+  // The same acceptance and Checkout as checkoutFromDraft, from a quote or an order that already exists: a competition's quote,
+  // or one that was interrupted. Repeating it never creates a second order (the acceptance key is the quote's).
+  async function continueCheckout({kind, id, owner, live, request, remember, current, expect, wait = ms => new Promise(done => setTimeout(done, ms))}) {
+    requireValue(uuid(id) && (kind === 'managed_quote' || kind === 'managed_order'));
+    async function checkOwner() { requireValue(current() && session(await request('/v1/site-auth/session')) === owner && current()); }
+    function checkQuote(q) {
+      if (live || q.input.livemode) requireValue(q.input.livemode && q.input.currency === 'usd' && q.input.stripe_account_id === 'acct_1UcqSlDaRu8N5fKe');
+      if (expect) requireValue(expect(q) === true);
+    }
+    await checkOwner();
+    let o;
+    if (kind === 'managed_quote') {
+      const reply = await request('/v1/managed-service/quotes/' + id), q = await quote(reply.quote, reply.quote_digest, owner, id);
+      checkQuote(q); remember('managed_quote', id);
+      const accepted = await request('/v1/managed-service/quotes/' + id + '/accept', {quote_digest:reply.quote_digest, idempotency_key:acceptanceKey(q, reply.quote_digest)});
+      o = await order(accepted.order, owner, null, reply.quote_digest);
+    } else {
+      o = await order((await request('/v1/managed-service/orders/' + id)).order, owner, id);
+      checkQuote(o.quote);
+    }
+    remember('managed_order', o.order_id);
+    if (o.status !== 'awaiting_payment') return {status:o.status, url:null};
+    for (let attempt = 0; attempt < 4; attempt++) {
+      if (attempt) await wait(1500);
+      await checkOwner();
+      const reply = await request('/v1/managed-service/orders/' + o.order_id + '/checkout', {});
+      requireValue(current() && reply.order_id === o.order_id);
+      if (reply.status === 'payment_received') return {status:'payment_received', url:null};
+      if (reply.checkout?.status === 'busy') continue;
+      const c = reply.checkout;
+      requireValue(c?.status === 'bound' && new RegExp('^cs_' + (o.quote.input.livemode ? 'live' : 'test') + '_[a-zA-Z0-9]+$').test(c.session_id));
+      return c.checkout_url === null ? {status:'closed', url:null} : {status:'open', url:checkoutURL(c.checkout_url, c.session_id)};
+    }
+    return {status:'busy', url:null};
+  }
   function money(minor, currency) {
     const value = integer(minor, false), whole = (value / 100n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
     requireValue(['usd', 'mxn'].includes(currency));
@@ -257,7 +292,7 @@
     requireValue(new TextEncoder().encode(JSON.stringify(input)).length <= 60000);
     return JSON.parse(JSON.stringify({ document: d, solver_reward_micro_usdc: input.solver_reward_micro_usdc }));
   }
-  const api = { checkoutFromDraft, target, apiOrigin, session, quote, order, acceptanceKey, checkoutURL, money, review, verdict, artifactURL, cardQuoteRequest };
+  const api = { checkoutFromDraft, continueCheckout, target, apiOrigin, session, quote, order, acceptanceKey, checkoutURL, money, review, verdict, artifactURL, cardQuoteRequest };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.ManagedService = Object.freeze(api);
 })(typeof window === 'object' ? window : globalThis);

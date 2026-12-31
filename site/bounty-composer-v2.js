@@ -418,6 +418,7 @@
         try {
           const dashboard = await postingAccountJson(`${API}/v1/site-auth/account`);
           state.linkedWallets = dashboard.wallets || [];
+          showBudgetWallet();
         } catch (_) { /* Account authentication remains valid when its activity view is unavailable. */ }
       }
     } catch (_) {
@@ -1833,14 +1834,38 @@
     link.click();
     return true;
   }
+  // One order per reviewed draft: coming back from Stripe, or trying again, opens the same Checkout.
+  const CARD_ORDER_KEY = "agent-bounties.card-order.v1";
+  function savedCardOrder(key) {
+    try {
+      const saved = JSON.parse(window.sessionStorage.getItem(CARD_ORDER_KEY));
+      return saved?.key === key ? window.ManagedService.target(saved.path.slice(saved.path.indexOf("?"))) : null;
+    } catch (_) { return null; }
+  }
+  function saveCardOrder(value) {
+    try { if (value) window.sessionStorage.setItem(CARD_ORDER_KEY, JSON.stringify(value)); else window.sessionStorage.removeItem(CARD_ORDER_KEY); } catch (_) { /* The order also stays in the account. */ }
+  }
+  async function cardRequest(path, body) {
+    const response = await fetch(API + path, {
+      method: body === undefined ? "GET" : "POST", credentials: "include", cache: "no-store",
+      redirect: "error", referrerPolicy: "no-referrer", signal: AbortSignal.timeout(15000),
+      headers: body === undefined ? {Accept:"application/json"} : {Accept:"application/json","Content-Type":"application/json"},
+      ...(body === undefined ? {} : {body:JSON.stringify(body)})
+    });
+    if (!response.ok) throw Object.assign(new Error("Checkout could not be confirmed."), { status: response.status });
+    return response.json();
+  }
+  // Approve and pay goes straight to Stripe (owner, Dec 31). The order page is only for after the payment.
   async function payByCard() {
-    if (continueOpenCompetition()) return;
+    const competition = document.getElementById("contest-link")?.dataset.openDefault === "true" && !postingJournal.load();
+    const tests = state.draft?.benchmark?.engine === REGRESSION_ENGINE;
+    const direct = competition && !tests && !state.sourceUrl && Boolean(state.deliveryWindowDays) && window.AgentizableCompetition?.card();
+    if (competition && !direct && continueOpenCompetition()) return;
     if (ui.card?.dataset.cardPaymentEnabled !== "true" || !cardEligible()) { setCardStatus("Card payment isn't available for this project. Nothing was charged.", "error"); return; }
     if (postingJournal.load()) { setCardStatus("Finish or reconcile the existing wallet operation before starting card checkout.", "error"); return; }
     if (state.reviewStale) { setCardStatus("Your brief changed. Choose Review draft to update the card, then pay.", "pending"); return; }
     if (!state.imageReady) { setCardStatus("The project summary is still loading. Try again in a moment.", "pending"); return; }
     if (state.postingAccountStatus !== "ready") { beginPostingLogin(); return; }
-    const tests = state.draft.benchmark?.engine === REGRESSION_ENGINE;
     if (tests) {
       try {
         const res = await fetch(API + "/v1/managed-service/funding-options",{cache:"no-store",redirect:"error"});
@@ -1848,24 +1873,57 @@
       } catch (_) { setCardStatus("Card funding for code tests is waiting for an authorized verifier. Your draft is saved. Nothing was charged.", "pending"); return; }
     }
     const solver = Number(currentRewardSplit().solver);
-    const document = {
+    const document_ = {
       title: state.draft.title,
       goal: state.draft.goal,
       acceptance_criteria: state.draft.acceptance_criteria,
-      benchmark: { ...(tests ? {engine: REGRESSION_ENGINE, source:state.draft.benchmark.source, runner_manifest:state.draft.benchmark.runner_manifest} : {engine:"customer_review_v1"}), ...(state.deliveryWindowDays ? {delivery_window_days:state.deliveryWindowDays} : {delivery_deadline:Math.floor(Date.parse(state.deliveryDeadline) / 1000)}) },
+      benchmark: { ...(tests ? {engine: REGRESSION_ENGINE, source:state.draft.benchmark.source, runner_manifest:state.draft.benchmark.runner_manifest} : {engine:"customer_review_v1"}), ...(state.deliveryWindowDays ? {delivery_window_days:state.deliveryWindowDays} : {delivery_deadline:Math.floor(Date.parse(state.deliveryDeadline)/1000)}) },
       evidence_schema: canonicalJsonValue(stripVisualExtension(state.draft.evidence_schema)),
     };
-    if (state.sourceUrl) document.source_url = state.sourceUrl;
-    if (state.bountyImage) document.image = canonicalJsonValue(state.bountyImage);
-    if (state.bountyImages.length) document.images = canonicalJsonValue(state.bountyImages);
+    if (state.sourceUrl) document_.source_url = state.sourceUrl;
+    if (state.bountyImage) document_.image = canonicalJsonValue(state.bountyImage);
+    if (state.bountyImages.length) document_.images = canonicalJsonValue(state.bountyImages);
+    const key = JSON.stringify([direct ? "competition" : "project", solver, document_]);
     ui.card.disabled = true;
     setCardStatus("Opening Stripe Checkout…", "pending");
     try {
       await privateMaterials?.prepareForCard();
+      const core = window.ManagedService, owner = core.session(state.accountSession), live = window.location.origin === "https://agentizable.ai";
+      const current = () => !window.document.hidden && !state.reviewStale && core.session(state.accountSession) === owner;
+      let recovery = null;
+      const remember = (kind, id) => { recovery = core.target("?" + kind + "=" + id); saveCardOrder({ key, path: recovery.path }); };
+      const resume = target => core.continueCheckout({ kind: target.kind, id: target.id, owner, live, request: cardRequest, remember, current });
+      const leave = path => { state.checkoutLeaving = true; window.location.assign(path); };
+      const finish = result => {
+        if (result.url) { leave(result.url); return true; }
+        // Paid, processing or refunded: the order page has its status. A closed or failed Checkout needs a new price.
+        if (["busy", "closed", "payment_failed", "payment_expired"].includes(result.status)) return false;
+        leave(recovery.path); return true;
+      };
+      const saved = savedCardOrder(key);
+      if (saved) {
+        try {
+          const result = await resume(saved);
+          if (finish(result)) return;
+          if (result.status === "busy") throw new Error("Stripe is still opening this payment. Try again in a moment.");
+        } catch (error) {
+          // A quote that expired before it was accepted is replaced; anything else keeps the same order.
+          if (![404, 410].includes(error.status)) throw error;
+        }
+        saveCardOrder(null); recovery = null;
+      }
+      if (direct) {
+        const brief = window.AgentizableCompetition.cardBrief({ objective: state.draft.goal, criteria: state.draft.acceptance_criteria, reward: (solver / 1e6).toFixed(2), days: state.deliveryWindowDays });
+        const id = await window.AgentizableCompetition.cardQuote(brief);
+        const open = () => core.continueCheckout({ kind: recovery?.kind || "managed_quote", id: recovery?.id || id, owner, live, request: cardRequest, remember, current, expect: window.AgentizableCompetition.matches(brief) });
+        let result; try { result = await open(); } catch (error) { if (!recovery) throw error; result = await open(); }
+        if (!finish(result)) throw new Error("Stripe is still opening this payment. Try again in a moment.");
+        return;
+      }
       const response = await fetch(`${API}/v1/managed-service/bounty-quotes`, {
         method: "POST", credentials: "include", cache: "no-store", redirect: "error",
         headers: { Accept: "application/json", "Content-Type": "application/json" },
-        body: JSON.stringify({ document, solver_reward_micro_usdc: solver }),
+        body: JSON.stringify({ document: document_, solver_reward_micro_usdc: solver }),
       });
       if (!response.ok) {
         const reason = response.status === 401 ? "Sign in again to pay by card. Your draft is saved."
@@ -1874,37 +1932,15 @@
           : "This proposal can't be paid by card. The deadline must be at least a day after the quote and within 30 days, with public artifact evidence.";
         throw new Error(`${reason} (code ${response.status})`);
       }
-      const offer = await response.json(), core = window.ManagedService;
-      let recovery;
-      const remember = (kind, id) => {
-        recovery = core.target("?" + kind + "=" + id).path;
-        window.history.replaceState({...window.history.state, bountyCheckout:recovery}, "");
-      };
+      const offer = await response.json();
       try {
-        const owner = core.session(state.accountSession);
-        const next = await core.checkoutFromDraft({
-          offer, owner, document, solver,
-          live: window.location.origin === "https://agentizable.ai",
-          request: async (path, body) => {
-            const response = await fetch(API + path, {
-              method: body === undefined ? "GET" : "POST", credentials: "include", cache: "no-store",
-              redirect: "error", referrerPolicy: "no-referrer", signal: AbortSignal.timeout(15000),
-              headers: body === undefined ? {Accept:"application/json"} : {Accept:"application/json","Content-Type":"application/json"},
-              ...(body === undefined ? {} : {body:JSON.stringify(body)})
-            });
-            if (!response.ok) throw new Error("Checkout could not be confirmed.");
-            return response.json();
-          },
-          remember,
-          current: () => !window.document.hidden && !state.reviewStale && core.session(state.accountSession) === owner
-        });
-        state.checkoutLeaving = true;
-        window.location.assign(next || recovery);
-      } catch (error) {
-        // A lost acceptance or Checkout response must recover this order, never create another quote.
-        if (recovery) { state.checkoutLeaving = true; window.location.replace(recovery); return; }
-        throw new Error("The card price could not be confirmed. Nothing was charged.");
+        const next = await core.checkoutFromDraft({ offer, owner, document: document_, solver, live, request: cardRequest, remember, current });
+        if (next) { leave(next); return; }
+      } catch (_) {
+        // Before the order is known, nothing was accepted. After it, the same order is continued, never a second one.
+        if (!recovery) throw new Error("The card price could not be confirmed. Nothing was charged.");
       }
+      if (!finish(await resume(recovery))) throw new Error("Stripe is still opening this payment. Try again in a moment.");
     } catch (error) {
       setCardStatus(error.message || String(error), "error");
       syncCardPayment();
@@ -2173,6 +2209,59 @@
       track("wallet_connected"); await switchToBase(state.provider, protocol); await refreshWalletReadiness();
     } catch (error) { setPaymentStatus(error.message || String(error), "error"); }
     finally { walletConnecting = false; renderFundingGuide(); }
+  }
+
+  // The wallet step of the budget question (owner, Dec 31): USDC needs a wallet that can pay for the project. A signed-in
+  // person signs a free message that links it to the account; it moves no money.
+  const shortAddress = (address) => `${address.slice(0, 6)}…${address.slice(-4)}`;
+  function usableWallet() {
+    if (state.provider && state.account) return state.account;
+    return state.linkedWallets.find((wallet) => /^0x[0-9a-f]{40}$/i.test(wallet.address) && wallet.wallet_type !== "embedded")?.address || null;
+  }
+  async function linkBudgetWallet() {
+    const choice = await window.AgentBountiesWalletLink.select({ prepareContinuation: prepareWalletContinuation });
+    const can = choice.provider?.agentBountiesCapabilities;
+    if (can?.reviewedPostingOnly || can?.directTransactions === false) throw new Error("This wallet can't pay for a project with USDC yet. Choose a browser or phone wallet, or pay in another currency.");
+    const accounts = await choice.provider.request({ method: "eth_requestAccounts" });
+    const address = String(accounts?.[0] || "").toLowerCase();
+    if (!/^0x[0-9a-f]{40}$/.test(address)) throw new Error("The wallet did not return a valid account.");
+    if (state.accountSession?.authenticated && !state.linkedWallets.some((wallet) => String(wallet.address).toLowerCase() === address)) {
+      const providerId = choice.kind === "phone" ? "walletconnect" : choice.provider.isMetaMask ? "metamask" : choice.provider.isCoinbaseWallet ? "coinbase-wallet" : "injected";
+      const challenge = await cardRequest("/v1/site-auth/wallet/challenge", { address });
+      const bytes = new TextEncoder().encode(challenge.message);
+      const signature = await choice.provider.request({ method: "personal_sign", params: ["0x" + [...bytes].map((byte) => byte.toString(16).padStart(2, "0")).join(""), address] });
+      const verified = await cardRequest("/v1/site-auth/wallet/verify", { challenge_id: challenge.challenge_id, address, signature, provider_id: providerId });
+      if (verified.linked !== true || !verified.wallets?.some((wallet) => String(wallet.address).toLowerCase() === address)) throw new Error("The wallet could not be linked. Try again.");
+      state.linkedWallets = verified.wallets;
+    }
+    state.provider = choice.provider; state.providerKind = choice.kind; state.account = address; state.selectedWallet = address;
+    choice.provider.on?.("accountsChanged", (values) => {
+      if (state.provider !== choice.provider || String(values?.[0] || "").toLowerCase() === address) return;
+      state.provider = null; state.account = null; state.balances = null; showBudgetWallet();
+    });
+    return address;
+  }
+  const walletNote = document.querySelector("[data-wallet-linked]"), walletGate = document.querySelector("[data-wallet-gate-status]");
+  function showBudgetWallet() {
+    if (!walletNote) return;
+    const address = window.AgentizableBudget?.currency === "usdc" ? usableWallet() : null;
+    walletNote.hidden = !address;
+    if (address) { const text = document.querySelector("[data-wallet-linked-text]"); text.setAttribute("data-i18n-skip", ""); text.textContent = `${document.documentElement.lang === "es" ? "Billetera" : "Wallet"} ${shortAddress(address)}`; }
+    if (window.AgentizableBudget?.currency !== "usdc" && walletGate) walletGate.textContent = "";
+  }
+  async function requireBudgetWallet(change = false) {
+    if (walletGate) walletGate.textContent = "";
+    if (!change && usableWallet()) { showBudgetWallet(); return true; }
+    try { await linkBudgetWallet(); showBudgetWallet(); return true; }
+    catch (error) {
+      if (walletGate) walletGate.textContent = change && usableWallet() ? "" : error?.code === 4001 ? "Link a wallet to continue with USDC." : error?.status === 409 ? "This wallet belongs to another account. Choose another wallet." : error?.status ? "The wallet could not be linked. Try again." : error?.message || "Link a wallet to continue with USDC.";
+      return false;
+    }
+  }
+  if (walletNote) {
+    document.querySelector("[data-wallet-change]").addEventListener("click", () => void requireBudgetWallet(true));
+    for (const type of ["guided-budget-change", "agent-bounties:journey", "agent-bounties:language"]) window.addEventListener(type, showBudgetWallet);
+    window.AgentizableWallet = Object.freeze({ require: () => requireBudgetWallet() });
   }
 
   function addressWord(address){return String(address).toLowerCase().replace(/^0x/,"").padStart(64,"0");}
@@ -2842,16 +2931,8 @@
     }
   }
 
-  // Keep references out of posting-page URLs. Recover the same order on Back or refresh.
-  function resumeCardCheckout() {
-    const path = window.history.state?.bountyCheckout;
-    if (typeof path !== "string" || !path.startsWith("/account.html?")) return;
-    try {
-      const safe = window.ManagedService.target(path.slice(path.indexOf("?"))).path;
-      if (safe === path) window.location.replace(safe);
-    } catch (_) { /* An unrelated history entry is inert. */ }
-  }
-  window.addEventListener("pageshow", resumeCardCheckout);
+  // Back from Stripe returns to the draft; Approve and pay opens the same Checkout again.
+  window.addEventListener("pageshow", (event) => { if (event.persisted) { state.checkoutLeaving = false; state.quoteBusy = false; setCardStatus("", ""); syncPrimaryAction(); } });
   ui.form.addEventListener("submit",handleComposerSubmit);
   ui.approve.addEventListener("click", (event) => {
     if (!event.isTrusted) return;

@@ -17,15 +17,15 @@
     <link rel="stylesheet" href="bounty-composer.css?v=5">
     <link rel="stylesheet" href="bounty-composer-v2.css?v=6">
     <link rel="stylesheet" href="ai-bounty-handoff.css?v=6">
-    <link rel="stylesheet" href="posting-questions.css?v=5">
+    <link rel="stylesheet" href="posting-questions.css?v=6">
     <link rel="stylesheet" href="phone-wallet.css?v=7">
     <link rel="stylesheet" href="wallet-link.css?v=7">
     <link rel="stylesheet" href="wallet-adapters.css?v=8">
     <link rel="stylesheet" href="posting-workspace.css?v=10">
     <link rel="stylesheet" href="marketplace-theme.css?v=7">
     <link rel="stylesheet" href="funding-guide.css?v=2">
-    <link rel="stylesheet" href="manual-posting.css?v=14">
-    <script src="i18n/es-post.js?v=17" defer></script>
+    <link rel="stylesheet" href="manual-posting.css?v=15">
+    <script src="i18n/es-post.js?v=18" defer></script>
     <link rel="stylesheet" href="open-entry-default.css?v=4">
     <link rel="stylesheet" href="site-navigation.css?v=13">
     <link rel="stylesheet" href="forest-ui.css?v=19">
@@ -80,7 +80,12 @@
                 <button type="button" class="ai-choice" data-ai-extension="claude" aria-pressed="false"><img class="ai-logo ai-logo--claude" src="assets/solarpunk/provider-claude.svg" alt="" width="40" height="40"><strong data-i18n-skip>Claude</strong></button>
               </div>
               <p class="ai-choice-status" data-ai-extension-status role="status"></p>
-              <a class="ai-choice-link" data-ai-extension-link hidden target="_blank" rel="noopener noreferrer">Install extension</a>
+              <ol class="ai-next" data-ai-extension-steps hidden>
+                <li>Open the extension: select its icon at the top right of your browser.</li>
+                <li>Paste the message (we already copied it) and send it.</li>
+                <li>Answer its questions. It fills in the project here.</li>
+              </ol>
+              <a class="ai-choice-link" data-ai-extension-link hidden target="_blank" rel="noopener noreferrer">Don’t have it? Install it</a>
             </div>
             <div class="ai-choice-panel" id="ai-apps" data-ai-apps hidden>
               <div class="ai-choices" role="group" aria-label="Choose your AI app">
@@ -90,42 +95,75 @@
                 <button type="button" class="ai-choice" data-ai-app="cursor" aria-pressed="false"><img class="ai-logo ai-logo--cursor" src="assets/solarpunk/provider-cursor.svg" alt="" width="40" height="40"><strong data-i18n-skip>Cursor</strong></button>
               </div>
               <p class="ai-choice-status" data-ai-app-status role="status"></p>
+              <ol class="ai-next" data-ai-app-steps hidden>
+                <li>Send the message in your AI. If it is empty, paste it: we already copied it.</li>
+                <li>Answer its questions.</li>
+                <li>Open the link it gives you. Your project is ready to review and pay.</li>
+              </ol>
               <a class="ai-choice-link" data-ai-app-link hidden target="_blank" rel="noopener noreferrer">Get the app</a>
             </div>
+          <details class="brief-ai-options" data-ai-options><summary>Paste the draft from your AI</summary>
+          <section class="ai-handoff" data-ai-handoff aria-label="Draft from your AI">
+            <p data-ai-original hidden></p>
+            <div class="ai-return">
+              <textarea id="ai-draft-import" data-ai-draft-import aria-label="Draft from your AI (JSON)" rows="7" spellcheck="false" placeholder='{"goal":"…","context":"…","review":"human","criteria":["…"],"budget":"20","currency":"usd","days":7}'></textarea>
+              <button class="button primary" type="button" data-import-ai-draft>Use this draft</button>
+              <output data-ai-import-status aria-live="polite"></output>
+            </div>
+            <details class="ai-prompt-details">
+              <summary>View or copy the exact prompt</summary>
+              <textarea data-ai-prompt readonly rows="12" aria-label="Prompt to paste into an AI assistant"></textarea>
+              <button type="button" data-copy-ai-prompt>Copy prompt</button>
+            </details>
+          </section>
+          </details>
+            <button type="button" class="button secondary ai-copy" data-ai-copy hidden>Copy the message again</button>
           </div>
           <fieldset class="brief-details">
             <legend>Project details</legend>
             <section class="brief-group" aria-labelledby="brief-group-work">
               <h3 id="brief-group-work">1 · The work</h3>
               <div class="brief-field" data-manual-only>
-                <label for="brief-objective">What do you want someone to achieve?</label>
+                <label for="brief-objective">What’s your goal?</label>
                 <textarea id="brief-objective" name="objective" class="brief-objective" data-brief-objective rows="2" maxlength="1000" required placeholder="What result do you want? e.g. Get more customers to contact my business"></textarea>
               </div>
-              <div class="brief-field">
-                <div><label for="bounty-composer-input" data-composer-label>Description</label></div>
-                <textarea id="bounty-composer-input" name="description" maxlength="4000" rows="3" placeholder="Context agents need: links, background, preferences."></textarea>
+              <div data-context-step>
+                <div class="brief-field">
+                  <div><label for="bounty-composer-input" data-composer-label>Additional context and files</label></div>
+                  <textarea id="bounty-composer-input" name="description" maxlength="4000" rows="3" placeholder="Optional: links, background, preferences."></textarea>
+                </div>
+                <div class="brief-field context-files" data-context-files>
+                  <div class="test-drop" data-context-drop>
+                    <p>Drag your files here</p>
+                    <button class="button secondary" type="button" data-context-browse>Browse</button>
+                    <input id="context-file" type="file" data-context-file multiple hidden>
+                  </div>
+                  <small data-context-help></small>
+                  <ul class="file-chips" data-context-list aria-label="Added files" hidden></ul>
+                  <output class="brief-status" data-context-error data-tone="error" aria-live="polite"></output>
+                </div>
+                <div class="brief-field bounty-images" data-bounty-images hidden>
+                  <div><span class="bounty-images-label" id="bounty-images-label">Images (optional)</span></div>
+                  <input type="file" data-bounty-image-file accept="image/png,image/jpeg,image/webp" multiple hidden>
+                  <ol class="bounty-image-list" data-bounty-image-list aria-labelledby="bounty-images-label"></ol>
+                  <button class="button secondary bounty-images-add" type="button" data-bounty-image-add>Add image</button>
+                  <p class="bounty-images-locked" data-bounty-image-locked hidden>This project uses the image approved in your AI conversation, so other images can't be added.</p>
+                  <output class="bounty-images-status" data-bounty-image-status aria-live="polite"></output>
+                </div>
+                <div class="brief-field bounty-files" data-brief-files hidden>
+                  <span class="sr-only" id="workspace-private-files">Private files</span>
+                  <small>Documents and images for the agents who work on this project. They stay private: they are not shown in the public project and reach Workspace only after funding with a linked wallet. Up to 6 files (10 MB each) and 4 images (5 MB each).</small>
+                  <input type="file" data-private-file accept=".pdf,.docx,.xlsx,.pptx,.txt,.md,.csv,.json,.png,.jpg,.jpeg,.webp" multiple hidden>
+                  <ol class="bounty-image-list" data-private-file-list aria-labelledby="workspace-private-files"></ol>
+                  <button class="button secondary bounty-images-add" type="button" data-add-private-file hidden>Add files</button>
+                  <output class="bounty-images-status" data-private-file-status aria-live="polite"></output>
+                </div>
               </div>
               <div class="brief-field" data-manual-only>
-                <div><label for="brief-criteria">How will you know the work is done?</label></div>
-                <textarea id="brief-criteria" name="acceptance_criteria" data-brief-criteria rows="5" maxlength="20000" required placeholder="One check per line, e.g.&#10;Landing page loads on mobile&#10;Includes a contact form"></textarea>
+                <div class="brief-title-row"><label for="brief-criteria">Define success criteria</label></div>
+                <button type="button" class="button secondary example-button" data-example="criteria">Example</button>
+                <textarea id="brief-criteria" name="acceptance_criteria" data-brief-criteria rows="5" maxlength="20000" required placeholder="One per line, e.g.&#10;The page loads on mobile&#10;It includes a contact form"></textarea>
                 <small>One per line.</small>
-              </div>
-              <div class="brief-field bounty-images" data-bounty-images hidden>
-                <div><span class="bounty-images-label" id="bounty-images-label">Images (optional)</span></div>
-                <input type="file" data-bounty-image-file accept="image/png,image/jpeg,image/webp" multiple hidden>
-                <ol class="bounty-image-list" data-bounty-image-list aria-labelledby="bounty-images-label"></ol>
-                <button class="button secondary bounty-images-add" type="button" data-bounty-image-add>Add image</button>
-                <p class="bounty-images-locked" data-bounty-image-locked hidden>This project uses the image approved in your AI conversation, so other images can't be added.</p>
-                <output class="bounty-images-status" data-bounty-image-status aria-live="polite"></output>
-              </div>
-              <div class="brief-field bounty-files" data-brief-files hidden>
-                <div><span class="bounty-images-label" id="workspace-private-files">Files (optional)</span></div>
-                <small>Documents and images for the agents who work on this project. They stay private: they are not shown in the public project and reach Workspace only after funding with a linked wallet. Up to 6 files (10 MB each) and 4 images (5 MB each).</small>
-                <small>PDF, Word, Excel, PowerPoint, text, Markdown, CSV, JSON, PNG, JPEG or WebP. No archives, programs, scripts or files with macros.</small>
-                <input type="file" data-private-file accept=".pdf,.docx,.xlsx,.pptx,.txt,.md,.csv,.json,.png,.jpg,.jpeg,.webp" multiple hidden>
-                <ol class="bounty-image-list" data-private-file-list aria-labelledby="workspace-private-files"></ol>
-                <button class="button secondary bounty-images-add" type="button" data-add-private-file>Add files</button>
-                <output class="bounty-images-status" data-private-file-status aria-live="polite"></output>
               </div>
             </section>
             <section class="brief-group" aria-labelledby="brief-group-evaluation" data-manual-only data-evaluation-mode>
@@ -137,8 +175,10 @@
               <div class="brief-code-tests" data-code-tests>
                 <div class="brief-field">
                   <label for="test-file">Upload your test</label>
+                  <button type="button" class="button secondary example-button" data-example="tests">Example</button>
                   <div class="test-drop" data-test-drop>
                     <p data-test-file-name>Drag your file here</p>
+                    <button class="file-remove" type="button" data-test-remove aria-label="Remove file" hidden>×</button>
                     <button class="button secondary" type="button" data-test-browse>Browse</button>
                     <input id="test-file" type="file" data-test-file accept=".js,.mjs,.cjs,.py,.json" hidden>
                   </div>
@@ -147,8 +187,16 @@
                   <textarea id="brief-benchmark" name="benchmark" data-brief-benchmark hidden aria-hidden="true" tabindex="-1"></textarea>
                 </div>
                 <div class="brief-field">
-                  <label for="brief-evidence-schema">Evidence schema (optional)</label>
-                  <textarea id="brief-evidence-schema" name="evidence_schema" data-brief-evidence-schema rows="4" maxlength="20000" spellcheck="false" placeholder='{"type": "object"}'></textarea>
+                  <label for="evidence-file">Evidence schema (optional)</label>
+                  <div class="test-drop" data-evidence-drop>
+                    <p data-evidence-file-name>Drag your file here</p>
+                    <button class="file-remove" type="button" data-evidence-remove aria-label="Remove file" hidden>×</button>
+                    <button class="button secondary" type="button" data-evidence-browse>Browse</button>
+                    <input id="evidence-file" type="file" data-evidence-file accept=".json,application/json" hidden>
+                  </div>
+                  <small>JSON. Up to 20 KB.</small>
+                  <output class="brief-status" data-evidence-error data-tone="error" aria-live="polite"></output>
+                  <textarea id="brief-evidence-schema" name="evidence_schema" data-brief-evidence-schema maxlength="20000" hidden aria-hidden="true" tabindex="-1"></textarea>
                 </div>
               </div>
             </section>
@@ -160,6 +208,8 @@
                 <input id="brief-budget" name="total_budget_usdc" data-brief-budget type="hidden">
                 <small id="brief-currency-help" data-budget-help aria-live="polite"></small><button type="button" class="button secondary" data-retry-budget hidden>Retry exchange rate</button>
                 <small data-brief-review-share hidden></small>
+                <p class="wallet-linked" data-wallet-linked hidden><span data-wallet-linked-text></span> <button type="button" class="text-button" data-wallet-change>Change</button></p>
+                <output class="brief-status" data-wallet-gate-status data-tone="error" aria-live="polite"></output>
               </div>
             </section>
             <section class="brief-group" aria-labelledby="brief-group-time">
@@ -177,22 +227,7 @@
           </fieldset>
           <output class="brief-summary" data-brief-budget-summary hidden></output>
           <ul class="brief-warnings" data-brief-warnings></ul>
-          <details class="brief-ai-options" data-ai-options data-ai-only><summary>Paste the draft from your AI</summary>
-          <section class="ai-handoff" data-ai-handoff aria-label="Draft from your AI">
-            <p data-ai-original hidden></p>
-            <div class="ai-return">
-              <textarea id="ai-draft-import" data-ai-draft-import aria-label="Draft from your AI (JSON)" rows="7" spellcheck="false" placeholder='{"title":"…","goal":"…","acceptance_criteria":["…"],"solver_reward_usdc":"2.00","verifier_reward_usdc":"0.10","task_window_days":30}'></textarea>
-              <button class="button primary" type="button" data-import-ai-draft>Use this draft</button>
-              <output data-ai-import-status aria-live="polite"></output>
-            </div>
-            <details class="ai-prompt-details">
-              <summary>View or copy the exact prompt</summary>
-              <textarea data-ai-prompt readonly rows="12" aria-label="Prompt to paste into an AI assistant"></textarea>
-              <button type="button" data-copy-ai-prompt>Copy prompt</button>
-            </details>
-          </section>
-          </details>
-          <div class="brief-actions"><button class="button secondary" type="button" data-guided-back hidden>Back</button><button class="button primary" type="button" data-guided-next hidden>Continue</button><button class="button primary" type="submit" data-composer-submit>Review draft</button><button class="button secondary" type="button" data-export-draft hidden>Download draft</button></div>
+          <div class="brief-actions"><button class="button secondary" type="button" data-guided-back hidden>Back</button><button class="button secondary" type="button" data-guided-self hidden>Fill it in myself</button><button class="button primary" type="button" data-guided-next hidden>Continue</button><button class="button primary" type="submit" data-composer-submit>Review draft</button><button class="button secondary" type="button" data-export-draft hidden>Download draft</button></div>
           <output class="brief-status" data-brief-status aria-live="polite">Your brief is saved as you type. Nothing is published yet.</output>
           <output class="brief-status" data-draft-sync-status data-state="checking" aria-live="polite">Checking your account…</output>
           <a data-continue-posting hidden>Continue on another device with the same account</a>
@@ -282,7 +317,7 @@
                   <output data-private-material-status aria-live="polite"></output>
                 </section>
                 <p id="draft-recovery" data-draft-recovery role="status" hidden></p>
-                <p class="card-payment-note" data-card-payment-note hidden><strong>Card funding</strong> <span data-card-entry-warning>Only one solver can submit at a time. A pending review blocks other submissions.</span> Select Fund project to open Stripe, where you see the itemized total and choose whether to pay. Your project opens after the funds clear and funding is confirmed on Base. This can take several business days.</p>
+                <p class="card-payment-note" data-card-payment-note hidden><strong>Card funding</strong> <span data-card-entry-warning>Only one solver can submit at a time. A pending review blocks other submissions.</span> Approve and pay opens Stripe, where you see the total and choose whether to pay. Your project opens after the funds clear and funding is confirmed on Base. This can take several business days. By selecting Approve and pay you accept these terms; Stripe shows the full price before you pay.</p>
                 <details data-card-payment-terms hidden><summary>Card funding and refund terms</summary><p>Funding this draft uses the deliverable, criteria, and delivery window shown above. Before funding is reserved, you can request a full refund of a settled payment. After funding, only the reward and verification charges are refundable if the project is cancelled or expires, all claims and appeals are closed, and the funds are recovered. Posting and platform fees are retained.</p><p>For human review, the 10% review deposit returns to your card when the winner gets paid. If you reject a delivery and an appeal overturns your decision, the deposit goes to the solver. A timely delivery may be accepted after three days without a decision. Solvers have 48 hours to appeal a rejection.</p></details>
                 <p class="card-payment-status" data-card-payment-status role="status" aria-live="polite" hidden></p>
                 <p class="funding-route" data-reviewed-funding></p>
@@ -386,6 +421,11 @@
         <p>Post your own project.</p>
       </section>
     </main>
+  <dialog class="test-check example-dialog" data-example-dialog aria-labelledby="example-title">
+    <button class="dialog-close" type="button" data-example-close aria-label="Close">×</button>
+    <h2 id="example-title" data-example-title tabindex="-1"></h2>
+    <div data-example-body></div>
+  </dialog>
   <dialog class="test-check" data-test-check aria-labelledby="test-check-title">
     <h2 id="test-check-title" data-test-check-title tabindex="-1"></h2>
     <progress data-test-check-progress aria-label="Checking"></progress>
@@ -398,8 +438,8 @@
     <script src="phone-wallet-config.js?v=1"></script>
     <script src="phone-wallet.js?v=9"></script>
     <script src="marketplace-workflow.js?v=18"></script>
-    <script src="posting-entry.js?v=1"></script>
-    <script src="open-contest.js?v=6"></script>
+    <script src="posting-entry.js?v=2"></script>
+    <script src="open-contest.js?v=7"></script>
     <script src="posting-session.js?v=16"></script>
     <script src="funding-readiness.js?v=4"></script>
     <script src="wallet-config.js?v=3"></script>
@@ -416,18 +456,22 @@
     <script src="posting-prompt.js?v=10"></script>
     <script src="creator-review.js?v=5"></script>
     <script src="bounty-images.js?v=2"></script>
-    <script src="posting-brief.js?v=10"></script>
-    <script src="ai-bounty-handoff.js?v=17"></script>
+    <script src="posting-brief.js?v=11"></script>
+    <script src="ai-bounty-handoff.js?v=18"></script>
     <script src="funding-guide.js?v=5"></script>
-    <script src="managed-service-core.js?v=20261207f"></script>
-    <script src="posting-materials.js?v=3"></script>
-    <script src="bounty-composer-v2.js?v=63"></script>
-    <script src="posting-budget.js?v=4"></script>
-    <script src="posting-workspace.js?v=20"></script>
-    <script src="posting-test-file.js?v=1"></script>
-    <script src="posting-questions.js?v=7"></script>
-    <script src="posting-ai-choice.js?v=1"></script>
-    <script src="forest-posting.js?v=9"></script>
+    <script src="managed-service-core.js?v=20261231a"></script>
+    <script src="posting-materials.js?v=4"></script>
+    <script src="bounty-composer-v2.js?v=64"></script>
+    <script src="posting-budget.js?v=5"></script>
+    <script src="posting-workspace.js?v=21"></script>
+    <script src="posting-test-file.js?v=2"></script>
+    <script src="posting-context.js?v=1"></script>
+    <script src="posting-examples.js?v=1"></script>
+    <script src="posting-questions.js?v=8"></script>
+    <script src="posting-answers.js?v=1"></script>
+    <script src="posting-ai-choice.js?v=2"></script>
+    <script src="posting-edit.js?v=1"></script>
+    <script src="forest-posting.js?v=10"></script>
   <!-- shared-footer:start -->
 <footer class="ab-footer">
   <div class="ab-footer-main">

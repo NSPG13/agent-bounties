@@ -411,6 +411,11 @@
     files.addEventListener("change", () => {
       const selected = [...files.files];
       files.value = "";
+      choose(selected);
+    });
+    // The box in "Additional context and files" hands its files over here.
+    brief.addEventListener("agentizable:add-files", (event) => choose([...event.detail]));
+    function choose(selected) {
       if (!selected.length || !account) return;
       const problem = check(selected, counts(), lang());
       if (problem) return say(problem, true, fileStatus);
@@ -424,7 +429,7 @@
       say(saved ? "" : "Files will upload when you continue to Review.", false, fileStatus);
       render();
       void flush();
-    });
+    }
 
     win.addEventListener("agent-bounties:posting-state", (event) => {
       if (!busy) void refresh(event.detail);

@@ -87,7 +87,7 @@
   }
   if (dialog) {
     document.querySelector("[data-draft-close]").addEventListener("click", () => dialog.close());
-    document.addEventListener("click", event => { if (event.target.closest?.("[data-revise-card]") && dialog.open) dialog.close(); }, true);
+    document.addEventListener("click", event => { if (event.target.closest?.("[data-revise-card]") && dialog.open && !event.defaultPrevented) dialog.close(); }, true);
     if (formStatus) new MutationObserver(explain).observe(formStatus, { childList: true, characterData: true, subtree: true, attributes: true });
     new MutationObserver(explain).observe(approve, { attributes: true, attributeFilter: ["data-next-action"] });
     explain();

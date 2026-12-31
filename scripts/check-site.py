@@ -215,6 +215,10 @@ REQUIRED_FILES = {
     "posting-brief.js",
     "posting-questions.js",
     "posting-ai-choice.js",
+    "posting-answers.js",
+    "posting-context.js",
+    "posting-edit.js",
+    "posting-examples.js",
     "posting-test-file.js",
     "posting-questions.css",
     "posting-budget.js",
@@ -370,6 +374,10 @@ ALLOWED_UI_CODE = {
     "posting-brief.js",
     "posting-questions.js",
     "posting-ai-choice.js",
+    "posting-answers.js",
+    "posting-context.js",
+    "posting-edit.js",
+    "posting-examples.js",
     "posting-test-file.js",
     "posting-questions.css",
     "posting-budget.js",
@@ -982,7 +990,7 @@ def check_analytics(site_dir: Path, repo_root: Path) -> None:
             "data-card-verifier",
             "function renderVerifierTerms",
             "if (!ui.verifierSummary || !ui.verifier) return;",
-            'bounty-composer-v2.js?v=63',
+            'bounty-composer-v2.js?v=64',
             "function verificationReadiness",
             "verificationReadiness(benchmark, state.draft?.evidence_schema)",
             'sourceSnapshotDigest.pattern === "^sha256:[0-9a-f]{64}$"',
@@ -1020,7 +1028,7 @@ def check_analytics(site_dir: Path, repo_root: Path) -> None:
             'data-post-auth-start',
             'posting-auth.js?v=4',
             'solarpunk-home.js?v=59',
-            'bounty-composer-v2.js?v=63',
+            'bounty-composer-v2.js?v=64',
             'label: "LOG IN TO POST"',
             'credentials: "include"',
             'account_status === "ready" && payload.account_complete === true',
@@ -1901,8 +1909,8 @@ def main() -> int:
             # The theme script runs blocking, before first paint, and only reads the theme key.
             # The language scripts (owner request, Dec 3) only read the language choice and
             # translate interface text; the agreed terms are marked data-i18n-skip.
-            if scripts != ['<script src="managed-service-theme.js?v=20261123"></script>', '<script src="i18n/es-account.js?v=7" defer></script>',
-                           '<script src="i18n.js?v=29" defer></script>', '<script src="managed-service-core.js?v=20261215c" defer></script>',
+            if scripts != ['<script src="managed-service-theme.js?v=20261123"></script>', '<script src="i18n/es-account.js?v=8" defer></script>',
+                           '<script src="i18n.js?v=29" defer></script>', '<script src="managed-service-core.js?v=20261231a" defer></script>',
                            '<script src="managed-service-page.js?v=20261217" defer></script>']:
                 fail(f"{relative}: only the private managed-service scripts may load")
             if re.search(r"\bon\w+\s*=|shared-navigation:|<(?:iframe|form)\b", text, re.IGNORECASE):
