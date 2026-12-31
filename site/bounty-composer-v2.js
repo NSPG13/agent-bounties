@@ -1896,8 +1896,9 @@
       const leave = path => { state.checkoutLeaving = true; window.location.assign(path); };
       const finish = result => {
         if (result.url) { leave(result.url); return true; }
-        // Paid, processing or refunded: the order page has its status. A closed or failed Checkout needs a new price.
-        if (["busy", "closed", "payment_failed", "payment_expired"].includes(result.status)) return false;
+        // Paid, processing or refunded: the order page has its status. A Checkout that Stripe closed may already be paid, so it
+        // goes there too. Only a payment the order records as failed or expired gets a new price.
+        if (["busy", "payment_failed", "payment_expired"].includes(result.status)) return false;
         leave(recovery.path); return true;
       };
       const saved = savedCardOrder(key);

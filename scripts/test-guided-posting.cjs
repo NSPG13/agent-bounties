@@ -45,6 +45,7 @@ const server = http.createServer((req, res) => {
           offer={quote:q,quote_digest:require("node:crypto").createHash("sha256").update("agent-bounties:managed-service-quote:v2\0"+JSON.stringify(q)).digest("hex")};
           return route.fulfill({json:{quote_id:i.quote_id}});
         }
+        if(offer && req.method()==="GET" && url.pathname.endsWith("/managed-service/orders/"+orderId))return route.fulfill({json:{order:{order_id:orderId,quote:offer.quote,quote_digest:offer.quote_digest,accepted_at:offer.quote.input.issued_at,status:"awaiting_payment"}}});
         if(competition && req.method()==="GET" && url.pathname.includes("/managed-service/quotes/"))return route.fulfill({json:{quote:offer.quote,quote_digest:offer.quote_digest}});
         if(url.pathname.endsWith("/funding-options"))return route.fulfill({json:{card_code_tests_configured:width===1440}});
         if(url.pathname.endsWith("/bounty-quotes")){
@@ -140,6 +141,10 @@ const server = http.createServer((req, res) => {
         if(competition)assert.deepEqual([quoteRequests[0].currency,quoteRequests[0].brief.reward_units,quoteRequests[0].brief.verification.kind,quoteRequests[0].brief.criteria],["usd",18000000,"human",["Show visited blocks on a map."]]);
         await page.goBack();await page.locator("#bounty-preview:not([hidden])").waitFor();
         assert.equal(new URL(page.url()).pathname,"/post.html");
+        await page.waitForFunction(()=>document.querySelector("[data-approve-card]").textContent.trim()==="Approve and pay"&&!document.querySelector("[data-approve-card]").disabled);
+        await page.locator("[data-approve-card]").click();await page.waitForURL("https://checkout.stripe.com/c/pay/cs_test_fixture",{timeout:6000});
+        assert.equal(quoteRequests.length,1,"a second approval asks for no new price");assert.deepEqual(checkoutCalls,["accept","checkout","checkout"],"and accepts no second order");
+        await page.goBack();await page.locator("#bounty-preview:not([hidden])").waitFor();
       }else if(currency!=="usdc"){await page.waitForFunction(()=>document.querySelector('[data-card-payment-status]').textContent.includes('422'));assert.equal(quoteRequests.length,1);assert.deepEqual(quoteRequests[0].document.benchmark,{engine:'customer_review_v1',delivery_window_days:7});assert.equal(quoteRequests[0].solver_reward_micro_usdc,18000000);assert.equal(await page.locator('#funding-dialog').isVisible(),false);}else{await page.locator("#funding-dialog").waitFor({state:"visible"}).catch(async()=>{throw Error(JSON.stringify(await page.locator("[data-composer-status],[data-payment-status],[data-draft-sync-status],[data-card-payment-status]").allTextContents())+" drafts="+drafts.size+" errors="+errors.join(","));});assert.equal(quoteRequests.length,0);}
       if(currency==="usdc"){
         await page.keyboard.press("Escape");
