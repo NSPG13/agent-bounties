@@ -18,7 +18,7 @@
     "@coinbase/cdp-react": "0.0.118",
     "react": "19.2.7",
     "react-dom": "19.2.7",
-    "viem": "2.55.8"
+    "viem": "2.58.10"
   },
   "devDependencies": {
     "esbuild": "0.28.1",
