@@ -166,6 +166,7 @@ async function main() {
       page.on("pageerror", e => errors.push(e.message));
       mode = "ready";
       await page.goto(`${origin}/metrics.html`);
+      await page.waitForLoadState("networkidle");
       await page.waitForFunction(() => document.querySelector("[data-payout-volume]").textContent === "$12.00");
       assert.equal(await page.locator("[data-settled-rounds]").innerText(), "2");
       assert.equal(await page.locator("[data-overview-ready]").innerText(), "3");
