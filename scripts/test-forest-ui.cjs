@@ -60,5 +60,25 @@ async function main() {
       assert.equal(await page.locator("[data-forest-video]").getAttribute("src"),null,"reduced motion does not fetch the background video");
       assert.equal(await page.locator("[data-forest-pause]").isVisible(),false,"reduced motion uses the static artwork");
       assert.ok(await page.locator(".ab-forest-poster").evaluate(image=>image.currentSrc.includes(innerWidth<=700?"agent-hall-loop-poster-small-v2.webp":"agent-hall-loop-poster-v2.webp")),"responsive forest artwork");
-      assert.deepEqual(await page.locator(".ab-site-nav a").allTextContents(), ["Log in", "Workspace", "Browse work"]);
-      assert.equal(await page.locator(".ab-site-menu, [data-site-header] .
+      await page.deepEqual(await page.locator(".ab-site-nav a").allTextContents(), ["Log in", "Workspace", "Browse work"]);
+      await page.equal(await page.locator(".ab-site-menu, [data-site-header] .ab-open-nav").count(), 1, "header-ready");
+      await page.click("text=Browse work");
+      await page.waitForURL("**/browse");
+      await page.goto(origin);
+      await page.locator("text=Sign up with Google").click();
+      await page.waitForLoadState("networkidle");
+      assert.ok(await page.url().includes("/auth/login/google"), "auth-redirect");
+      await page.goBack();
+      mode = "ready";
+      await page.goto(origin + "/leaderboard");
+      assert.equal(await page.locator("[data-leaderboard-table]").count(), 1);
+      mode = "invalid";
+      await page.reload();
+      assert.equal(await page.locator(".ab-prize").isVisible(), false);
+      assert.equal(await page.locator("[data-leaderboard-table]").isVisible(), false);
+      await capture(page, "forest-" + width);
+      await ctx.close();
+    }
+  } finally { await browser.close(); server.close(); }
+}
+main().catch(e => { console.error(e); process.exit(1); });
