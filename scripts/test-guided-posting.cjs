@@ -89,7 +89,7 @@ const server = http.createServer((req, res) => {
       const next=()=>form.locator('[data-guided-next]').click();
       const user=page.locator('#brief-objective');
       assert.equal(await form.locator('[data-guided-next]').isVisible(),false,"choosing answers the first question");
-      await form.locator('[data-brief-mode-choice="manual"]').click();await form.locator('[data-guided-self]').click();await user.fill('Map the streets walked in my neighborhood');await next();
+      await form.locator('[data-brief-mode-choice="manual"]').click();assert.equal(await form.getByRole('button',{name:'Fill it in myself'}).count(),0);assert.equal(await form.locator('[data-question-count]').textContent(),'Question 2 of 2');await page.evaluate(()=>window.AgentizableQuestions.show("objective"));await user.fill('Map the streets walked in my neighborhood');await next();
       await page.locator('#bounty-composer-input').fill('An Android walking app');await next();
       if(currency==="cad"){
         const profile=require("../crates/verifier-sdk/regression-profiles-v1.json").profiles.find(p=>p.status==="approved");

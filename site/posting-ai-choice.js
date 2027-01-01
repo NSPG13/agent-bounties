@@ -53,7 +53,7 @@
   for (const button of extensions.querySelectorAll("[data-ai-extension]")) button.addEventListener("click", async () => {
     const extension = EXTENSIONS[button.dataset.aiExtension], id = ++turn;
     press(extensions, button);
-    if (phone()) { say(extensionStatus, "Extensions work on a computer.", "Las extensiones funcionan en computadora."); storeLink.hidden = extensionSteps.hidden = true; return; }
+    if (phone()) { say(extensionStatus, "Extensions work on a computer. On your phone, go back and choose your AI app.", "Las extensiones funcionan en computadora. En tu celular, regresa y elige tu app de IA."); storeLink.hidden = extensionSteps.hidden = true; return; }
     open("extension");
     const copied = await copy();
     if (id !== turn) return;

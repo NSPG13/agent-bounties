@@ -2,7 +2,7 @@
 (() => {
   "use strict";
   const f=document.getElementById("bounty-composer-form"); if(!f)return;
-  const q=s=>f.querySelector(s), mode=q("[data-brief-mode]"), next=q("[data-guided-next]"), self=q("[data-guided-self]"), back=q("[data-guided-back]"), submit=q("[data-composer-submit]"), count=q("[data-question-count]"), bar=q("progress");
+  const q=s=>f.querySelector(s), mode=q("[data-brief-mode]"), next=q("[data-guided-next]"), back=q("[data-guided-back]"), submit=q("[data-composer-submit]"), count=q("[data-question-count]"), bar=q("progress");
   const find=(sel,closest=".brief-field")=>{const el=q(sel);return closest?el?.closest(closest):el;};
   const steps=[
     ["mode",find("#brief-mode")],["assistant",q("[data-ai-choice]")],["objective",find("#brief-objective")],["description",q("[data-context-step]")],
@@ -17,7 +17,7 @@
   let active="mode",linking=false;const isTests=()=>q("[value=code_tests]").checked;
   function list(){const manual=mode.value==="manual";return steps.filter(([key,el])=> (key!=="mode"||!mode.disabled) && (key!=="assistant"||(!mode.disabled&&chosen())) && (!["objective","criteria","evaluation","tests"].includes(key)||manual) && (key!=="tests"||isTests()) && (key!=="criteria"||!isTests()));}
   // Who asks the questions (owner, Dec 31): a browser extension or an AI app. Both ask the same ones and fill in this form,
-  // so the form itself stays in "manual". "Fill it in myself" goes on to the questions here.
+  // so the form itself stays in "manual". The questions here open only when an answer is missing (owner, Jan 1).
   let way=null;
   function pressed(){
     for(const c of f.querySelectorAll("[data-brief-mode-choice]")){
@@ -31,12 +31,11 @@
     const l=list();let i=l.findIndex(s=>s[0]===key);if(i<0)i=l.findIndex(s=>s[0]===work()); active=l[i][0];
     for(const [n,el] of steps)el.toggleAttribute("data-question-off",n!==active);
     for(const sec of f.querySelectorAll(".brief-group"))sec.toggleAttribute("data-question-off",!sec.contains(l[i][1]));
-    q("[data-guided-progress]").hidden=false;// The logos are a question too, counted before the first choice adds them.
-    const total=l.length+(active==="mode"&&!chosen()?1:0);bar.max=total;bar.value=i+1;count.textContent=document.documentElement.lang==="es"?"Pregunta "+(i+1)+" de "+total:"Question "+(i+1)+" of "+total;
+    q("[data-guided-progress]").hidden=false;// The person only chooses how and which AI; the AI asks the rest, so those are not counted here.
+    const total=["mode","assistant"].includes(active)?2:l.length;bar.max=total;bar.value=i+1;count.textContent=document.documentElement.lang==="es"?"Pregunta "+(i+1)+" de "+total:"Question "+(i+1)+" of "+total;
     // Choosing answers the first question, so it has no Continue (owner, Dec 30).
-    const last=i===l.length-1;back.hidden=i===0;next.hidden=last||active==="mode"||active==="assistant";submit.hidden=!last;
-    // The AI takes over at the logos; going on without one is a choice, not the next step.
-    self.hidden=active!=="assistant";
+    const last=i===l.length-1;back.hidden=i===0;// Nor do the logos, unless the answers are already here and the person only went back.
+    next.hidden=last||active==="mode"||(active==="assistant"&&!q("[data-brief-objective]").value.trim());submit.hidden=!last;
     if(focus)l[i][1].querySelector("textarea:not([disabled]), input:not([type=hidden]):not([hidden]):not([disabled]), select:not([disabled]):not([hidden]), button:not([hidden]):not([disabled])")?.focus({preventScroll:true});
     // The next question starts under the header, with its title in view.
     if(focus){const top=q("[data-guided-progress]").getBoundingClientRect().top,edge=(document.querySelector(".ab-site-header")?.offsetHeight||0)+16;if(top<edge)window.scrollBy({top:top-edge,behavior:"instant"});}
@@ -65,7 +64,7 @@
     }
     move(delta);
   }
-  next.addEventListener("click",()=>step(1));back.addEventListener("click",()=>step(-1));self.addEventListener("click",()=>draw(work(),true));
+  next.addEventListener("click",()=>step(1));back.addEventListener("click",()=>step(-1));
   f.addEventListener("input",e=>{if(e.target.matches("[data-guided-amount],[data-budget-unit]")){q("[data-budget-unit]").setCustomValidity("");q("[data-guided-amount]").setCustomValidity("");}});
   f.addEventListener("keydown",e=>{if(e.key!=="Enter"||e.isComposing||e.target.matches("textarea,select,button,summary,[type=file]")||next.hidden)return;e.preventDefault();step(1);});
   document.addEventListener("submit",e=>{if(e.target===f&&submit.hidden){e.preventDefault();e.stopImmediatePropagation();if(!next.hidden)step(1);}},true);

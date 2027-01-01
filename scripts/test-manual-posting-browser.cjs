@@ -74,8 +74,12 @@ const server = http.createServer((req, res) => {
       assert.equal(await page.locator("[data-guided-next]").isVisible(), false, "the AI goes on from here");
       assert.equal(await page.locator("[data-ai-extension-link]").getAttribute("href"), "https://chromewebstore.google.com/detail/claude/fcoeoabgfenejglbffodgkkbkcdhcgfn");
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "no horizontal overflow");
-      await page.locator("[data-guided-self]").click();
-      assert.equal(await page.locator("[data-brief-objective]").isVisible(), true, "filling it in alone is still possible");
+      assert.deepEqual(await page.locator(".brief-actions button:visible").evaluateAll(els => els.map(el => el.textContent)), ["Back"], "the AI fills it in, not the person (owner, Jan 1)");
+      await page.evaluate(() => window.AgentizableQuestions.show("objective"));
+      assert.equal(await page.locator("[data-brief-objective]").isVisible(), true, "an answer the AI left out can still be completed");
+      await page.locator("[data-brief-objective]").fill("From the AI"); await page.locator("[data-guided-back]").click();
+      assert.equal(await page.locator("[data-guided-next]").isVisible(), true, "going back never leaves the person stuck");
+      await page.locator("[data-guided-next]").click(); await page.locator("[data-brief-objective]").fill("");
       assert.equal(await page.locator('[name="title"]').count(), 0, "one field holds the title and the objective");
       const next = () => page.locator("[data-guided-next]").click();
       const visit = async selector => {
