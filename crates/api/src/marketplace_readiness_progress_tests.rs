@@ -4,6 +4,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 fn snapshot(cursor: u64) -> ReaderSnapshot {
     let now = Utc::now();
     ReaderSnapshot {
+        observation_error: None,
         protocol: AUTONOMOUS_PROTOCOL_VERSION,
         factory: Some("fixture".into()),
         heartbeat: Some(BaseIndexerHeartbeat {

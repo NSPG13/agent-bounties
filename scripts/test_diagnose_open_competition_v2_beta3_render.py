@@ -18,15 +18,12 @@ class FakeClient:
     def __init__(self):
         self.paths = []
 
-    def resolve_service(self, spec):
-        return {
-            "id": f"srv-{spec.name.rsplit('-', 1)[-1]}",
-            "name": spec.name,
-            "ownerId": "tea-workspace",
-        }
-
     def _read_with_retry(self, path):
         self.paths.append(path)
+        if path.startswith("/services/"):
+            owner, targets = MODULE.diagnostic_targets()
+            row = next(row for row in targets if path == f"/services/{row['id']}")
+            return dict(row, ownerId=owner, suspended="not_suspended")
         return {
             "logs": [
                 {
@@ -49,11 +46,13 @@ class Beta3RenderDiagnosticTests(unittest.TestCase):
 
         self.assertTrue(result["read_only"])
         self.assertTrue(result["secrets_redacted"])
-        self.assertEqual(len(result["services"]), 5)
-        self.assertEqual(len(client.paths), 5)
-        for path, worker in zip(client.paths, result["services"]):
+        owner, targets = MODULE.diagnostic_targets()
+        self.assertEqual(result["services"][0]["name"], "agentizable-api-recovery-20261109")
+        self.assertEqual(len(result["services"]), len(targets))
+        self.assertEqual(len(client.paths), 2 * len(targets))
+        for path, worker in zip(client.paths[1::2], result["services"]):
             query = urllib.parse.parse_qs(urllib.parse.urlsplit(path).query)
-            self.assertEqual(query["ownerId"], ["tea-workspace"])
+            self.assertEqual(query["ownerId"], [owner])
             self.assertEqual(query["resource"], [worker["service_id"]])
             self.assertEqual(query["type"], ["app"])
             excerpts = "\n".join(worker["runtime_logs"]["excerpts"])

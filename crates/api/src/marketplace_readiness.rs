@@ -456,6 +456,7 @@ pub(super) async fn require_current_reader(
 
 #[derive(Clone)]
 struct ReaderSnapshot {
+    observation_error: Option<&'static str>,
     protocol: &'static str,
     factory: Option<String>,
     heartbeat: Option<BaseIndexerHeartbeat>,
@@ -563,6 +564,7 @@ where
                 .is_some_and(|(new, old)| new < old);
         if regressed {
             // Preserve identity but make the failed re-observation unavailable.
+            snapshot.observation_error = Some("snapshot_regressed");
             snapshot.heartbeat = None;
             snapshot.cursor = None;
             break;
@@ -650,33 +652,39 @@ async fn capture_reader_until(
     deadline: tokio::time::Instant,
 ) -> ReaderSnapshot {
     let read = async {
-        let store = state.store.as_ref()?;
-        let factory = factory.as_deref()?;
-        // Writer persists heartbeat after cursor. This order avoids combining
-        // an older cursor with a newer heartbeat.
-        let snapshot = store
+        let factory = factory.as_deref().ok_or("factory_unavailable")?;
+        let store = state.store.as_ref().ok_or("reader_store_unavailable")?;
+        if tokio::time::Instant::now() >= deadline {
+            return Err("snapshot_timed_out");
+        }
+        store
             .projection_reader_snapshot(network, factory)
             .await
-            .ok()?;
-        let heartbeat = snapshot.heartbeat;
-        let cursor = snapshot.cursor.map(|cursor| cursor.last_scanned_block);
-        Some((heartbeat, cursor))
+            .map_err(|_| "snapshot_read_failed")
     };
-    let (heartbeat, cursor) = match tokio::time::timeout_at(deadline, read).await {
-        Ok(value) => value.unwrap_or_default(),
-        Err(_) => {
+    let observation = tokio::time::timeout_at(deadline, read)
+        .await
+        .unwrap_or_else(|_| {
             record_failure_stage(
                 FailureStage::MarketplaceSnapshotTimedOut,
                 &deployment_revision(),
             );
-            (None, None)
-        }
+            Err("snapshot_timed_out")
+        });
+    let (heartbeat, cursor, observation_error) = match observation {
+        Ok(snapshot) => (
+            snapshot.heartbeat,
+            snapshot.cursor.map(|c| c.last_scanned_block),
+            None,
+        ),
+        Err(reason) => (None, None, Some(reason)),
     };
     ReaderSnapshot {
         protocol,
         factory,
         heartbeat,
         cursor,
+        observation_error,
     }
 }
 
@@ -857,61 +865,36 @@ pub(super) async fn readiness(State(state): State<SharedState>) -> Response {
     }
     // One bound covers database reads and all RPC requests. Snapshot each
     // heartbeat before its cursor, then fetch heads after every snapshot.
-    let heads_started = std::sync::atomic::AtomicBool::new(false);
     let deadline = tokio::time::Instant::now() + Duration::from_secs(12);
-    let observation = async {
-        let mut snapshots = Vec::new();
-        for (protocol, factory) in &factories {
-            if tokio::time::Instant::now() >= deadline {
-                snapshots.push(ReaderSnapshot {
-                    protocol,
-                    factory: factory.clone(),
-                    heartbeat: None,
-                    cursor: None,
-                });
-                continue;
-            }
-            snapshots.push(
-                capture_reader_until(&state, "base-mainnet", protocol, factory.clone(), deadline)
-                    .await,
-            );
-        }
-        if tokio::time::Instant::now() >= deadline {
-            return (None, snapshots);
-        }
-        heads_started.store(true, std::sync::atomic::Ordering::Relaxed);
-        let heads = match state
+    let mut snapshots = Vec::with_capacity(factories.len());
+    for (protocol, factory) in factories {
+        snapshots
+            .push(capture_reader_until(&state, "base-mainnet", protocol, factory, deadline).await);
+    }
+    let heads = if tokio::time::Instant::now() >= deadline {
+        None
+    } else {
+        match state
             .marketplace_head_rpc
             .resolve(&state.base_rpc_urls, "base-mainnet")
         {
-            Ok((_, rpc)) => observed_heads_for_chain(&rpc, 8453, deadline).await,
+            Ok((_, rpc)) => {
+                tokio::time::timeout_at(deadline, observed_heads_for_chain(&rpc, 8453, deadline))
+                    .await
+                    .unwrap_or_else(|_| {
+                        record_failure_stage(
+                            FailureStage::MarketplaceHeadsTimedOut,
+                            &deployment_revision(),
+                        );
+                        None
+                    })
+            }
             Err(_) => {
                 record_failure_stage(FailureStage::HeadRpcNotConfigured, &deployment_revision());
                 None
             }
-        };
-        (heads, snapshots)
+        }
     };
-    let (heads, snapshots) = tokio::time::timeout_at(deadline, observation)
-        .await
-        .unwrap_or_else(|_| {
-            record_failure_stage(
-                observation_timeout_stage(heads_started.load(std::sync::atomic::Ordering::Relaxed)),
-                &deployment_revision(),
-            );
-            (
-                None,
-                factories
-                    .iter()
-                    .map(|(protocol, factory)| ReaderSnapshot {
-                        protocol,
-                        factory: factory.clone(),
-                        heartbeat: None,
-                        cursor: None,
-                    })
-                    .collect(),
-            )
-        });
     let mut refreshed = Vec::with_capacity(snapshots.len());
     for snapshot in snapshots {
         refreshed
@@ -925,14 +908,18 @@ pub(super) async fn readiness(State(state): State<SharedState>) -> Response {
     let readers: Vec<_> = refreshed
         .into_iter()
         .map(|snapshot| {
-            reader_status(
+            let mut status = reader_status(
                 snapshot.protocol,
                 snapshot.heartbeat.as_ref(),
                 snapshot.cursor,
                 safe,
                 latest,
                 now,
-            )
+            );
+            if let Some(reason) = snapshot.observation_error {
+                status["blocker"] = reason.into();
+            }
+            status
         })
         .collect();
     let ready = readers.iter().all(|r| r["ready"] == true);
@@ -994,6 +981,11 @@ mod tests {
         let body: Value = response.json().await.unwrap();
         assert_eq!(body["ready"], false);
         assert_eq!(body["network"], "base-mainnet");
+        assert!(body["readers"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .all(|r| r["blocker"] != "heartbeat_missing"));
         assert_eq!(body["limits"]["lag_blocks"], 200);
         assert_eq!(body["limits"]["heartbeat_age_seconds"], 90);
         rpc_server.abort();
@@ -1309,18 +1301,21 @@ mod tests {
             bad.error_message = Some("private marker".into());
             let snapshots = vec![
                 ReaderSnapshot {
+                    observation_error: None,
                     protocol: AUTONOMOUS_PROTOCOL_VERSION,
                     factory: Some("a".into()),
                     heartbeat: Some(healthy.clone()),
                     cursor: Some(998),
                 },
                 ReaderSnapshot {
+                    observation_error: None,
                     protocol: OPEN_COMPETITION_PROTOCOL_VERSION,
                     factory: Some("b".into()),
                     heartbeat: Some(healthy.clone()),
                     cursor: Some(998),
                 },
                 ReaderSnapshot {
+                    observation_error: None,
                     protocol: "agent-bounties/open-competition-v2-beta3",
                     factory: Some("c".into()),
                     heartbeat: Some(if failed { bad } else { healthy }),
@@ -1368,6 +1363,7 @@ mod tests {
             );
         }
         let no_snapshot = ReaderSnapshot {
+            observation_error: None,
             protocol: AUTONOMOUS_PROTOCOL_VERSION,
             factory: Some("a".into()),
             heartbeat: None,

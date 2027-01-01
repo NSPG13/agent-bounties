@@ -479,6 +479,7 @@ def deploy(
     timeout_seconds: float,
     poll_seconds: float,
 ) -> dict[str, Any]:
+    render.enforce_public_runtime_release_authority()
     revision = render.validate_revision(revision)
     require(re.fullmatch(r"0x[0-9a-fA-F]{64}", relayer_private_key) is not None, "relayer private key is invalid")
     require(
@@ -576,6 +577,7 @@ def parse_args() -> argparse.Namespace:
 
 def main() -> int:
     args = parse_args()
+    render.enforce_public_runtime_release_authority()
     runtime = validated_runtime(args.runtime)
     prover_api_key = os.environ.get(args.prover_api_key_env, "")
     relayer_private_key = os.environ.get(args.relayer_private_key_env, "")
