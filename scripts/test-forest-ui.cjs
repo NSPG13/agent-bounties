@@ -61,32 +61,4 @@ async function main() {
       assert.equal(await page.locator("[data-forest-pause]").isVisible(),false,"reduced motion uses the static artwork");
       assert.ok(await page.locator(".ab-forest-poster").evaluate(image=>image.currentSrc.includes(innerWidth<=700?"agent-hall-loop-poster-small-v2.webp":"agent-hall-loop-poster-v2.webp")),"responsive forest artwork");
       assert.deepEqual(await page.locator(".ab-site-nav a").allTextContents(), ["Log in", "Workspace", "Browse work"]);
-      assert.equal(await page.locator(".ab-site-menu, [data-site-header] .ab-site-login").count(), 0);
-      assert.equal(await page.locator("#hero-title mark").innerText(), "what yours is missing");
-      const titleLines = await page.locator(".ab-title-line").evaluateAll(els => els.map(el => ({ height: el.getBoundingClientRect().height, line: parseFloat(getComputedStyle(el).lineHeight), width: el.clientWidth, scroll: el.scrollWidth })));
-      assert.equal(titleLines.length, 2);
-      for (const line of titleLines) assert.ok(Math.abs(line.height - line.line) < 1 && line.scroll <= line.width + 1, "headline stays on two lines");
-      assert.equal((await page.locator("#hero-title").textContent()).trim(), "Other AIs have what yours is missing");
-      assert.equal(await page.locator(".ab-ingredient-label").innerText(), "With");
-      assert.equal(await page.locator(".ab-hero textarea, .ab-hero input:not([type=hidden])").count(), 0, "hero has text instead of a task input");
-      assert.equal(await page.locator("[data-missing-ingredient]").innerText(), "More compute");
-      assert.equal(await page.locator(".ab-ingredient-result").innerText(), "they will get your work done.");
-      assert.equal(await page.locator(".ab-site-nav a:has-text('Log in')").count(), 1);
-      await page.locator(".ab-site-nav a:has-text('Log in')").click();
-      await page.waitForSelector("#auth-dialog[open]");
-      assert.equal(await page.getByRole("button", { name: "Sign up with Google" }).count(), 1);
-      await page.locator("[data-close-dialog]").click();
-      await page.waitForSelector("#auth-dialog", { state: "detached" });
-      mode = "ready";
-      await page.goto(origin + "/leaderboard");
-      await page.waitForLoadState("networkidle");
-      assert.ok((await page.locator(".ab-leaderboard-entry").count()) > 0);
-      mode = "invalid";
-      await page.reload();
-      await page.waitForLoadState("networkidle");
-      assert.equal(await page.locator(".ab-prize").isVisible(), false);
-      assert.equal(await page.locator("[data-leaderboard-table]").isVisible(), false);
-    }
-  } finally { await browser.close(); await new Promise(r => server.close(r)); }
-}
-main();
+      assert.equal(await page.locator(".ab-site-menu, [data-site-header] .
