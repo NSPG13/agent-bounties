@@ -1,0 +1,53 @@
+name: Verifier health rehearsal
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verifier-health-rehearsal
+  cancel-in-progress: false
+
+jobs:
+  runner:
+    if: github.repository == 'NSPG13/agent-bounties' && github.ref == 'refs/heads/main' && github.ref_protected
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.workflow_sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: ./.github/actions/prepare-verifier-health
+      - run: python3 -I scripts/rehearse_verifier_health.py runner
+
+  signer:
+    if: github.repository == 'NSPG13/agent-bounties' && github.ref == 'refs/heads/main' && github.ref_protected
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - slot: signer-one
+            environment: legacy-verifier-one
+            key: REGRESSION_VERIFIER_ONE_PRIVATE_KEY
+          - slot: signer-two
+            environment: legacy-verifier-two
+            key: REGRESSION_VERIFIER_TWO_PRIVATE_KEY
+    environment: ${{ matrix.environment }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.workflow_sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: ./.github/actions/prepare-verifier-health
+      - name: Check the signer with a fresh non-payment challenge
+        env:
+          SLOT: ${{ matrix.slot }}
+          REGRESSION_VERIFIER_PRIVATE_KEY: ${{ secrets[matrix.key] }}
+        run: python3 -I scripts/rehearse_verifier_health.py "$SLOT"
