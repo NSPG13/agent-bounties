@@ -231,12 +231,17 @@ html:lang(es) [data-brand-copy="en"],html:not(:lang(es)) [data-brand-copy="es"] 
 :root .ab-icon-light, :root[data-theme="light"] .ab-icon-dark { display:none; }
 :root .ab-icon-dark, :root[data-theme="light"] .ab-icon-light { display:block; }
 :root body :is(.auth-rune,.bounty-launcher-rune) { width:auto; height:4.5rem; }
-/* Signed in, "Account" is wider than "Join": the narrow header keeps the logo and both buttons in one row. */
+/* Signed in, "Account" is wider than "Join": the narrow header keeps the logo and both buttons in one row. The logo gets a
+   little smaller first, so the words never touch the edge of their buttons (owner, Jan 1). */
 @media(max-width:420px) {
   :root .ab-site-header { padding-inline:.5rem; gap:.375rem; }
-  :root .ab-site-header .ab-site-nav a { padding-inline:.375rem; }
+  :root .ab-site-header .ab-site-nav a { padding-inline:.75rem; }
 }
-@media(max-width:370px) {
-  :root .ab-wordmark { height:2.5rem; }
-  :root .ab-site-header .ab-site-nav a { padding-inline:2px; }
+@media(max-width:400px) { :root .ab-wordmark { height:2.5rem; } }
+@media(max-width:370px) { :root .ab-site-header .ab-site-nav a { padding-inline:.625rem; } }
+@media(max-width:352px) { :root .ab-site-header .ab-site-nav a { padding-inline:.375rem; } }
+@media(max-width:332px) {
+  :root .ab-site-header { padding-inline:.375rem; }
+  :root .ab-site-header .ab-site-nav { gap:.1875rem; }
+  :root .ab-site-header .ab-site-nav a { padding-inline:.25rem; }
 }

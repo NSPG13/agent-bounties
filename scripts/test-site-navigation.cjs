@@ -145,7 +145,10 @@ async function main() {
         });
         assert.equal(appearance.decoded, true, `outlined wordmark loaded: ${file}`);
         assert.equal(appearance.alt, "Agentizable");
-        assert.equal(appearance.brandHeight, width <= 370 ? 40 : width <= 480 ? 46 : 64);
+        assert.equal(appearance.brandHeight, width <= 400 ? 40 : width <= 480 ? 46 : 64);
+        // The words never touch the edge of their buttons (owner, Jan 1).
+        const room = await page.locator(".ab-site-nav a:visible").evaluateAll(els => els.map(el => { const range = document.createRange(); range.selectNodeContents(el); const text = range.getBoundingClientRect(), box = el.getBoundingClientRect(); return Math.min(text.left - box.left, box.right - text.right); }));
+        assert.ok(room.every(side => side >= (width <= 332 ? 4.5 : width <= 352 ? 6.5 : 9)), `room around the header words: ${room} at ${width}`);
         if (!reference) reference = appearance;
         assert.deepEqual(appearance, reference, `same homepage header: ${file} at ${width}`);
         assert.equal(await page.locator(".ab-site-menu, [data-site-header] .ab-site-login").count(), 0);
