@@ -74,7 +74,7 @@ const server = http.createServer((req, res) => {
       });
       const page = await context.newPage(); page.on("pageerror", e => errors.push(e.message));
       page.setDefaultTimeout(5500);
-      await page.goto(origin+'/post.html?mode=manual');const form=page.locator('#bounty-composer-form');
+      await page.goto(origin+'/post.html?mode=manual#project');const form=page.locator('#bounty-composer-form');
       if (width === 320) {
         const language = page.locator("select[data-lang-select]");
         await language.selectOption("es");

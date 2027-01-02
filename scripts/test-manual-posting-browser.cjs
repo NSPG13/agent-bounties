@@ -46,6 +46,8 @@ const server = http.createServer((req, res) => {
         assert.equal(await entry.getAttribute("aria-haspopup"), null, "the entry no longer announces a dialog");
         await entry.click();
         await page.waitForURL(/\/post\.html(?:\?mode=manual)?#project$/);
+        await page.waitForTimeout(200);
+        assert.equal(await page.evaluate(() => scrollY), 0, "the form opens from the top of the page (owner, Jan 1)");
       }
       // Owner, Dec 29: no card box, no extension column; the section is centered.
       assert.equal(await page.locator(".posting-ai-help").count(), 0);
@@ -67,8 +69,25 @@ const server = http.createServer((req, res) => {
       assert.equal(await page.locator("[data-question-count]").innerText(), steps.replace("1", "2"), "the number of questions stays the same");
       assert.deepEqual(await page.locator("[data-ai-extension]:visible").allInnerTexts(), ["ChatGPT", "Claude"]);
       await page.locator('[data-ai-extension="claude"]').click();
-      await page.locator("[data-ai-extension-link]").waitFor({ state: "visible" });
-      assert.match(await page.locator("[data-ai-extension-status]").innerText(), /^Open the Claude extension to continue\.$/, "a page can't see extensions, so it never says one is missing");
+      // Owner, Jan 1: a pop-up, as the browser shows for an app. A page can't see extensions, so it never says one is missing.
+      const popup = page.locator("[data-extension-dialog]");
+      await popup.waitFor({ state: "visible" });
+      assert.equal(await page.locator("[data-extension-title]").innerText(), "Open Claude?");
+      assert.equal(await page.locator("[data-extension-install]").getAttribute("href"), "https://chromewebstore.google.com/detail/claude/fcoeoabgfenejglbffodgkkbkcdhcgfn");
+      await page.locator("[data-extension-cancel]").click();
+      assert.equal(await popup.isVisible(), false);
+      assert.equal(await page.locator('[data-ai-extension="claude"]').getAttribute("aria-pressed"), "false", "Cancel goes back to the logos");
+      await page.locator('[data-ai-extension="claude"]').click();
+      await popup.waitFor({ state: "visible" });
+      if (width < 1000) await page.locator("[data-extension-done]").click();
+      else {
+        // A side panel takes width from the page, not from the window: the pop-up goes on by itself.
+        await page.evaluate(() => { const fixed = outerWidth; Object.defineProperty(window, "outerWidth", { get: () => fixed }); });
+        await page.setViewportSize({ width: width - 360, height: 1000 });
+        await popup.waitFor({ state: "hidden" });
+        await page.setViewportSize({ width, height: 1000 });
+      }
+      assert.match(await page.locator("[data-ai-extension-status]").innerText(), /^Claude is open\. Paste the message there/);
       const asked = await page.locator("[data-ai-prompt]").inputValue();
       for (const question of ["goal", "context", "check the work", "success criteria", "budget", "Days"]) assert.ok(asked.includes(question), question);
       assert.equal(await page.locator("[data-guided-next]").isVisible(), false, "the AI goes on from here");
