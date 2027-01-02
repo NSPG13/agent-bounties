@@ -334,7 +334,7 @@ async function recoveryRegressions(browser, origin) {
     const partialPage = await partialContext.newPage();
     await partialPage.goto(origin + "/post.html"); await awaitPosting(partialPage);
     await partialPage.locator('[data-brief-mode-choice="ai"]').click();
-    await partialPage.locator("[data-guided-self]").click();
+    await partialPage.evaluate(() => window.AgentizableQuestions.show("objective"));
     await partialPage.locator("#brief-objective").fill("A short video of the homepage background");
     await partialPage.locator("#bounty-composer-input").evaluate((node) => { node.value = "A short video of the homepage background"; node.dispatchEvent(new Event("input", { bubbles: true })); });
     await partialPage.evaluate(() => window.AgentizableQuestions.show("budget"));

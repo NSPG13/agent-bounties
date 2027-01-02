@@ -180,3 +180,18 @@
 .posting-page [data-question-count] { white-space: nowrap; }
 /* Short options, centered under the question (owner, Dec 31). */
 .posting-page .brief-choice-option { width: 100%; max-width: 27rem; margin-inline: auto; }
+/* "Post a project" opens the page from the top, not from the form's title (owner, Jan 1). */
+.posting-page #project { scroll-margin-top: 200vh; }
+/* The pop-up that waits for a browser extension. */
+.posting-page .extension-dialog { width: min(30rem, calc(100vw - 2rem)); text-align: center; }
+.posting-page .extension-dialog p { margin: .75rem 0 0; }
+.posting-page .extension-bar { display: flex; align-items: center; gap: .75rem; margin: 1.25rem 0 .25rem; padding: .625rem .875rem; border: 1px solid var(--ab-line); border-radius: .75rem; background: var(--ab-bg); }
+.posting-page .extension-bar-address { flex: 1; height: 1.5rem; border-radius: 999px; background: var(--ab-line); opacity: .5; }
+.posting-page .extension-bar-puzzle { box-sizing: content-box; width: 1.5rem; height: 1.5rem; padding: .3125rem; border: 2px solid var(--ab-moss, #2f6b3a); border-radius: 50%; fill: none; stroke: var(--ab-ink); stroke-width: 1.75; stroke-linejoin: round; animation: extension-here 1.4s ease-in-out infinite; }
+.posting-page .extension-bar img { width: 1.5rem; height: 1.5rem; }
+@keyframes extension-here { 50% { box-shadow: 0 0 0 .375rem rgba(142, 228, 107, .35); } }
+.posting-page .extension-waiting { display: flex; align-items: center; justify-content: center; gap: .625rem; font-weight: 700; }
+.posting-page .extension-waiting > span:first-child { width: .625rem; height: .625rem; border-radius: 50%; background: var(--ab-accent, #8ee46b); animation: extension-wait 1.4s ease-in-out infinite; }
+@keyframes extension-wait { 50% { opacity: .25; } }
+.posting-page .extension-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: .75rem; margin: 1.25rem 0 .75rem; }
+@media (prefers-reduced-motion: reduce) { .posting-page :is(.extension-bar-puzzle, .extension-waiting > span) { animation: none; } }

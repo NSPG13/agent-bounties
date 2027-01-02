@@ -131,7 +131,6 @@
     "Added files": "Archivos agregados",
     "Remove file": "Quitar archivo",
     "JSON. Up to 20 KB.": "JSON. Hasta 20 KB.",
-    "Fill it in myself": "Llenarlo yo",
     "Copy the message again": "Copiar el mensaje otra vez",
     "Open the extension: select its icon at the top right of your browser.": "Abre la extensión: elige su ícono arriba a la derecha de tu navegador.",
     "Paste the message (we already copied it) and send it.": "Pega el mensaje (ya lo copiamos) y envíalo.",
