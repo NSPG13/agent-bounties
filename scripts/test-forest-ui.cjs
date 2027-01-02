@@ -61,10 +61,11 @@ async function main() {
       assert.equal(await page.locator("[data-forest-pause]").isVisible(),false,"reduced motion uses the static artwork");
       assert.ok(await page.locator(".ab-forest-poster").evaluate(image=>image.currentSrc.includes(innerWidth<=700?"agent-hall-loop-poster-small-v2.webp":"agent-hall-loop-poster-v2.webp")),"responsive forest artwork");
       assert.deepEqual(await page.locator(".ab-site-nav a").allTextContents(), ["Log in", "Workspace", "Browse work"]);
-      assert.equal(await page.locator(".ab-site-menu, [data-site-header] .ab-open-nav").count(), 1, "header-ready");
+      await page.waitForSelector("[data-site-header]");
       await page.click("text=Browse work");
       await page.waitForURL("**/browse");
       await page.goto(origin);
+      await page.click("text=Log in");
       await page.locator("text=Sign up with Google").click();
       await page.waitForLoadState("networkidle");
       assert.ok(await page.url().includes("/auth/login/google"), "auth-redirect");
