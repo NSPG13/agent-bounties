@@ -239,8 +239,9 @@ html:lang(es) [data-brand-copy="en"],html:not(:lang(es)) [data-brand-copy="es"] 
 }
 @media(max-width:400px) { :root .ab-wordmark { height:2.5rem; } }
 @media(max-width:370px) { :root .ab-site-header .ab-site-nav a { padding-inline:.625rem; } }
-@media(max-width:352px) {
-  :root .ab-wordmark { height:2.125rem; }
-  :root .ab-site-header .ab-site-nav a { padding-inline:.5rem; }
+@media(max-width:352px) { :root .ab-site-header .ab-site-nav a { padding-inline:.375rem; } }
+@media(max-width:332px) {
+  :root .ab-site-header { padding-inline:.375rem; }
+  :root .ab-site-header .ab-site-nav { gap:.1875rem; }
+  :root .ab-site-header .ab-site-nav a { padding-inline:.25rem; }
 }
-@media(max-width:332px) { :root .ab-site-header .ab-site-nav a { padding-inline:.3125rem; } }
