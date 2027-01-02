@@ -43,7 +43,7 @@ function contrast(a,b) { const values=[luminance(a),luminance(b)].sort((a,b)=>b-
       const wordmark = await page.locator(".ab-site-brand img:visible").evaluate(img => ({alt:img.alt,src:img.getAttribute("src"),height:Math.round(img.getBoundingClientRect().height*16/parseFloat(getComputedStyle(document.documentElement).fontSize)),decoded:img.naturalWidth>0}));
       assert.equal(wordmark.alt,"Agentizable");assert.equal(wordmark.decoded,true);
       assert.ok(wordmark.src.endsWith(`agentizable-wordmark-${theme === "light" ? "claro" : "oscuro"}.svg?v=2`));
-      assert.equal(wordmark.height, width <= 370 ? 40 : width <= 480 ? 46 : 64);
+      assert.equal(wordmark.height, width <= 352 ? 34 : width <= 400 ? 40 : width <= 480 ? 46 : 64);
       assert.equal(await page.locator(".ab-metric").count(),4);
       assert.equal(await page.locator(".ab-manifesto .ab-garden-lily").count(),2);
       assert.equal(await page.locator(".ab-review-steps > li").count(),3);
